@@ -22,6 +22,7 @@
 | [RESEARCHER_STEPS.md](RESEARCHER_STEPS.md) | 패킷 전달, 원문 보존, 형식 검증, 비교 절차 |
 | [WORKBENCH_METHOD_CHANGE.md](WORKBENCH_METHOD_CHANGE.md) | 사람 검토를 웹 Focused Review(불일치 판정·그래프 선호·합의 표본)로 바꾼 기록. 문제 구성, 무결성, 제한, 승인 항목(DRAFT) |
 | [C1_RELATION_AUDIT.md](C1_RELATION_AUDIT.md) | C1 관계 정의 타당성 감사(분석 단계). 언어 의미와 표현 선택의 구분, 구현 차이 D-1–D-10, 대안 표현, 사람 비교 후보, GT 영향. C2를 정하지 않음 |
+| [C1_AUDIT_FOLLOWUP.md](C1_AUDIT_FOLLOWUP.md) | 감사 후속: A/B/C 재분류, 구현 누락 재현(분석·실제 화면), 독립 PR 계획, JSX Props 최소 확장 설계(JP-0, 채점 중립), Workbench 수정 범위. 제품 변경 없음 |
 | [HUMAN_REVIEW_HANDOFF.md](HUMAN_REVIEW_HANDOFF.md) | 사람 파일럿 전달: 패킷 상태·해시, 검토자 안내문, 질문 응답 규칙, 제출 뒤 조정 절차(연구자용) |
 | `pilot/selection.json`, `pilot/build-result.json` | 선정 기록(중립 ID·framework·점수)과 패킷·ZIP 해시 |
 | `templates/` | AI 패킷용 지시문·응답 형식, 사람 패킷용 안내문과 `pilot-feedback.csv` |
