@@ -2655,6 +2655,16 @@ function buildActiveFileGraph(
       ? idByDeclPos.get(declLocation(cls).pos)
       : undefined;
 
+  // Default values of parameters (and of destructured parameters) are evaluated when the callable is
+  // invoked, in its own scope, so they belong to that callable, like its body. Only when no argument
+  // is given for that parameter; the relation is still a static "may" relation (C1-1).
+  const walkParameterValues = (params: readonly ts.ParameterDeclaration[], ownerId: string) => {
+    for (const p of params) {
+      walk(p.name, ownerId);
+      if (p.initializer) {walk(p.initializer, ownerId);}
+    }
+  };
+
   const walkDecorators = (node: ts.Node, ownerId: string) => {
     for (const d of (ts.canHaveDecorators(node) ? ts.getDecorators(node) : undefined) ?? []) {
       walk(d.expression, ownerId);
@@ -2667,6 +2677,7 @@ function buildActiveFileGraph(
       const pos = node.getStart(sf, false);
       const id = idByDeclPos.get(pos);
       const nextOwner = id ?? ownerId;
+      walkParameterValues(node.parameters, nextOwner);
       walk(node.body, nextOwner);
       return;
     }
@@ -2684,6 +2695,7 @@ function buildActiveFileGraph(
       // method body (C1-4): their owner is the owner around the class.
       walkDecorators(node, ownerId);
       for (const p of node.parameters) {walkDecorators(p, ownerId);}
+      walkParameterValues(node.parameters, nextOwner);
       walk(node.body, nextOwner);
       return;
     }
@@ -2693,9 +2705,10 @@ function buildActiveFileGraph(
     // and function-valued fields keep the surrounding owner / their own node.
     if (ts.isConstructorDeclaration(node) && node.body) {
       const classId = classOwnerId(node.parent);
-      for (const p of node.parameters) {
-        walk(p, ownerId);
-      }
+      // Parameter decorators: owner around the class (C1-4). Parameter defaults run with the
+      // constructor, so they belong to the class like the constructor body.
+      for (const p of node.parameters) {walkDecorators(p, ownerId);}
+      walkParameterValues(node.parameters, classId ?? ownerId);
       walk(node.body, classId ?? ownerId);
       return;
     }
@@ -2723,6 +2736,7 @@ function buildActiveFileGraph(
       const pos = node.getStart(sf, false);
       const id = idByDeclPos.get(pos);
       const nextOwner = id ?? ownerId;
+      walkParameterValues(node.parameters, nextOwner);
 
       // ArrowFunction body can be an expression or a block
       if (ts.isBlock(node.body)) {

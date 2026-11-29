@@ -94,3 +94,45 @@ suite("Coverage: decorators (C1-4)", function () {
     assert.ok(!r.includes("calls <file> -> Get"), r.join("\n"));
   });
 });
+
+suite("Coverage: default parameter initializers", function () {
+  this.timeout(30_000);
+  const source = [
+    `function defaultName() { return "anon"; }`,
+    `function now() { return 0; }`,
+    `class Options { constructor(public level: number) {} }`,
+    `function pick(fallback: () => number) { return fallback; }`,
+    `export function greet(name: string = defaultName()) { return name; }`,
+    `export class Clock {`,
+    `  constructor(public start: number = now()) {}`,
+    `  tick(at: number = now()) { return at; }`,
+    `}`,
+    `export const shout = (text: string = defaultName()) => text;`,
+    `export function configure({ options = new Options(2) }: { options?: Options } = {}) { return options; }`,
+    `export function plain(count = 3, label = "x") { return count + label.length; }`,
+    `export function asValue(fn = pick(now)) { return fn; }`,
+  ].join("\n");
+
+  test("calls, constructs and dataflow inside default values belong to the callable (constructor: the class)", () => {
+    const r = relations(analyzeFiles({ "main.ts": source }, "main.ts"), ["calls", "constructs", "dataflow"]);
+    for (const expected of [
+      "calls greet -> defaultName",
+      "calls Clock.tick -> now",
+      "calls Clock -> now",
+      "calls shout -> defaultName",
+      "constructs configure -> Options",
+      "dataflow configure -> Options [level <- 2]",
+      "calls asValue -> pick",
+    ]) {
+      assert.ok(r.includes(expected), `${expected}\n${r.join("\n")}`);
+    }
+    assert.ok(!r.some((x) => x.startsWith("calls <file> -> now")), "a constructor default is not top-level code");
+  });
+
+  test("plain default values add no relation; a function passed as a value stays a reference", () => {
+    const g = analyzeFiles({ "main.ts": source }, "main.ts");
+    assert.ok(!relations(g).some((x) => / plain -> /.test(x)), relations(g).join("\n"));
+    assert.ok(relations(g, ["references"]).includes("references asValue -> now"), relations(g).join("\n"));
+    assert.ok(!relations(g, ["calls"]).includes("calls asValue -> now"), "now is passed, not called");
+  });
+});
