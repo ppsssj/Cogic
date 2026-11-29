@@ -252,18 +252,27 @@ function fmtAnalyzerMode(mode: string | undefined) {
   return mode ?? "Unknown";
 }
 
-/** Props passed at each JSX use site (analysis metadata of a JSX calls edge; not positional arguments). */
+/**
+ * Props as written at each JSX use site (analysis metadata of a JSX calls edge; not positional arguments).
+ * These are the expressions in the source, not the final props object: a spread can override them.
+ */
 function JsxPropsList({ sites }: { sites: JsxSite[] }) {
   return (
     <div className="jsxProps" data-testid="jsx-props">
       {sites.map((site) => (
         <div key={`${site.file}:${site.line}:${site.column}`} className="jsxPropsSite">
           <div className="mono" style={{ fontSize: 11, opacity: 0.8 }}>
-            {`JSX props · ${baseNameOf(site.file)}:${site.line}`}
+            {`JSX props as written · ${baseNameOf(site.file)}:${site.line}`}
             {site.propsParameter ? ` · received by ${site.propsParameter}` : ""}
           </div>
           {site.props.length === 0 && site.spreads.length === 0 && !site.children ? (
             <div className="mutedText">No props.</div>
+          ) : null}
+          {site.props.length > 0 && site.spreads.length > 0 ? (
+            <div className="mutedText">
+              A spread at this site can override written props of the same name; the values below are the
+              written expressions, not necessarily the values the component receives.
+            </div>
           ) : null}
           {site.props.map((prop) => (
             <div key={prop.name} className="mono jsxProp" style={{ fontSize: 11 }}>
@@ -275,7 +284,7 @@ function JsxPropsList({ sites }: { sites: JsxSite[] }) {
                 : prop.delivered === "react-version-dependent"
                   ? " · passed as a prop only in React 19+ function components"
                   : prop.receivedAs
-                    ? ` → ${prop.receivedAs}`
+                    ? ` · read as ${prop.receivedAs}`
                     : " · not read by the props parameter"}
             </div>
           ))}

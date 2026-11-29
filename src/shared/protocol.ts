@@ -177,7 +177,7 @@ export type JsxProp = {
   valueText?: string;
   /** Whether React passes it to the component: `key` never; `ref` depends on the React version (19+: yes for function components). */
   delivered: "yes" | "no" | "react-version-dependent";
-  /** How the component receives it: a destructured name, `props.x`, `this.props.x`, `...rest`, or null when not received. */
+  /** How the component reads this prop name: a destructured name, `props.x`, `this.props.x`, `...rest`, or null. Not the final value: a spread may override it. */
   receivedAs: string | null;
 };
 
