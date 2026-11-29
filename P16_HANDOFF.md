@@ -1,7 +1,7 @@
 # P16 GPU Renderer Prototype — handoff
 
 Living checkpoint for Claude Code / Codex. **Do not mark unfinished work as done. Do not merge into main.**
-Last update: 2026-11-29, handoff prepared because the weekly token budget is nearly used up (user notice).
+Last update: 2026-11-30 (Asia/Seoul).
 
 ## Repository state
 
@@ -10,7 +10,7 @@ Last update: 2026-11-29, handoff prepared because the weekly token budget is nea
 | Repository | https://github.com/ppsssj/Cogic (push remote **`github`**; `origin` is a local bundle and rejects pushes) |
 | Branch | `proto/p16-webgl-renderer` |
 | Base | `main` @ `eab531ca7e3b5577dbbe1151279a47083f0cdbae` (PR #65 merged) |
-| HEAD | `git log -1` (last checkpoint commit: "P16: handoff …", after `03d2060`) |
+| Prototype under test | `8cb511a61002093b4f46e140a8ad098c57486fb2` |
 | Draft PR | https://github.com/ppsssj/Cogic/pull/66 (Draft, do not merge) |
 | Local worktree | `C:\dev\p13\p16-webgl` |
 | node_modules | root `node_modules` and `.vscode-test` are junctions to `C:\dev\p13\p12e6-product\...` (untracked). `webview-ui/node_modules` is a real install (`npm ci` + `pixi.js@8.23.0`). |
@@ -55,51 +55,27 @@ kinds, React Flow stays the default renderer, no removal of existing performance
 - Pure parsers moved to `src/shared/cssValues.ts` and `src/shared/pathGeometry.ts`, with tests in
   `src/test/webglGeometry.test.ts`.
 
-### Visual parity measured so far
-Same graph, same viewport, same canvas size; the renderer is switched live in one session; DPR 1. The viewports
-(x, y, zoom) are equal to within 1e-5 in every run. Pixels differ when a channel differs by more than 24/255.
+### Build and test checkpoint
 
-| Run | View | Pixels differing | Mean abs diff |
-|---|---|---|---|
-| Hono D1, narrow canvas (`vis-hono-d1`) | fit / in3 / in6 | 1.18 / 2.13 / 2.70 % | 2.2 / 3.7 / 4.2 |
-| Hono D1, wide, `getCookie()` selected + Focus (`vis-hono-d1-sel`) | fit / in3 / in6 | 0.24 / 0.26 / 0.59 % | 3.0 / 3.3 / 3.4 |
-| r4 class card with methods (`vis-r4-class`) | fit / in4 | 1.45 / 2.17 % | 2.4 / 3.6 |
-| 650 fixture, all expanded (`vis-650-expanded`) | | **running at handoff time; check `C:\dev\p13\p16-data\vis-650-expanded\`** | |
+- `npm run build:all` passed. The JavaScript bundle is 1,139.95 kB minified and 342.24 kB gzip. Vite reports its bundle-size warning.
+- `npm test` ran `compile` and `lint:all` through `pretest`, then passed all **202 tests** in VS Code 1.148.0. The diff from the PR #65 base adds seven tests in `webglGeometry.test.ts` to the 195 inherited tests.
+- The previous 650-node visual attempt produced pipeline events only. The replacement completed under `vis-650-codex`.
+- The initial Hono repetitions exposed a swallowed React Flow Fit click after wheel input. The harness now verifies the fitted viewport before measuring zoomed Pan. Repetitions with mismatched camera states are excluded from matched summaries.
 
-The side-by-side and heat-map images are `*-side.png` in each run folder and on the Desktop. The remaining differences
-are mostly antialiasing on edges and text (±1 px baselines). **Not yet inspected in detail:** selected or focused
-states, nested class cards, and the 650 view.
+### Visual review
 
-### Not done / not verified (do these next, in this order)
-1. **`npm test` was not run after the last commit** (a VS Code test host could not run next to the visual batch on an
-   8 GB machine). Run `npm test` and expect 193 existing tests plus 7 new ones in `webglGeometry.test.ts`.
-2. Inspect the `vis-650-expanded` result (`diff.json`, `*-side.png`) and the `vis-hono-d1-sel` and `vis-r4-class`
-   side images. Fix any remaining design differences; list what remains.
-3. Performance batch (**not run yet**): `powershell -ExecutionPolicy Bypass -File C:\dev\p13\p16-data\perf-batch.ps1
-   *> C:\dev\p13\p16-data\perf-batch.log`.
-   - Sets: A Hono D2, B 650 fixture D3 expanded, C Vite D1, DE Vite D2 (default state, then expand-all).
-   - 3 runs per renderer, alternating renderers.
-   - `P16_SETS=A-hono-d2,...` limits the sets.
-   - Results go to `C:\dev\p13\p16-data\perf\<set>-<renderer>-<rep>\result.json`.
-   - Each run records:
-     - cold timings (`analysisAndTransferMs`, `receiveToFirstFrameMs`, shared `layoutMs`);
-     - WebGL `buildMs` (vnodes, nodes, edges, labels);
-     - idle, pan, wheel and zoomed-pan rAF gaps (p50, p95, p99), long tasks, heap, renderer and GPU process working sets;
-     - expand-all click-to-frame times; warm regenerate; regenerate cycles for memory recovery.
-   - **Check `viewportMoved: true`** for every pan (an earlier harness bug: a pan that never moved).
-   - Then write the comparison table.
-   - Vite D2 analysis is heavy; the memory guard aborts below 500 MiB free (preflight 1400).
-4. Interaction checks, not yet verified in WebGL:
-   - node click selects and Inspector updates;
-   - double-click opens source;
-   - child (class member) click and double-click;
-   - group header toggle (used by the harness expand-all in perf runs only);
-   - aggregate badge click → Inspector;
-   - node drag;
-   - wheel zoom and pan (in perf runs);
-   - Fit and Zoom buttons (used in visual runs, viewports matched);
-   - Focus (the visual run with `FOCUS=1` ran; check its image).
-5. Final report and PR #66 body update.
+| Graph | Views | Pixels over 24/255 channel difference |
+|---|---|---:|
+| Hono D1 | fit / in3 / in6 | 1.18% / 2.13% / 2.70% |
+| Hono D1, `getCookie()` selected with Focus | fit / in3 / in6 | 0.23% / 0.26% / 0.59% |
+| r4 class card and `find()` member | fit / in4 | 1.45% / 2.17% |
+| 650 raw graph nodes, all groups expanded | fit / in4 / in8 | 6.47% / 9.82% / 17.32% |
+
+Directly inspected the fitted and enlarged pairs at matching viewports. Card positions, port placement and interface/method pills are close. WebGL text and Aggregate Badge lettering soften at fractional zoom. Badge outlines are darker and several badges differ in vertical placement by a few pixels. The class card is slightly shorter at the bottom in WebGL, which changes the end of the nearby connector and the space beneath the member row. Group backgrounds and outlines are recognizable, with visible differences in the gradient, background dots and shadow softness. Solid Bézier and dashed step routes broadly follow the same paths. At fit scale, React Flow's strokes look thicker and some WebGL dashes, joins and arrows appear sharper or dimmer. Both show the selected outline and muted Focus context. The diffuse shadow around the selected card is stronger in React Flow. Both Hono captures include the workspace's TS6504 notice.
+
+The 650-node fixture needed 64 header clicks. The live WebGL switch displayed 659 scene nodes (groups included), 1,266 edges, zero collapsed groups, and zero aggregate badges. Both renderers agreed on the fitted transform at the 0.1 minimum zoom, which clips the very tall expanded graph. The displayed group and card positions match closely. The densest edge columns differ visibly from fit through in8. React Flow has more continuous bright blue and grey strokes, while WebGL has thinner, broken or jagged strokes and more individually visible curves. These differences materially change contrast and visual density. The fixture dipped to 517 MiB of free system RAM during the visual pass.
+
+The comparison PNGs and difference maps are in the user Desktop's `Cogic-WebGL-Comparison` folder.
 
 ### Known gaps (not ported or approximate; must be listed in the final report)
 - Export (JPG/SVG) is not ported; it throws a clear error.
@@ -116,6 +92,122 @@ states, nested class cards, and the 650 view.
 - Node drag is a WebGL-only addition (React Flow runs with `nodesDraggable={false}`). Groups are not draggable (dragging
   them pans, as in React Flow). Drag positions reset on any layout change.
 - `window.__cogicWebglStats` and `window.__cogicWebglDebug.geometry()` are read-only diagnostics for the harness.
+
+## Interaction verification
+
+Playwright drove real clicks, wheel, keys and pointer drags in the VS Code extension development host. The class and Hono runs were separate sessions.
+
+| Check | Evidence |
+|---|---|
+| Code node selection and Inspector | Clicking `getCookie()` selected the WebGL node and exposed `getCookie` in Inspector. |
+| General node source | Double-clicking `getCookie()` focused the Hono source editor and selected through line 48, column 2. |
+| Class member selection and source | Clicking the nested `find()` member selected `find` in Inspector. Double-click focused the editor and selected through line 9, column 41. |
+| File and folder groups | The Hono `index.ts` file header and `src` folder header each toggled to collapsed and back to expanded. |
+| Aggregate Badge | Clicking the Dataflow ×8 badge opened the aggregate Inspector with eight original relations. |
+| Focus | The one-hop control became active after node selection. The comparison also shows dimmed context, a selected outline and a strong React Flow shadow. |
+| Zoom, Pan and Fit | Zoom increased from 0.1841× to 0.2209×, drag moved the camera by (−90, +55) px, and Fit restored the original camera. |
+| WebGL node drag | The card moved 43.9 px. Camera benchmark drags started in free space and kept node drag out of the comparison. |
+
+## Performance measurement
+
+The sequential batch used an Intel Core i5-9400F, nominal 8 GB system RAM, Windows 11 and an NVIDIA GeForce GT 710. The WebGL diagnostic reported WebGL 2 and `ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)`. This is the hardware rendering path. Test profiles explicitly used static Dataflow (`safe`) and disabled CSS animations and transitions in both canvases. Each VS Code session owned a separate profile and only one session ran at a time. The harness starts with at least 1,400 MiB free and closes the session below 500 MiB. The workspaces were Hono `cd50668`, Vite `3567471`, and the deterministic 650-node fixture.
+
+The analysis timer covers the extension's `depth.begin` to `depth.end` work. Timings from webview receipt start after analysis and transfer. The shared three layout columns measure node layout/build, drawn-edge construction and edge-object mapping. The two-rAF checkpoint measures the shared commit path. Pixi's first canvas draw is separately timed from receipt and can occur much later than the shared checkpoint. The harness measures Pixi object build directly. React Flow has no isolated renderer-object timer in this harness.
+
+FPS is the webview's rAF rate. Frame delays and long tasks come from that process. The final gesture protocol keeps the pointer path inside the webview and uses identical Fit and wheel origin conventions. Comparisons require actual camera movement, matching starting and ending transforms, and the intended pan displacement. Earlier warm or mismatched submissions remain in the raw logs.
+
+Windows process working sets are sampled in MiB. The GPU figure is the GPU process's working set, and the peak columns sum process-reported lifetime peaks. Repeat Generate uses a separate settle interval of three seconds before the working-set sample. These are snapshots with natural garbage collection. React Flow counts mounted node and SVG edge elements. WebGL reports viewport-culled node sprites (including its culling margin) and the renderer's edge list size. Individual WebGL paths that survive screen clipping are unavailable from the current diagnostics.
+
+### Matched analysis and first frame
+
+
+| Case | Renderer | Cold pairs | Static analysis (ms) | Receive to commit (ms) | Receive to two rAF (ms) | Shared node / edge stages (ms) | Pixi build / actual first canvas draw (ms) |
+
+|---|---|---:|---:|---:|---:|---:|---:|
+
+| A | reactflow | 3 | 3736.5 | 32.5 | 87.4 | 2.5/2.4/0.5 | —/— |
+
+| A | webgl | 3 | 3676.2 | 33.8 | 130.7 | 2.3/2.1/0.5 | 69.2/353.2 |
+
+| B | reactflow | 0 | — | — | — | —/—/— | —/— |
+
+| B | webgl | 0 | — | — | — | —/—/— | —/— |
+
+| C | reactflow | 3 | 6341.7 | 45.3 | 189.2 | 3/6.6/0.7 | —/— |
+
+| C | webgl | 3 | 6348.6 | 42.8 | 141.7 | 3.5/9.5/0.8 | 82/623.2 |
+
+| D | reactflow | 3 | 13291.4 | 88.7 | 301.6 | 6.4/38.9/2 | —/— |
+
+| D | webgl | 3 | 10440.6 | 85 | 168.2 | 8.5/35.3/1.7 | 663.3/1459.3 |
+
+| E | reactflow | 0 | — | — | — | —/—/— | —/— |
+
+| E | webgl | 0 | — | — | — | —/—/— | —/— |
+
+
+### Individually matched gestures
+
+
+| Case | Gesture | Matched pairs | React Flow FPS and P50/P95/P99 (ms) | WebGL FPS and P50/P95/P99 (ms) | Long tasks count/ms RF → GL |
+
+|---|---|---:|---:|---:|---:|
+
+| A | pan | 3 | 117.6 (8.3/8.5/16.5) | 119.8 (8.3/8.5/8.6) | 0/0 → 0/0 |
+
+| A | wheel | 3 | 36.7 (8.4/149.9/150.1) | 120 (8.3/8.5/8.5) | 0/0 → 0/0 |
+
+| A | panZoomed | 3 | 117.4 (8.3/8.5/16.7) | 118.5 (8.3/8.5/16.5) | 0/0 → 0/0 |
+
+| C | pan | 3 | 110 (8.3/16.6/25) | 118 (8.3/8.5/16.7) | 0/0 → 0/0 |
+
+| C | wheel | 3 | 21.3 (8.4/200/650) | 105 (8.3/8.5/8.6) | 0/0 → 2/283 |
+
+| C | panZoomed | 3 | 92.4 (8.3/24.9/75) | 82.1 (8.4/25.1/33.3) | 0/0 → 0/0 |
+
+
+### Samples and coverage limits
+
+| Case | Graph under test | Fit nodes / edges, React Flow → WebGL | Result |
+|---|---|---|---|
+| A | Hono depth 2, 107 graph nodes | 20 / 56 → 20 / 56 | See matched gesture counts above. |
+| B | 650-node fixture, 64 groups opened | 95 / 886 → 114 / 1,266 in the synchronized visual run | React Flow finished one dedicated full measurement. WebGL direct expansion hit the memory guard, so full-graph timings remain unpaired. |
+| C | Vite depth 1, 182 graph nodes | 27 / 260 → 30 / 260 | Three matched input pairs. |
+| D | Vite depth 2, 1,305 graph nodes | 24 / 519 → 26 / 831 before the guard | Three paired cold samples. All three WebGL sessions hit the memory guard around zoomed Pan before a complete input sequence. |
+| E | Vite depth 2, all groups expanded | — | WebGL sessions stopped during D. The longest React Flow attempt opened at least 100 groups, then timed out three times on the `http.ts` header. Two other baseline attempts were stopped during expansion after preserving the D results. |
+
+B's dedicated React Flow attempt spent 161.16 s in the harness, including fit, searching and navigation. Its 64 click-to-frame times totaled 13.01 s, with 11.08 s of observed long-task duration across those click windows. The standalone expanded samples had 95.8, 25.7 and 78.2 FPS for Fit Pan, Wheel and zoomed Pan. The corresponding P50/P95/P99 gaps were 8.4/24.9/41.6, 8.4/283.2/291.7 and 8.3/16.6/158.4 ms. All three moved the viewport. The three input windows reported zero long tasks. In the same retry, the collapsed preload took 120.1/139.7 ms to the two-rAF checkpoint for React Flow/WebGL. The first Pixi canvas draw arrived at 371.0 ms. The WebGL guard fired after five successful header clicks.
+
+| Memory guard failure | Free system RAM at abort (MiB) |
+|---|---|
+| B WebGL, initial #2 / initial #3 / retry | 355 / 360 / 390 |
+| D WebGL, #1 / #2 / #3 | 285 / 418 / 494 |
+
+### Working sets and regeneration
+
+| Scenario | Renderer | Fit renderer / GPU / all (MiB) | Post-input renderer / GPU / all (MiB) | Renderer / GPU peaks (MiB) | Last regenerate renderer / GPU / all (MiB) | Min free (MiB) |
+
+|---|---|---:|---:|---:|---:|---:|
+
+| A | reactflow | 788/167/1914 | 611/343/1727 | 840/344 | 587/238/1614 | 2039 |
+
+| A | webgl | 808/170/1965 | 570/161/1503 | 825/177 | 617/170/1559 | 2045 |
+
+| C | reactflow | 730/162/1997 | 713/740/2320 | 994/817 | 716.5/257.5/1846 | 1472 |
+
+| C | webgl | 795/174/2044 | 1009/373/2251 | 1321/373 | 1222/268/2371 | 1444 |
+
+The expanded B baseline recorded renderer/GPU/all working sets of 937/315/1,906 MiB at Fit, 916/335/1,906 MiB after input, and 901/278/1,840 MiB after two regenerations. Its renderer and GPU peak sums were 1,173/621 MiB. During D the React Flow fit median was 766/164/2,144 MiB for renderer/GPU/all. Two WebGL fit snapshots before the guard were 1,313/182/2,656 and 1,429/178/2,776 MiB. The D WebGL cold JS heap was 595–707 MiB. Its Pixi object build took 649–780 ms, with 449–553 ms in edge construction. The fitted card atlas was 4 MiB in those samples. The snapshots identify scene creation and transient memory pressure as bottlenecks. The raw cycles show natural working-set changes, including incomplete regeneration data for one C React Flow session whose explicit request was superseded at the frame checkpoint.
+
+### Release decision
+
+Keep the prototype opt-in and defer the production transition. In the 3-pair Vite D1 sample, WebGL narrowed wheel frame gaps, with a median 105 FPS versus 21.3 FPS, and recorded two long tasks totaling 283 ms during Wheel. Zoomed Pan had a median 82.1 FPS in WebGL and 92.4 FPS in React Flow. The dense fixture showed material visual differences, and the 8 GB runs exposed reproducible WebGL memory pressure. The bundle cost and the recorded feature gaps also apply to a full migration.
+
+Raw results are in `C:\dev\p13\p16-data` under `perf-codex`, `perf-retry`, `perf-b-retry`, `perf-a-final` and their logs. `comparison-tables.md` contains the aggregation and excluded attempts. The matched A runs use `perf-retry` #3 and `perf-a-final` #1–2. The matched C runs use `perf-retry` #1–3. D cold uses `perf-codex` #1–3. Logs from earlier harness attempts remain in the same data directory.
+
+## Bundle and switch cost
+
+The prototype still ships one nonce-loaded webview script to both renderers. The React Flow path carries about 257 kB more minified JavaScript (roughly 29% over the 883 kB baseline). A separate renderer entry could remove this cost from the default path. Selecting an entry when constructing the webview would require an asset manifest, a renderer-switch reload policy, and a production webview CSP check. Keeping the current live switch would require a permitted loader and state transfer on the switch. Both options remain investigation items.
 
 ## Design decisions (and why)
 - **Shared computation:** both renderers take CanvasPane's final `displayNodes` / `edges`, so layout, file/folder
@@ -157,7 +249,7 @@ states, nested class cards, and the 650 view.
 cd C:\dev\p13\p16-webgl
 npm run build:all          # extension + webview (single bundle)
 npm run lint:all
-npm test                   # 193 existing + webglGeometry tests (not yet run on this HEAD)
+npm test                   # pretest compiles/lints, then runs the VS Code suite
 # visual comparison (one session, live renderer switch):
 $env:VSCODE_EXE="$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe"
 $env:PLAYWRIGHT_CORE="C:\dev\p13\review-workbench\node_modules\playwright-core"
@@ -165,25 +257,7 @@ $env:MODE="visual"; $env:WORKSPACE="C:\dev\p11\projects\hono"; $env:FILE="src/he
 node e2e\webgl-compare\run.mjs C:\dev\p13\p16-data\<new folder>
 python e2e\webgl-compare\diff.py C:\dev\p13\p16-data\<folder> "$env:USERPROFILE\Desktop\Cogic-WebGL-Comparison"
 # perf batch:
-powershell -ExecutionPolicy Bypass -File C:\dev\p13\p16-data\perf-batch.ps1 *> C:\dev\p13\p16-data\perf-batch.log
+powershell -ExecutionPolicy Bypass -File e2e\webgl-compare\perf-batch.ps1 *> C:\dev\p13\p16-data\perf-batch.log
 ```
 Projects: Hono `C:\dev\p11\projects\hono`, Vite `C:\dev\p11\projects\vite` (file
 `packages/vite/src/node/server/index.ts`), 650 fixture `FIXTURE=650` (from `e2e/dataflow-motion/make-fixture.mjs`).
-
-## Prompt for the next agent (Codex)
-> Continue P16 in `C:\dev\p13\p16-webgl` (branch `proto/p16-webgl-renderer`, Draft PR #66; do not merge; push to remote
-> `github`). Read `P16_HANDOFF.md` first; do not redo the survey. Steps:
-> 1. `npm run build:all`, `npm run lint:all`, `npm test`, and record the results.
-> 2. Review the visual results in `C:\dev\p13\p16-data\vis-*` (`diff.json`, `*-side.png`). Fix the remaining
->    differences in `webview-ui/src/webgl/*` without simplifying the design. Rerun the visual harness and copy the
->    images to `Desktop\Cogic-WebGL-Comparison`.
-> 3. Verify the interactions listed under "Not done / not verified" item 4 in real VS Code (add a harness phase if needed).
-> 4. Run `perf-batch.ps1` (one VS Code at a time; 8 GB machine). Build the React Flow vs WebGL table for scenarios
->    A–E: first frame, layout, renderer build, expand-all, pan/zoom FPS, p50/p95/p99, long tasks, memory peak and
->    steady state, GPU process memory, drawn nodes and edges, memory after regenerate cycles. Report as measured; do
->    not assume WebGL is faster.
-> 5. Update `P16_HANDOFF.md` and the PR #66 body with the final report (architecture, features, perf table,
->    screenshots, remaining design and function gaps, new bottlenecks, test/build/lint, go/no-go judgement, HEAD SHA).
->
-> Keep: React Flow is the default; no analyzer, C1, GT, scorer, PR #62 or Workbench change; and the commit trailer
-> `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (or your own) as the repo's convention requires.

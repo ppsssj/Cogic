@@ -6,13 +6,14 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf      visual: one session, both renderers on the same graph and views; perf: one renderer
+//   MODE=visual|perf|interaction   visual: one session, both renderers on the same graph and views; perf: one renderer
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
 //   EXPAND_ALL=1          expand every file and folder group through its header
 //   VIEWS=fit,in2,in4     (visual) zoom-in clicks from the fitted view
 //   PAN_MS=5000  WARM=1 (perf: a second Generate in the same session)  CYCLES=3 (perf: regenerate cycles)
+//   SOURCE_LINE=<selection end>  MEMBER=<title> (interaction: the class member instead of the Hono checks)
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -53,6 +54,7 @@ fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
 const baseSettings = {
   "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none",
   "extensions.autoUpdate": false, "window.restoreWindows": "none", "git.enabled": false,
+  "cogic.experimental.dataflowMotion": "safe",
   "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden",
   "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
 };
@@ -72,6 +74,7 @@ const guard = setInterval(() => {
   minFree = Math.min(minFree, f);
   if (f < ABORT && !aborted) {
     aborted = true;
+    result.memoryGuard = { freeMiB: f, thresholdMiB: ABORT };
     log(`memory guard: ${f} MiB`);
     void appRef?.close();
   }
@@ -118,6 +121,13 @@ async function setup() {
     await sleep(500);
   }
   if (!frame) throw new Error("Cogic webview not found");
+  if (MODE === "perf") {
+    await exp(() => {
+      const style = new CSSStyleSheet();
+      style.replaceSync(".canvasFlow *, .canvasFlow *::before, .canvasFlow *::after { animation: none !important; transition: none !important; }");
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
+    });
+  }
   await frame.locator(".projectPicker", { hasText: path.basename(FILE) }).waitFor({ timeout: 60_000 });
   await sleep(1500);
   if (process.env.WIDE !== "0") {
@@ -199,36 +209,56 @@ async function frameOffset() {
   return { dx: b.x - r.x, dy: b.y - r.y };
 }
 
-async function clickFit() {
-  await frame.locator('button[title="Fit Graph"]').click();
-  await sleep(900);
+const sameViewport = (a, b) => Boolean(a && b &&
+  Math.hypot(a.x - b.x, a.y - b.y) <= 1 && Math.abs(a.zoom - b.zoom) <= 0.001);
+
+async function clickFit(expected) {
+  const button = frame.locator('button[title="Fit Graph"]');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await button.press("Enter");
+    await sleep(900);
+    const current = (await canvasState()).viewport;
+    if (!expected || sameViewport(current, expected)) return current;
+  }
+  throw new Error(`Fit Graph did not restore ${JSON.stringify(expected)}`);
 }
 
 /** Expand every collapsed folder and file group through its header, like a user. Returns per-click timings. */
-async function expandAll(renderer) {
-  const clicks = [];
-  for (let i = 0; i < 400; i++) {
-    await clickFit();
-    let target = null;
-    if (renderer === "webgl") {
-      const g = await exp(() => window.__cogicWebglDebug.geometry());
-      const o = await frameOffset();
-      const c = g.nodes.find((n) => n.collapsed && n.header);
-      if (c) target = { x: o.dx + c.header.x + c.header.w / 2, y: o.dy + c.header.y + c.header.h / 2, id: c.id };
-    } else {
-      const h = frame.locator(".cgFolder--collapsed .cgFolderHeader, .cgGroup--collapsed .cgGroupHeader").first();
-      if (await h.count()) {
-        const b = await h.boundingBox();
-        if (b) target = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: await h.innerText() };
+async function expandAll(renderer, clicks = []) {
+  const missed = new Map();
+  await clickFit();
+  const visibleTarget = () => exp((renderer) => {
+      if (renderer === "webgl") {
+        const g = window.__cogicWebglDebug.geometry();
+        for (const node of g.nodes) {
+          if (!node.collapsed || !node.header) continue;
+          const { x, y, w, h } = node.header;
+          const point = { x: x + w / 2, y: y + h / 2, id: node.id };
+          if (document.elementFromPoint(point.x, point.y)?.closest(".cgWebgl")) return point;
+        }
+        return null;
       }
-    }
-    if (!target) break;
+      for (const header of document.querySelectorAll(".cgFolder--collapsed .cgFolderHeader, .cgGroup--collapsed .cgGroupHeader")) {
+        const r = header.getBoundingClientRect();
+        const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        if (header.contains(document.elementFromPoint(x, y))) {
+          return { x, y, id: header.closest(".react-flow__node").dataset.id };
+        }
+      }
+      return null;
+    }, renderer);
+  for (let i = 0; i < 400; i++) {
+    const target = await visibleTarget() ?? await findClippedGroup(renderer, visibleTarget);
+    if (!target) return clicks;
+    const beforeClick = (await canvasState()).viewport;
     const t0 = Date.now();
-    // In-page recorder: click (pointerup) -> first animation frame after the collapsed count changed, plus
+    // In-page recorder: click (pointerup) -> first animation frame after the target expands, plus
     // the frame gaps and long tasks in that window.
-    await exp(() => {
-      const count = () => (window.__cogicWebglStats ? window.__cogicWebglStats.collapsed : document.querySelectorAll(".cgGroup--collapsed, .cgFolder--collapsed").length);
-      const rec = { start: 0, changedAt: 0, frameAt: 0, gaps: [], long: [], before: count(), last: 0, on: true };
+    await exp((id) => {
+      const isCollapsed = () => window.__cogicWebglDebug
+        ? window.__cogicWebglDebug.geometry().nodes.some((n) => n.id === id && n.collapsed)
+        : Boolean(document.querySelector(`[data-id="${CSS.escape(id)}"] :is(.cgGroup--collapsed,.cgFolder--collapsed)`));
+      const rec = { start: 0, changedAt: 0, frameAt: 0, gaps: [], long: [], last: 0, on: true };
       window.__p16expand = rec;
       document.addEventListener("pointerup", () => { rec.start = performance.now(); rec.last = rec.start; }, { capture: true, once: true });
       try {
@@ -237,29 +267,42 @@ async function expandAll(renderer) {
       } catch { rec.obs = null; }
       const tick = (t) => {
         if (!rec.on) return;
-        if (rec.start) {
+        if (rec.start && !rec.frameAt) {
           rec.gaps.push(t - rec.last);
           rec.last = t;
-          if (!rec.changedAt && count() !== rec.before) rec.changedAt = t;
+          if (!rec.changedAt && !isCollapsed()) rec.changedAt = t;
           else if (rec.changedAt && !rec.frameAt) rec.frameAt = t;
         }
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
-    });
-    await page.mouse.click(target.x, target.y);
-    for (let k = 0; k < 600; k++) {
-      await sleep(100);
-      if (await exp(() => Boolean(window.__p16expand.frameAt))) break;
+    }, target.id);
+    if (renderer === "webgl") {
+      const offset = await frameOffset();
+      await page.mouse.click(target.x + offset.dx, target.y + offset.dy, { delay: 55 });
+    } else {
+      await frame.locator('.react-flow__node').filter({ has: frame.locator(".cgFolder--collapsed .cgFolderHeader, .cgGroup--collapsed .cgGroupHeader") })
+        .and(frame.locator(`[data-id=${JSON.stringify(target.id)}]`))
+        .locator(".cgFolderHeader, .cgGroupHeader").click({ delay: 55, timeout: 2000 }).catch(() => {});
     }
-    await sleep(1500);
+    const expanded = await frame.waitForFunction(() => Boolean(window.__p16expand.frameAt), null, { timeout: 2500 })
+      .then(() => true, () => false);
+    if (expanded) await sleep(150);
     const rec = await exp(() => {
       const r = window.__p16expand;
       r.on = false;
       r.obs?.disconnect();
       return { start: r.start, changedAt: r.changedAt, frameAt: r.frameAt, gaps: r.gaps, long: r.long };
     });
-    const settled = await settle(20_000);
+    if (!expanded) {
+      const retries = (missed.get(target.id) ?? 0) + 1;
+      if (retries > 2) throw new Error(`group did not expand after three attempts: ${target.id}`);
+      missed.set(target.id, retries);
+      log("group click retry", target.id);
+      await clickFit();
+      continue;
+    }
+    const settled = await canvasState();
     clicks.push({
       id: String(target.id).slice(0, 60),
       clickToFrameMs: rec.frameAt ? Math.round((rec.frameAt - rec.start) * 10) / 10 : null,
@@ -268,8 +311,107 @@ async function expandAll(renderer) {
       wallMs: Date.now() - t0,
       nodes: settled.nodes,
     });
+    if (beforeClick.zoom <= 0.101) {
+      // The header centers its group. Keep that location while restoring minimum zoom,
+      // so the next search does not have to traverse the same clipped area from Fit.
+      const box = await paneBox();
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+      await page.mouse.wheel(0, 2400);
+      await sleep(230);
+    } else {
+      await frame.locator('button[title="Fit Graph"]').press("Enter");
+      await sleep(510);
+    }
+    if (clicks.length % 10 === 0) {
+      log("expand progress", clicks.length, "clicks", settled.collapsed, "collapsed");
+      save();
+    }
   }
-  return clicks;
+  throw new Error("expand-all exceeded 400 clicks");
+}
+
+/** Fit can hit the 0.1 zoom floor. Pan across clipped graph bounds to reach the remaining headers. */
+async function findClippedGroup(renderer, visibleTarget) {
+  const box = await paneBox();
+  const layout = await exp((renderer) => {
+    const pane = document.querySelector(".canvasFlow").getBoundingClientRect();
+    const rects = renderer === "webgl"
+      ? window.__cogicWebglDebug.geometry().nodes.map((n) => n.rect)
+      : [...document.querySelectorAll(".react-flow__node")].map((n) => {
+          const b = n.getBoundingClientRect();
+          return { x: b.x, y: b.y, w: b.width, h: b.height };
+        });
+    if (!rects.length) return null;
+    return {
+      left: Math.min(...rects.map((r) => r.x)) - pane.left,
+      right: Math.max(...rects.map((r) => r.x + r.w)) - pane.right,
+      top: Math.min(...rects.map((r) => r.y)) - pane.top,
+      bottom: Math.max(...rects.map((r) => r.y + r.h)) - pane.bottom,
+    };
+  }, renderer);
+  if (!layout) return null;
+  const axis = (start, end, extent) => {
+    const points = [0];
+    for (const [length, sign] of [[-start, 1], [end, -1]]) {
+      for (let offset = 0; offset < length; offset += extent * 0.6) {
+        points.push(sign * Math.min(offset + extent * 0.6, length + 40));
+      }
+    }
+    return points;
+  };
+  const xs = axis(layout.left, layout.right, box.width);
+  const ys = axis(layout.top, layout.bottom, box.height);
+  if (xs.length === 1 && ys.length === 1) {
+    if ((await canvasState()).collapsed > 0) throw new Error("collapsed group header is occluded at Fit View");
+    return null;
+  }
+  const origin = (await canvasState()).viewport;
+  for (const y of ys) {
+    for (const x of xs) {
+      if (x === 0 && y === 0) continue;
+      for (let step = 0; step < 60; step++) {
+        const vp = (await canvasState()).viewport;
+        const dx = origin.x + x - vp.x, dy = origin.y + y - vp.y;
+        if (Math.hypot(dx, dy) < 8) break;
+        const c = await panStart();
+        const endX = Math.max(box.x + 8, Math.min(c.x + dx, box.x + box.width - 8));
+        const endY = Math.max(box.y + 8, Math.min(c.y + dy, box.y + box.height - 8));
+        await page.mouse.move(c.x, c.y);
+        await page.mouse.down();
+        await page.mouse.move(endX, endY, { steps: 3 });
+        await page.mouse.up();
+        await sleep(55);
+        if (sameViewport(vp, (await canvasState()).viewport)) throw new Error("viewport did not move while finding clipped groups");
+      }
+      const target = await visibleTarget();
+      if (target) return target;
+    }
+  }
+  await clickFit();
+  if ((await canvasState()).collapsed > 0) throw new Error("collapsed group headers remain occluded");
+  return null;
+}
+
+async function clearGraphSelection(renderer) {
+  await clickFit();
+  const point = await exp((renderer) => {
+    const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+    const nodes = renderer === "webgl" ? window.__cogicWebglDebug.geometry().nodes.map((n) => n.rect) : [];
+    for (const fy of [0.95, 0.85, 0.75]) {
+      for (const fx of [0.02, 0.98, 0.5]) {
+        const x = r.x + r.width * fx, y = r.y + r.height * fy;
+        const hit = document.elementFromPoint(x, y);
+        if (renderer === "reactflow" && hit?.classList.contains("react-flow__pane")) return { x, y };
+        if (renderer === "webgl" && hit?.closest(".cgWebgl") &&
+            !nodes.some((n) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)) return { x, y };
+      }
+    }
+    return null;
+  }, renderer);
+  if (!point) throw new Error("no empty canvas point to clear group selection");
+  const o = await frameOffset();
+  await page.mouse.click(point.x + o.dx, point.y + o.dy, { delay: 55 });
+  await settle();
 }
 
 // ---- measurement helpers (P15 method: rAF gaps, long tasks, heap, process working sets)
@@ -291,7 +433,7 @@ async function measure(act) {
   });
   await sleep(100);
   const vpBefore = (await canvasState()).viewport;
-  await act();
+  const input = await act();
   await sleep(150);
   const vpAfter = (await canvasState()).viewport;
   const s = await exp(() => {
@@ -300,7 +442,11 @@ async function measure(act) {
     rec.observer?.disconnect();
     return { gaps: rec.gaps.slice(1), long: rec.long };
   });
-  return { ...summarize(s), viewportMoved: JSON.stringify(vpBefore) !== JSON.stringify(vpAfter), vpBefore, vpAfter };
+  const viewportMoved = Boolean(vpBefore && vpAfter && (
+    Math.abs(vpBefore.x - vpAfter.x) > 1 || Math.abs(vpBefore.y - vpAfter.y) > 1 ||
+    Math.abs(vpBefore.zoom - vpAfter.zoom) > 0.001
+  ));
+  return { ...summarize(s), viewportMoved, vpBefore, vpAfter, input };
 }
 
 const pct = (arr, p) => {
@@ -328,15 +474,21 @@ async function memory() {
     renderersMB: sum((m) => m.type === "Tab" || m.type === "Renderer"),
     gpuMB: sum((m) => m.type === "GPU"),
     allMB: sum(() => true),
+    renderersPeakMB: Math.round(metrics.filter((m) => m.type === "Tab" || m.type === "Renderer").reduce((s, m) => s + (m.peak ?? 0), 0) / 1024),
     gpuPeakMB: Math.round(metrics.filter((m) => m.type === "GPU").reduce((s, m) => s + (m.peak ?? 0), 0) / 1024),
   };
 }
 
 /** A point on the pane not covered by a code node (a drag there pans in both renderers). */
-async function panStart() {
+async function panStart(gesture = false) {
   const box = await paneBox();
   const cands = [];
-  for (let fy = 0.3; fy <= 0.7; fy += 0.05) for (let fx = 0.25; fx <= 0.75; fx += 0.05) cands.push({ x: box.x + box.width * fx, y: box.y + box.height * fy });
+  const startX = gesture ? Math.min(0.9, Math.max(0.68, 425 / box.width)) : 0.25;
+  for (let fy = gesture ? 0.45 : 0.3; fy <= 0.7; fy += 0.05) {
+    for (let fx = startX; fx <= (gesture ? 0.9 : 0.75); fx += 0.05) {
+      cands.push({ x: box.x + box.width * fx, y: box.y + box.height * fy });
+    }
+  }
   const state = await canvasState();
   if (state.renderer === "webgl") {
     const g = await exp(() => window.__cogicWebglDebug.geometry());
@@ -346,65 +498,96 @@ async function panStart() {
     return free ?? cands[0];
   }
   const o = await frameOffset();
-  for (const p of cands) {
-    const onNode = await exp(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest(".react-flow__node-code, .cgGroupHeader, .cgFolderHeader, .cgAggregateBadge, .canvasOverlay")), { x: p.x - o.dx, y: p.y - o.dy });
-    if (!onNode) return p;
-  }
-  return cands[0];
+  return await exp(({ cands, o }) => cands.find((p) => {
+    const el = document.elementFromPoint(p.x - o.dx, p.y - o.dy);
+    return el && !el.closest(".react-flow__node-code, .cgGroupHeader, .cgFolderHeader, .cgAggregateBadge, .canvasOverlay");
+  }), { cands, o }) ?? cands[0];
 }
 
 async function pan() {
-  const c = await panStart();
+  // Keep the entire pointer path inside the VS Code webview.
+  const c = await panStart(true);
   await page.mouse.move(c.x, c.y);
   await page.mouse.down();
   const steps = Math.round(PAN_MS / 16);
   const t0 = Date.now();
   for (let i = 1; i <= steps; i++) {
-    const a = (2 * Math.PI * i) / steps;
+    const a = (1.5 * Math.PI * i) / steps;
     await page.mouse.move(c.x - 200 + 200 * Math.cos(a), c.y + 120 * Math.sin(a));
     const wait = t0 + i * 16 - Date.now();
     if (wait > 0) await sleep(wait);
   }
   await page.mouse.up();
+  return c;
 }
 
 async function wheelSweep() {
-  const c = await panStart();
+  const box = await paneBox();
+  const c = { x: box.x + box.width * 0.25, y: box.y + box.height * 0.34 };
   await page.mouse.move(c.x, c.y);
-  for (const dy of [...Array(12).fill(-120), ...Array(12).fill(120)]) {
+  await sleep(150);
+  for (const dy of [...Array(12).fill(-120), ...Array(8).fill(120)]) {
     await page.mouse.wheel(0, dy);
     await sleep(60);
   }
+  return c;
 }
 
-async function generate() {
-  const before = pipeline().filter((r) => r.event === "pipeline.canvas.twoAnimationFrames").length;
-  const t0 = Date.now();
-  await frame.locator("button", { hasText: /^\s*Generate\s*$/ }).first().click();
-  for (let i = 0; i < 1800; i++) {
+const sentRequests = () => new Set(pipeline().filter((r) => r.event === "pipeline.request.sent").map((r) => r.requestId));
+
+async function generate(depthChange, needsOwnFrame = true) {
+  const prior = depthChange?.prior ?? sentRequests();
+  const t0 = depthChange?.at ?? Date.now();
+  const button = frame.getByRole("button", { name: "Generate", exact: true });
+  let retried = false;
+  let requestId = null;
+  if (!depthChange) await button.click({ delay: 70, timeout: 15000 });
+  while (Date.now() - t0 < 120000) {
     if (aborted) throw new Error("memory guard fired");
-    if (pipeline().filter((r) => r.event === "pipeline.canvas.twoAnimationFrames").length > before) break;
+    const rows = pipeline();
+    const pending = new Set(rows.filter((r) => r.event === "pipeline.request.sent" && !prior.has(r.requestId)
+      && r.webview?.origin?.startsWith(depthChange ? "topbar.graphDepth.change" : "topbar.generate"))
+      .map((r) => r.requestId));
+    const sent = pending.size > 0;
+    const commit = needsOwnFrame ? null : rows.find((r) => r.event === "pipeline.canvas.commit" && pending.has(r.requestId));
+    const frameEvent = rows.find((r) => r.event === "pipeline.canvas.twoAnimationFrames" &&
+      (pending.has(r.requestId) || (commit && r.monotonicMs >= commit.monotonicMs)));
+    if (frameEvent) {
+      requestId = frameEvent.requestId;
+      break;
+    }
+    if (!depthChange && !sent && Date.now() - t0 > 3000 && !retried) {
+      retried = true;
+      log("Generate click retry: no request sent");
+      await button.click({ delay: 100, timeout: 15000 });
+    }
+    if (!depthChange && !sent && Date.now() - t0 > 12000) throw new Error("Generate did not send a request");
     await sleep(250);
   }
+  if (!requestId) throw new Error("Analysis did not render within 120 seconds");
   await settle(60_000);
-  return Date.now() - t0;
+  return { wallMs: Date.now() - t0, requestId };
 }
 
 /** Pipeline timings of the last completed request: analysis vs. webview vs. canvas. */
-function lastRequestTimings() {
+function requestTimings(id) {
   const rows = pipeline();
-  const frames = rows.filter((r) => r.event === "pipeline.canvas.twoAnimationFrames");
-  const last = frames.at(-1);
+  const last = rows.find((r) => r.requestId === id && r.event === "pipeline.canvas.twoAnimationFrames");
   if (!last) return null;
-  const id = last.requestId;
   const of = (ev) => rows.filter((r) => r.requestId === id && r.event === ev).at(-1);
   const sent = of("pipeline.request.sent");
   const received = of("pipeline.result.received");
-  const commit = of("pipeline.canvas.commit");
+  const commit = rows.find((r) => r.requestId === id && r.event === "pipeline.canvas.commit");
+  const analysis = of("depth.end");
+  const begin = of("request.begin");
+  const post = of("postMessage.call");
   const w = (r) => r?.webview ?? r?.detail ?? null;
   const ms = (a, b) => (w(a) && w(b) ? Math.round((w(b).monotonicMs - w(a).monotonicMs) * 10) / 10 : null);
   return {
     requestId: id,
+    analysisMs: analysis?.durationMs ?? null,
+    extensionRequestToPostMs: begin && post ? Math.round((post.monotonicMs - begin.monotonicMs) * 10) / 10 : null,
+    receiveAt: w(received)?.monotonicMs,
     analysisAndTransferMs: ms(sent, received),
     receiveToCommitMs: ms(received, commit),
     commitToFramesMs: ms(commit, last),
@@ -421,15 +604,186 @@ async function shot(name) {
   return file;
 }
 
+async function verifyInteractions(depthChange) {
+  result.checks = {};
+  const check = async (name, action) => {
+    try {
+      result.checks[name] = { ok: true, evidence: await action() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error).split("\n")[0] };
+    }
+    save();
+    log(name, JSON.stringify(result.checks[name]));
+  };
+  const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
+  const click = async (rect, double = false) => {
+    const o = await frameOffset();
+    const x = o.dx + rect.x + rect.w / 2;
+    const y = o.dy + rect.y + rect.h / 2;
+    await (double ? page.mouse.dblclick(x, y, { delay: 50 }) : page.mouse.click(x, y, { delay: 50 }));
+  };
+  const nodeNamed = async (title) => (await geometry()).nodes.find((n) => n.title === title);
+  const inspector = async (name) => {
+    await frame.locator(".selectedNodeView .kvVal", { hasText: name }).first().waitFor({ timeout: 5000 });
+    return name;
+  };
+  const findVisible = async (candidates) => {
+    for (const candidate of candidates) {
+      const { x, y, w, h } = candidate.rect;
+      const hit = await exp(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.matches(".cgWebgl > canvas")), { x: x + w / 2, y: y + h / 2 });
+      if (hit) return candidate;
+    }
+    throw new Error("no unobstructed canvas target");
+  };
+  const source = async (rect, line) => {
+    await click(rect, true);
+    const editor = page.locator(".monaco-editor.focused");
+    await editor.first().waitFor({ timeout: 8000 })
+      .catch(() => { throw new Error("double-click did not focus the source editor"); });
+    const selection = page.locator(".statusbar").getByText(new RegExp(`Ln (?:${line}),`));
+    await selection.first().waitFor({ timeout: 8000 }).catch(async () => {
+      const status = await page.locator(".statusbar").innerText();
+      throw new Error(`source editor focused, expected line ${line}; status ${status.replace(/\s+/g, " ")}`);
+    });
+    return await selection.first().innerText();
+  };
+
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  const show = frame.locator('button[title="Show Inspector (I)"]');
+  if (await show.count()) await show.first().press("Enter");
+  await clickFit();
+  if (process.env.MEMBER) {
+    const member = async () => (await geometry()).nodes.flatMap((n) => n.children).find((n) => n.title === process.env.MEMBER);
+    await check("class member selection", async () => {
+      await click((await member()).rect);
+      return inspector(process.env.MEMBER.replace(/\(\)$/, ""));
+    });
+    await check("class member source", async () => source((await member()).rect, process.env.SOURCE_LINE));
+    return;
+  }
+
+  const title = process.env.SELECT ?? "getCookie()";
+  await check("node selection and Inspector", async () => {
+    await click((await nodeNamed(title)).rect);
+    if (!(await nodeNamed(title)).selected) {
+      await frame.waitForFunction((title) => window.__cogicWebglDebug.geometry().nodes.some((n) => n.title === title && n.selected), title, { timeout: 5000 });
+    }
+    return inspector(title.replace(/\(\)$/, ""));
+  });
+  await check("Focus", async () => {
+    const button = frame.locator("[data-focus-state]");
+    await button.press("Enter");
+    await frame.locator('[data-focus-state="active"][aria-pressed="true"]').waitFor({ timeout: 5000 });
+    await shot("focus-webgl");
+    await button.press("Enter");
+    return "1-hop active";
+  });
+  await check("aggregate badge", async () => {
+    const hide = frame.locator('button[title="Hide Inspector (I)"]');
+    if (await hide.count()) await hide.first().press("Enter");
+    await clearGraphSelection("webgl");
+    const list = frame.locator(".panel--aggregate .aggregateList");
+    const badges = (await geometry()).badges.filter((b) => !b.covered).sort((a, b) => b.count - a.count);
+    for (const target of badges) {
+      if (!await findVisible([target]).catch(() => null)) continue;
+      await click(target.rect);
+      if (!await list.waitFor({ timeout: 1200 }).then(() => true, () => false)) continue;
+      const count = await list.locator("li").count();
+      if (count !== target.count) throw new Error(`expected ${target.count} relations, got ${count}`);
+      return { kind: target.kind, count };
+    }
+    throw new Error("no visible badge opened aggregate relations");
+  });
+  const moveGraphDown = async () => {
+    const c = await panStart();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.mouse.move(c.x + 30, c.y + 170, { steps: 10 });
+    await page.mouse.up();
+    await settle();
+  };
+  for (const kind of ["file", "folder"]) {
+    await check(`${kind} group collapse and expand`, async () => {
+      const pick = async () => {
+        return findVisible((await geometry()).nodes
+          .filter((n) => n.kind === kind && n.header && !n.collapsed)
+          .map((n) => ({ id: n.id, rect: n.header })));
+      };
+      await clickFit();
+      const target = await pick().catch(async () => { await moveGraphDown(); return pick(); });
+      const toggle = async (rect, collapsed) => {
+        await click(rect);
+        await frame.waitForFunction(({ id, collapsed }) =>
+          window.__cogicWebglDebug.geometry().nodes.some((n) => n.id === id && n.collapsed === collapsed),
+          { id: target.id, collapsed }, { timeout: 5000 });
+      };
+      await toggle(target.rect, true);
+      await clickFit();
+      const collapsedHeader = async () => findVisible((await geometry()).nodes
+        .filter((n) => n.id === target.id && n.header)
+        .map((n) => ({ rect: n.header })));
+      const collapsed = await collapsedHeader().catch(async () => { await moveGraphDown(); return collapsedHeader(); });
+      await toggle(collapsed.rect, false);
+      await clickFit();
+      return target.id;
+    });
+  }
+  await check("Zoom, Pan and Fit View", async () => {
+    await clickFit();
+    const fit = (await geometry()).viewport;
+    await frame.locator('button[title="Zoom in"]').click();
+    const zoom = (await settle()).viewport;
+    const c = await panStart();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.mouse.move(c.x - 90, c.y + 55, { steps: 12 });
+    await page.mouse.up();
+    const moved = (await settle()).viewport;
+    await clickFit();
+    const restored = (await settle()).viewport;
+    if (zoom.zoom <= fit.zoom || Math.hypot(moved.x - zoom.x, moved.y - zoom.y) < 10 ||
+        Math.hypot(restored.x - fit.x, restored.y - fit.y) > 1 || Math.abs(restored.zoom - fit.zoom) > 0.001) {
+      throw new Error(JSON.stringify({ fit, zoom, moved, restored }));
+    }
+    return { fit, zoom, moved, restored };
+  });
+  await check("node drag", async () => {
+    const { rect } = await nodeNamed(title);
+    const o = await frameOffset();
+    const x = o.dx + rect.x + rect.w / 2;
+    const y = o.dy + rect.y + rect.h / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 38, y + 22, { steps: 10 });
+    await page.mouse.up();
+    const after = (await nodeNamed(title)).rect;
+    const distance = Math.hypot(after.x - rect.x, after.y - rect.y);
+    if (distance < 5) throw new Error(`node moved only ${distance}px`);
+    return distance;
+  });
+  await check("node source", async () => {
+    await generate();
+    await clickFit();
+    return source((await nodeNamed(title)).rect, process.env.SOURCE_LINE);
+  });
+}
+
 try {
   await setup();
-  await frame.locator('select[aria-label="Graph depth"]').selectOption(DEPTH);
-  await sleep(800);
-  if (MODE === "visual") {
-    const gen = await generate();
-    log(`generated in ${gen} ms`);
+  const depthSelect = frame.locator('select[aria-label="Graph depth"]');
+  const depthChange = await depthSelect.inputValue() === DEPTH ? null : { prior: sentRequests(), at: Date.now() };
+  if (depthChange) await depthSelect.selectOption(DEPTH);
+  if (MODE === "interaction") {
+    await verifyInteractions(depthChange);
+  } else if (MODE === "visual") {
+    const gen = await generate(depthChange);
+    log(`generated in ${gen.wallMs} ms`);
     let s = await waitRenderer("reactflow");
-    if (process.env.EXPAND_ALL === "1") result.expand = await expandAll("reactflow");
+    if (process.env.EXPAND_ALL === "1") {
+      result.expand = await expandAll("reactflow");
+      await clearGraphSelection("reactflow");
+    }
     if (process.env.SELECT) {
       await clickFit();
       const node = frame.locator(".react-flow__node-code", { hasText: process.env.SELECT }).first();
@@ -454,6 +808,9 @@ try {
           await sleep(120);
         }
         s = await settle();
+        if (process.env.EXPAND_ALL === "1" && r === "webgl" && s.collapsed > 0) {
+          throw new Error(`visual switch still has ${s.collapsed} collapsed groups`);
+        }
         const file = await shot(`${view}-${r}`);
         result.runs.push({ view, renderer: r, state: s, file });
         log(view, r, JSON.stringify(s.viewport), `nodes=${s.nodes} badges=${s.badges}`);
@@ -465,61 +822,91 @@ try {
     const phase = async (name) => {
       await clickFit();
       const state = await settle();
-      const out = { state, memBefore: await memory() };
+      const out = run[name] = { state, memBefore: await memory() };
+      save();
       out.idle = await measure(() => sleep(2000));
       out.pan = await measure(pan);
-      out.wheel = await measure(wheelSweep);
-      await clickFit();
-      await settle();
-      for (let i = 0; i < 6; i++) { await frame.locator('button[title="Zoom in"]').click(); await sleep(150); }
+      save();
+      await clickFit(state.viewport);
+      const zoom = frame.locator('button[title="Zoom in"]');
+      for (let i = 0; i < 6; i++) {
+        const before = (await canvasState()).viewport.zoom;
+        await zoom.press("Enter");
+        await sleep(300);
+        if (before < 2.199 && (await canvasState()).viewport.zoom <= before) {
+          await zoom.press("Enter");
+          await sleep(300);
+        }
+      }
       out.zoomedState = await settle();
+      save();
       out.panZoomed = await measure(pan);
+      save();
+      await clickFit(state.viewport);
+      out.wheel = await measure(wheelSweep);
       out.memAfter = await memory();
       out.webgl = (await canvasState()).stats ?? null;
-      run[name] = out;
       save();
       log(name, `pan p95=${out.pan.p95} p99=${out.pan.p99} moved=${out.pan.viewportMoved} wheel p95=${out.wheel.p95} panZoomed p95=${out.panZoomed.p95} heap=${out.memAfter.heapMB} gpu=${out.memAfter.gpuMB}`);
     };
+    run.gpu = await app.evaluate(async ({ app: a }) => ({
+      features: a.getGPUFeatureStatus(),
+      devices: (await a.getGPUInfo("complete")).gpuDevice,
+    }));
     run.memStart = await memory();
-    run.cold = { wallMs: await generate(), timings: lastRequestTimings(), state: await settle(), mem: await memory() };
+    const cold = await generate(depthChange);
+    run.cold = { wallMs: cold.wallMs, timings: requestTimings(cold.requestId), state: await settle(), mem: await memory() };
     log("cold", JSON.stringify(run.cold.timings));
     result.runs.push(run);
-    await phase("default");
+    save();
+    const webglFrame = run.cold.state.stats?.firstFrameAt;
+    if (webglFrame != null && run.cold.timings?.receiveAt != null) {
+      run.cold.webglReceiveToFirstFrameMs = Math.round((webglFrame - run.cold.timings.receiveAt) * 10) / 10;
+    }
+    if (process.env.FIXTURE !== "650" || process.env.EXPAND_ALL !== "1") await phase("default");
     if (process.env.EXPAND_ALL === "1") {
       await clickFit();
       const t0 = Date.now();
-      run.expand = { clicks: await expandAll(RENDERER) };
+      run.expand = { clicks: [] };
+      await expandAll(RENDERER, run.expand.clicks);
       run.expand.totalMs = Date.now() - t0;
       run.expand.state = await settle();
       run.expand.mem = await memory();
       run.expand.sumClickToFrameMs = Math.round(run.expand.clicks.reduce((a, c) => a + (c.clickToFrameMs ?? 0), 0));
       run.expand.longTaskMs = run.expand.clicks.reduce((a, c) => a + c.longTaskMs, 0);
       log("expanded", run.expand.clicks.length, "clicks", `sum click->frame ${run.expand.sumClickToFrameMs} ms`, `nodes=${run.expand.state.nodes}`);
+      await clearGraphSelection(RENDERER);
       await phase("expanded");
     }
     if (process.env.WARM === "1") {
-      run.warm = { wallMs: await generate(), timings: lastRequestTimings(), mem: await memory() };
+      const warm = await generate();
+      run.warm = { wallMs: warm.wallMs, timings: requestTimings(warm.requestId), mem: await memory() };
       log("warm", JSON.stringify(run.warm.timings));
     }
     const cycles = Number(process.env.CYCLES ?? 0);
     run.cycles = [];
     for (let i = 0; i < cycles; i++) {
-      await generate();
+      // A refresh from editor activation can supersede the explicit request after commit.
+      // A committed regeneration followed by a frame is sufficient for the working-set sample.
+      await generate(null, false);
       await sleep(3000);
       run.cycles.push(await memory());
+      save();
     }
     run.minFreeMiB = minFree;
     save();
     await shot(`perf-${RENDERER}`);
   }
   result.minFreeMiB = minFree;
-  result.ok = !aborted;
+  result.ok = !aborted && Object.values(result.checks ?? {}).every((check) => check.ok);
 } catch (error) {
   result.error = String(error?.stack ?? error);
   log("ERROR", result.error);
   try { await page?.screenshot({ path: path.join(OUT, "error.png") }); } catch { /* ignore */ }
 } finally {
+  result.minFreeMiB = minFree;
   save();
   clearInterval(guard);
   await app.close().catch(() => {});
+  if (!result.ok) process.exitCode = 1;
 }
