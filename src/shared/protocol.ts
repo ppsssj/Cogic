@@ -362,7 +362,12 @@ export type AnalysisRequestMeta = {
   startedAt: string;
 };
 
+/** The canvas renderer (P16 prototype): React Flow unless the hidden setting chooses "webgl". */
+export type CanvasRenderer = "reactflow" | "webgl";
+
 export type ExtToWebviewMessage =
+  /** The hidden setting cogic.experimental.renderer (P16); React Flow when unset or unknown. */
+  | { type: "canvasRenderer"; payload: { renderer: CanvasRenderer } }
   /** The hidden setting cogic.experimental.dataflowMotion (P15-R1); safe when unset (P15-RC). */
   | { type: "dataflowMotion"; payload: { policy: DataflowMotionPolicy } }
   | { type: "analysisLifecycle"; requestId: string; state: "running" | "completed" | "cancelled" | "failed" | "superseded"; sequence?: number }

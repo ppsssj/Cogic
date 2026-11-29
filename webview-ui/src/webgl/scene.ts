@@ -1,0 +1,1204 @@
+// P16 WebGL graph scene (PixiJS 8). Draws the same React Flow node/edge arrays CanvasPane builds, in the same
+// order React Flow paints them: all nodes (by style zIndex, then array order), then all edges (by edge zIndex)
+// above them, then edge labels and aggregate badges on top. Renders on demand only.
+import "pixi.js/unsafe-eval";
+import {
+  autoDetectRenderer,
+  Container,
+  FillGradient,
+  Graphics,
+  NineSliceSprite,
+  RendererType,
+  Sprite,
+  CanvasSource,
+  Texture,
+  type TextureSource,
+  TilingSprite,
+  type Renderer,
+} from "pixi.js";
+import { getViewportForBounds } from "reactflow";
+import { createLowDetailMode } from "../../../src/shared/edgeDetail";
+import { Atlas, resolutionBucket } from "./atlas";
+import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
+import { edgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type Pt } from "./edges";
+import {
+  badgeParts,
+  buildVNodes,
+  edgeLabelWidth,
+  handleAnchor,
+  paintAggregateBadge,
+  paintCode,
+  paintEdgeLabel,
+  paintHeader,
+  type BadgeInfo,
+  type Box,
+  type ChildItem,
+  type FlowEdge,
+  type FlowNode,
+  type VNode,
+} from "./model";
+import { StyleProbe } from "./styleProbe";
+
+export type Viewport = { x: number; y: number; zoom: number };
+
+export type SceneCallbacks = {
+  onNodeClick: (event: MouseEvent, node: FlowNode) => void;
+  onNodeDoubleClick: (event: MouseEvent, node: FlowNode) => void;
+  onNodeContextMenu: (event: MouseEvent, node: FlowNode) => void;
+  onPaneClick: (event: MouseEvent) => void;
+  onMoveEnd?: (viewport: Viewport) => void;
+  onLowDetailChange?: (low: boolean) => void;
+};
+
+type AggregateData = {
+  id: string;
+  kind: string;
+  source: string;
+  target: string;
+  members: unknown[];
+  selected: boolean;
+  muted?: boolean;
+  focusRelatedIds?: string[];
+  focusedLabel?: string;
+  onSelect: (selection: { id: string; kind: string; source: string; target: string; members: unknown[] }) => void;
+};
+
+type NodeDisplay = {
+  key: string;
+  container: Container;
+  sprite?: Sprite; // code card or group header
+  body?: Graphics;
+  shadow?: NineSliceSprite;
+  texKey?: string;
+};
+
+type LabelDisplay = {
+  sprite: Sprite;
+  x: number;
+  y: number;
+  offsetY: number;
+  screenScale: boolean; // aggregate badges keep screen size when zoomed out
+  w: number;
+  h: number;
+  margin: number;
+  texKey: string;
+  paint: (ctx: CanvasRenderingContext2D, hover: boolean) => void;
+  badge?: { info: BadgeInfo; agg: AggregateData };
+  alpha: number;
+  covered?: boolean;
+};
+
+type Hit =
+  | { type: "badge"; label: LabelDisplay }
+  | { type: "child"; node: VNode; item: ChildItem }
+  | { type: "header"; node: VNode }
+  | { type: "node"; node: VNode }
+  | { type: "pane" };
+
+export type SceneStats = {
+  renderer: string;
+  rendererType: number;
+  webglVersion: number | null;
+  gpu: string | null;
+  frames: number;
+  lastFrameMs: number;
+  lastDrawCalls: number;
+  buildMs: { vnodes: number; nodes: number; edges: number; labels: number; total: number };
+  firstFrameAt: number | null;
+  setDataAt: number | null;
+  nodes: number;
+  edges: number;
+  visibleNodes: number;
+  atlas: { resolution: number; pages: number; bytes: number; entries: number; paints: number; paintMs: number; uploads: number };
+  uiAtlas: { resolution: number; pages: number; bytes: number; entries: number };
+  edgeVertices: number;
+  contextLost: number;
+  lowDetail: boolean;
+  viewport: Viewport;
+};
+
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 2.2;
+const SETTLE_MS = 180;
+const DEFAULT_MARKER = "#b1b1b7";
+const DOT_COLOR = "#91919a";
+const AGGREGATE_LABEL_OFFSET = 26;
+
+function clamp(v: number, lo: number, hi: number) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function ease(t: number) {
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+export class GraphScene {
+  private renderer!: Renderer;
+  private host: HTMLElement;
+  private canvas!: HTMLCanvasElement;
+  private cb: SceneCallbacks;
+  private probe: StyleProbe;
+  private root = new Container();
+  private world = new Container();
+  private dots!: TilingSprite;
+  private dotSource!: TextureSource;
+  private edgeLayer = new Container();
+  private nodeLayer = new Container();
+  private labelLayer = new Container();
+  private pulseLayer = new Container();
+  private atlas: Atlas;
+  private uiAtlas: Atlas;
+  private nodes: FlowNode[] = [];
+  private edges: FlowEdge[] = [];
+  private vnodes = new Map<string, VNode>();
+  private drawOrder: VNode[] = [];
+  private displays = new Map<string, NodeDisplay>();
+  private labels: LabelDisplay[] = [];
+  private gradients = new Map<string, FillGradient>();
+  private shadowTextures = new Map<string, Texture>();
+  private vp: Viewport = { x: 0, y: 0, zoom: 1 };
+  private anim: { from: Viewport; to: Viewport; start: number; dur: number; resolve: () => void } | null = null;
+  private raf = 0;
+  private settleTimer = 0;
+  private declutterTimer = 0;
+  private lowDetail = createLowDetailMode();
+  private dpr = window.devicePixelRatio || 1;
+  private hover: { kind: "child" | "header" | "badge"; id: string } | null = null;
+  private drag: { mode: "pan" | "node" | "pending"; startX: number; startY: number; vp: Viewport; node?: VNode; rel?: { x: number; y: number }; moved: boolean; pointerId: number } | null = null;
+  private overrides = new Map<string, { x: number; y: number }>();
+  private topologyKey = "";
+  private suppressClick = false;
+  private pulses: Array<{ g: Graphics; start: number; dur: number; s0: number; s1: number; cx: number; cy: number }> = [];
+  private pulseTokens = new Map<string, number>();
+  private resizeObserver: ResizeObserver;
+  private destroyed = false;
+  private drawCalls = 0;
+  private edgeRebuildPending = false;
+  stats: SceneStats;
+
+  private constructor(host: HTMLElement, cb: SceneCallbacks) {
+    this.host = host;
+    this.cb = cb;
+    this.probe = new StyleProbe(host);
+    this.atlas = new Atlas(resolutionBucket(1, this.dpr));
+    this.uiAtlas = new Atlas(resolutionBucket(1, this.dpr));
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.stats = {
+      renderer: "pending", rendererType: 0, webglVersion: null, gpu: null, frames: 0, lastFrameMs: 0, lastDrawCalls: 0,
+      buildMs: { vnodes: 0, nodes: 0, edges: 0, labels: 0, total: 0 }, firstFrameAt: null, setDataAt: null,
+      nodes: 0, edges: 0, visibleNodes: 0,
+      atlas: { resolution: 0, pages: 0, bytes: 0, entries: 0, paints: 0, paintMs: 0, uploads: 0 },
+      uiAtlas: { resolution: 0, pages: 0, bytes: 0, entries: 0 },
+      edgeVertices: 0, contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 },
+    };
+  }
+
+  static async create(host: HTMLElement, cb: SceneCallbacks): Promise<GraphScene> {
+    const scene = new GraphScene(host, cb);
+    await scene.init();
+    return scene;
+  }
+
+  private async init() {
+    const rect = this.host.getBoundingClientRect();
+    this.renderer = await autoDetectRenderer({
+      preference: "webgl",
+      width: Math.max(1, rect.width),
+      height: Math.max(1, rect.height),
+      resolution: this.dpr,
+      autoDensity: true,
+      antialias: true,
+      backgroundAlpha: 0,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: true, // screenshots of the webview must see the last frame
+    });
+    if (this.destroyed) {
+      this.renderer.destroy();
+      return;
+    }
+    this.canvas = this.renderer.canvas as HTMLCanvasElement;
+    this.host.appendChild(this.canvas);
+    this.stats.rendererType = this.renderer.type;
+    this.stats.renderer = this.renderer.type === RendererType.WEBGL ? "webgl" : this.renderer.type === RendererType.WEBGPU ? "webgpu" : "other";
+    if (this.renderer.type === RendererType.WEBGL) {
+      const gl = (this.renderer as unknown as { gl: WebGL2RenderingContext }).gl;
+      this.stats.webglVersion = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext ? 2 : 1;
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      this.stats.gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
+      this.countDrawCalls(gl);
+    }
+    this.canvas.addEventListener("webglcontextlost", this.onContextLost);
+    this.canvas.addEventListener("webglcontextrestored", this.onContextRestored);
+
+    // background dots (React Flow <Background gap={24} size={1}/>): a world-aligned tile with mipmaps
+    const tile = document.createElement("canvas");
+    const tr = 128 / 24; // power-of-two tile for repeat + mipmaps (WebGL1-safe)
+    tile.width = 128;
+    tile.height = 128;
+    const tctx = tile.getContext("2d")!;
+    tctx.fillStyle = DOT_COLOR;
+    for (const [cx, cy] of [[0, 0], [128, 0], [0, 128], [128, 128]]) {
+      tctx.beginPath();
+      tctx.arc(cx, cy, 0.5 * tr, 0, Math.PI * 2);
+      tctx.fill();
+    }
+    this.dotSource = new CanvasSource({ resource: tile, resolution: tr, autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear", mipmapFilter: "linear" });
+    this.dots = new TilingSprite({ texture: new Texture({ source: this.dotSource }), width: 1, height: 1 });
+
+    this.nodeLayer.sortableChildren = true;
+    this.edgeLayer.sortableChildren = true;
+    // React Flow: .react-flow__nodes is one stacking context (z auto) while every edge z-level is its own
+    // <svg class="react-flow__edges" style="z-index: N">, so all edges paint above all nodes; labels (7000) on top.
+    this.world.addChild(this.nodeLayer, this.pulseLayer, this.edgeLayer, this.labelLayer);
+    this.root.addChild(this.dots, this.world);
+
+    const c = this.canvas;
+    c.addEventListener("pointerdown", this.onPointerDown);
+    c.addEventListener("pointermove", this.onPointerMove);
+    c.addEventListener("pointerup", this.onPointerUp);
+    c.addEventListener("pointercancel", this.onPointerUp);
+    c.addEventListener("pointerleave", this.onPointerLeave);
+    c.addEventListener("wheel", this.onWheel, { passive: false });
+    c.addEventListener("click", this.onClick);
+    c.addEventListener("dblclick", this.onDblClick);
+    c.addEventListener("contextmenu", this.onContextMenu);
+    this.resizeObserver.observe(this.host);
+    this.requestRender();
+  }
+
+  // ---------- data ----------
+
+  setData(nodes: FlowNode[], edges: FlowEdge[]) {
+    if (this.destroyed) return;
+    const t0 = performance.now();
+    this.stats.setDataAt = t0;
+    const topo = nodes.map((n) => `${n.id}:${n.parentNode ?? ""}:${n.position.x},${n.position.y}`).join("|");
+    if (topo !== this.topologyKey) {
+      this.overrides.clear();
+      this.topologyKey = topo;
+    }
+    this.nodes = nodes;
+    this.edges = edges;
+    this.rebuildNodes();
+    const t1 = performance.now();
+    this.rebuildEdges();
+    const t2 = performance.now();
+    this.stats.buildMs.edges = t2 - t1;
+    this.stats.buildMs.total = t2 - t0;
+    this.stats.nodes = nodes.length;
+    this.stats.edges = edges.length;
+    this.requestRender();
+  }
+
+  private rebuildNodes() {
+    const t0 = performance.now();
+    this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides);
+    const t1 = performance.now();
+    this.stats.buildMs.vnodes = t1 - t0;
+    this.drawOrder = [...this.vnodes.values()].sort((a, b) => a.z - b.z || a.order - b.order);
+    const seen = new Set<string>();
+    for (const v of this.drawOrder) {
+      seen.add(v.id);
+      let d = this.displays.get(v.id);
+      if (!d) {
+        d = { key: "", container: new Container() };
+        this.displays.set(v.id, d);
+        this.nodeLayer.addChild(d.container);
+      }
+      d.container.zIndex = v.z * 1e6 + v.order;
+      d.container.position.set(v.x, v.y);
+      d.container.alpha = v.alpha;
+      if (d.key !== v.key) {
+        this.buildNodeDisplay(v, d);
+        d.key = v.key;
+        d.texKey = undefined; // repaint on next frame if visible
+      }
+      this.checkPulse(v);
+    }
+    for (const [id, d] of this.displays) {
+      if (seen.has(id)) continue;
+      d.container.destroy({ children: true });
+      this.displays.delete(id);
+    }
+    this.stats.buildMs.nodes = performance.now() - t1;
+  }
+
+  private gradient(g: LinearGradient): FillGradient {
+    const key = JSON.stringify(g);
+    let fg = this.gradients.get(key);
+    if (!fg) {
+      const a = (g.angleDeg * Math.PI) / 180;
+      const dx = Math.sin(a);
+      const dy = -Math.cos(a);
+      // normalized box space; exact for 0/90/180/270deg, corner-to-corner for diagonals
+      const start = { x: 0.5 - dx / 2, y: 0.5 - dy / 2 };
+      const end = { x: 0.5 + dx / 2, y: 0.5 + dy / 2 };
+      fg = new FillGradient({
+        type: "linear",
+        start,
+        end,
+        textureSpace: "local",
+        colorStops: g.stops.map((s) => {
+          const c = parseColor(s.color) ?? { r: 0, g: 0, b: 0, a: 0 };
+          return { offset: clamp(s.pos, 0, 1), color: rgbaString(c) };
+        }),
+      });
+      this.gradients.set(key, fg);
+    }
+    return fg;
+  }
+
+  /** Fills, borders, inset rings and outer shadows of a group box as vectors (groups are too large for textures). */
+  private drawBox(g: Graphics, w: number, h: number, st: BoxStyle, dashed: boolean) {
+    const r = Math.min(st.radius, w / 2, h / 2);
+    const bg = toPixi(st.backgroundColor);
+    if (bg.alpha > 0) g.roundRect(0, 0, w, h, r).fill({ color: bg.color, alpha: bg.alpha });
+    for (const grad of [...st.gradients].reverse()) g.roundRect(0, 0, w, h, r).fill(this.gradient(grad));
+    for (const s of st.shadows.filter((x) => x.inset && x.blur === 0 && !x.x && !x.y && x.spread > 0)) {
+      const c = toPixi(s.color);
+      const inset = st.top.width + s.spread / 2;
+      g.roundRect(inset, inset, w - 2 * inset, h - 2 * inset, Math.max(0, r - inset)).stroke({ width: s.spread, color: c.color, alpha: c.alpha });
+    }
+    const bw = st.top.width;
+    if (bw > 0 && st.top.style !== "none") {
+      const c = toPixi(st.top.color);
+      const half = bw / 2;
+      if (!dashed) {
+        g.roundRect(half, half, w - bw, h - bw, Math.max(0, r - half)).stroke({ width: bw, color: c.color, alpha: c.alpha });
+      } else {
+        const pts = roundRectPoints(half, half, w - bw, h - bw, Math.max(0, r - half));
+        traceDashes(g, pts, [3 * bw, 3 * bw]);
+        g.stroke({ width: bw, color: c.color, alpha: c.alpha, cap: "butt" });
+      }
+    }
+  }
+
+  private shadowSprite(st: BoxStyle): NineSliceSprite | undefined {
+    const outer = st.shadows.filter((s) => !s.inset && s.blur > 0);
+    if (!outer.length) return undefined;
+    const m = boxOverflow({ ...st, shadows: outer });
+    const r = st.radius;
+    const core = 2 * r + 4;
+    const key = JSON.stringify([outer, r]);
+    let tex = this.shadowTextures.get(key);
+    if (!tex) {
+      const size = core + 2 * m;
+      const res = 2;
+      const c = document.createElement("canvas");
+      c.width = Math.ceil(size * res);
+      c.height = Math.ceil(size * res);
+      const ctx = c.getContext("2d")!;
+      ctx.scale(res, res);
+      paintBox(ctx, m, m, core, core, {
+        ...st,
+        shadows: outer,
+        backgroundColor: "rgba(0,0,0,0)",
+        gradients: [],
+        top: { ...st.top, width: 0 },
+        right: { ...st.right, width: 0 },
+        bottom: { ...st.bottom, width: 0 },
+        left: { ...st.left, width: 0 },
+      });
+      tex = new Texture({ source: new CanvasSource({ resource: c, resolution: res }) });
+      this.shadowTextures.set(key, tex);
+    }
+    const edge = m + r + 2;
+    const s = new NineSliceSprite({ texture: tex, leftWidth: edge, rightWidth: edge, topHeight: edge, bottomHeight: edge });
+    s.position.set(-m, -m);
+    return s;
+  }
+
+  private buildNodeDisplay(v: VNode, d: NodeDisplay) {
+    d.container.removeChildren().forEach((c) => c.destroy());
+    d.sprite = undefined;
+    d.body = undefined;
+    d.shadow = undefined;
+    if (v.kind === "code") {
+      d.sprite = new Sprite(Texture.EMPTY);
+      d.sprite.position.set(-v.margin, -v.margin);
+      d.container.addChild(d.sprite);
+      return;
+    }
+    const gs = this.probe.groupStyle(v.kind, v.groupStates ?? "");
+    const shadow = this.shadowSprite(gs.body);
+    if (shadow) {
+      shadow.width = v.w + 2 * -shadow.x;
+      shadow.height = v.h + 2 * -shadow.y;
+      d.shadow = shadow;
+      d.container.addChild(shadow);
+    }
+    const body = new Graphics();
+    this.drawBox(body, v.w, v.h, gs.body, gs.dashed);
+    for (const hb of ["in-control", "out-control", "in-dataflow", "out-dataflow"].map((k) => gs.handles[k])) {
+      const x = hb.xa * v.w + hb.xb;
+      const y = hb.ya * v.h + hb.yb;
+      const fill = toPixi(hb.box.backgroundColor);
+      const stroke = toPixi(hb.box.top.color);
+      const bw = hb.box.top.width;
+      body.circle(x + hb.w / 2, y + hb.h / 2, hb.w / 2 - bw / 2).fill({ color: fill.color, alpha: fill.alpha });
+      if (bw) body.circle(x + hb.w / 2, y + hb.h / 2, hb.w / 2 - bw / 2).stroke({ width: bw, color: stroke.color, alpha: stroke.alpha });
+    }
+    d.body = body;
+    d.container.addChild(body);
+    d.sprite = new Sprite(Texture.EMPTY);
+    d.sprite.position.set(v.header!.x - v.margin, v.header!.y - v.margin);
+    d.container.addChild(d.sprite);
+  }
+
+  private nodeTexKey(v: VNode) {
+    const hoverChild = this.hover?.kind === "child" && v.children?.some((c) => c.item.id === this.hover!.id) ? this.hover.id : "";
+    const hoverHeader = this.hover?.kind === "header" && this.hover.id === v.id ? "h" : "";
+    return `${v.key}|${hoverChild}|${hoverHeader}`;
+  }
+
+  private ensureNodeTexture(v: VNode, d: NodeDisplay) {
+    const key = this.nodeTexKey(v);
+    if (d.texKey === key && this.atlas.has(key) && d.sprite) return;
+    if (!d.sprite) return;
+    const m = v.margin;
+    if (v.kind === "code") {
+      const hoverChild = key.split("|").at(-2) || null;
+      d.sprite.texture = this.atlas.get(key, v.w + 2 * m, v.h + 2 * m, (ctx) => {
+        ctx.translate(m, m);
+        paintCode(ctx, v, this.probe, hoverChild);
+      });
+    } else {
+      const hb = v.header!;
+      const hover = key.endsWith("|h");
+      d.sprite.texture = this.atlas.get(key, hb.w + 2 * m, hb.h + 2 * m, (ctx) => {
+        ctx.translate(m, m);
+        paintHeader(ctx, v, this.probe, hover);
+      });
+    }
+    d.texKey = key;
+  }
+
+  // ---------- edges ----------
+
+  private rebuildEdges() {
+    const t0 = performance.now();
+    for (const c of this.edgeLayer.removeChildren()) c.destroy();
+    const css = this.probe.edgeStroke();
+    const low = this.lowDetail.low;
+    type Layer = { solid: Graphics; dashed: Graphics; dashedSolid: Graphics };
+    const layers = new Map<number, Layer>();
+    const layer = (z: number): Layer => {
+      let l = layers.get(z);
+      if (!l) {
+        l = { solid: new Graphics(), dashed: new Graphics(), dashedSolid: new Graphics() };
+        const c = new Container();
+        c.zIndex = z;
+        c.addChild(l.solid, l.dashedSolid, l.dashed);
+        this.edgeLayer.addChild(c);
+        layers.set(z, l);
+      }
+      return l;
+    };
+    const labelSpecs: Array<Omit<LabelDisplay, "sprite">> = [];
+    let vertices = 0;
+    for (const e of this.edges) {
+      const s = this.vnodes.get(e.source);
+      const t = this.vnodes.get(e.target);
+      if (!s || !t) continue;
+      const isDataflow = e.type === "dataflow";
+      const sa = handleAnchor(s, e.sourceHandle ?? (isDataflow ? "out-dataflow" : "out-control"), this.probe);
+      const ta = handleAnchor(t, e.targetHandle ?? (isDataflow ? "in-dataflow" : "in-control"), this.probe);
+      if (!sa || !ta) continue;
+      const data = (e.data ?? {}) as { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; aggregate?: AggregateData };
+      const geo = edgePath(e.type, sa, ta, data.lane ?? 0);
+      const cmds = parsePath(geo.d);
+      const stroke = toPixi(e.style?.stroke ?? css.color);
+      const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
+      const focusContext = e.className?.includes("cgFocus--context");
+      const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha;
+      const dash = parseDash(e.style?.strokeDasharray);
+      const L = layer(e.zIndex ?? 0);
+      const style = { width, color: stroke.color, alpha, cap: "butt" as const, join: "miter" as const };
+      if (dash) {
+        traceDashes(L.dashed, flatten(cmds, 4), dash);
+        L.dashed.stroke(style);
+        tracePath(L.dashedSolid, cmds);
+        L.dashedSolid.stroke(style);
+      } else {
+        tracePath(L.solid, cmds);
+        L.solid.stroke(style);
+      }
+      // marker
+      const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
+      if (marker) {
+        const last = cmds[cmds.length - 1];
+        const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
+        const mc = toPixi(marker.color ?? DEFAULT_MARKER);
+        const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha;
+        const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
+        for (const g of target) {
+          const sc = traceArrow(g, end, endAngle(cmds), marker.width ?? 12.5, width);
+          g.fill({ color: mc.color, alpha: mAlpha });
+          g.stroke({ width: sc, color: mc.color, alpha: mAlpha, join: "round", cap: "round" });
+        }
+      }
+      vertices += cmds.length;
+      // labels and badges (React Flow's edge label layer)
+      if (data.aggregate) {
+        const agg = data.aggregate;
+        const info: BadgeInfo = {
+          id: agg.id,
+          kind: agg.kind,
+          count: agg.members.length,
+          focusedLabel: agg.focusedLabel,
+          focusRelated: agg.focusRelatedIds?.length,
+          selected: agg.selected,
+          muted: Boolean(agg.muted),
+        };
+        const p = badgeParts(info, this.probe, low);
+        const m = boxOverflow(p.st.box) + 2;
+        labelSpecs.push({
+          x: geo.labelX,
+          y: geo.labelY,
+          offsetY: isDataflow ? -AGGREGATE_LABEL_OFFSET : 0,
+          screenScale: true,
+          w: p.w,
+          h: p.h,
+          margin: m,
+          texKey: `badge|${info.kind}|${info.count}|${info.focusedLabel ?? ""}|${info.focusRelated ?? ""}|${info.selected}|${low}`,
+          paint: (ctx, hover) => {
+            ctx.translate(m, m);
+            paintAggregateBadge(ctx, info, this.probe, low, hover);
+          },
+          badge: { info, agg },
+          alpha: p.st.opacity < 1 ? p.st.opacity : info.muted && !info.selected ? 0.45 : 1,
+        });
+      } else if (data.label) {
+        const slot = this.probe.edgeLabelStyle();
+        const text = data.label;
+        const w = edgeLabelWidth(text, slot);
+        const m = boxOverflow(slot.box) + 2;
+        const border = data.highlighted ? "rgba(56,189,248,0.75)" : undefined;
+        labelSpecs.push({
+          x: geo.labelX,
+          y: geo.labelY,
+          offsetY: 0,
+          screenScale: false,
+          w,
+          h: slot.height,
+          margin: m,
+          texKey: `label|${text}|${border ?? ""}`,
+          paint: (ctx) => {
+            ctx.translate(m, m);
+            paintEdgeLabel(ctx, text, slot, border);
+          },
+          alpha: data.muted ? 0.28 : data.collapsedBridge ? 0.55 : 1,
+        });
+      }
+    }
+    for (const l of layers.values()) {
+      l.dashed.visible = !low;
+      l.dashedSolid.visible = low;
+    }
+    this.stats.edgeVertices = vertices;
+    const t1 = performance.now();
+    this.rebuildLabels(labelSpecs);
+    this.stats.buildMs.labels = performance.now() - t1;
+    this.stats.buildMs.edges = t1 - t0;
+  }
+
+  private rebuildLabels(specs: Array<Omit<LabelDisplay, "sprite">>) {
+    for (const l of this.labels) l.sprite.destroy();
+    this.labels = specs.map((s) => {
+      const sprite = new Sprite(Texture.EMPTY);
+      sprite.alpha = s.alpha;
+      this.labelLayer.addChild(sprite);
+      return { ...s, sprite };
+    });
+    this.placeLabels();
+    this.scheduleDeclutter();
+  }
+
+  private placeLabels() {
+    const scale = Math.max(1, 1 / this.vp.zoom);
+    for (const l of this.labels) {
+      const s = l.screenScale ? scale : 1;
+      l.sprite.scale.set(s);
+      l.sprite.position.set(l.x - (l.w / 2 + l.margin) * s, l.y + l.offsetY * s - (l.h / 2 + l.margin) * s);
+    }
+  }
+
+  private labelScreenRect(l: LabelDisplay) {
+    const s = l.screenScale ? Math.max(1, 1 / this.vp.zoom) : 1;
+    const cx = l.x * this.vp.zoom + this.vp.x;
+    const cy = (l.y + l.offsetY * s) * this.vp.zoom + this.vp.y;
+    const k = s * this.vp.zoom;
+    return { left: cx - (l.w / 2) * k, right: cx + (l.w / 2) * k, top: cy - (l.h / 2) * k, bottom: cy + (l.h / 2) * k };
+  }
+
+  private scheduleDeclutter() {
+    window.clearTimeout(this.declutterTimer);
+    this.declutterTimer = window.setTimeout(() => this.declutter(), 150);
+  }
+
+  /** Same rule as declutterBadges: hide badges that cover a group header or a badge with more relations. */
+  private declutter() {
+    type R = { left: number; right: number; top: number; bottom: number };
+    const overlaps = (a: R, b: R) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const taken: R[] = [];
+    const view = this.viewRectWorld(0);
+    for (const v of this.drawOrder) {
+      if (!v.header || !intersects(v, view)) continue;
+      const hx = (v.x + v.header.x) * this.vp.zoom + this.vp.x;
+      const hy = (v.y + v.header.y) * this.vp.zoom + this.vp.y;
+      taken.push({ left: hx, right: hx + v.header.w * this.vp.zoom, top: hy, bottom: hy + v.header.h * this.vp.zoom });
+    }
+    const badges = this.labels.filter((l) => l.badge);
+    badges.sort((a, b) => Number(b.badge!.info.selected) - Number(a.badge!.info.selected) || b.badge!.info.count - a.badge!.info.count);
+    for (const b of badges) {
+      const r = this.labelScreenRect(b);
+      const covered = !b.badge!.info.selected && taken.some((t) => overlaps(r, t));
+      if (!covered) taken.push(r);
+      b.covered = covered;
+      b.sprite.visible = !covered;
+    }
+    this.requestRender();
+  }
+
+  // ---------- frame ----------
+
+  requestRender() {
+    if (this.raf || this.destroyed) return;
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  private frame = (now: number) => {
+    this.raf = 0;
+    if (this.destroyed || !this.renderer) return;
+    const t0 = performance.now();
+    let again = false;
+    if (this.anim) {
+      const t = Math.min(1, (now - this.anim.start) / this.anim.dur);
+      const k = ease(t);
+      const { from, to } = this.anim;
+      this.applyViewport({ x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, zoom: from.zoom + (to.zoom - from.zoom) * k }, false);
+      if (t >= 1) {
+        const done = this.anim.resolve;
+        this.anim = null;
+        done();
+        this.onViewportSettled();
+      } else again = true;
+    }
+    if (this.edgeRebuildPending) {
+      this.edgeRebuildPending = false;
+      this.rebuildEdges();
+    }
+    this.world.position.set(this.vp.x, this.vp.y);
+    this.world.scale.set(this.vp.zoom);
+    this.updateDots();
+    // cull and make sure visible items have textures
+    const view = this.viewRectWorld(64 / this.vp.zoom);
+    let visible = 0;
+    for (const v of this.drawOrder) {
+      const d = this.displays.get(v.id);
+      if (!d) continue;
+      const on = intersects(v, view, v.margin + (v.header ? v.header.h : 0));
+      d.container.visible = on && v.alpha > 0;
+      if (on) {
+        visible++;
+        this.ensureNodeTexture(v, d);
+      }
+    }
+    const uiRes = this.uiAtlas.resolution;
+    for (const l of this.labels) {
+      if (l.covered) continue;
+      const r = this.labelScreenRect(l);
+      const on = r.right > 0 && r.left < this.renderer.width && r.bottom > 0 && r.top < this.renderer.height;
+      l.sprite.visible = on;
+      if (!on) continue;
+      const hover = Boolean(this.hover?.kind === "badge" && l.badge && this.hover.id === l.badge.info.id);
+      const key = `${l.texKey}|${hover}|${uiRes}`;
+      if (l.sprite.texture === Texture.EMPTY || (l.sprite as Sprite & { _k?: string })._k !== key) {
+        l.sprite.texture = this.uiAtlas.get(key, l.w + 2 * l.margin, l.h + 2 * l.margin, (ctx) => l.paint(ctx, hover));
+        (l.sprite as Sprite & { _k?: string })._k = key;
+      }
+    }
+    this.stats.visibleNodes = visible;
+    // pulses
+    for (const p of [...this.pulses]) {
+      const t = (now - p.start) / p.dur;
+      if (t >= 1) {
+        p.g.destroy();
+        this.pulses.splice(this.pulses.indexOf(p), 1);
+        continue;
+      }
+      p.g.alpha = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
+      const sc = p.s0 + (p.s1 - p.s0) * ease(t);
+      p.g.scale.set(sc);
+      again = true;
+    }
+    this.atlas.flush();
+    this.uiAtlas.flush();
+    this.drawCalls = 0;
+    this.renderer.render(this.root);
+    this.stats.lastDrawCalls = this.drawCalls;
+    this.stats.frames++;
+    this.stats.lastFrameMs = performance.now() - t0;
+    if (this.stats.firstFrameAt === null && this.nodes.length) this.stats.firstFrameAt = performance.now();
+    this.syncStats();
+    if (again) this.requestRender();
+  };
+
+  private syncStats() {
+    const a = this.atlas;
+    this.stats.atlas = { resolution: a.resolution, pages: a.pageCount, bytes: a.bytes, entries: a.entryCount, paints: a.paints, paintMs: Math.round(a.paintMs), uploads: a.uploads };
+    const u = this.uiAtlas;
+    this.stats.uiAtlas = { resolution: u.resolution, pages: u.pageCount, bytes: u.bytes, entries: u.entryCount };
+    this.stats.lowDetail = this.lowDetail.low;
+  }
+
+  private updateDots() {
+    const w = this.renderer.width;
+    const h = this.renderer.height;
+    this.dots.width = w;
+    this.dots.height = h;
+    this.dots.tileScale.set(this.vp.zoom);
+    this.dots.tilePosition.set(this.vp.x, this.vp.y);
+  }
+
+  private countDrawCalls(gl: WebGL2RenderingContext | WebGLRenderingContext) {
+    const wrap = (name: "drawElements" | "drawArrays") => {
+      const orig = (gl[name] as (...a: unknown[]) => void).bind(gl);
+      (gl as unknown as Record<string, unknown>)[name] = (...a: unknown[]) => {
+        this.drawCalls++;
+        orig(...a);
+      };
+    };
+    wrap("drawElements");
+    wrap("drawArrays");
+  }
+
+  // ---------- camera ----------
+
+  getViewport(): Viewport {
+    return { ...this.vp };
+  }
+
+  private applyViewport(vp: Viewport, settle = true) {
+    const zoomChanged = vp.zoom !== this.vp.zoom;
+    this.vp = { x: vp.x, y: vp.y, zoom: clamp(vp.zoom, MIN_ZOOM, MAX_ZOOM) };
+    this.stats.viewport = { ...this.vp };
+    if (zoomChanged) {
+      this.placeLabels();
+      const next = this.lowDetail.update(this.vp.zoom);
+      if (next !== null) {
+        this.cb.onLowDetailChange?.(next);
+        this.edgeRebuildPending = true; // badges drop the kind text; dashes switch
+      }
+    }
+    if (settle) this.scheduleSettle();
+    this.requestRender();
+  }
+
+  setViewport(vp: Viewport, opts?: { duration?: number }): Promise<boolean> {
+    if (opts?.duration && opts.duration > 0) {
+      return new Promise((resolve) => {
+        this.anim?.resolve();
+        this.anim = { from: { ...this.vp }, to: { ...vp, zoom: clamp(vp.zoom, MIN_ZOOM, MAX_ZOOM) }, start: performance.now(), dur: opts.duration!, resolve: () => resolve(true) };
+        this.requestRender();
+      });
+    }
+    this.anim = null;
+    this.applyViewport(vp);
+    return Promise.resolve(true);
+  }
+
+  setCenter(x: number, y: number, opts?: { zoom?: number; duration?: number }) {
+    const zoom = clamp(opts?.zoom ?? this.vp.zoom, MIN_ZOOM, MAX_ZOOM);
+    const w = this.renderer?.width ?? 1;
+    const h = this.renderer?.height ?? 1;
+    return this.setViewport({ x: w / 2 - x * zoom, y: h / 2 - y * zoom, zoom }, { duration: opts?.duration });
+  }
+
+  fitView(opts?: { padding?: number; duration?: number; minZoom?: number; maxZoom?: number }) {
+    if (!this.vnodes.size || !this.renderer) return false;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const v of this.vnodes.values()) {
+      x0 = Math.min(x0, v.x);
+      y0 = Math.min(y0, v.y);
+      x1 = Math.max(x1, v.x + v.w);
+      y1 = Math.max(y1, v.y + v.h);
+    }
+    const vp = getViewportForBounds({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, this.renderer.width, this.renderer.height, opts?.minZoom ?? MIN_ZOOM, opts?.maxZoom ?? MAX_ZOOM, opts?.padding ?? 0.1);
+    void this.setViewport(vp, { duration: opts?.duration });
+    return true;
+  }
+
+  zoomBy(factor: number, duration = 0) {
+    const w = this.renderer.width / 2;
+    const h = this.renderer.height / 2;
+    const zoom = clamp(this.vp.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+    return this.setViewport({ x: w - ((w - this.vp.x) * zoom) / this.vp.zoom, y: h - ((h - this.vp.y) * zoom) / this.vp.zoom, zoom }, { duration });
+  }
+
+  private scheduleSettle() {
+    window.clearTimeout(this.settleTimer);
+    this.settleTimer = window.setTimeout(() => this.onViewportSettled(), SETTLE_MS);
+  }
+
+  /** After zoom/pan stops: pick the texture resolution for the new zoom and declutter badges. */
+  private onViewportSettled() {
+    if (this.destroyed) return;
+    const res = resolutionBucket(this.vp.zoom, this.dpr);
+    if (res !== this.atlas.resolution || this.atlas.occupancy < 0.5) {
+      const old = this.atlas;
+      this.atlas = new Atlas(res);
+      for (const d of this.displays.values()) d.texKey = undefined;
+      // Visible items repaint in the next frame; the old pages stay valid until then.
+      requestAnimationFrame(() => old.destroy());
+    }
+    const uiRes = resolutionBucket(Math.max(1, this.vp.zoom), this.dpr);
+    if (uiRes !== this.uiAtlas.resolution || this.uiAtlas.occupancy < 0.5) {
+      const old = this.uiAtlas;
+      this.uiAtlas = new Atlas(uiRes);
+      for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
+      requestAnimationFrame(() => old.destroy());
+    }
+    this.declutter();
+    this.cb.onMoveEnd?.(this.getViewport());
+    this.requestRender();
+  }
+
+  private viewRectWorld(pad: number) {
+    const z = this.vp.zoom;
+    const w = this.renderer?.width ?? 0;
+    const h = this.renderer?.height ?? 0;
+    return { x0: -this.vp.x / z - pad, y0: -this.vp.y / z - pad, x1: (w - this.vp.x) / z + pad, y1: (h - this.vp.y) / z + pad };
+  }
+
+  private resize() {
+    if (!this.renderer || this.destroyed) return;
+    const r = this.host.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return;
+    this.renderer.resize(r.width, r.height);
+    this.requestRender();
+  }
+
+  // ---------- node lookup for the React Flow instance adapter ----------
+
+  getNode(id: string) {
+    const v = this.vnodes.get(id);
+    if (!v) return undefined;
+    return { ...v.flow, position: this.overrides.get(id) ?? v.flow.position, positionAbsolute: { x: v.x, y: v.y }, width: v.w, height: v.h };
+  }
+
+  getNodes() {
+    return [...this.vnodes.keys()].map((id) => this.getNode(id)!);
+  }
+
+  /**
+   * Read-only screen geometry for measurement harnesses (P16): the canvas has no DOM per node, so a harness
+   * finds where to click here and then uses real mouse events.
+   */
+  debugGeometry() {
+    const r = this.canvas.getBoundingClientRect();
+    const z = this.vp.zoom;
+    const toScreen = (x: number, y: number, w: number, h: number) => ({ x: r.left + x * z + this.vp.x, y: r.top + y * z + this.vp.y, w: w * z, h: h * z });
+    return {
+      viewport: this.getViewport(),
+      nodes: this.drawOrder.map((v) => ({
+        id: v.id,
+        kind: v.kind,
+        title: String((v.flow.data as { title?: string }).title ?? ""),
+        collapsed: v.collapsed ?? null,
+        selected: Boolean(v.flow.selected || (v.flow.data as { selected?: boolean }).selected),
+        rect: toScreen(v.x, v.y, v.w, v.h),
+        header: v.header ? toScreen(v.x + v.header.x, v.y + v.header.y, v.header.w, v.header.h) : null,
+        children: (v.children ?? []).map((c) => ({ id: c.item.id, title: c.item.title, rect: toScreen(v.x + c.box.x, v.y + c.box.y, c.box.w, c.box.h) })),
+      })),
+      badges: this.labels.filter((l) => l.badge).map((l) => {
+        const b = this.labelScreenRect(l);
+        return { id: l.badge!.info.id, kind: l.badge!.info.kind, count: l.badge!.info.count, covered: Boolean(l.covered), rect: { x: r.left + b.left, y: r.top + b.top, w: b.right - b.left, h: b.bottom - b.top } };
+      }),
+    };
+  }
+
+  // ---------- focus pulse (cgNodePulse / cgChildPulse) ----------
+
+  private checkPulse(v: VNode) {
+    const token = (v.flow.data as { focusPulseToken?: number }).focusPulseToken;
+    const prev = this.pulseTokens.get(v.id);
+    this.pulseTokens.set(v.id, token ?? 0);
+    if (token && token !== prev) this.startPulse({ x: v.x - 9, y: v.y - 9, w: v.w + 18, h: v.h + 18 }, 18, 900, 0.96, 1.07);
+    for (const c of v.children ?? []) {
+      const ct = (c.item as ChildItem & { focusPulseToken?: number }).focusPulseToken;
+      const key = `${v.id}::${c.item.id}`;
+      const cp = this.pulseTokens.get(key);
+      this.pulseTokens.set(key, ct ?? 0);
+      if (ct && ct !== cp) this.startPulse({ x: v.x + c.box.x - 5, y: v.y + c.box.y - 5, w: c.box.w + 10, h: c.box.h + 10 }, 14, 900, 0.96, 1.05);
+    }
+  }
+
+  private startPulse(b: Box, radius: number, dur: number, s0: number, s1: number) {
+    const accent = toPixi(getComputedStyle(this.host).getPropertyValue("--accent") || "#38bdf8");
+    const g = new Graphics();
+    g.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, radius).stroke({ width: 1, color: accent.color, alpha: 0.42 });
+    g.roundRect(-b.w / 2 - 3, -b.h / 2 - 3, b.w + 6, b.h + 6, radius + 3).stroke({ width: 6, color: accent.color, alpha: 0.08 });
+    g.position.set(b.x + b.w / 2, b.y + b.h / 2);
+    g.alpha = 0;
+    this.pulseLayer.addChild(g);
+    this.pulses.push({ g, start: performance.now(), dur, s0, s1, cx: b.x, cy: b.y });
+    this.requestRender();
+  }
+
+  // ---------- input ----------
+
+  private toWorld(clientX: number, clientY: number) {
+    const r = this.canvas.getBoundingClientRect();
+    const sx = clientX - r.left;
+    const sy = clientY - r.top;
+    return { sx, sy, x: (sx - this.vp.x) / this.vp.zoom, y: (sy - this.vp.y) / this.vp.zoom };
+  }
+
+  private hitTest(clientX: number, clientY: number): Hit {
+    const p = this.toWorld(clientX, clientY);
+    for (let i = this.labels.length - 1; i >= 0; i--) {
+      const l = this.labels[i];
+      if (!l.badge || l.covered || !l.sprite.visible) continue;
+      const r = this.labelScreenRect(l);
+      if (p.sx >= r.left && p.sx <= r.right && p.sy >= r.top && p.sy <= r.bottom) return { type: "badge", label: l };
+    }
+    for (let i = this.drawOrder.length - 1; i >= 0; i--) {
+      const v = this.drawOrder[i];
+      if (v.alpha === 0) continue;
+      if (v.header) {
+        const hx = v.x + v.header.x;
+        const hy = v.y + v.header.y;
+        if (p.x >= hx && p.x <= hx + v.header.w && p.y >= hy && p.y <= hy + v.header.h) return { type: "header", node: v };
+      }
+      if (p.x < v.x || p.x > v.x + v.w || p.y < v.y || p.y > v.y + v.h) continue;
+      for (const c of v.children ?? []) {
+        const b = c.box;
+        if (p.x >= v.x + b.x && p.x <= v.x + b.x + b.w && p.y >= v.y + b.y && p.y <= v.y + b.y + b.h) return { type: "child", node: v, item: c.item };
+      }
+      return { type: "node", node: v };
+    }
+    return { type: "pane" };
+  }
+
+  private onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    const hit = this.hitTest(e.clientX, e.clientY);
+    this.suppressClick = false;
+    const base = { startX: e.clientX, startY: e.clientY, vp: { ...this.vp }, moved: false, pointerId: e.pointerId };
+    if (hit.type === "node" && hit.node.kind === "code") {
+      const own = this.overrides.get(hit.node.id) ?? hit.node.flow.position;
+      this.drag = { ...base, mode: "pending", node: hit.node, rel: { ...own } };
+    } else {
+      this.drag = { ...base, mode: "pan" };
+    }
+    this.anim?.resolve();
+    this.anim = null;
+    this.canvas.setPointerCapture(e.pointerId);
+  };
+
+  private onPointerMove = (e: PointerEvent) => {
+    const d = this.drag;
+    if (!d) {
+      this.updateHover(e.clientX, e.clientY);
+      return;
+    }
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.moved && Math.hypot(dx, dy) < 3) return;
+    d.moved = true;
+    if (d.mode === "pending") d.mode = "node";
+    this.host.classList.add("cgWebgl--grabbing");
+    if (d.mode === "pan") {
+      this.applyViewport({ x: d.vp.x + dx, y: d.vp.y + dy, zoom: this.vp.zoom });
+      return;
+    }
+    // node drag, kept inside the parent group (extent: "parent")
+    const v = d.node!;
+    const parent = v.flow.parentNode ? this.vnodes.get(v.flow.parentNode) : undefined;
+    let nx = d.rel!.x + dx / this.vp.zoom;
+    let ny = d.rel!.y + dy / this.vp.zoom;
+    if (parent) {
+      nx = clamp(nx, 0, Math.max(0, parent.w - v.w));
+      ny = clamp(ny, 0, Math.max(0, parent.h - v.h));
+    }
+    this.overrides.set(v.id, { x: nx, y: ny });
+    this.rebuildNodes();
+    this.edgeRebuildPending = true;
+    this.requestRender();
+  };
+
+  private onPointerUp = (e: PointerEvent) => {
+    const d = this.drag;
+    this.drag = null;
+    this.host.classList.remove("cgWebgl--grabbing");
+    if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
+    if (d?.moved) {
+      this.suppressClick = true;
+      this.scheduleSettle();
+    }
+  };
+
+  private onPointerLeave = () => {
+    if (!this.drag && this.hover) {
+      this.hover = null;
+      this.host.classList.remove("cgWebgl--pointer");
+      this.requestRender();
+    }
+  };
+
+  private updateHover(clientX: number, clientY: number) {
+    const hit = this.hitTest(clientX, clientY);
+    let next: GraphScene["hover"] = null;
+    if (hit.type === "child" && (hit.item.onClick || hit.item.onDoubleClick)) next = { kind: "child", id: hit.item.id };
+    else if (hit.type === "header") next = { kind: "header", id: hit.node.id };
+    else if (hit.type === "badge") next = { kind: "badge", id: hit.label.badge!.info.id };
+    this.host.classList.toggle("cgWebgl--pointer", Boolean(next));
+    if (next?.kind !== this.hover?.kind || next?.id !== this.hover?.id) {
+      this.hover = next;
+      this.requestRender();
+    }
+  }
+
+  private onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    const factor = e.ctrlKey && navigator.platform.toUpperCase().includes("MAC") ? 10 : 1;
+    const delta = -e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002) * factor;
+    const p = this.toWorld(e.clientX, e.clientY);
+    const zoom = clamp(this.vp.zoom * 2 ** delta, MIN_ZOOM, MAX_ZOOM);
+    this.anim = null;
+    this.applyViewport({ x: p.sx - p.x * zoom, y: p.sy - p.y * zoom, zoom });
+  };
+
+  private onClick = (e: MouseEvent) => {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
+    const hit = this.hitTest(e.clientX, e.clientY);
+    if (hit.type === "badge") {
+      const a = hit.label.badge!.agg;
+      a.onSelect({ id: a.id, kind: a.kind, source: a.source, target: a.target, members: a.members });
+      return;
+    }
+    if (hit.type === "header") {
+      const data = hit.node.flow.data as { onSelect?: () => void; onToggleCollapsed?: () => void };
+      data.onSelect?.();
+      data.onToggleCollapsed?.();
+      return;
+    }
+    if (hit.type === "child") {
+      hit.item.onClick?.(e);
+      return;
+    }
+    if (hit.type === "node") {
+      this.cb.onNodeClick(e, hit.node.flow);
+      return;
+    }
+    this.cb.onPaneClick(e);
+  };
+
+  private onDblClick = (e: MouseEvent) => {
+    const hit = this.hitTest(e.clientX, e.clientY);
+    if (hit.type === "child") {
+      hit.item.onDoubleClick?.();
+      return;
+    }
+    if (hit.type === "node") {
+      // CodeNode's own handler stops propagation, so React Flow's onNodeDoubleClick runs only without it.
+      const data = hit.node.flow.data as { onDoubleClick?: () => void };
+      if (data.onDoubleClick) data.onDoubleClick();
+      else this.cb.onNodeDoubleClick(e, hit.node.flow);
+    }
+  };
+
+  private onContextMenu = (e: MouseEvent) => {
+    const hit = this.hitTest(e.clientX, e.clientY);
+    if (hit.type === "node" || hit.type === "child" || hit.type === "header") {
+      this.cb.onNodeContextMenu(e, hit.node.flow);
+    }
+  };
+
+  // ---------- context loss / teardown ----------
+
+  private onContextLost = (e: Event) => {
+    e.preventDefault();
+    this.stats.contextLost++;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  };
+
+  private onContextRestored = () => {
+    // Pixi re-creates GL objects on restore; our CPU-side atlases re-upload when marked dirty.
+    for (const d of this.displays.values()) d.texKey = undefined;
+    const oldA = this.atlas;
+    const oldU = this.uiAtlas;
+    this.atlas = new Atlas(oldA.resolution);
+    this.uiAtlas = new Atlas(oldU.resolution);
+    oldA.destroy();
+    oldU.destroy();
+    for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
+    this.rebuildEdges();
+    this.requestRender();
+  };
+
+  destroy() {
+    this.destroyed = true;
+    cancelAnimationFrame(this.raf);
+    window.clearTimeout(this.settleTimer);
+    window.clearTimeout(this.declutterTimer);
+    this.resizeObserver.disconnect();
+    this.anim = null;
+    if (this.canvas) {
+      const c = this.canvas;
+      c.removeEventListener("pointerdown", this.onPointerDown);
+      c.removeEventListener("pointermove", this.onPointerMove);
+      c.removeEventListener("pointerup", this.onPointerUp);
+      c.removeEventListener("pointercancel", this.onPointerUp);
+      c.removeEventListener("pointerleave", this.onPointerLeave);
+      c.removeEventListener("wheel", this.onWheel);
+      c.removeEventListener("click", this.onClick);
+      c.removeEventListener("dblclick", this.onDblClick);
+      c.removeEventListener("contextmenu", this.onContextMenu);
+      c.removeEventListener("webglcontextlost", this.onContextLost);
+      c.removeEventListener("webglcontextrestored", this.onContextRestored);
+    }
+    this.atlas.destroy();
+    this.uiAtlas.destroy();
+    for (const g of this.gradients.values()) g.destroy();
+    for (const t of this.shadowTextures.values()) t.destroy(true);
+    this.gradients.clear();
+    this.shadowTextures.clear();
+    this.root.destroy({ children: true });
+    this.dotSource?.destroy();
+    this.probe.dispose();
+    if (this.renderer) {
+      this.renderer.destroy({ removeView: true });
+    }
+  }
+}
+
+function intersects(v: { x: number; y: number; w: number; h: number }, r: { x0: number; y0: number; x1: number; y1: number }, pad = 0) {
+  return v.x + v.w + pad >= r.x0 && v.x - pad <= r.x1 && v.y + v.h + pad >= r.y0 && v.y - pad <= r.y1;
+}
+
+/** A rounded rectangle outline as points (for dashed borders). */
+function roundRectPoints(x: number, y: number, w: number, h: number, r: number): Pt[] {
+  const pts: Pt[] = [];
+  const arc = (cx: number, cy: number, a0: number) => {
+    for (let i = 0; i <= 8; i++) {
+      const a = a0 + (i / 8) * (Math.PI / 2);
+      pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+    }
+  };
+  pts.push({ x: x + r, y });
+  arc(x + w - r, y + r, -Math.PI / 2);
+  arc(x + w - r, y + h - r, 0);
+  arc(x + r, y + h - r, Math.PI / 2);
+  arc(x + r, y + r, Math.PI);
+  pts.push({ x: x + r, y });
+  return pts;
+}

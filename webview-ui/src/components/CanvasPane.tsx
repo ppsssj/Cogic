@@ -78,6 +78,8 @@ import {
 } from "../lib/debugLog";
 import type { ChipKey } from "./FiltersBar";
 import { pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
+import { PixiGraphCanvas } from "../webgl/PixiGraphCanvas";
+import type { CanvasRenderer } from "../../../src/shared/protocol";
 
 type InterfaceSubkind = "interface" | "type" | "enum";
 function getInterfaceSubkind(n: GraphNode): InterfaceSubkind | undefined {
@@ -2269,6 +2271,7 @@ export const CanvasPane = memo(function CanvasPane({
   onSelectAggregate,
   onClearAggregate,
   dataflowMotion = DEFAULT_DATAFLOW_MOTION_POLICY,
+  renderer = "reactflow",
 }: Props) {
   const rfRef = useRef<ReactFlowInstance | null>(null);
   const profileTimes = useRef({ nodesMs: 0, drawnEdgesMs: 0, edgesMs: 0 });
@@ -3792,57 +3795,9 @@ export const CanvasPane = memo(function CanvasPane({
     </div>
   );
 
-  return (
-    <section className="canvas" onContextMenu={handleCanvasContextMenu}>
-      {!hasData ? (
-        loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
-      ) : (
-        <div className="canvasFlow" ref={canvasFlowRef}>
-          {loadingState?.active ? renderLoadingState("inline") : null}
-          <ReactFlowProvider key={`provider:recovery:${recoveryTick}`}>
-            <ReactFlow
-              key={`flow:recovery:${recoveryTick}`}
-              nodes={displayNodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              edgeTypes={edgeTypes}
-              nodesDraggable={false}
-              panOnDrag
-              selectionOnDrag={false}
-              zoomOnDoubleClick={false}
-              onNodeClick={handleNodeClick}
-              onNodeDoubleClick={handleNodeDoubleClick}
-              onNodeContextMenu={handleNodeContextMenu}
-              onPaneClick={onClearSelection}
-              onMoveEnd={(_, viewport) => {
-                if (!traceVisible) {
-                  normalViewportRef.current = { signature: filteredGraphSignature, viewport };
-                }
-              }}
-              fitView
-              onlyRenderVisibleElements={!renderAllForExport}
-              minZoom={0.1}
-              maxZoom={2.2}
-              proOptions={{ hideAttribution: true }}
-              onInit={(inst) => {
-                rfRef.current = inst;
-                pushWebviewDebugEvent("canvas.reactflow.init", {
-                  renderedNodes: nodes.length,
-                  renderedEdges: edges.length,
-                  visibleHasData,
-                  recoveryTick,
-                  autoViewportEffects: ENABLE_AUTO_VIEWPORT_EFFECTS,
-                });
-                scheduleCanvasSnapshots("reactflow-init");
-                if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
-                  // Initial mount frames the whole graph, same role as Fit Graph.
-                  fitGraphView(inst, 250);
-                }
-              }}
-            >
-              <LowDetailEdges containerRef={canvasFlowRef} suspended={renderAllForExport} />
-              <AggregateBadgeScale containerRef={canvasFlowRef} suspended={renderAllForExport} />
-              <Background gap={24} size={1} />
+  // Overlays shared by both renderers (P16): zoom/focus/fit controls, banners, notices, trace controls.
+  const canvasOverlays = (
+    <>
 
               <div className="canvasControls canvasOverlay">
                 <button className="iconBtn" onClick={onZoomIn} title="Zoom in">
@@ -3966,8 +3921,90 @@ export const CanvasPane = memo(function CanvasPane({
                 </div>
               ) : null}
 
+    </>
+  );
+
+  return (
+    <section className="canvas" onContextMenu={handleCanvasContextMenu}>
+      {!hasData ? (
+        loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
+      ) : (
+        <div className="canvasFlow" ref={canvasFlowRef}>
+          {loadingState?.active ? renderLoadingState("inline") : null}
+          {renderer === "webgl" ? (
+            <PixiGraphCanvas
+              nodes={displayNodes}
+              edges={edges}
+              onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
+              onNodeDoubleClick={(event, node) => handleNodeDoubleClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
+              onNodeContextMenu={(event, node) => handleNodeContextMenu(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
+              onPaneClick={onClearSelection}
+              onMoveEnd={(viewport) => {
+                if (!traceVisible) {
+                  normalViewportRef.current = { signature: filteredGraphSignature, viewport };
+                }
+              }}
+              onInit={(inst) => {
+                rfRef.current = inst;
+                pushWebviewDebugEvent("canvas.webgl.init", {
+                  renderedNodes: nodes.length,
+                  renderedEdges: edges.length,
+                  visibleHasData,
+                });
+                if (ENABLE_AUTO_VIEWPORT_EFFECTS) fitGraphView(inst, 0);
+              }}
+            >
+              {canvasOverlays}
+            </PixiGraphCanvas>
+          ) : (
+          <ReactFlowProvider key={`provider:recovery:${recoveryTick}`}>
+            <ReactFlow
+              key={`flow:recovery:${recoveryTick}`}
+              nodes={displayNodes}
+              edges={edges}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              nodesDraggable={false}
+              panOnDrag
+              selectionOnDrag={false}
+              zoomOnDoubleClick={false}
+              onNodeClick={handleNodeClick}
+              onNodeDoubleClick={handleNodeDoubleClick}
+              onNodeContextMenu={handleNodeContextMenu}
+              onPaneClick={onClearSelection}
+              onMoveEnd={(_, viewport) => {
+                if (!traceVisible) {
+                  normalViewportRef.current = { signature: filteredGraphSignature, viewport };
+                }
+              }}
+              fitView
+              onlyRenderVisibleElements={!renderAllForExport}
+              minZoom={0.1}
+              maxZoom={2.2}
+              proOptions={{ hideAttribution: true }}
+              onInit={(inst) => {
+                rfRef.current = inst;
+                pushWebviewDebugEvent("canvas.reactflow.init", {
+                  renderedNodes: nodes.length,
+                  renderedEdges: edges.length,
+                  visibleHasData,
+                  recoveryTick,
+                  autoViewportEffects: ENABLE_AUTO_VIEWPORT_EFFECTS,
+                });
+                scheduleCanvasSnapshots("reactflow-init");
+                if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
+                  // Initial mount frames the whole graph, same role as Fit Graph.
+                  fitGraphView(inst, 250);
+                }
+              }}
+            >
+              <LowDetailEdges containerRef={canvasFlowRef} suspended={renderAllForExport} />
+              <AggregateBadgeScale containerRef={canvasFlowRef} suspended={renderAllForExport} />
+              <Background gap={24} size={1} />
+              {canvasOverlays}
             </ReactFlow>
           </ReactFlowProvider>
+          )}
           {!visibleHasData ? renderEmptyState("no-visible") : null}
         </div>
       )}
@@ -4037,5 +4074,7 @@ type Props = {
   onClearAggregate: () => void;
   /** Which dataflow edges move (P15-R1); safe (none) by default (P15-RC). */
   dataflowMotion?: DataflowMotionPolicy;
+  /** Experimental renderer (P16): React Flow by default; "webgl" draws the same nodes and edges with PixiJS. */
+  renderer?: CanvasRenderer;
   onRegisterSnapshotExporter?: (exporter: ((format: SnapshotFormat) => Promise<string>) | null) => void;
 };

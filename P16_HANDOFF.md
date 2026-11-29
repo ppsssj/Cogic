@@ -21,12 +21,17 @@ Do not merge into main. Do not change the analyzer, C1, GT v1, scorer, PR #62, t
 ### Done
 - Survey of the React Flow renderer (findings below).
 - `pixi.js@8.23.0` added to `webview-ui` (pinned exact; latest stable, published 2026-11-11).
+- Step 1 (first working version, checkpoint commit "P16: WebGL renderer prototype"): `webview-ui/src/webgl/`
+  {css.ts, styleProbe.ts, model.ts, atlas.ts, edges.ts, scene.ts, PixiGraphCanvas.tsx, webgl.css}; CanvasPane
+  renders `<PixiGraphCanvas nodes={displayNodes} edges={edges}>` when `renderer === "webgl"`; overlays shared.
+- Step 2: hidden setting `cogic.experimental.renderer` → `canvasRenderer` message (added to the webview
+  allowlist `isExtToWebviewMessage` in `webview-ui/src/lib/vscode.ts`: without it the message was dropped).
+- Harness `e2e/webgl-compare/run.mjs` (MODE=visual|perf) + `diff.py`. First real check (Hono D1, 3 zoom levels):
+  identical viewports (x, y, zoom equal to 1e-5) and 1.2–2.7 % of pixels differing by > 24/255
+  (`C:\dev\p13\p16-datais-hono-d1`).
 
 ### In progress
-- Step 1: WebGL renderer modules in `webview-ui/src/webgl/` and the CanvasPane switch.
-
-### Not started
-- Step 2: renderer setting `cogic.experimental.renderer` (`"reactflow"` default | `"webgl"`), forwarded like `dataflowMotion`.
+- Visual parity checks on more states (class cards, selection, focus, collapsed/expanded, 650 fixture).
 - Step 3: interactions (zoom/pan, select, drag, collapse, aggregate badge, inspector, open source, fit, focus).
 - Step 4: visual comparison harness + screenshots (also to `%USERPROFILE%\Desktop\Cogic-WebGL-Comparison`).
 - Step 5: performance harness and scenarios A–E; 3+ runs, cold/warm.
@@ -96,9 +101,15 @@ Do not merge into main. Do not change the analyzer, C1, GT v1, scorer, PR #62, t
     - a ReactFlowInstance adapter;
     - context loss handling and full GPU resource disposal on unmount.
 
-## Failed approaches
+## Failed approaches / pitfalls found
 
-(none yet)
+- `new TextureSource({resource: canvas})` uploads nothing in Pixi v8: use `CanvasSource`.
+- `autoDetectRenderer` lazy-loads the renderer with `import()`: Vite then emits chunks that do not load under the
+  webview base href / nonce CSP. Fixed with `inlineDynamicImports` — note `webview-ui/vite.config.js` is a tracked
+  compiled copy that Vite loads before `vite.config.ts`; both carry the option.
+- Z order: React Flow draws each edge z-level as its own `<svg class="react-flow__edges" style="z-index:N">` while
+  `.react-flow__nodes` is one stacking context (z auto): **all edges paint above all nodes** (an earlier note here
+  said the opposite; corrected).
 
 ## Unverified
 

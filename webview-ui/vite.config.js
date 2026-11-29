@@ -6,6 +6,8 @@ export default defineConfig({
         outDir: "dist",
         emptyOutDir: true,
         sourcemap: true,
+        // P16: keep one bundle (see vite.config.ts).
+        rollupOptions: { output: { inlineDynamicImports: true } },
     },
 });
 //# sourceMappingURL=vite.config.js.map

@@ -7,5 +7,10 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     sourcemap: true,
+    rollupOptions: {
+      // One bundle, as before P16: PixiJS loads its renderer with dynamic import(), and chunk URLs and
+      // modulepreload links do not resolve under the webview's base href and nonce-only CSP.
+      output: { inlineDynamicImports: true },
+    },
   },
 });
