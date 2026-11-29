@@ -762,6 +762,10 @@ function CodeNode({
   );
 }
 
+/** Handles on an expanded file group for relations whose source is the file node (top-level code). */
+const MODULE_CONTROL_HANDLE = "out-module";
+const MODULE_DATAFLOW_HANDLE = "out-module-dataflow";
+
 function FileGroupNode({
   data,
   selected,
@@ -801,6 +805,21 @@ function FileGroupNode({
         type="source"
         position={Position.Bottom}
         className="cgHandle cgHandle--group"
+      />
+      {/* Invisible anchors under the header for relations of the module's top-level code. */}
+      <Handle
+        id={MODULE_CONTROL_HANDLE}
+        type="source"
+        position={Position.Bottom}
+        isConnectable={false}
+        className="cgHandle cgHandle--module"
+      />
+      <Handle
+        id={MODULE_DATAFLOW_HANDLE}
+        type="source"
+        position={Position.Bottom}
+        isConnectable={false}
+        className="cgHandle cgHandle--module cgHandle--moduleDataflow"
       />
       <button
         className="cgGroupHeader"
@@ -1172,6 +1191,8 @@ function buildDrawnEdges(
           ? (e.kind === "dataflow" ? "out-dataflow" : "out-control")
           : sourceFileCollapsed
           ? (e.kind === "dataflow" ? "out-dataflow" : "out-control")
+          : sourceNode.kind === "file"
+          ? (e.kind === "dataflow" ? MODULE_DATAFLOW_HANDLE : MODULE_CONTROL_HANDLE)
           : (parentIdByNodeId.has(e.source) ? `out-child-${e.source}` : undefined),
         targetHandleId: targetFolderCollapsed
           ? (e.kind === "dataflow" ? "in-dataflow" : "in-control")
@@ -1199,7 +1220,10 @@ function buildDrawnEdges(
     const tgtKind = visibleNodeKindById.get(e.target);
     if (!srcKind || !tgtKind) return false;
 
-    if ((srcKind === "file" || tgtKind === "file") && !e.collapsedBridge) return false;
+    // The file node is drawn as its group. A relation of the module's top-level code (source: the
+    // file node) is drawn from the group header; other file endpoints are drawn only as bridges.
+    const fromModuleTopLevel = srcKind === "file" && tgtKind !== "file";
+    if ((srcKind === "file" || tgtKind === "file") && !e.collapsedBridge && !fromModuleTopLevel) return false;
     if (collapsedNodeIds.has(e.source) || collapsedNodeIds.has(e.target)) return false;
     return true;
   });
@@ -1730,6 +1754,14 @@ function toReactFlowNodes(
     const key = n.file;
     if (!byFile.has(key)) byFile.set(key, []);
     byFile.get(key)!.push(n);
+  }
+  // A file whose code is only top-level statements has no child nodes. Keep its group when the
+  // file node is the source of a relation, so that those relations have their anchor (no new node).
+  const fileNodeIdsWithRelations = new Set(graph.edges.map((e) => e.source));
+  for (const n of graph.nodes) {
+    if (n.kind === "file" && !byFile.has(n.file) && fileNodeIdsWithRelations.has(n.id)) {
+      byFile.set(n.file, []);
+    }
   }
 
   // Layout parameters
