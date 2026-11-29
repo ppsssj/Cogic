@@ -21,6 +21,7 @@
 | [c1-provenance.md](c1-provenance.md) | 조항별 출처, GT v1 정합성 확인, 미결 항목, 계약 변경 후보, 지원 분류 분리 규칙(D-4) |
 | [RESEARCHER_STEPS.md](RESEARCHER_STEPS.md) | 패킷 전달, 원문 보존, 형식 검증, 비교 절차 |
 | [WORKBENCH_METHOD_CHANGE.md](WORKBENCH_METHOD_CHANGE.md) | 사람 검토를 웹 Focused Review(불일치 판정·그래프 선호·합의 표본)로 바꾼 기록. 문제 구성, 무결성, 제한, 승인 항목(DRAFT) |
+| [C1_RELATION_AUDIT.md](C1_RELATION_AUDIT.md) | C1 관계 정의 타당성 감사(분석 단계). 언어 의미와 표현 선택의 구분, 구현 차이 D-1–D-10, 대안 표현, 사람 비교 후보, GT 영향. C2를 정하지 않음 |
 | [HUMAN_REVIEW_HANDOFF.md](HUMAN_REVIEW_HANDOFF.md) | 사람 파일럿 전달: 패킷 상태·해시, 검토자 안내문, 질문 응답 규칙, 제출 뒤 조정 절차(연구자용) |
 | `pilot/selection.json`, `pilot/build-result.json` | 선정 기록(중립 ID·framework·점수)과 패킷·ZIP 해시 |
 | `templates/` | AI 패킷용 지시문·응답 형식, 사람 패킷용 안내문과 `pilot-feedback.csv` |
