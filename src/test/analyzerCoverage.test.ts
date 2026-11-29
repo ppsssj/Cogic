@@ -136,3 +136,75 @@ suite("Coverage: default parameter initializers", function () {
     assert.ok(!relations(g, ["calls"]).includes("calls asValue -> now"), "now is passed, not called");
   });
 });
+
+suite("Coverage: call / apply / bind / super", function () {
+  this.timeout(30_000);
+  const source = [
+    `function add(a: number, b: number) { return a + b; }`,
+    `function greet(greeting: string) { return greeting + "!"; }`,
+    `export function viaCall() { return add.call(null, 1, 2); }`,
+    `export function viaApply() { return add.apply(null, [3, 4]); }`,
+    `export function viaApplyTuple(t: [number, number]) { return add.apply(null, t); }`,
+    `export function viaApplyArray(xs: number[]) { return add.apply(null, xs as [number, number]); }`,
+    `export function viaBound() { const inc = add.bind(null, 1); return inc(5); }`,
+    `export function viaBoundNoArgs() { const bound = greet.bind(null); return greet.call(null, "hi") + bound("yo"); }`,
+    `export function viaBindInline() { return add.bind(null, 7)(8); }`,
+    `export function bindOnly() { return add.bind(null, 1); }`,
+  ].join("\n");
+
+  test("call and apply call the target; thisArg is not a parameter; bound calls start after bound arguments", () => {
+    const r = relations(analyzeFiles({ "main.ts": source }, "main.ts"), ["calls", "dataflow"]);
+    for (const expected of [
+      "calls viaCall -> add", "dataflow viaCall -> add [a <- 1]", "dataflow viaCall -> add [b <- 2]",
+      "calls viaApply -> add", "dataflow viaApply -> add [a <- 3]", "dataflow viaApply -> add [b <- 4]",
+      "calls viaApplyTuple -> add", "dataflow viaApplyTuple -> add [a <- t[0]]", "dataflow viaApplyTuple -> add [b <- t[1]]",
+      "calls viaBound -> add", "dataflow viaBound -> add [b <- 5]",
+      "calls viaBoundNoArgs -> greet", 'dataflow viaBoundNoArgs -> greet [greeting <- "hi"]', 'dataflow viaBoundNoArgs -> greet [greeting <- "yo"]',
+      "calls viaBindInline -> add", "dataflow viaBindInline -> add [b <- 8]",
+    ]) {
+      assert.ok(r.includes(expected), `${expected}\n${r.join("\n")}`);
+    }
+    assert.ok(!r.some((x) => /dataflow viaCall -> add \[a <- null\]/.test(x)), "thisArg is not mapped");
+    assert.ok(!r.some((x) => x.startsWith("dataflow viaBound -> add [a <-")), "the bound argument is not re-mapped at the call");
+  });
+
+  test("bind alone is not a call; the receiver stays a reference", () => {
+    const g = analyzeFiles({ "main.ts": source }, "main.ts");
+    assert.ok(!relations(g, ["calls"]).includes("calls bindOnly -> add"), relations(g).join("\n"));
+    assert.ok(relations(g, ["references"]).includes("references bindOnly -> add"), relations(g).join("\n"));
+  });
+
+  test("user-defined call/apply/bind methods, reassignable bound values and unknown targets are not Function.prototype calls", () => {
+    const r = relations(analyzeFiles({
+      "main.ts": [
+        `function add(a: number, b: number) { return a + b; }`,
+        `function sub(a: number, b: number) { return a - b; }`,
+        `const api = { call(x: number) { return x; }, bind(x: number) { return x; } };`,
+        `export function userMethods() { return api.call(1) + api.bind(2); }`,
+        `export function reassigned(flag: boolean) { let g = add.bind(null); if (flag) { g = sub.bind(null); } return g(1, 2); }`,
+        `export function dynamic(fns: Array<(a: number, b: number) => number>) { return fns[0].call(null, 1, 2); }`,
+      ].join("\n"),
+    }, "main.ts"), ["calls"]);
+    assert.ok(r.includes("calls userMethods -> api.call") && r.includes("calls userMethods -> api.bind"), r.join("\n"));
+    assert.ok(!r.some((x) => /^calls reassigned -> (add|sub)$/.test(x)), `a let binding is not traced\n${r.join("\n")}`);
+    assert.ok(!r.some((x) => x.startsWith("calls dynamic ->")), r.join("\n"));
+  });
+
+  test("super(...) calls the base class with arguments to its constructor; super.method() calls the base method; same file and other file", () => {
+    const r = relations(analyzeFiles({
+      "base.ts": `export class RemoteBase { constructor(public n: number) {} describe() { return "r"; } }\n`,
+      "main.ts": [
+        `import { RemoteBase } from "./base";`,
+        `class LocalBase { constructor(public n: number) {} describe() { return "l"; } }`,
+        `export class A extends LocalBase { constructor() { super(1); } describe() { return super.describe(); } }`,
+        `export class B extends RemoteBase { constructor() { super(2); } describe() { return super.describe(); } }`,
+      ].join("\n"),
+    }, "main.ts"), ["calls", "dataflow"]);
+    for (const expected of [
+      "calls A -> LocalBase", "dataflow A -> LocalBase [n <- 1]", "calls A.describe -> LocalBase.describe",
+      "calls B -> RemoteBase", "dataflow B -> RemoteBase [n <- 2]", "calls B.describe -> RemoteBase.describe",
+    ]) {
+      assert.ok(r.includes(expected), `${expected}\n${r.join("\n")}`);
+    }
+  });
+});

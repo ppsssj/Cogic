@@ -2368,12 +2368,14 @@ function buildActiveFileGraph(
     targetId: string,
     sigDecl: ts.SignatureDeclaration | undefined,
     callArgs: readonly ts.Expression[] | undefined,
+    /** First parameter that receives `callArgs[0]` (a bound function's call: after the bound arguments). */
+    startParam = 0,
   ) => {
     if (!sigDecl) {return;}
     const params = sigDecl.parameters ?? ts.factory.createNodeArray();
     const args = callArgs ?? [];
 
-    let parameterIndex = 0;
+    let parameterIndex = startParam;
     for (let i = 0; i < args.length && parameterIndex < params.length; i++) {
       const p = params[parameterIndex];
       const a = args[i];
@@ -2403,8 +2405,138 @@ function buildActiveFileGraph(
     }
   };
 
-  const resolveCallTarget = (node: ts.CallExpression) => {
+  /** `f.apply(thisArg, t)` with a fixed tuple `t` of required elements: element j goes to parameter j. */
+  const addApplyTupleDataflow = (ownerId: string, targetId: string, sigDecl: ts.SignatureDeclaration, tuple: ts.Expression) => {
+    const type = checker.getTypeAtLocation(tuple);
+    if (!checker.isTupleType(type)) {return;}
+    const flags = (type as ts.TupleTypeReference).target.elementFlags;
+    const params = sigDecl.parameters;
+    if (!flags.every((flag) => flag === ts.ElementFlags.Required) || flags.some((_, j) => !params[j] || params[j].dotDotDotToken)) {return;}
+    const text = tuple.getText(sf).replace(/\s+/g, " ").trim();
+    for (let j = 0; j < flags.length; j++) {
+      const p = params[j];
+      const pName = p.name.getText(p.getSourceFile()).replace(/\s+/g, " ").trim();
+      addEdge("dataflow", ownerId, targetId, `${pName} <- ${text}[${j}]`, `arg#${j}`);
+    }
+  };
+
+  type CallTarget = {
+    tgtId: string;
+    sigDecl: ts.SignatureDeclaration | undefined;
+    edgeKind?: GraphEdgeKind;
+    label?: string;
+    /** Arguments to map to parameters instead of the call's own (call: after thisArg; apply: the array literal). */
+    args?: readonly ts.Expression[];
+    startParam?: number;
+    /** apply with a fixed tuple: elements map to parameters 0.. */
+    tupleArg?: ts.Expression;
+  };
+
+  /** `x.call` / `x.apply` / `x.bind` declared by the TypeScript lib's Function interfaces (not a user method). */
+  const functionPrototypeMethod = (expr: ts.Expression): "call" | "apply" | "bind" | null => {
+    if (!ts.isPropertyAccessExpression(expr)) {return null;}
+    const name = expr.name.text;
+    if (name !== "call" && name !== "apply" && name !== "bind") {return null;}
+    const decl = checker.getSymbolAtLocation(expr.name)?.declarations?.[0];
+    if (!decl || !isTypeScriptLibFile(decl.getSourceFile().fileName)) {return null;}
+    const owner = decl.parent;
+    return ts.isInterfaceDeclaration(owner) && ["Function", "CallableFunction", "NewableFunction"].includes(owner.name.text)
+      ? name
+      : null;
+  };
+
+  /** The function node a value expression names (`greet`, `obj.method`), with its signature, or null. */
+  const resolveFunctionValue = (expr: ts.Expression): { tgtId: string; sigDecl: ts.SignatureDeclaration } | null => {
+    const sym = checker.getSymbolAtLocation(expr) ?? (ts.isPropertyAccessExpression(expr) ? checker.getSymbolAtLocation(expr.name) : undefined);
+    const decl = sym ? pickBestDeclaration(sym, checker) : undefined;
+    if (!decl) {return null;}
+    const fnDecl = externalNodeDeclaration(decl);
+    if (!fnDecl || !ts.isFunctionLike(fnDecl)) {return null;}
+    const loc = declLocation(fnDecl);
+    if (isTypeScriptLibFile(loc.fileName)) {return null;}
+    const sigDecl = fnDecl as ts.SignatureDeclaration;
+    if (loc.fileName === sf.fileName) {
+      const tgtId = resolveLocalNodeIdForDeclaration(decl);
+      return tgtId ? { tgtId, sigDecl } : null;
+    }
+    const sig = checker.getSignatureFromDeclaration(sigDecl);
+    const name = ts.getNameOfDeclaration(decl)?.getText() ?? normalizeCalleeName(expr, sf, checker);
+    return { tgtId: ensureExternalNode(name, loc, sig ? checker.signatureToString(sig) : undefined), sigDecl };
+  };
+
+  /**
+   * Calls whose target is not the callee expression itself:
+   * - `f.call(thisArg, ...args)`: calls f; args map to f's parameters (thisArg is not a parameter).
+   * - `f.apply(thisArg, array)`: calls f; dataflow only for an array literal without spread or a fixed tuple.
+   * - `f.bind(...)` itself is not a call of f (it returns a new function): no relation here.
+   * - calling a bound function (`const g = f.bind(thisArg, ...bound); g(...)` or `f.bind(...)(...)`):
+   *   calls f; the call's arguments start at the parameter after the bound arguments.
+   * - `super(...)`: calls the base class (its constructor is not a node), args to the base constructor.
+   * Returns undefined when the call is none of these.
+   */
+  const resolveIndirectCall = (node: ts.CallExpression): CallTarget | null | undefined => {
+    const callee = node.expression;
+    if (callee.kind === ts.SyntaxKind.SuperKeyword) {
+      let cls: ts.Node | undefined = node.parent;
+      while (cls && !ts.isClassLike(cls)) {cls = cls.parent;}
+      const base = cls && ts.isClassLike(cls)
+        ? cls.heritageClauses?.find((h) => h.token === ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression
+        : undefined;
+      const baseSym = base ? checker.getSymbolAtLocation(base) : undefined;
+      const baseDecl = baseSym ? pickBestDeclaration(baseSym, checker) : undefined;
+      if (!baseDecl || !ts.isClassDeclaration(baseDecl)) {return null;}
+      const loc = declLocation(baseDecl);
+      if (isTypeScriptLibFile(loc.fileName)) {return null;}
+      const resolved = checker.getResolvedSignature(node)?.getDeclaration();
+      const sigDecl = resolved && (ts.isConstructorDeclaration(resolved) || ts.isConstructSignatureDeclaration(resolved)) ? resolved : undefined;
+      const tgtId = loc.fileName === sf.fileName
+        ? idByDeclPos.get(loc.pos)
+        : ensureExternalNode(baseDecl.name?.text ?? "(base class)", loc);
+      return tgtId ? { tgtId, sigDecl } : null;
+    }
+    const method = functionPrototypeMethod(callee);
+    if (method && ts.isPropertyAccessExpression(callee)) {
+      if (method === "bind") {return null;}
+      const fv = resolveFunctionValue(callee.expression);
+      if (!fv) {return null;}
+      if (method === "call") {return { ...fv, args: node.arguments.slice(1) };}
+      const arr = node.arguments[1];
+      if (!arr) {return { ...fv, args: [] };}
+      if (ts.isArrayLiteralExpression(arr)) {
+        return { ...fv, args: arr.elements.some(ts.isSpreadElement) ? [] : arr.elements };
+      }
+      return { ...fv, args: [], tupleArg: arr };
+    }
+    // a bound function: `f.bind(...)(...)` or a const initialized with `f.bind(...)`
+    let bindCall: ts.CallExpression | undefined;
+    if (ts.isCallExpression(callee)) {
+      bindCall = callee;
+    } else if (ts.isIdentifier(callee)) {
+      const decl = checker.getSymbolAtLocation(callee)?.valueDeclaration;
+      if (decl && ts.isVariableDeclaration(decl) && decl.initializer && ts.isCallExpression(decl.initializer) &&
+          functionPrototypeMethod(decl.initializer.expression) === "bind") {
+        // Only a const is traced; a let/var holding a bound function may be reassigned (indeterminate),
+        // so no relation is made (the type checker alone would name the first initializer's target).
+        if (!ts.isVariableDeclarationList(decl.parent) || (decl.parent.flags & ts.NodeFlags.Const) === 0) {return null;}
+        bindCall = decl.initializer;
+      }
+    }
+    if (bindCall && functionPrototypeMethod(bindCall.expression) === "bind" && ts.isPropertyAccessExpression(bindCall.expression)) {
+      const fv = resolveFunctionValue(bindCall.expression.expression);
+      if (!fv) {return null;}
+      const bound = bindCall.arguments.slice(1);
+      // a spread among the bound arguments leaves the positions unknown: the call, but no dataflow
+      if (bound.some(ts.isSpreadElement)) {return { ...fv, args: [] };}
+      return { ...fv, args: node.arguments, startParam: bound.length };
+    }
+    return undefined;
+  };
+
+  const resolveCallTarget = (node: ts.CallExpression): CallTarget | null => {
     try {
+      const indirect = resolveIndirectCall(node);
+      if (indirect !== undefined) {return indirect;}
+
       if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
         const firstArg = node.arguments[0];
         if (!firstArg || !ts.isStringLiteralLike(firstArg) || !resolveModuleLocation) {
@@ -2757,8 +2889,10 @@ function buildActiveFileGraph(
             ownerId,
             r.tgtId,
             r.sigDecl,
-            node.arguments,
+            r.args ?? node.arguments,
+            r.startParam ?? 0,
           );
+          if (r.tupleArg && r.sigDecl) {addApplyTupleDataflow(ownerId, r.tgtId, r.sigDecl, r.tupleArg);}
         }
       }
     }
