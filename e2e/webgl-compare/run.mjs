@@ -224,16 +224,50 @@ async function expandAll(renderer) {
     }
     if (!target) break;
     const t0 = Date.now();
-    const before = await canvasState();
+    // In-page recorder: click (pointerup) -> first animation frame after the collapsed count changed, plus
+    // the frame gaps and long tasks in that window.
+    await exp(() => {
+      const count = () => (window.__cogicWebglStats ? window.__cogicWebglStats.collapsed : document.querySelectorAll(".cgGroup--collapsed, .cgFolder--collapsed").length);
+      const rec = { start: 0, changedAt: 0, frameAt: 0, gaps: [], long: [], before: count(), last: 0, on: true };
+      window.__p16expand = rec;
+      document.addEventListener("pointerup", () => { rec.start = performance.now(); rec.last = rec.start; }, { capture: true, once: true });
+      try {
+        rec.obs = new PerformanceObserver((l) => l.getEntries().forEach((e) => rec.long.push(e.duration)));
+        rec.obs.observe({ type: "longtask", buffered: false });
+      } catch { rec.obs = null; }
+      const tick = (t) => {
+        if (!rec.on) return;
+        if (rec.start) {
+          rec.gaps.push(t - rec.last);
+          rec.last = t;
+          if (!rec.changedAt && count() !== rec.before) rec.changedAt = t;
+          else if (rec.changedAt && !rec.frameAt) rec.frameAt = t;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     await page.mouse.click(target.x, target.y);
-    let after = before;
-    for (let k = 0; k < 120; k++) {
+    for (let k = 0; k < 600; k++) {
       await sleep(100);
-      after = await canvasState();
-      if (after.collapsed !== before.collapsed || after.nodes !== before.nodes) break;
+      if (await exp(() => Boolean(window.__p16expand.frameAt))) break;
     }
+    await sleep(1500);
+    const rec = await exp(() => {
+      const r = window.__p16expand;
+      r.on = false;
+      r.obs?.disconnect();
+      return { start: r.start, changedAt: r.changedAt, frameAt: r.frameAt, gaps: r.gaps, long: r.long };
+    });
     const settled = await settle(20_000);
-    clicks.push({ id: String(target.id).slice(0, 60), ms: Date.now() - t0, nodes: settled.nodes });
+    clicks.push({
+      id: String(target.id).slice(0, 60),
+      clickToFrameMs: rec.frameAt ? Math.round((rec.frameAt - rec.start) * 10) / 10 : null,
+      maxGapMs: rec.gaps.length ? Math.round(Math.max(...rec.gaps) * 10) / 10 : null,
+      longTaskMs: Math.round(rec.long.reduce((a, b) => a + b, 0)),
+      wallMs: Date.now() - t0,
+      nodes: settled.nodes,
+    });
   }
   return clicks;
 }
@@ -396,6 +430,17 @@ try {
     log(`generated in ${gen} ms`);
     let s = await waitRenderer("reactflow");
     if (process.env.EXPAND_ALL === "1") result.expand = await expandAll("reactflow");
+    if (process.env.SELECT) {
+      await clickFit();
+      const node = frame.locator(".react-flow__node-code", { hasText: process.env.SELECT }).first();
+      await node.click();
+      await sleep(1500);
+      log("selected", process.env.SELECT);
+      if (process.env.FOCUS === "1") {
+        await frame.locator('button[data-focus-state]').first().click().catch(() => {});
+        await sleep(1200);
+      }
+    }
     const views = (process.env.VIEWS ?? "fit,in3").split(",");
     for (const view of views) {
       for (const r of ["reactflow", "webgl"]) {
@@ -417,30 +462,41 @@ try {
     }
   } else {
     const run = { renderer: RENDERER };
+    const phase = async (name) => {
+      await clickFit();
+      const state = await settle();
+      const out = { state, memBefore: await memory() };
+      out.idle = await measure(() => sleep(2000));
+      out.pan = await measure(pan);
+      out.wheel = await measure(wheelSweep);
+      await clickFit();
+      await settle();
+      for (let i = 0; i < 6; i++) { await frame.locator('button[title="Zoom in"]').click(); await sleep(150); }
+      out.zoomedState = await settle();
+      out.panZoomed = await measure(pan);
+      out.memAfter = await memory();
+      out.webgl = (await canvasState()).stats ?? null;
+      run[name] = out;
+      save();
+      log(name, `pan p95=${out.pan.p95} p99=${out.pan.p99} moved=${out.pan.viewportMoved} wheel p95=${out.wheel.p95} panZoomed p95=${out.panZoomed.p95} heap=${out.memAfter.heapMB} gpu=${out.memAfter.gpuMB}`);
+    };
     run.memStart = await memory();
     run.cold = { wallMs: await generate(), timings: lastRequestTimings(), state: await settle(), mem: await memory() };
     log("cold", JSON.stringify(run.cold.timings));
+    result.runs.push(run);
+    await phase("default");
     if (process.env.EXPAND_ALL === "1") {
+      await clickFit();
       const t0 = Date.now();
       run.expand = { clicks: await expandAll(RENDERER) };
       run.expand.totalMs = Date.now() - t0;
       run.expand.state = await settle();
       run.expand.mem = await memory();
-      log("expanded", run.expand.clicks.length, "clicks", run.expand.totalMs, "ms");
+      run.expand.sumClickToFrameMs = Math.round(run.expand.clicks.reduce((a, c) => a + (c.clickToFrameMs ?? 0), 0));
+      run.expand.longTaskMs = run.expand.clicks.reduce((a, c) => a + c.longTaskMs, 0);
+      log("expanded", run.expand.clicks.length, "clicks", `sum click->frame ${run.expand.sumClickToFrameMs} ms`, `nodes=${run.expand.state.nodes}`);
+      await phase("expanded");
     }
-    await clickFit();
-    await settle();
-    run.idle = await measure(() => sleep(2000));
-    run.pan = await measure(pan);
-    run.wheel = await measure(wheelSweep);
-    await clickFit();
-    await settle();
-    // zoom in to 1.0-ish around the centre and pan there as well
-    for (let i = 0; i < 6; i++) { await frame.locator('button[title="Zoom in"]').click(); await sleep(150); }
-    await settle();
-    run.panZoomed = await measure(pan);
-    run.memAfterInteraction = await memory();
-    run.final = await canvasState();
     if (process.env.WARM === "1") {
       run.warm = { wallMs: await generate(), timings: lastRequestTimings(), mem: await memory() };
       log("warm", JSON.stringify(run.warm.timings));
@@ -453,7 +509,6 @@ try {
       run.cycles.push(await memory());
     }
     run.minFreeMiB = minFree;
-    result.runs.push(run);
     save();
     await shot(`perf-${RENDERER}`);
   }

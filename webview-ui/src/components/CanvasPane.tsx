@@ -3282,6 +3282,10 @@ export const CanvasPane = memo(function CanvasPane({
   const exportFullGraphSnapshot = useCallback(async (format: SnapshotFormat) => {
     const inst = rfRef.current;
     const container = canvasFlowRef.current;
+    if (renderer === "webgl") {
+      // P16 prototype: export captures React Flow's DOM; the WebGL canvas has none. Not ported yet.
+      throw new Error("Export is not available in the experimental WebGL renderer yet");
+    }
     if (!inst || !container || !visibleHasData) {
       throw new Error("Graph canvas is not ready");
     }
@@ -3373,7 +3377,7 @@ export const CanvasPane = memo(function CanvasPane({
     } finally {
       setRenderAllForExport(false);
     }
-  }, [visibleHasData]);
+  }, [renderer, visibleHasData]);
 
   useEffect(() => {
     onRegisterSnapshotExporter?.(exportFullGraphSnapshot);

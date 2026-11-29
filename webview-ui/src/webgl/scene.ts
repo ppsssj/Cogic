@@ -115,6 +115,8 @@ export type SceneStats = {
   contextLost: number;
   lowDetail: boolean;
   viewport: Viewport;
+  /** Collapsed file/folder groups currently drawn. */
+  collapsed: number;
 };
 
 const MIN_ZOOM = 0.1;
@@ -174,6 +176,7 @@ export class GraphScene {
   private destroyed = false;
   private drawCalls = 0;
   private edgeRebuildPending = false;
+  private nodesRebuildPending = false;
   stats: SceneStats;
 
   private constructor(host: HTMLElement, cb: SceneCallbacks) {
@@ -189,7 +192,7 @@ export class GraphScene {
       nodes: 0, edges: 0, visibleNodes: 0,
       atlas: { resolution: 0, pages: 0, bytes: 0, entries: 0, paints: 0, paintMs: 0, uploads: 0 },
       uiAtlas: { resolution: 0, pages: 0, bytes: 0, entries: 0 },
-      edgeVertices: 0, contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 },
+      edgeVertices: 0, contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
     };
   }
 
@@ -296,6 +299,7 @@ export class GraphScene {
     const t1 = performance.now();
     this.stats.buildMs.vnodes = t1 - t0;
     this.drawOrder = [...this.vnodes.values()].sort((a, b) => a.z - b.z || a.order - b.order);
+    this.stats.collapsed = this.drawOrder.filter((v) => v.collapsed).length;
     const seen = new Set<string>();
     for (const v of this.drawOrder) {
       seen.add(v.id);
@@ -684,6 +688,10 @@ export class GraphScene {
         this.onViewportSettled();
       } else again = true;
     }
+    if (this.nodesRebuildPending) {
+      this.nodesRebuildPending = false;
+      this.rebuildNodes();
+    }
     if (this.edgeRebuildPending) {
       this.edgeRebuildPending = false;
       this.rebuildEdges();
@@ -1026,7 +1034,8 @@ export class GraphScene {
       ny = clamp(ny, 0, Math.max(0, parent.h - v.h));
     }
     this.overrides.set(v.id, { x: nx, y: ny });
-    this.rebuildNodes();
+    // applied once per frame, however many pointer events arrive
+    this.nodesRebuildPending = true;
     this.edgeRebuildPending = true;
     this.requestRender();
   };
