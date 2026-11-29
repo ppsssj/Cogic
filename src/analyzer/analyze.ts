@@ -17,6 +17,10 @@ import type {
   GraphNodeKind,
   GraphPayload,
   GraphTraceEvent,
+  JsxProp,
+  JsxPropValueKind,
+  JsxSite,
+  JsxSpreadProp,
 } from "../shared/protocol";
 
 type AnalyzerDebugLogger = (
@@ -1943,34 +1947,29 @@ function buildActiveFileGraph(
   };
 
   // edge helper
-  const edgeKey = new Set<string>();
+  const edgeByKey = new Map<string, GraphEdge>();
+  /** Adds a relation once (same kind, endpoints, label and hint) and returns the stored edge. */
   const addEdge = (
     edgeKind: GraphEdgeKind,
     srcId: string,
     tgtId: string,
     label?: string,
     dedupeHint?: string,
-  ) => {
+  ): GraphEdge => {
     const key = `${edgeKind}:${srcId}->${tgtId}@@${label ?? ""}@@${dedupeHint ?? ""}`;
-    if (edgeKey.has(key)) {return;}
-    edgeKey.add(key);
-    edges.push({
+    const existing = edgeByKey.get(key);
+    if (existing) {return existing;}
+    const edge: GraphEdge = {
       id: key,
       kind: edgeKind,
       source: srcId,
       target: tgtId,
       label,
-    });
-    trace.push({
-      type: "edge",
-      edge: {
-        id: key,
-        kind: edgeKind,
-        source: srcId,
-        target: tgtId,
-        label,
-      },
-    });
+    };
+    edgeByKey.set(key, edge);
+    edges.push(edge);
+    trace.push({ type: "edge", edge });
+    return edge;
   };
 
   const isDeclarationName = (n: ts.Identifier): boolean => {
@@ -2009,11 +2008,11 @@ function buildActiveFileGraph(
 
   /** The tag name of a JSX element (`<Card />`): a component use, represented by the JSX calls edge. */
   const isJsxTagName = (n: ts.Identifier): boolean => {
-    const p = n.parent;
-    return (
-      (ts.isJsxOpeningElement(p) || ts.isJsxSelfClosingElement(p) || ts.isJsxClosingElement(p)) &&
-      p.tagName === n
-    );
+    const isTag = (x: ts.Node) =>
+      (ts.isJsxOpeningElement(x.parent) || ts.isJsxSelfClosingElement(x.parent) || ts.isJsxClosingElement(x.parent)) &&
+      x.parent.tagName === x;
+    // `<Card />`, or the member name in `<UI.Button />` (the receiver `UI` stays a receiver reference)
+    return isTag(n) || (ts.isPropertyAccessExpression(n.parent) && n.parent.name === n && isTag(n.parent));
   };
 
   // A nested declaration that is its own graph node owns its references. A function expression or
@@ -2021,7 +2020,9 @@ function buildActiveFileGraph(
   // to the enclosing owner, as its calls already do (C1-3).
   const isNodeBoundaryForOwner = (node: ts.Node, ownerRoot: ts.Node): boolean =>
     node !== ownerRoot &&
-    (ts.isFunctionDeclaration(node) ||
+    // Decorator expressions belong to the owner around the class (C1-4), collected separately.
+    (ts.isDecorator(node) ||
+      ts.isFunctionDeclaration(node) ||
       ts.isMethodDeclaration(node) ||
       ts.isClassDeclaration(node) ||
       ts.isInterfaceDeclaration(node) ||
@@ -2307,10 +2308,8 @@ function buildActiveFileGraph(
             ts.forEachChild(node, visit);
             return;
           }
-          // New reference paths (other-file targets, the module top-level owner) do not add a reference for
-          // a JSX tag name: the JSX calls edge already represents it. (The older same-file behavior is unchanged.)
-          const newPath = loc.fileName !== sf.fileName || ownerId === fileNodeId;
-          if (newPath && isJsxTagName(node)) {
+          // A JSX tag name is a component use, represented by the JSX calls edge, not a reference (D-4).
+          if (isJsxTagName(node)) {
             ts.forEachChild(node, visit);
             return;
           }
@@ -2361,17 +2360,28 @@ function buildActiveFileGraph(
     return `${paramName} ← ${argText}`;
   };
 
+  /**
+   * Parameters that receive call arguments by position. A TypeScript `this` parameter only types the
+   * receiver and takes no argument, so it is not counted (argIndex rule: ANNOTATION_GUIDE §4.5).
+   */
+  const positionalParameters = (sigDecl: ts.SignatureDeclaration): ts.ParameterDeclaration[] =>
+    (sigDecl.parameters ?? []).filter((p) => !(ts.isIdentifier(p.name) && p.name.text === "this"));
+
   const addDataflowEdgesFromSignature = (
     ownerId: string,
     targetId: string,
     sigDecl: ts.SignatureDeclaration | undefined,
     callArgs: readonly ts.Expression[] | undefined,
+    /** First parameter that receives `callArgs[0]` (a bound function's call: after the bound arguments). */
+    startParam = 0,
   ) => {
     if (!sigDecl) {return;}
-    const params = sigDecl.parameters ?? ts.factory.createNodeArray();
+    const params = positionalParameters(sigDecl);
     const args = callArgs ?? [];
 
-    let parameterIndex = 0;
+    // Bound arguments that reach a rest parameter leave it as the receiver of every later argument.
+    const restIndex = params.findIndex((p) => p.dotDotDotToken);
+    let parameterIndex = restIndex >= 0 ? Math.min(startParam, restIndex) : startParam;
     for (let i = 0; i < args.length && parameterIndex < params.length; i++) {
       const p = params[parameterIndex];
       const a = args[i];
@@ -2401,8 +2411,138 @@ function buildActiveFileGraph(
     }
   };
 
-  const resolveCallTarget = (node: ts.CallExpression) => {
+  /** `f.apply(thisArg, t)` with a fixed tuple `t` of required elements: element j goes to parameter j. */
+  const addApplyTupleDataflow = (ownerId: string, targetId: string, sigDecl: ts.SignatureDeclaration, tuple: ts.Expression) => {
+    const type = checker.getTypeAtLocation(tuple);
+    if (!checker.isTupleType(type)) {return;}
+    const flags = (type as ts.TupleTypeReference).target.elementFlags;
+    const params = positionalParameters(sigDecl);
+    if (!flags.every((flag) => flag === ts.ElementFlags.Required) || flags.some((_, j) => !params[j] || params[j].dotDotDotToken)) {return;}
+    const text = tuple.getText(sf).replace(/\s+/g, " ").trim();
+    for (let j = 0; j < flags.length; j++) {
+      const p = params[j];
+      const pName = p.name.getText(p.getSourceFile()).replace(/\s+/g, " ").trim();
+      addEdge("dataflow", ownerId, targetId, `${pName} <- ${text}[${j}]`, `arg#${j}`);
+    }
+  };
+
+  type CallTarget = {
+    tgtId: string;
+    sigDecl: ts.SignatureDeclaration | undefined;
+    edgeKind?: GraphEdgeKind;
+    label?: string;
+    /** Arguments to map to parameters instead of the call's own (call: after thisArg; apply: the array literal). */
+    args?: readonly ts.Expression[];
+    startParam?: number;
+    /** apply with a fixed tuple: elements map to parameters 0.. */
+    tupleArg?: ts.Expression;
+  };
+
+  /** `x.call` / `x.apply` / `x.bind` declared by the TypeScript lib's Function interfaces (not a user method). */
+  const functionPrototypeMethod = (expr: ts.Expression): "call" | "apply" | "bind" | null => {
+    if (!ts.isPropertyAccessExpression(expr)) {return null;}
+    const name = expr.name.text;
+    if (name !== "call" && name !== "apply" && name !== "bind") {return null;}
+    const decl = checker.getSymbolAtLocation(expr.name)?.declarations?.[0];
+    if (!decl || !isTypeScriptLibFile(decl.getSourceFile().fileName)) {return null;}
+    const owner = decl.parent;
+    return ts.isInterfaceDeclaration(owner) && ["Function", "CallableFunction", "NewableFunction"].includes(owner.name.text)
+      ? name
+      : null;
+  };
+
+  /** The function node a value expression names (`greet`, `obj.method`), with its signature, or null. */
+  const resolveFunctionValue = (expr: ts.Expression): { tgtId: string; sigDecl: ts.SignatureDeclaration } | null => {
+    const sym = checker.getSymbolAtLocation(expr) ?? (ts.isPropertyAccessExpression(expr) ? checker.getSymbolAtLocation(expr.name) : undefined);
+    const decl = sym ? pickBestDeclaration(sym, checker) : undefined;
+    if (!decl) {return null;}
+    const fnDecl = externalNodeDeclaration(decl);
+    if (!fnDecl || !ts.isFunctionLike(fnDecl)) {return null;}
+    const loc = declLocation(fnDecl);
+    if (isTypeScriptLibFile(loc.fileName)) {return null;}
+    const sigDecl = fnDecl as ts.SignatureDeclaration;
+    if (loc.fileName === sf.fileName) {
+      const tgtId = resolveLocalNodeIdForDeclaration(decl);
+      return tgtId ? { tgtId, sigDecl } : null;
+    }
+    const sig = checker.getSignatureFromDeclaration(sigDecl);
+    const name = ts.getNameOfDeclaration(decl)?.getText() ?? normalizeCalleeName(expr, sf, checker);
+    return { tgtId: ensureExternalNode(name, loc, sig ? checker.signatureToString(sig) : undefined), sigDecl };
+  };
+
+  /**
+   * Calls whose target is not the callee expression itself:
+   * - `f.call(thisArg, ...args)`: calls f; args map to f's parameters (thisArg is not a parameter).
+   * - `f.apply(thisArg, array)`: calls f; dataflow only for an array literal without spread or a fixed tuple.
+   * - `f.bind(...)` itself is not a call of f (it returns a new function): no relation here.
+   * - calling a bound function (`const g = f.bind(thisArg, ...bound); g(...)` or `f.bind(...)(...)`):
+   *   calls f; the call's arguments start at the parameter after the bound arguments.
+   * - `super(...)`: calls the base class (its constructor is not a node), args to the base constructor.
+   * Returns undefined when the call is none of these.
+   */
+  const resolveIndirectCall = (node: ts.CallExpression): CallTarget | null | undefined => {
+    const callee = node.expression;
+    if (callee.kind === ts.SyntaxKind.SuperKeyword) {
+      let cls: ts.Node | undefined = node.parent;
+      while (cls && !ts.isClassLike(cls)) {cls = cls.parent;}
+      const base = cls && ts.isClassLike(cls)
+        ? cls.heritageClauses?.find((h) => h.token === ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression
+        : undefined;
+      const baseSym = base ? checker.getSymbolAtLocation(base) : undefined;
+      const baseDecl = baseSym ? pickBestDeclaration(baseSym, checker) : undefined;
+      if (!baseDecl || !ts.isClassDeclaration(baseDecl)) {return null;}
+      const loc = declLocation(baseDecl);
+      if (isTypeScriptLibFile(loc.fileName)) {return null;}
+      const resolved = checker.getResolvedSignature(node)?.getDeclaration();
+      const sigDecl = resolved && (ts.isConstructorDeclaration(resolved) || ts.isConstructSignatureDeclaration(resolved)) ? resolved : undefined;
+      const tgtId = loc.fileName === sf.fileName
+        ? idByDeclPos.get(loc.pos)
+        : ensureExternalNode(baseDecl.name?.text ?? "(base class)", loc);
+      return tgtId ? { tgtId, sigDecl } : null;
+    }
+    const method = functionPrototypeMethod(callee);
+    if (method && ts.isPropertyAccessExpression(callee)) {
+      if (method === "bind") {return null;}
+      const fv = resolveFunctionValue(callee.expression);
+      if (!fv) {return null;}
+      if (method === "call") {return { ...fv, args: node.arguments.slice(1) };}
+      const arr = node.arguments[1];
+      if (!arr) {return { ...fv, args: [] };}
+      if (ts.isArrayLiteralExpression(arr)) {
+        return { ...fv, args: arr.elements.some(ts.isSpreadElement) ? [] : arr.elements };
+      }
+      return { ...fv, args: [], tupleArg: arr };
+    }
+    // a bound function: `f.bind(...)(...)` or a const initialized with `f.bind(...)`
+    let bindCall: ts.CallExpression | undefined;
+    if (ts.isCallExpression(callee)) {
+      bindCall = callee;
+    } else if (ts.isIdentifier(callee)) {
+      const decl = checker.getSymbolAtLocation(callee)?.valueDeclaration;
+      if (decl && ts.isVariableDeclaration(decl) && decl.initializer && ts.isCallExpression(decl.initializer) &&
+          functionPrototypeMethod(decl.initializer.expression) === "bind") {
+        // Only a const is traced; a let/var holding a bound function may be reassigned (indeterminate),
+        // so no relation is made (the type checker alone would name the first initializer's target).
+        if (!ts.isVariableDeclarationList(decl.parent) || (decl.parent.flags & ts.NodeFlags.Const) === 0) {return null;}
+        bindCall = decl.initializer;
+      }
+    }
+    if (bindCall && functionPrototypeMethod(bindCall.expression) === "bind" && ts.isPropertyAccessExpression(bindCall.expression)) {
+      const fv = resolveFunctionValue(bindCall.expression.expression);
+      if (!fv) {return null;}
+      const bound = bindCall.arguments.slice(1);
+      // a spread among the bound arguments leaves the positions unknown: the call, but no dataflow
+      if (bound.some(ts.isSpreadElement)) {return { ...fv, args: [] };}
+      return { ...fv, args: node.arguments, startParam: bound.length };
+    }
+    return undefined;
+  };
+
+  const resolveCallTarget = (node: ts.CallExpression): CallTarget | null => {
     try {
+      const indirect = resolveIndirectCall(node);
+      if (indirect !== undefined) {return indirect;}
+
       if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
         const firstArg = node.arguments[0];
         if (!firstArg || !ts.isStringLiteralLike(firstArg) || !resolveModuleLocation) {
@@ -2625,6 +2765,27 @@ function buildActiveFileGraph(
   }
   // Module top-level code: the file node is the owner (C1-3); nested nodes stop at their boundary.
   addReferenceEdgesForOwner(fileNodeId, sf);
+  // Decorator expressions (class, member, parameter): legacy decorators are evaluated where the class
+  // is defined, so their references belong to the owner around the class (C1-4 rules 1-3).
+  {
+    const ownerIdByRoot = new Map<ts.Node, string>([...ownerDeclById].map(([id, root]) => [root, id]));
+    const ownerAroundClass = (decorator: ts.Decorator): string => {
+      let n: ts.Node = decorator;
+      while (n && !ts.isClassLike(n)) {n = n.parent;}
+      for (let a: ts.Node | undefined = n?.parent; a; a = a.parent) {
+        const id = ownerIdByRoot.get(a);
+        if (id) {return id;}
+      }
+      return fileNodeId;
+    };
+    const visitDecorators = (node: ts.Node) => {
+      if (ts.isDecorator(node)) {
+        addReferenceEdgesForOwner(ownerAroundClass(node), node.expression);
+      }
+      ts.forEachChild(node, visitDecorators);
+    };
+    visitDecorators(sf);
+  }
 
   // walk bodies with owner tracking
   const classOwnerId = (cls: ts.Node): string | undefined =>
@@ -2632,12 +2793,116 @@ function buildActiveFileGraph(
       ? idByDeclPos.get(declLocation(cls).pos)
       : undefined;
 
+  /**
+   * Props of one JSX use site (JP-0 stage 1). Attributes are named properties of the props object,
+   * never positional arguments. Spread names are listed only for an object literal; React's `key` is not
+   * passed to the component and `ref` depends on the React version. No relation is created here.
+   */
+  const buildJsxSite = (el: ts.JsxSelfClosingElement | ts.JsxOpeningElement): JsxSite => {
+    const clip = (t: string) => {
+      const one = t.replace(/\s+/g, " ").trim();
+      return one.length <= 80 ? one : `${one.slice(0, 77)}...`;
+    };
+    // the component's props parameter (function: first parameter; class: this.props)
+    const sym = checker.getSymbolAtLocation(el.tagName);
+    const decl = sym ? pickBestDeclaration(sym, checker) : undefined;
+    const fnDecl = decl ? externalNodeDeclaration(decl) : null;
+    let receive: (name: string) => string | null = () => null;
+    let propsParameter: string | null = null;
+    if (decl && ts.isClassDeclaration(decl)) {
+      propsParameter = "this.props";
+      receive = (name) => `this.props.${name}`;
+    } else if (fnDecl && ts.isFunctionLike(fnDecl) && fnDecl.parameters[0]) {
+      const param = fnDecl.parameters[0];
+      const paramSf = param.getSourceFile();
+      propsParameter = clip(param.name.getText(paramSf));
+      if (ts.isIdentifier(param.name)) {
+        const base = param.name.text;
+        receive = (name) => `${base}.${name}`;
+      } else if (ts.isObjectBindingPattern(param.name)) {
+        const pattern = param.name;
+        receive = (name) => {
+          for (const el2 of pattern.elements) {
+            if (el2.dotDotDotToken) {continue;}
+            const key = el2.propertyName ? el2.propertyName.getText(paramSf) : el2.name.getText(paramSf);
+            if (key === name) {return el2.name.getText(paramSf);}
+          }
+          const rest = pattern.elements.find((x) => x.dotDotDotToken);
+          return rest ? `...${rest.name.getText(paramSf)}` : null;
+        };
+      }
+    }
+    const props: JsxProp[] = [];
+    const spreads: JsxSpreadProp[] = [];
+    for (const attr of el.attributes.properties) {
+      if (ts.isJsxSpreadAttribute(attr)) {
+        const e = attr.expression;
+        let names: string[] | null = null;
+        if (ts.isObjectLiteralExpression(e) && e.properties.every((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && !ts.isComputedPropertyName(p.name))) {
+          names = e.properties.map((p) => (p.name as ts.Identifier | ts.StringLiteral).text);
+        }
+        spreads.push({ expression: clip(e.getText(sf)), names });
+        continue;
+      }
+      const name = attr.name.getText(sf);
+      const init = attr.initializer;
+      let valueKind: JsxPropValueKind;
+      let valueText: string | undefined;
+      if (!init) {
+        valueKind = "boolean-shorthand";
+      } else if (ts.isStringLiteral(init)) {
+        valueKind = "string";
+        valueText = clip(init.getText(sf));
+      } else if (ts.isJsxExpression(init)) {
+        if (!init.expression) {continue;}
+        const x = init.expression;
+        valueKind = ts.isNumericLiteral(x) ? "number"
+          : ts.isStringLiteral(x) || ts.isNoSubstitutionTemplateLiteral(x) ? "string"
+            : ts.isIdentifier(x) ? "identifier"
+              : ts.isJsxElement(x) || ts.isJsxSelfClosingElement(x) || ts.isJsxFragment(x) ? "jsx"
+                : "expression";
+        valueText = clip(x.getText(sf));
+      } else {
+        valueKind = "jsx";
+        valueText = clip(init.getText(sf));
+      }
+      const delivered: JsxProp["delivered"] = name === "key" ? "no" : name === "ref" ? "react-version-dependent" : "yes";
+      props.push({ name, valueKind, ...(valueText !== undefined ? { valueText } : {}), delivered, receivedAs: delivered === "no" ? null : receive(name) });
+    }
+    let children: JsxSite["children"] = null;
+    if (ts.isJsxOpeningElement(el) && ts.isJsxElement(el.parent)) {
+      const count = el.parent.children.filter((c) =>
+        ts.isJsxText(c) ? c.text.trim().length > 0 : ts.isJsxExpression(c) ? Boolean(c.expression) : true,
+      ).length;
+      if (count > 0) {children = { count };}
+    }
+    const start = sf.getLineAndCharacterOfPosition(el.getStart(sf));
+    return { file: sf.fileName, line: start.line + 1, column: start.character + 1, props, spreads, children, propsParameter };
+  };
+
+  // Default values of parameters (and of destructured parameters) are evaluated when the callable is
+  // invoked, in its own scope, so they belong to that callable, like its body. Only when no argument
+  // is given for that parameter; the relation is still a static "may" relation (C1-1).
+  const walkParameterValues = (params: readonly ts.ParameterDeclaration[], ownerId: string) => {
+    for (const p of params) {
+      walk(p.name, ownerId);
+      if (p.initializer) {walk(p.initializer, ownerId);}
+    }
+  };
+
+  const walkDecorators = (node: ts.Node, ownerId: string) => {
+    for (const d of (ts.canHaveDecorators(node) ? ts.getDecorators(node) : undefined) ?? []) {
+      walk(d.expression, ownerId);
+    }
+  };
+
   const walk = (node: ts.Node, ownerId: string) => {
     // owner switches
     if (ts.isFunctionDeclaration(node) && node.name && node.body) {
       const pos = node.getStart(sf, false);
       const id = idByDeclPos.get(pos);
       const nextOwner = id ?? ownerId;
+      walkParameterValues(node.parameters, nextOwner);
       walk(node.body, nextOwner);
       return;
     }
@@ -2651,6 +2916,11 @@ function buildActiveFileGraph(
       const pos = node.getStart(sf, false);
       const id = idByDeclPos.get(pos);
       const nextOwner = id ?? ownerId;
+      // Method and method-parameter decorators are evaluated with the class definition, not in the
+      // method body (C1-4): their owner is the owner around the class.
+      walkDecorators(node, ownerId);
+      for (const p of node.parameters) {walkDecorators(p, ownerId);}
+      walkParameterValues(node.parameters, nextOwner);
       walk(node.body, nextOwner);
       return;
     }
@@ -2660,9 +2930,10 @@ function buildActiveFileGraph(
     // and function-valued fields keep the surrounding owner / their own node.
     if (ts.isConstructorDeclaration(node) && node.body) {
       const classId = classOwnerId(node.parent);
-      for (const p of node.parameters) {
-        walk(p, ownerId);
-      }
+      // Parameter decorators: owner around the class (C1-4). Parameter defaults run with the
+      // constructor, so they belong to the class like the constructor body.
+      for (const p of node.parameters) {walkDecorators(p, ownerId);}
+      walkParameterValues(node.parameters, classId ?? ownerId);
       walk(node.body, classId ?? ownerId);
       return;
     }
@@ -2690,6 +2961,7 @@ function buildActiveFileGraph(
       const pos = node.getStart(sf, false);
       const id = idByDeclPos.get(pos);
       const nextOwner = id ?? ownerId;
+      walkParameterValues(node.parameters, nextOwner);
 
       // ArrowFunction body can be an expression or a block
       if (ts.isBlock(node.body)) {
@@ -2710,8 +2982,10 @@ function buildActiveFileGraph(
             ownerId,
             r.tgtId,
             r.sigDecl,
-            node.arguments,
+            r.args ?? node.arguments,
+            r.startParam ?? 0,
           );
+          if (r.tupleArg && r.sigDecl) {addApplyTupleDataflow(ownerId, r.tgtId, r.sigDecl, r.tupleArg);}
         }
       }
     }
@@ -2719,7 +2993,13 @@ function buildActiveFileGraph(
     if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
       const r = resolveJsxTarget(node);
       if (r) {
-        addEdge("calls", ownerId, r.tgtId, "jsx");
+        // One calls edge per (owner, component); each use site keeps its own props (JP-0 stage 1).
+        const edge = addEdge("calls", ownerId, r.tgtId, "jsx");
+        try {
+          (edge.jsx ??= { sites: [] }).sites.push(buildJsxSite(node));
+        } catch {
+          // props metadata is optional; the relation stays
+        }
       }
     }
 

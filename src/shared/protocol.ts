@@ -161,12 +161,51 @@ export type GraphEdgeKind =
   | "updates"
   | "references";
 
+/** How a JSX attribute value is written. */
+export type JsxPropValueKind =
+  | "string"
+  | "number"
+  | "boolean-shorthand"
+  | "identifier"
+  | "expression"
+  | "jsx";
+
+/** One explicit attribute of a JSX element: a named property of the props object, not a positional argument. */
+export type JsxProp = {
+  name: string;
+  valueKind: JsxPropValueKind;
+  valueText?: string;
+  /** Whether React passes it to the component: `key` never; `ref` depends on the React version (19+: yes for function components). */
+  delivered: "yes" | "no" | "react-version-dependent";
+  /** How the component reads this prop name: a destructured name, `props.x`, `this.props.x`, `...rest`, or null. Not the final value: a spread may override it. */
+  receivedAs: string | null;
+};
+
+/** `{...expr}` in a JSX element. Property names are listed only when `expr` is an object literal; otherwise null (unknown). */
+export type JsxSpreadProp = { expression: string; names: string[] | null };
+
+/** One use site of a component in JSX (several sites of the same component share one calls edge). */
+export type JsxSite = {
+  file: string;
+  /** 1-based line and column of the element's start. */
+  line: number;
+  column: number;
+  props: JsxProp[];
+  spreads: JsxSpreadProp[];
+  /** Nested content passed as `children` (number of child items), or null when there is none. */
+  children: { count: number } | null;
+  /** The component's props parameter as written (`props`, `{ text }`, `this.props`), or null. */
+  propsParameter: string | null;
+};
+
 export type GraphEdge = {
   id: string;
   kind: GraphEdgeKind;
   source: string;
   target: string;
   label?: string;
+  /** JSX component use (calls with label "jsx"): the props passed at each use site. Analysis metadata only. */
+  jsx?: { sites: JsxSite[] };
 };
 
 export type GraphPayload = {

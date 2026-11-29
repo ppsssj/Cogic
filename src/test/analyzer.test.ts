@@ -2018,7 +2018,9 @@ export const top = new Session("top");
     assert.ok(edges.includes("calls Session -> normalize"), `constructor body call owned by the class\n${edges.join("\n")}`);
     assert.ok(edges.includes("dataflow Session -> normalize"), "and its dataflow");
     assert.ok(edges.includes("calls Session -> User.initialize"), "method call on the created instance");
-    assert.ok(edges.includes("calls main.ts -> normalize"), "parameter default is evaluated outside the body: owner unchanged");
+    // A parameter default is evaluated when the constructor is invoked, in its parameter scope, so it is
+    // part of construction like the body: owned by the class (same rule as function and method defaults).
+    assert.ok(!edges.includes("calls main.ts -> normalize"), "a constructor parameter default is not top-level code");
     assert.ok(!ctor.some((e) => e.startsWith("constructs main.ts -> external:new User")), "no constructor-body relation left on the file");
   });
 
