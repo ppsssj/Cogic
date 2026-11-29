@@ -251,6 +251,12 @@ function fmtAnalyzerMode(mode: string | undefined) {
   return mode ?? "Unknown";
 }
 
+/** A relation whose source is the file node comes from the module's top-level code. */
+function relationEndpointName(node: GraphNode | null | undefined, fallbackId: string) {
+  if (!node) return fallbackId;
+  return node.kind === "file" ? `${node.name} (module top-level code)` : node.name;
+}
+
 function describeEdgeReason(
   edge: GraphEdge,
   sourceName: string,
@@ -545,8 +551,8 @@ export function Inspector({
           id: activeFlowPreview.edgeId,
           sourceId: activeFlowPreview.sourceId,
           targetId: activeFlowPreview.targetId,
-          from: nodeById.get(activeFlowPreview.sourceId)?.name ?? activeFlowPreview.sourceId,
-          to: nodeById.get(activeFlowPreview.targetId)?.name ?? activeFlowPreview.targetId,
+          from: relationEndpointName(nodeById.get(activeFlowPreview.sourceId), activeFlowPreview.sourceId),
+          to: relationEndpointName(nodeById.get(activeFlowPreview.targetId), activeFlowPreview.targetId),
           label: activeEdge.label ?? "(param flow)",
           origin: activeFlowPreview.origin,
         };
@@ -560,8 +566,8 @@ export function Inspector({
         .filter((edge) => edge.source === selectedNode.id || edge.target === selectedNode.id)
         .slice(0, 8)
         .map((edge) => {
-          const sourceName = nodeById.get(edge.source)?.name ?? edge.source;
-          const targetName = nodeById.get(edge.target)?.name ?? edge.target;
+          const sourceName = relationEndpointName(nodeById.get(edge.source), edge.source);
+          const targetName = relationEndpointName(nodeById.get(edge.target), edge.target);
           const otherId = edge.source === selectedNode.id ? edge.target : edge.source;
           const otherNode = nodeById.get(otherId) ?? null;
           const direction: "incoming" | "outgoing" =
@@ -572,7 +578,7 @@ export function Inspector({
             label: edge.label ?? null,
             direction,
             otherId,
-            otherName: otherNode?.name ?? otherId,
+            otherName: relationEndpointName(otherNode, otherId),
             otherFile: otherNode?.file ?? null,
             reason: describeEdgeReason(edge, sourceName, targetName),
           };
