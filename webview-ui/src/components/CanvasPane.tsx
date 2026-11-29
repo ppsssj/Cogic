@@ -1755,6 +1755,14 @@ function toReactFlowNodes(
     if (!byFile.has(key)) byFile.set(key, []);
     byFile.get(key)!.push(n);
   }
+  // A file whose code is only top-level statements has no child nodes. Keep its group when the
+  // file node is the source of a relation, so that those relations have their anchor (no new node).
+  const fileNodeIdsWithRelations = new Set(graph.edges.map((e) => e.source));
+  for (const n of graph.nodes) {
+    if (n.kind === "file" && !byFile.has(n.file) && fileNodeIdsWithRelations.has(n.id)) {
+      byFile.set(n.file, []);
+    }
+  }
 
   // Layout parameters
   const childColW = 340;
