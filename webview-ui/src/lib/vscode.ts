@@ -20,6 +20,7 @@ export type {
   GraphNode,
   GraphPayload,
   GraphTraceEvent,
+  JsxSite,
   RuntimeDebugPayload,
   RuntimeDebugVariablePreview,
   UINotice,

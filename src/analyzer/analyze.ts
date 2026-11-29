@@ -17,6 +17,10 @@ import type {
   GraphNodeKind,
   GraphPayload,
   GraphTraceEvent,
+  JsxProp,
+  JsxPropValueKind,
+  JsxSite,
+  JsxSpreadProp,
 } from "../shared/protocol";
 
 type AnalyzerDebugLogger = (
@@ -1943,34 +1947,29 @@ function buildActiveFileGraph(
   };
 
   // edge helper
-  const edgeKey = new Set<string>();
+  const edgeByKey = new Map<string, GraphEdge>();
+  /** Adds a relation once (same kind, endpoints, label and hint) and returns the stored edge. */
   const addEdge = (
     edgeKind: GraphEdgeKind,
     srcId: string,
     tgtId: string,
     label?: string,
     dedupeHint?: string,
-  ) => {
+  ): GraphEdge => {
     const key = `${edgeKind}:${srcId}->${tgtId}@@${label ?? ""}@@${dedupeHint ?? ""}`;
-    if (edgeKey.has(key)) {return;}
-    edgeKey.add(key);
-    edges.push({
+    const existing = edgeByKey.get(key);
+    if (existing) {return existing;}
+    const edge: GraphEdge = {
       id: key,
       kind: edgeKind,
       source: srcId,
       target: tgtId,
       label,
-    });
-    trace.push({
-      type: "edge",
-      edge: {
-        id: key,
-        kind: edgeKind,
-        source: srcId,
-        target: tgtId,
-        label,
-      },
-    });
+    };
+    edgeByKey.set(key, edge);
+    edges.push(edge);
+    trace.push({ type: "edge", edge });
+    return edge;
   };
 
   const isDeclarationName = (n: ts.Identifier): boolean => {
@@ -2009,11 +2008,11 @@ function buildActiveFileGraph(
 
   /** The tag name of a JSX element (`<Card />`): a component use, represented by the JSX calls edge. */
   const isJsxTagName = (n: ts.Identifier): boolean => {
-    const p = n.parent;
-    return (
-      (ts.isJsxOpeningElement(p) || ts.isJsxSelfClosingElement(p) || ts.isJsxClosingElement(p)) &&
-      p.tagName === n
-    );
+    const isTag = (x: ts.Node) =>
+      (ts.isJsxOpeningElement(x.parent) || ts.isJsxSelfClosingElement(x.parent) || ts.isJsxClosingElement(x.parent)) &&
+      x.parent.tagName === x;
+    // `<Card />`, or the member name in `<UI.Button />` (the receiver `UI` stays a receiver reference)
+    return isTag(n) || (ts.isPropertyAccessExpression(n.parent) && n.parent.name === n && isTag(n.parent));
   };
 
   // A nested declaration that is its own graph node owns its references. A function expression or
@@ -2309,10 +2308,8 @@ function buildActiveFileGraph(
             ts.forEachChild(node, visit);
             return;
           }
-          // New reference paths (other-file targets, the module top-level owner) do not add a reference for
-          // a JSX tag name: the JSX calls edge already represents it. (The older same-file behavior is unchanged.)
-          const newPath = loc.fileName !== sf.fileName || ownerId === fileNodeId;
-          if (newPath && isJsxTagName(node)) {
+          // A JSX tag name is a component use, represented by the JSX calls edge, not a reference (D-4).
+          if (isJsxTagName(node)) {
             ts.forEachChild(node, visit);
             return;
           }
@@ -2787,6 +2784,93 @@ function buildActiveFileGraph(
       ? idByDeclPos.get(declLocation(cls).pos)
       : undefined;
 
+  /**
+   * Props of one JSX use site (JP-0 stage 1). Attributes are named properties of the props object,
+   * never positional arguments. Spread names are listed only for an object literal; React's `key` is not
+   * passed to the component and `ref` depends on the React version. No relation is created here.
+   */
+  const buildJsxSite = (el: ts.JsxSelfClosingElement | ts.JsxOpeningElement): JsxSite => {
+    const clip = (t: string) => {
+      const one = t.replace(/\s+/g, " ").trim();
+      return one.length <= 80 ? one : `${one.slice(0, 77)}...`;
+    };
+    // the component's props parameter (function: first parameter; class: this.props)
+    const sym = checker.getSymbolAtLocation(el.tagName);
+    const decl = sym ? pickBestDeclaration(sym, checker) : undefined;
+    const fnDecl = decl ? externalNodeDeclaration(decl) : null;
+    let receive: (name: string) => string | null = () => null;
+    let propsParameter: string | null = null;
+    if (decl && ts.isClassDeclaration(decl)) {
+      propsParameter = "this.props";
+      receive = (name) => `this.props.${name}`;
+    } else if (fnDecl && ts.isFunctionLike(fnDecl) && fnDecl.parameters[0]) {
+      const param = fnDecl.parameters[0];
+      const paramSf = param.getSourceFile();
+      propsParameter = clip(param.name.getText(paramSf));
+      if (ts.isIdentifier(param.name)) {
+        const base = param.name.text;
+        receive = (name) => `${base}.${name}`;
+      } else if (ts.isObjectBindingPattern(param.name)) {
+        const pattern = param.name;
+        receive = (name) => {
+          for (const el2 of pattern.elements) {
+            if (el2.dotDotDotToken) {continue;}
+            const key = el2.propertyName ? el2.propertyName.getText(paramSf) : el2.name.getText(paramSf);
+            if (key === name) {return el2.name.getText(paramSf);}
+          }
+          const rest = pattern.elements.find((x) => x.dotDotDotToken);
+          return rest ? `...${rest.name.getText(paramSf)}` : null;
+        };
+      }
+    }
+    const props: JsxProp[] = [];
+    const spreads: JsxSpreadProp[] = [];
+    for (const attr of el.attributes.properties) {
+      if (ts.isJsxSpreadAttribute(attr)) {
+        const e = attr.expression;
+        let names: string[] | null = null;
+        if (ts.isObjectLiteralExpression(e) && e.properties.every((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && !ts.isComputedPropertyName(p.name))) {
+          names = e.properties.map((p) => (p.name as ts.Identifier | ts.StringLiteral).text);
+        }
+        spreads.push({ expression: clip(e.getText(sf)), names });
+        continue;
+      }
+      const name = attr.name.getText(sf);
+      const init = attr.initializer;
+      let valueKind: JsxPropValueKind;
+      let valueText: string | undefined;
+      if (!init) {
+        valueKind = "boolean-shorthand";
+      } else if (ts.isStringLiteral(init)) {
+        valueKind = "string";
+        valueText = clip(init.getText(sf));
+      } else if (ts.isJsxExpression(init)) {
+        if (!init.expression) {continue;}
+        const x = init.expression;
+        valueKind = ts.isNumericLiteral(x) ? "number"
+          : ts.isStringLiteral(x) || ts.isNoSubstitutionTemplateLiteral(x) ? "string"
+            : ts.isIdentifier(x) ? "identifier"
+              : ts.isJsxElement(x) || ts.isJsxSelfClosingElement(x) || ts.isJsxFragment(x) ? "jsx"
+                : "expression";
+        valueText = clip(x.getText(sf));
+      } else {
+        valueKind = "jsx";
+        valueText = clip(init.getText(sf));
+      }
+      const delivered: JsxProp["delivered"] = name === "key" ? "no" : name === "ref" ? "react-version-dependent" : "yes";
+      props.push({ name, valueKind, ...(valueText !== undefined ? { valueText } : {}), delivered, receivedAs: delivered === "no" ? null : receive(name) });
+    }
+    let children: JsxSite["children"] = null;
+    if (ts.isJsxOpeningElement(el) && ts.isJsxElement(el.parent)) {
+      const count = el.parent.children.filter((c) =>
+        ts.isJsxText(c) ? c.text.trim().length > 0 : ts.isJsxExpression(c) ? Boolean(c.expression) : true,
+      ).length;
+      if (count > 0) {children = { count };}
+    }
+    const start = sf.getLineAndCharacterOfPosition(el.getStart(sf));
+    return { file: sf.fileName, line: start.line + 1, column: start.character + 1, props, spreads, children, propsParameter };
+  };
+
   // Default values of parameters (and of destructured parameters) are evaluated when the callable is
   // invoked, in its own scope, so they belong to that callable, like its body. Only when no argument
   // is given for that parameter; the relation is still a static "may" relation (C1-1).
@@ -2900,7 +2984,13 @@ function buildActiveFileGraph(
     if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
       const r = resolveJsxTarget(node);
       if (r) {
-        addEdge("calls", ownerId, r.tgtId, "jsx");
+        // One calls edge per (owner, component); each use site keeps its own props (JP-0 stage 1).
+        const edge = addEdge("calls", ownerId, r.tgtId, "jsx");
+        try {
+          (edge.jsx ??= { sites: [] }).sites.push(buildJsxSite(node));
+        } catch {
+          // props metadata is optional; the relation stays
+        }
       }
     }
 

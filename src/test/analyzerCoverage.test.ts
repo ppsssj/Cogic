@@ -208,3 +208,69 @@ suite("Coverage: call / apply / bind / super", function () {
     }
   });
 });
+
+suite("Coverage: JSX props (JP-0 stage 1) and JSX tag references (D-4)", function () {
+  this.timeout(30_000);
+  const shims = `declare module "react/jsx-runtime";\ndeclare namespace JSX { interface IntrinsicElements { [name: string]: any } }\n`;
+  const source = [
+    `function Badge({ text, ...rest }: { text: string; tone?: string }) { return <span>{text}{rest.tone}</span>; }`,
+    `function Card(props: { title: string; count: number; active?: boolean; children?: unknown }) { return <div>{props.title}</div>; }`,
+    `function Empty() { return <i />; }`,
+    `export function Page({ name }: { name: string }) {`,
+    `  const extra = { count: 2 };`,
+    `  return (`,
+    `    <Card title={name.toUpperCase()} count={1} active key="k" {...extra} {...{ tone: "x" }}>`,
+    `      <Badge text={name} tone="info" />`,
+    `      <Badge text="second" />`,
+    `      <Empty />`,
+    `    </Card>`,
+    `  );`,
+    `}`,
+  ].join("\n");
+  const jsxEdges = (g: GraphPayload) => {
+    const byId = new Map(g.nodes.map((n) => [n.id, n]));
+    return g.edges.filter((e) => e.kind === "calls" && e.label === "jsx").map((e) => ({ from: byId.get(e.source)!.name, to: byId.get(e.target)!.name, sites: e.jsx?.sites ?? [] }));
+  };
+
+  test("props are named properties with value kinds and how the component receives them; sites stay separate", () => {
+    const edges = jsxEdges(analyzeFiles({ "shims.d.ts": shims, "main.tsx": source }, "main.tsx"));
+    const card = edges.find((e) => e.to === "Card")!;
+    assert.strictEqual(card.sites.length, 1);
+    const site = card.sites[0];
+    assert.strictEqual(site.propsParameter, "props");
+    assert.deepStrictEqual(site.props.map((p) => [p.name, p.valueKind, p.delivered, p.receivedAs]), [
+      ["title", "expression", "yes", "props.title"],
+      ["count", "number", "yes", "props.count"],
+      ["active", "boolean-shorthand", "yes", "props.active"],
+      ["key", "string", "no", null],
+    ]);
+    assert.deepStrictEqual(site.spreads, [{ expression: "extra", names: null }, { expression: '{ tone: "x" }', names: ["tone"] }]);
+    assert.deepStrictEqual(site.children, { count: 3 });
+    const badge = edges.find((e) => e.to === "Badge")!;
+    assert.strictEqual(badge.sites.length, 2, "two use sites of Badge in Page keep their own props");
+    assert.deepStrictEqual(badge.sites[0].props.map((p) => [p.name, p.valueKind, p.receivedAs]), [["text", "identifier", "text"], ["tone", "string", "...rest"]]);
+    assert.deepStrictEqual(badge.sites[1].props.map((p) => [p.name, p.valueText]), [["text", '"second"']]);
+    const empty = edges.find((e) => e.to === "Empty")!;
+    assert.deepStrictEqual(empty.sites[0].props, []);
+    assert.strictEqual(empty.sites[0].propsParameter, null);
+  });
+
+  test("props make no dataflow and no positional argIndex; JSX tags make no references (D-4); intrinsic tags make nothing", () => {
+    const g = analyzeFiles({ "shims.d.ts": shims, "main.tsx": source }, "main.tsx");
+    const r = relations(g);
+    assert.ok(!r.some((x) => /^dataflow Page -> (Card|Badge|Empty)/.test(x)), r.join("\n"));
+    assert.ok(!r.some((x) => /^references Page -> (Card|Badge|Empty)$/.test(x)), r.join("\n"));
+    assert.deepStrictEqual(r.filter((x) => x.startsWith("calls Page")), ["calls Page -> Badge", "calls Page -> Card", "calls Page -> Empty"]);
+    assert.ok(!g.edges.some((e) => e.kind === "calls" && e.label !== "jsx" && e.jsx), "only JSX calls carry props");
+  });
+
+  test("a ref prop is marked as React-version dependent; a component in another file still gets props", () => {
+    const g = analyzeFiles({
+      "shims.d.ts": shims,
+      "Field.tsx": `export function Field(props: { label: string; ref?: unknown }) { return <input />; }\n`,
+      "main.tsx": `import { Field } from "./Field";\nexport function Form() { const r = {}; return <Field label="Name" ref={r} />; }\n`,
+    }, "main.tsx");
+    const field = jsxEdges(g).find((e) => e.to.startsWith("Field"))!;
+    assert.deepStrictEqual(field.sites[0].props.map((p) => [p.name, p.delivered, p.receivedAs]), [["label", "yes", "props.label"], ["ref", "react-version-dependent", "props.ref"]]);
+  });
+});
