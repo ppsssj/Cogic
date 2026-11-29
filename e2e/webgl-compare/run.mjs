@@ -121,6 +121,58 @@ async function setup() {
     await sleep(500);
   }
   if (!frame) throw new Error("Cogic webview not found");
+  if (process.env.EDGE_PROFILE === "1" || process.env.EDGE_MODE) {
+    await exp(({ profile, mode }) => {
+      if (mode) document.documentElement.dataset.cogicEdgeMode = mode;
+      if (!profile) return;
+      const proto = WebGL2RenderingContext.prototype;
+      const bindings = new WeakMap();
+      const allocations = new WeakMap();
+      const counters = window.__p16Buffers = { vertexBytes: 0, indexBytes: 0, peakBytes: 0, allocations: 0, deletes: 0 };
+      const state = (gl) => {
+        if (!bindings.has(gl)) bindings.set(gl, { vao: null, vertex: null, index: new Map() });
+        return bindings.get(gl);
+      };
+      const wrap = (name, observe) => {
+        const original = proto[name];
+        proto[name] = function (...args) {
+          const result = original.apply(this, args);
+          observe(this, ...args);
+          return result;
+        };
+      };
+      wrap("bindVertexArray", (gl, vao) => { state(gl).vao = vao; });
+      wrap("bindBuffer", (gl, target, buffer) => {
+        const s = state(gl);
+        if (target === gl.ARRAY_BUFFER) s.vertex = buffer;
+        if (target === gl.ELEMENT_ARRAY_BUFFER) s.index.set(s.vao, buffer);
+      });
+      wrap("deleteVertexArray", (gl, vao) => state(gl).index.delete(vao));
+      wrap("bufferData", (gl, target, data, usage, offset = 0, length = 0) => {
+        if (target !== gl.ARRAY_BUFFER && target !== gl.ELEMENT_ARRAY_BUFFER) return;
+        const s = state(gl);
+        const vertex = target === gl.ARRAY_BUFFER;
+        const buffer = vertex ? s.vertex : s.index.get(s.vao);
+        if (!buffer) return;
+        const key = vertex ? "vertexBytes" : "indexBytes";
+        const bytes = typeof data === "number" ? data : data
+          ? (length ? length * (data.BYTES_PER_ELEMENT ?? 1) : data.byteLength - offset * (data.BYTES_PER_ELEMENT ?? 1)) : 0;
+        const previous = allocations.get(buffer);
+        if (previous) counters[previous.key] -= previous.bytes;
+        allocations.set(buffer, { key, bytes });
+        counters[key] += bytes;
+        counters.allocations++;
+        counters.peakBytes = Math.max(counters.peakBytes, counters.vertexBytes + counters.indexBytes);
+      });
+      wrap("deleteBuffer", (_gl, buffer) => {
+        const previous = allocations.get(buffer);
+        if (!previous) return;
+        counters[previous.key] -= previous.bytes;
+        allocations.delete(buffer);
+        counters.deletes++;
+      });
+    }, { profile: process.env.EDGE_PROFILE === "1", mode: process.env.EDGE_MODE });
+  }
   if (MODE === "perf") {
     await exp(() => {
       const style = new CSSStyleSheet();
@@ -229,12 +281,15 @@ async function expandAll(renderer, clicks = []) {
   await clickFit();
   const visibleTarget = () => exp((renderer) => {
       if (renderer === "webgl") {
-        const g = window.__cogicWebglDebug.geometry();
-        for (const node of g.nodes) {
+        const debug = window.__cogicWebglDebug;
+        for (const node of debug.geometry().nodes) {
           if (!node.collapsed || !node.header) continue;
           const { x, y, w, h } = node.header;
-          const point = { x: x + w / 2, y: y + h / 2, id: node.id };
-          if (document.elementFromPoint(point.x, point.y)?.closest(".cgWebgl")) return point;
+          for (const fx of [0.5, 0.25, 0.75, 0.1, 0.9]) {
+            const point = { x: x + w * fx, y: y + h / 2, id: node.id };
+            if (document.elementFromPoint(point.x, point.y)?.matches(".cgWebgl > canvas") &&
+                (!debug.headerAt || debug.headerAt(point.x, point.y) === node.id)) return point;
+          }
         }
         return null;
       }
@@ -304,6 +359,7 @@ async function expandAll(renderer, clicks = []) {
     }
     const settled = await canvasState();
     clicks.push({
+      edgeWork: settled.stats?.edgeWork,
       id: String(target.id).slice(0, 60),
       clickToFrameMs: rec.frameAt ? Math.round((rec.frameAt - rec.start) * 10) / 10 : null,
       maxGapMs: rec.gaps.length ? Math.round(Math.max(...rec.gaps) * 10) / 10 : null,
@@ -333,6 +389,24 @@ async function expandAll(renderer, clicks = []) {
 /** Fit can hit the 0.1 zoom floor. Pan across clipped graph bounds to reach the remaining headers. */
 async function findClippedGroup(renderer, visibleTarget) {
   const box = await paneBox();
+  if (renderer === "webgl") {
+    // The renderer already exposes all headers, including those outside the fitted viewport.
+    const headers = await exp(() => window.__cogicWebglDebug.geometry().nodes
+      .filter((n) => n.collapsed && n.header).map((n) => n.header));
+    if (!headers.length) return null;
+    const pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    const cx = pane.x + pane.width / 2, cy = pane.y + pane.height / 2;
+    const candidates = headers.map((r) => ({ x: cx - r.x - r.w / 2, y: cy - r.y - r.h / 2 }));
+    candidates.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+    const origin = (await canvasState()).viewport;
+    const { x, y } = candidates[0];
+    if (Math.hypot(x, y) > 8) {
+      await panToOffset(box, origin, x, y);
+      const target = await visibleTarget();
+      if (target) return target;
+    }
+    await clickFit();
+  }
   const layout = await exp((renderer) => {
     const pane = document.querySelector(".canvasFlow").getBoundingClientRect();
     const rects = renderer === "webgl"
@@ -369,20 +443,7 @@ async function findClippedGroup(renderer, visibleTarget) {
   for (const y of ys) {
     for (const x of xs) {
       if (x === 0 && y === 0) continue;
-      for (let step = 0; step < 60; step++) {
-        const vp = (await canvasState()).viewport;
-        const dx = origin.x + x - vp.x, dy = origin.y + y - vp.y;
-        if (Math.hypot(dx, dy) < 8) break;
-        const c = await panStart();
-        const endX = Math.max(box.x + 8, Math.min(c.x + dx, box.x + box.width - 8));
-        const endY = Math.max(box.y + 8, Math.min(c.y + dy, box.y + box.height - 8));
-        await page.mouse.move(c.x, c.y);
-        await page.mouse.down();
-        await page.mouse.move(endX, endY, { steps: 3 });
-        await page.mouse.up();
-        await sleep(55);
-        if (sameViewport(vp, (await canvasState()).viewport)) throw new Error("viewport did not move while finding clipped groups");
-      }
+      await panToOffset(box, origin, x, y);
       const target = await visibleTarget();
       if (target) return target;
     }
@@ -390,6 +451,23 @@ async function findClippedGroup(renderer, visibleTarget) {
   await clickFit();
   if ((await canvasState()).collapsed > 0) throw new Error("collapsed group headers remain occluded");
   return null;
+}
+
+async function panToOffset(box, origin, x, y) {
+  for (let step = 0; step < 60; step++) {
+    const vp = (await canvasState()).viewport;
+    const dx = origin.x + x - vp.x, dy = origin.y + y - vp.y;
+    if (Math.hypot(dx, dy) < 8) break;
+    const c = await panStart();
+    const endX = Math.max(box.x + 8, Math.min(c.x + dx, box.x + box.width - 8));
+    const endY = Math.max(box.y + 8, Math.min(c.y + dy, box.y + box.height - 8));
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.mouse.move(endX, endY, { steps: 3 });
+    await page.mouse.up();
+    await sleep(55);
+    if (sameViewport(vp, (await canvasState()).viewport)) throw new Error("viewport did not move while finding clipped groups");
+  }
 }
 
 async function clearGraphSelection(renderer) {
@@ -470,6 +548,8 @@ async function memory() {
   const metrics = await app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => ({ type: m.type, ws: m.memory.workingSetSize, peak: m.memory.peakWorkingSetSize, name: m.name ?? null, serviceName: m.serviceName ?? null })));
   const sum = (f) => Math.round(metrics.filter(f).reduce((s, m) => s + m.ws, 0) / 1024);
   return {
+    buffers: await exp(() => window.__p16Buffers ?? null),
+    edgeWork: await exp(() => window.__cogicWebglStats?.edgeWork ?? null),
     heapMB: heap ? Math.round(heap.used / 1048576) : null,
     renderersMB: sum((m) => m.type === "Tab" || m.type === "Renderer"),
     gpuMB: sum((m) => m.type === "GPU"),
@@ -798,8 +878,13 @@ try {
     const views = (process.env.VIEWS ?? "fit,in3").split(",");
     for (const view of views) {
       for (const r of ["reactflow", "webgl"]) {
+        const beforeRelease = r === "reactflow" && process.env.EDGE_PROFILE === "1" ? await exp(() => window.__cogicWebglStats ? window.__p16Buffers : null) : null;
         writeRenderer(r);
         await waitRenderer(r);
+        if (beforeRelease) {
+          const afterRelease = await exp(() => ({ buffers: window.__p16Buffers, sceneAttached: Boolean(window.__cogicWebglStats) }));
+          (result.releases ??= []).push({ before: beforeRelease, after: afterRelease });
+        }
         await sleep(600);
         await clickFit();
         const n = view === "fit" ? 0 : Number(view.replace("in", ""));
@@ -812,7 +897,11 @@ try {
           throw new Error(`visual switch still has ${s.collapsed} collapsed groups`);
         }
         const file = await shot(`${view}-${r}`);
-        result.runs.push({ view, renderer: r, state: s, file });
+        const classCards = r === "reactflow" ? await exp(() => [...document.querySelectorAll(".cgNode:has(.cgChildList)")].map((card) => {
+          const r = card.getBoundingClientRect(), wrapper = card.closest(".react-flow__node").getBoundingClientRect();
+          return { title: card.querySelector(".cgNodeTitle")?.textContent, width: r.width, height: r.height, layoutWidth: wrapper.width, layoutHeight: wrapper.height };
+        })) : undefined;
+        result.runs.push({ view, renderer: r, state: s, file, classCards });
         log(view, r, JSON.stringify(s.viewport), `nodes=${s.nodes} badges=${s.badges}`);
         save();
       }
@@ -878,6 +967,16 @@ try {
       await clearGraphSelection(RENDERER);
       await phase("expanded");
     }
+    if ((process.env.WARM === "1" || Number(process.env.CYCLES ?? 0)) &&
+        process.env.FIXTURE === "650" &&
+        !(await frame.locator(".projectPicker").innerText()).includes(path.basename(FILE))) {
+      // Group selection can change the file picker without changing the expanded graph.
+      // Re-select the fixture root before measuring repeated analyses.
+      await frame.locator(".projectPicker").press("Enter");
+      await frame.locator(".projectMenuSearchInput").fill(path.basename(FILE));
+      await frame.locator(".projectMenuItem", { hasText: path.basename(FILE) }).first().click();
+      await settle();
+    }
     if (process.env.WARM === "1") {
       const warm = await generate();
       run.warm = { wallMs: warm.wallMs, timings: requestTimings(warm.requestId), mem: await memory() };
@@ -888,9 +987,9 @@ try {
     for (let i = 0; i < cycles; i++) {
       // A refresh from editor activation can supersede the explicit request after commit.
       // A committed regeneration followed by a frame is sufficient for the working-set sample.
-      await generate(null, false);
+      const regenerate = await generate(null, false);
       await sleep(3000);
-      run.cycles.push(await memory());
+      run.cycles.push({ ...await memory(), timings: requestTimings(regenerate.requestId), state: await canvasState() });
       save();
     }
     run.minFreeMiB = minFree;

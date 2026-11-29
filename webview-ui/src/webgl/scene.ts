@@ -19,8 +19,9 @@ import {
 import { getViewportForBounds } from "reactflow";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { Atlas, resolutionBucket } from "./atlas";
+import { EdgeMeshes, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
-import { edgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type Pt } from "./edges";
+import { edgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
   badgeParts,
   buildVNodes,
@@ -111,7 +112,13 @@ export type SceneStats = {
   visibleNodes: number;
   atlas: { resolution: number; pages: number; bytes: number; entries: number; paints: number; paintMs: number; uploads: number };
   uiAtlas: { resolution: number; pages: number; bytes: number; entries: number };
-  edgeVertices: number;
+  edgeVertices: number; // Legacy field: SVG path commands, not GPU vertices.
+  edgeWork: {
+    setData: number; rebuilds: number; graphics: number; contexts: number; dashSegments: number;
+    created: number; removedWithoutDestroy: number; disposed: number;
+    routesBuilt: number; routesReused: number; labelRefreshes: number;
+    mesh: (ReturnType<EdgeMeshes["stats"]> & { visible: number }) | null;
+  };
   contextLost: number;
   lowDetail: boolean;
   viewport: Viewport;
@@ -145,6 +152,14 @@ export class GraphScene {
   private dots!: TilingSprite;
   private dotSource!: TextureSource;
   private edgeLayer = new Container();
+  private edgeMeshes?: EdgeMeshes;
+  private routes = new Map<string, {
+    key: string; geometry: EdgeGeometry; commandCount: number; path: ReturnType<typeof tessellateEdge>;
+    arrow?: ReturnType<typeof tessellateArrow>; arrowScale?: number;
+  }>();
+  private labelEdges: FlowEdge[] = [];
+  private labelsRefreshPending = false;
+  private retiringAtlases = new Set<Atlas>();
   private nodeLayer = new Container();
   private labelLayer = new Container();
   private pulseLayer = new Container();
@@ -192,7 +207,10 @@ export class GraphScene {
       nodes: 0, edges: 0, visibleNodes: 0,
       atlas: { resolution: 0, pages: 0, bytes: 0, entries: 0, paints: 0, paintMs: 0, uploads: 0 },
       uiAtlas: { resolution: 0, pages: 0, bytes: 0, entries: 0 },
-      edgeVertices: 0, contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
+      edgeVertices: 0,
+      edgeWork: { setData: 0, rebuilds: 0, graphics: 0, contexts: 0, dashSegments: 0, created: 0, removedWithoutDestroy: 0, disposed: 0,
+        routesBuilt: 0, routesReused: 0, labelRefreshes: 0, mesh: null },
+      contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
     };
   }
 
@@ -229,6 +247,9 @@ export class GraphScene {
       const info = gl.getExtension("WEBGL_debug_renderer_info");
       this.stats.gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
       this.countDrawCalls(gl);
+      if (this.stats.webglVersion === 2 && document.documentElement.dataset.cogicEdgeMode !== "graphics") {
+        this.edgeMeshes = new EdgeMeshes(this.edgeLayer);
+      }
     }
     this.canvas.addEventListener("webglcontextlost", this.onContextLost);
     this.canvas.addEventListener("webglcontextrestored", this.onContextRestored);
@@ -272,9 +293,11 @@ export class GraphScene {
   // ---------- data ----------
 
   setData(nodes: FlowNode[], edges: FlowEdge[]) {
-    if (this.destroyed) return;
+    if (this.destroyed || (nodes === this.nodes && edges === this.edges)) return;
+    this.nodesRebuildPending = this.edgeRebuildPending = this.labelsRefreshPending = false;
     const t0 = performance.now();
     this.stats.setDataAt = t0;
+    this.stats.edgeWork.setData++;
     const topo = nodes.map((n) => `${n.id}:${n.parentNode ?? ""}:${n.position.x},${n.position.y}`).join("|");
     if (topo !== this.topologyKey) {
       this.overrides.clear();
@@ -462,7 +485,7 @@ export class GraphScene {
     const m = v.margin;
     if (v.kind === "code") {
       const hoverChild = key.split("|").at(-2) || null;
-      d.sprite.texture = this.atlas.get(key, v.w + 2 * m, v.h + 2 * m, (ctx) => {
+      d.sprite.texture = this.atlas.get(key, (v.card?.w ?? v.w) + 2 * m, (v.card?.h ?? v.h) + 2 * m, (ctx) => {
         ctx.translate(m, m);
         paintCode(ctx, v, this.probe, hoverChild);
       });
@@ -479,9 +502,25 @@ export class GraphScene {
 
   // ---------- edges ----------
 
-  private rebuildEdges() {
+  private rebuildEdges(labelsOnly = false) {
     const t0 = performance.now();
-    for (const c of this.edgeLayer.removeChildren()) c.destroy();
+    const work = this.stats.edgeWork;
+    const mesh = this.edgeMeshes;
+    if (labelsOnly) work.labelRefreshes++;
+    else work.rebuilds++;
+    if (!labelsOnly && !mesh) {
+      for (const c of this.edgeLayer.removeChildren()) {
+        const graphics = (c as Container).removeChildren() as Graphics[];
+        for (const g of graphics) {
+          const context = g.context;
+          g.destroy();
+          if (g.destroyed && context.instructions === null) work.disposed++;
+          else work.removedWithoutDestroy++;
+        }
+        c.destroy();
+      }
+      work.dashSegments = 0;
+    }
     const css = this.probe.edgeStroke();
     const low = this.lowDetail.low;
     type Layer = { solid: Graphics; dashed: Graphics; dashedSolid: Graphics };
@@ -490,6 +529,7 @@ export class GraphScene {
       let l = layers.get(z);
       if (!l) {
         l = { solid: new Graphics(), dashed: new Graphics(), dashedSolid: new Graphics() };
+        work.created += 3;
         const c = new Container();
         c.zIndex = z;
         c.addChild(l.solid, l.dashedSolid, l.dashed);
@@ -500,7 +540,10 @@ export class GraphScene {
     };
     const labelSpecs: Array<Omit<LabelDisplay, "sprite">> = [];
     let vertices = 0;
-    for (const e of this.edges) {
+    const meshEntries: EdgeMeshEntry[] = [];
+    const seenRoutes = new Set<string>();
+    if (!labelsOnly) this.labelEdges = [];
+    for (const e of labelsOnly ? this.labelEdges : this.edges) {
       const s = this.vnodes.get(e.source);
       const t = this.vnodes.get(e.target);
       if (!s || !t) continue;
@@ -509,39 +552,72 @@ export class GraphScene {
       const ta = handleAnchor(t, e.targetHandle ?? (isDataflow ? "in-dataflow" : "in-control"), this.probe);
       if (!sa || !ta) continue;
       const data = (e.data ?? {}) as { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; aggregate?: AggregateData };
-      const geo = edgePath(e.type, sa, ta, data.lane ?? 0);
-      const cmds = parsePath(geo.d);
-      const stroke = toPixi(e.style?.stroke ?? css.color);
-      const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
-      const focusContext = e.className?.includes("cgFocus--context");
-      const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha;
-      const dash = parseDash(e.style?.strokeDasharray);
-      const L = layer(e.zIndex ?? 0);
-      const style = { width, color: stroke.color, alpha, cap: "butt" as const, join: "miter" as const };
-      if (dash) {
-        traceDashes(L.dashed, flatten(cmds, 4), dash);
-        L.dashed.stroke(style);
-        tracePath(L.dashedSolid, cmds);
-        L.dashedSolid.stroke(style);
-      } else {
-        tracePath(L.solid, cmds);
-        L.solid.stroke(style);
+      const lane = data.lane ?? 0;
+      let route = mesh ? this.routes.get(e.id) : undefined;
+      if (mesh && !labelsOnly) {
+        const key = JSON.stringify([e.type, sa.x, sa.y, sa.pos, ta.x, ta.y, ta.pos, lane]);
+        if (route?.key === key) work.routesReused++;
+        else {
+          const geometry = edgePath(e.type, sa, ta, lane);
+          const commands = parsePath(geometry.d);
+          route = { key, geometry, commandCount: commands.length, path: tessellateEdge(commands) };
+          this.routes.set(e.id, route);
+          work.routesBuilt++;
+        }
+        seenRoutes.add(e.id);
       }
-      // marker
-      const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
-      if (marker) {
-        const last = cmds[cmds.length - 1];
-        const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
-        const mc = toPixi(marker.color ?? DEFAULT_MARKER);
-        const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha;
-        const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
-        for (const g of target) {
-          const sc = traceArrow(g, end, endAngle(cmds), marker.width ?? 12.5, width);
-          g.fill({ color: mc.color, alpha: mAlpha });
-          g.stroke({ width: sc, color: mc.color, alpha: mAlpha, join: "round", cap: "round" });
+      const geo = route?.geometry ?? edgePath(e.type, sa, ta, lane);
+      if (!labelsOnly && (data.aggregate || data.label)) this.labelEdges.push(e);
+      if (!labelsOnly) {
+        const stroke = toPixi(e.style?.stroke ?? css.color);
+        const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
+        const focusContext = e.className?.includes("cgFocus--context");
+        const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha;
+        const dash = parseDash(e.style?.strokeDasharray);
+        if (route) {
+          const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
+          const markerStyle = toPixi(marker?.color ?? DEFAULT_MARKER);
+          const markerScale = ((marker?.width ?? 12.5) * width) / 20;
+          if (marker && route.path.end && route.arrowScale !== markerScale) {
+            route.arrow = tessellateArrow(route.path.end, route.path.angle, markerScale);
+            route.arrowScale = markerScale;
+          }
+          meshEntries.push({
+            z: e.zIndex ?? 0, path: route.path.part, arrow: marker ? route.arrow : undefined,
+            width, color: stroke.color, alpha, dash, markerColor: markerStyle.color,
+            markerAlpha: (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * markerStyle.alpha,
+          });
+          vertices += route.commandCount;
+        } else {
+          const cmds = parsePath(geo.d);
+          const L = layer(e.zIndex ?? 0);
+          const style = { width, color: stroke.color, alpha, cap: "butt" as const, join: "miter" as const };
+          if (dash) {
+            work.dashSegments += traceDashes(L.dashed, flatten(cmds, 4), dash);
+            L.dashed.stroke(style);
+            tracePath(L.dashedSolid, cmds);
+            L.dashedSolid.stroke(style);
+          } else {
+            tracePath(L.solid, cmds);
+            L.solid.stroke(style);
+          }
+          // marker
+          const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
+          if (marker) {
+            const last = cmds[cmds.length - 1];
+            const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
+            const mc = toPixi(marker.color ?? DEFAULT_MARKER);
+            const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha;
+            const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
+            for (const g of target) {
+              const sc = traceArrow(g, end, endAngle(cmds), marker.width ?? 12.5, width);
+              g.fill({ color: mc.color, alpha: mAlpha });
+              g.stroke({ width: sc, color: mc.color, alpha: mAlpha, join: "round", cap: "round" });
+            }
+          }
+          vertices += cmds.length;
         }
       }
-      vertices += cmds.length;
       // labels and badges (React Flow's edge label layer)
       if (data.aggregate) {
         const agg = data.aggregate;
@@ -599,17 +675,26 @@ export class GraphScene {
       l.dashed.visible = !low;
       l.dashedSolid.visible = low;
     }
-    this.stats.edgeVertices = vertices;
+    if (!labelsOnly) {
+      if (mesh) {
+        for (const id of this.routes.keys()) if (!seenRoutes.has(id)) this.routes.delete(id);
+        mesh.update(meshEntries);
+        work.mesh = { ...mesh.stats(), visible: work.mesh?.visible ?? 0 };
+      }
+      this.stats.edgeVertices = vertices;
+      work.graphics = work.contexts = layers.size * 3;
+    }
     const t1 = performance.now();
     this.rebuildLabels(labelSpecs);
     this.stats.buildMs.labels = performance.now() - t1;
-    this.stats.buildMs.edges = t1 - t0;
+    if (!labelsOnly) this.stats.buildMs.edges = t1 - t0;
   }
 
   private rebuildLabels(specs: Array<Omit<LabelDisplay, "sprite">>) {
     for (const l of this.labels) l.sprite.destroy();
     this.labels = specs.map((s) => {
       const sprite = new Sprite(Texture.EMPTY);
+      sprite.roundPixels = Boolean(s.badge);
       sprite.alpha = s.alpha;
       this.labelLayer.addChild(sprite);
       return { ...s, sprite };
@@ -694,13 +779,20 @@ export class GraphScene {
     }
     if (this.edgeRebuildPending) {
       this.edgeRebuildPending = false;
+      this.labelsRefreshPending = false;
       this.rebuildEdges();
+    } else if (this.labelsRefreshPending) {
+      this.labelsRefreshPending = false;
+      this.rebuildEdges(true);
     }
     this.world.position.set(this.vp.x, this.vp.y);
     this.world.scale.set(this.vp.zoom);
     this.updateDots();
     // cull and make sure visible items have textures
     const view = this.viewRectWorld(64 / this.vp.zoom);
+    if (this.edgeMeshes && this.stats.edgeWork.mesh) {
+      this.stats.edgeWork.mesh.visible = this.edgeMeshes.render(view, 1 / (this.vp.zoom * this.dpr), this.lowDetail.low);
+    }
     let visible = 0;
     for (const v of this.drawOrder) {
       const d = this.displays.get(v.id);
@@ -796,7 +888,8 @@ export class GraphScene {
       const next = this.lowDetail.update(this.vp.zoom);
       if (next !== null) {
         this.cb.onLowDetailChange?.(next);
-        this.edgeRebuildPending = true; // badges drop the kind text; dashes switch
+        if (this.edgeMeshes) this.labelsRefreshPending = true;
+        else this.edgeRebuildPending = true;
       }
     }
     if (settle) this.scheduleSettle();
@@ -855,24 +948,33 @@ export class GraphScene {
   /** After zoom/pan stops: pick the texture resolution for the new zoom and declutter badges. */
   private onViewportSettled() {
     if (this.destroyed) return;
-    const res = resolutionBucket(this.vp.zoom, this.dpr);
+    // Oversample text at fractional zoom. Fit and high-zoom allocations keep their normal buckets.
+    const zoom = this.vp.zoom;
+    const res = resolutionBucket(zoom >= 0.2 && zoom < 0.8 ? zoom * 1.3 : zoom, this.dpr);
     if (res !== this.atlas.resolution || this.atlas.occupancy < 0.5) {
       const old = this.atlas;
       this.atlas = new Atlas(res);
       for (const d of this.displays.values()) d.texKey = undefined;
       // Visible items repaint in the next frame; the old pages stay valid until then.
-      requestAnimationFrame(() => old.destroy());
+      this.retireAtlas(old);
     }
     const uiRes = resolutionBucket(Math.max(1, this.vp.zoom), this.dpr);
     if (uiRes !== this.uiAtlas.resolution || this.uiAtlas.occupancy < 0.5) {
       const old = this.uiAtlas;
       this.uiAtlas = new Atlas(uiRes);
       for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
-      requestAnimationFrame(() => old.destroy());
+      this.retireAtlas(old);
     }
     this.declutter();
     this.cb.onMoveEnd?.(this.getViewport());
     this.requestRender();
+  }
+
+  private retireAtlas(atlas: Atlas) {
+    this.retiringAtlases.add(atlas);
+    requestAnimationFrame(() => {
+      if (this.retiringAtlases.delete(atlas)) atlas.destroy();
+    });
   }
 
   private viewRectWorld(pad: number) {
@@ -906,6 +1008,11 @@ export class GraphScene {
    * Read-only screen geometry for measurement harnesses (P16): the canvas has no DOM per node, so a harness
    * finds where to click here and then uses real mouse events.
    */
+  debugHeaderAt(x: number, y: number) {
+    const hit = this.hitTest(x, y);
+    return hit.type === "header" ? hit.node.id : null;
+  }
+
   debugGeometry() {
     const r = this.canvas.getBoundingClientRect();
     const z = this.vp.zoom;
@@ -982,7 +1089,7 @@ export class GraphScene {
         const hy = v.y + v.header.y;
         if (p.x >= hx && p.x <= hx + v.header.w && p.y >= hy && p.y <= hy + v.header.h) return { type: "header", node: v };
       }
-      if (p.x < v.x || p.x > v.x + v.w || p.y < v.y || p.y > v.y + v.h) continue;
+      if (p.x < v.x || p.x > v.x + (v.card?.w ?? v.w) || p.y < v.y || p.y > v.y + (v.card?.h ?? v.h)) continue;
       for (const c of v.children ?? []) {
         const b = c.box;
         if (p.x >= v.x + b.x && p.x <= v.x + b.x + b.w && p.y >= v.y + b.y && p.y <= v.y + b.y + b.h) return { type: "child", node: v, item: c.item };
@@ -1150,7 +1257,7 @@ export class GraphScene {
     oldA.destroy();
     oldU.destroy();
     for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
-    this.rebuildEdges();
+    if (!this.edgeMeshes) this.rebuildEdges();
     this.requestRender();
   };
 
@@ -1177,11 +1284,15 @@ export class GraphScene {
     }
     this.atlas.destroy();
     this.uiAtlas.destroy();
+    for (const atlas of this.retiringAtlases) atlas.destroy();
+    this.retiringAtlases.clear();
+    this.edgeMeshes?.destroy();
+    this.routes.clear();
     for (const g of this.gradients.values()) g.destroy();
     for (const t of this.shadowTextures.values()) t.destroy(true);
     this.gradients.clear();
     this.shadowTextures.clear();
-    this.root.destroy({ children: true });
+    this.root.destroy({ children: true, context: true });
     this.dotSource?.destroy();
     this.probe.dispose();
     if (this.renderer) {

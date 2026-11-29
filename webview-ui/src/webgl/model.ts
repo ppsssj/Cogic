@@ -47,6 +47,7 @@ export type ChildItem = {
 };
 
 export type VNode = {
+  card?: { w: number; h: number };
   id: string;
   kind: "code" | "file" | "folder";
   flow: FlowNode;
@@ -182,11 +183,13 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
       w = Math.min(geo.maxWidth, Math.max(geo.minWidth, content + geo.padL + geo.padR + geo.borderL + geo.borderR));
     }
     let childBoxes: VNode["children"];
+    let card: VNode["card"];
     if (children.length) {
       const cg = probe.childGeometry();
+      card = { w: cg.cardWidth, h: cg.firstTop + (children.length - 1) * cg.pitch + cg.childH + cg.cardBottom };
       childBoxes = children.map((item, i) => ({
         item,
-        box: { x: cg.childLeft, y: cg.firstTop + i * cg.pitch, w: w! - cg.childLeft - cg.childRight, h: cg.childH },
+        box: { x: cg.childLeft, y: cg.firstTop + i * cg.pitch, w: cg.cardWidth - cg.childLeft - cg.childRight, h: cg.childH },
       }));
     }
     const childKey = children.map((c) => `${c.id}:${c.title}:${c.subtitle}:${c.kind}:${c.selected ? 1 : 0}${c.focusContext ? 1 : 0}:${c.diagnosticCount ?? 0}/${c.warningCount ?? 0}`).join(",");
@@ -195,7 +198,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
       alpha: d.transitionState === "collapsing" ? 0 : focusContext ? 0.25 : 1,
       key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${childKey}`,
       margin: Math.max(24, boxOverflow(style.box)),
-      tone, states, badgeSig, children: childBoxes,
+      tone, states, badgeSig, children: childBoxes, card,
     });
   });
   return out;
@@ -240,7 +243,7 @@ export function handleAnchor(v: VNode, handleId: string | null | undefined, prob
     const geo = probe.codeGeometry(v.badgeSig ?? "");
     const hb = geo.handles[id as keyof CodeGeometry["handles"]];
     if (!hb) return null;
-    return fromBox(hb, posOf(id), v.x, v.y, v.w, v.h);
+    return fromBox(hb, posOf(id), v.x, v.y, v.card?.w ?? v.w, v.card?.h ?? v.h);
   }
   const gs = probe.groupStyle(v.kind, v.groupStates ?? "");
   const hb = gs.handles[id];
@@ -265,7 +268,7 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   const d = v.flow.data as CodeData;
   const geo = probe.codeGeometry(v.badgeSig ?? "");
   const st = probe.codeStyle(v.tone ?? "cgNode--default", v.states ?? "");
-  const { w: W, h: H } = v;
+  const { w: W, h: H } = v.card ?? v;
   paintBox(ctx, 0, 0, W, H, st.box);
   // ::before accent bar
   const bar = st.accentBar;
@@ -302,7 +305,7 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
 
 function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null) {
   const cg: ChildGeometry = probe.childGeometry();
-  const W = v.w;
+  const W = v.card?.w ?? v.w;
   const tone = v.tone ?? "cgNode--class";
   // list separator
   ctx.fillStyle = cg.listBorder.color;
@@ -404,9 +407,9 @@ export function badgeStates(b: BadgeInfo, lowDetail: boolean) {
 
 export function badgeParts(b: BadgeInfo, probe: StyleProbe, lowDetail: boolean) {
   const st = probe.badgeStyle(b.kind, badgeStates(b, lowDetail));
-  const kindText = st.kindHidden ? "" : `${b.focusedLabel ? `${b.focusedLabel} · ` : ""}${b.kind} `;
-  const countText = `×${b.count}`;
-  const focusText = b.focusRelated && !st.focusHidden ? ` · ${b.focusRelated} in focus` : "";
+  const kindText = st.kindHidden ? "" : `${b.focusedLabel ? `${b.focusedLabel} 쨌 ` : ""}${b.kind} `;
+  const countText = `횞${b.count}`;
+  const focusText = b.focusRelated && !st.focusHidden ? ` 쨌 ${b.focusRelated} in focus` : "";
   const w = measureText(kindText, st.kind) + measureText(countText, st.text) + measureText(focusText, st.focus) + 2 * st.padX + 2 * st.borderX;
   return { st, kindText, countText, focusText, w, h: st.height };
 }

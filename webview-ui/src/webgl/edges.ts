@@ -59,10 +59,13 @@ export function tracePath(g: Graphics, cmds: Cmd[]) {
 
 /** Traces dash runs of a polyline (SVG stroke-dasharray with offset 0). */
 export function traceDashes(g: Graphics, pts: Pt[], pattern: number[]) {
+  let segments = 0;
   for (const run of dashSegments(pts, pattern)) {
+    segments += run.length - 1;
     g.moveTo(run[0].x, run[0].y);
     for (let i = 1; i < run.length; i++) g.lineTo(run[i].x, run[i].y);
   }
+  return segments;
 }
 
 /** React Flow ArrowClosed: polyline -5,-4 0,0 -5,4 closed, viewBox 20, markerUnits=strokeWidth, round joins. */

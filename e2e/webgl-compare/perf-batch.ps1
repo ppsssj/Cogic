@@ -12,16 +12,20 @@ $sets = @(
   @{ name = "DE-vite-d2"; ws = "C:\dev\p11\projects\vite"; file = "packages/vite/src/node/server/index.ts"; depth = "2"; expand = "1"; warm = "0"; cycles = "0" }
 )
 $only = $env:P16_SETS
+$renderers = if ($env:P16_RENDERERS) { $env:P16_RENDERERS.Split(",") } else { @("reactflow", "webgl") }
+if ($only) {
+  $sets = foreach ($name in $only.Split(",")) { $sets | Where-Object { $_.name -eq $name } }
+}
 $perfRoot = if ($env:P16_PERF_ROOT) { $env:P16_PERF_ROOT } else { "C:\dev\p13\p16-data\perf" }
 foreach ($s in $sets) {
   if ($only -and -not ($only.Split(",") -contains $s.name)) { continue }
   $repetitions = if ($env:P16_REPS) { $env:P16_REPS.Split(",") } else { 1..3 }
   foreach ($rep in $repetitions) {
-    foreach ($r in @("reactflow", "webgl")) {
+    foreach ($r in $renderers) {
       foreach ($k in "FIXTURE","WORKSPACE","EXPAND_ALL","WARM","CYCLES") { Remove-Item "env:$k" -ErrorAction SilentlyContinue }
       if ($s.ws -eq "650") { $env:FIXTURE = "650" } else { $env:WORKSPACE = $s.ws }
       $env:FILE = $s.file; $env:DEPTH = $s.depth; $env:RENDERER = $r
-      if ($s.expand -eq "1") { $env:EXPAND_ALL = "1" }
+      if ($s.expand -eq "1" -and $env:P16_SKIP_EXPAND -ne "1") { $env:EXPAND_ALL = "1" }
       $env:WARM = $s.warm; $env:CYCLES = $s.cycles
       $out = Join-Path $perfRoot "$($s.name)-$r-$rep"
       if (Get-Process Code -ErrorAction SilentlyContinue) {

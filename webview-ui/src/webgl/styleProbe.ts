@@ -36,6 +36,8 @@ export type CodeStyle = {
 };
 
 export type ChildGeometry = {
+  cardWidth: number;
+  cardBottom: number;
   listTop: number; // separator line (border-top of cgChildList)
   listBorder: { color: string; width: number; left: number; right: number };
   header: { top: number; height: number; title: TextSlot; count: { box: BoxStyle; text: TextStyle; w: number; h: number; top: number; right: number } };
@@ -268,7 +270,6 @@ export class StyleProbe {
     const n = childClasses.length;
     const node = el("div", `cgNode ${tone} ${states}`);
     node.style.width = "272px";
-    node.style.height = `${94 + n * 62}px`;
     const top = el("div", "cgNodeTop", node);
     el("div", "cgNodeTitle", top, "Mg");
     el("div", "cgNodeBadges", top);
@@ -318,6 +319,8 @@ export class StyleProbe {
       };
       const badge = rel(cq(".cgChildBadge"), child);
       const g: ChildGeometry = {
+        cardWidth: W,
+        cardBottom: node.getBoundingClientRect().height - c1.y - c1.h,
         listTop: lr.y,
         listBorder: { color: listCs.borderTopColor, width: px(listCs.borderTopWidth), left: lr.x, right: W - lr.x - lr.w },
         header: {
@@ -464,8 +467,8 @@ export class StyleProbe {
       const wrap = el("div", lowDetail ? "canvasFlow--lowDetailEdges" : "");
       const b = el("button", `cgAggregateBadge cgAggregateBadge--${kind} ${states.replace("lowDetail", "")}`, wrap);
       const k = el("span", "cgAggregateBadgeKind", b, `${kind} `);
-      b.appendChild(document.createTextNode("×2"));
-      const f = el("span", "cgAggregateBadgeFocus", b, " · 1 in focus");
+      b.appendChild(document.createTextNode("횞2"));
+      const f = el("span", "cgAggregateBadgeFocus", b, " 쨌 1 in focus");
       const unmount = this.mount(wrap);
       const cs = getComputedStyle(b);
       b.classList.add("cgProbeHover");

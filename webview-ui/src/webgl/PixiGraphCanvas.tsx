@@ -25,7 +25,10 @@ declare global {
     /** P16 diagnostics: read-only renderer statistics for measurement harnesses. */
     __cogicWebglStats?: GraphScene["stats"];
     /** P16 diagnostics: read-only screen geometry (where nodes, headers and badges are drawn). */
-    __cogicWebglDebug?: { geometry: () => ReturnType<GraphScene["debugGeometry"]> };
+    __cogicWebglDebug?: {
+      geometry: () => ReturnType<GraphScene["debugGeometry"]>;
+      headerAt: (x: number, y: number) => string | null;
+    };
   }
 }
 
@@ -76,7 +79,7 @@ export function PixiGraphCanvas(props: Props) {
         scene = s;
         sceneRef.current = s;
         window.__cogicWebglStats = s.stats;
-        window.__cogicWebglDebug = { geometry: () => s.debugGeometry() };
+        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), headerAt: (x, y) => s.debugHeaderAt(x, y) };
         setReady(true);
       })
       .catch((error) => {
