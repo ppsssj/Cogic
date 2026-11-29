@@ -1751,9 +1751,10 @@ export function Imports() {
     assert.ok(!refs.some((e) => e.startsWith("references Inner ")), "Inner's own count is a plain local, not Outer's state");
     assert.ok(!refs.some((e) => e.startsWith("references Flags ")), "a property key named like a function is not a reference");
     assert.ok(!refs.some((e) => e.startsWith("references Picks ")), "destructured local shadows the module function");
-    // imported values: shorthand behaves exactly like `alias: shared` (cross-file references are not emitted)
+    // imported values: shorthand behaves exactly like `alias: shared`. Both resolve to the declaration in
+    // other.ts (a cross-file reference, C1-8), so they collapse into one reference to that declaration.
     const importRefs = refs.filter((e) => e.startsWith("references Imports "));
-    assert.deepStrictEqual(importRefs, [], "no reference to the imported declaration");
+    assert.deepStrictEqual(importRefs, ["references Imports -> shared"], "one reference to the imported declaration");
   });
 
   // --- constructor targets and argument dataflow (EXP-01 CONS-*/DF-CONSTRUCTOR, P1-J3) ---

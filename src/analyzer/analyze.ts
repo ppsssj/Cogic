@@ -1999,9 +1999,26 @@ function buildActiveFileGraph(
     ) {
       return true;
     }
+    // Import/export specifiers, including the original name in `{ a as b }`, are not references
+    // (C1 / definitions §4.3).
+    if ((ts.isImportSpecifier(p) || ts.isExportSpecifier(p)) && (p.name === n || p.propertyName === n)) {
+      return true;
+    }
     return false;
   };
 
+  /** The tag name of a JSX element (`<Card />`): a component use, represented by the JSX calls edge. */
+  const isJsxTagName = (n: ts.Identifier): boolean => {
+    const p = n.parent;
+    return (
+      (ts.isJsxOpeningElement(p) || ts.isJsxSelfClosingElement(p) || ts.isJsxClosingElement(p)) &&
+      p.tagName === n
+    );
+  };
+
+  // A nested declaration that is its own graph node owns its references. A function expression or
+  // arrow function that is not a node (an anonymous callback) is transparent: its references belong
+  // to the enclosing owner, as its calls already do (C1-3).
   const isNodeBoundaryForOwner = (node: ts.Node, ownerRoot: ts.Node): boolean =>
     node !== ownerRoot &&
     (ts.isFunctionDeclaration(node) ||
@@ -2010,8 +2027,40 @@ function buildActiveFileGraph(
       ts.isInterfaceDeclaration(node) ||
       ts.isTypeAliasDeclaration(node) ||
       ts.isEnumDeclaration(node) ||
-      ts.isArrowFunction(node) ||
-      ts.isFunctionExpression(node));
+      ((ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
+        idByDeclPos.has(declLocation(node).pos)));
+
+  /**
+   * The graph-node declaration that a declaration in another file stands for, or null when it is
+   * not a node (plain variables, parameters, properties, interface members: C1 definitions §2).
+   * A variable or property initialized with a function is the node of that function, as in this file.
+   */
+  const externalNodeDeclaration = (decl: ts.Declaration): ts.Declaration | null => {
+    if (
+      ts.isFunctionDeclaration(decl) ||
+      ts.isClassDeclaration(decl) ||
+      ts.isInterfaceDeclaration(decl) ||
+      ts.isTypeAliasDeclaration(decl) ||
+      ts.isEnumDeclaration(decl) ||
+      ts.isMethodDeclaration(decl) ||
+      ts.isArrowFunction(decl) ||
+      ts.isFunctionExpression(decl)
+    ) {
+      return decl;
+    }
+    if (
+      (ts.isVariableDeclaration(decl) ||
+        ts.isPropertyDeclaration(decl) ||
+        ts.isPropertyAssignment(decl)) &&
+      decl.initializer &&
+      (ts.isArrowFunction(decl.initializer) || ts.isFunctionExpression(decl.initializer))
+    ) {
+      return decl.initializer;
+    }
+    return null;
+  };
+  /** References to nodes in other files, resolved after calls/constructs so external nodes keep their names. */
+  const pendingExternalReferences: Array<{ ownerId: string; decl: ts.Declaration; target: ts.Declaration }> = [];
 
   const resolveLocalNodeIdForDeclaration = (decl: ts.Declaration | undefined) => {
     if (!decl) {return null;}
@@ -2205,8 +2254,8 @@ function buildActiveFileGraph(
     }
   };
 
-  const addReferenceEdgesForOwner = (ownerId: string) => {
-    const ownerRoot = ownerDeclById.get(ownerId);
+  const addReferenceEdgesForOwner = (ownerId: string, root?: ts.Node) => {
+    const ownerRoot = root ?? ownerDeclById.get(ownerId);
     if (!ownerRoot) {return;}
 
     const visit = (node: ts.Node) => {
@@ -2254,7 +2303,21 @@ function buildActiveFileGraph(
           }
 
           const loc = declLocation(decl);
-          if (loc.fileName !== sf.fileName || isTypeScriptLibFile(loc.fileName)) {
+          if (isTypeScriptLibFile(loc.fileName)) {
+            ts.forEachChild(node, visit);
+            return;
+          }
+          // New reference paths (other-file targets, the module top-level owner) do not add a reference for
+          // a JSX tag name: the JSX calls edge already represents it. (The older same-file behavior is unchanged.)
+          const newPath = loc.fileName !== sf.fileName || ownerId === fileNodeId;
+          if (newPath && isJsxTagName(node)) {
+            ts.forEachChild(node, visit);
+            return;
+          }
+          if (loc.fileName !== sf.fileName) {
+            // A node declared in another file (import resolved to the real symbol above).
+            const target = externalNodeDeclaration(decl);
+            if (target) {pendingExternalReferences.push({ ownerId, decl, target });}
             ts.forEachChild(node, visit);
             return;
           }
@@ -2560,6 +2623,8 @@ function buildActiveFileGraph(
   for (const ownerId of ownerDeclById.keys()) {
     addReferenceEdgesForOwner(ownerId);
   }
+  // Module top-level code: the file node is the owner (C1-3); nested nodes stop at their boundary.
+  addReferenceEdgesForOwner(fileNodeId, sf);
 
   // walk bodies with owner tracking
   const classOwnerId = (cls: ts.Node): string | undefined =>
@@ -2725,6 +2790,26 @@ function buildActiveFileGraph(
   };
 
   walk(sf, fileNodeId);
+
+  // References to nodes declared in other files. Resolved after calls/constructs so that an external
+  // node already created by a call keeps its name; otherwise it is named after its declaration.
+  for (const { ownerId, decl, target } of pendingExternalReferences) {
+    try {
+      const declName = ts.getNameOfDeclaration(decl)?.getText() ?? "(anonymous)";
+      const owner = ts.isMethodDeclaration(decl) && ts.isClassLike(decl.parent) && decl.parent.name
+        ? `${decl.parent.name.text}.`
+        : "";
+      let signature: string | undefined;
+      if (ts.isFunctionLike(target)) {
+        const sig = checker.getSignatureFromDeclaration(target as ts.SignatureDeclaration);
+        signature = sig ? checker.signatureToString(sig) : undefined;
+      }
+      const targetId = ensureExternalNode(`${owner}${declName}`, declLocation(target), signature);
+      if (targetId !== ownerId) {addEdge("references", ownerId, targetId);}
+    } catch {
+      // ignore lookup failures
+    }
+  }
 
   return { graph: { nodes, edges }, trace };
 }
