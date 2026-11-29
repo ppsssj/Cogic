@@ -475,12 +475,12 @@ async function clearGraphSelection(renderer) {
   const point = await exp((renderer) => {
     const r = document.querySelector(".canvasFlow").getBoundingClientRect();
     const nodes = renderer === "webgl" ? window.__cogicWebglDebug.geometry().nodes.map((n) => n.rect) : [];
-    for (const fy of [0.95, 0.85, 0.75]) {
-      for (const fx of [0.02, 0.98, 0.5]) {
+    for (const fy of [0.95, 0.85, 0.75, 0.55, 0.35, 0.2]) {
+      for (const fx of [0.02, 0.98, 0.5, 0.1, 0.9, 0.2, 0.8]) {
         const x = r.x + r.width * fx, y = r.y + r.height * fy;
         const hit = document.elementFromPoint(x, y);
         if (renderer === "reactflow" && hit?.classList.contains("react-flow__pane")) return { x, y };
-        if (renderer === "webgl" && hit?.closest(".cgWebgl") &&
+        if (renderer === "webgl" && hit?.matches(".cgWebgl > canvas") &&
             !nodes.some((n) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)) return { x, y };
       }
     }
@@ -908,10 +908,17 @@ try {
     }
   } else {
     const run = { renderer: RENDERER };
-    const phase = async (name) => {
+    const canvasTopology = () => {
+      const commit = pipeline().filter((r) => r.event === "pipeline.canvas.commit").at(-1);
+      if (!commit) return null;
+      const { flowNodes, flowEdges, graphNodes, graphEdges } = commit.webview;
+      return { requestId: commit.requestId, flowNodes, flowEdges, graphNodes, graphEdges };
+    };
+    const phase = async (name, expected = canvasTopology()) => {
       await clickFit();
+      if (JSON.stringify(canvasTopology()) !== JSON.stringify(expected)) throw new Error("graph changed before measurement");
       const state = await settle();
-      const out = run[name] = { state, memBefore: await memory() };
+      const out = run[name] = { state, topology: expected, topologyVerified: false, memBefore: await memory() };
       save();
       out.idle = await measure(() => sleep(2000));
       out.pan = await measure(pan);
@@ -935,7 +942,9 @@ try {
       out.wheel = await measure(wheelSweep);
       out.memAfter = await memory();
       out.webgl = (await canvasState()).stats ?? null;
+      out.topologyVerified = JSON.stringify(canvasTopology()) === JSON.stringify(expected);
       save();
+      if (!out.topologyVerified) throw new Error("graph changed during measurement");
       log(name, `pan p95=${out.pan.p95} p99=${out.pan.p99} moved=${out.pan.viewportMoved} wheel p95=${out.wheel.p95} panZoomed p95=${out.panZoomed.p95} heap=${out.memAfter.heapMB} gpu=${out.memAfter.gpuMB}`);
     };
     run.gpu = await app.evaluate(async ({ app: a }) => ({
@@ -964,8 +973,9 @@ try {
       run.expand.sumClickToFrameMs = Math.round(run.expand.clicks.reduce((a, c) => a + (c.clickToFrameMs ?? 0), 0));
       run.expand.longTaskMs = run.expand.clicks.reduce((a, c) => a + c.longTaskMs, 0);
       log("expanded", run.expand.clicks.length, "clicks", `sum click->frame ${run.expand.sumClickToFrameMs} ms`, `nodes=${run.expand.state.nodes}`);
+      const expected = canvasTopology();
       await clearGraphSelection(RENDERER);
-      await phase("expanded");
+      await phase("expanded", expected);
     }
     if ((process.env.WARM === "1" || Number(process.env.CYCLES ?? 0)) &&
         process.env.FIXTURE === "650" &&
