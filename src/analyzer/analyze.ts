@@ -2360,6 +2360,13 @@ function buildActiveFileGraph(
     return `${paramName} ← ${argText}`;
   };
 
+  /**
+   * Parameters that receive call arguments by position. A TypeScript `this` parameter only types the
+   * receiver and takes no argument, so it is not counted (argIndex rule: ANNOTATION_GUIDE §4.5).
+   */
+  const positionalParameters = (sigDecl: ts.SignatureDeclaration): ts.ParameterDeclaration[] =>
+    (sigDecl.parameters ?? []).filter((p) => !(ts.isIdentifier(p.name) && p.name.text === "this"));
+
   const addDataflowEdgesFromSignature = (
     ownerId: string,
     targetId: string,
@@ -2369,10 +2376,12 @@ function buildActiveFileGraph(
     startParam = 0,
   ) => {
     if (!sigDecl) {return;}
-    const params = sigDecl.parameters ?? ts.factory.createNodeArray();
+    const params = positionalParameters(sigDecl);
     const args = callArgs ?? [];
 
-    let parameterIndex = startParam;
+    // Bound arguments that reach a rest parameter leave it as the receiver of every later argument.
+    const restIndex = params.findIndex((p) => p.dotDotDotToken);
+    let parameterIndex = restIndex >= 0 ? Math.min(startParam, restIndex) : startParam;
     for (let i = 0; i < args.length && parameterIndex < params.length; i++) {
       const p = params[parameterIndex];
       const a = args[i];
@@ -2407,7 +2416,7 @@ function buildActiveFileGraph(
     const type = checker.getTypeAtLocation(tuple);
     if (!checker.isTupleType(type)) {return;}
     const flags = (type as ts.TupleTypeReference).target.elementFlags;
-    const params = sigDecl.parameters;
+    const params = positionalParameters(sigDecl);
     if (!flags.every((flag) => flag === ts.ElementFlags.Required) || flags.some((_, j) => !params[j] || params[j].dotDotDotToken)) {return;}
     const text = tuple.getText(sf).replace(/\s+/g, " ").trim();
     for (let j = 0; j < flags.length; j++) {

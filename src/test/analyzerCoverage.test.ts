@@ -274,3 +274,57 @@ suite("Coverage: JSX props (JP-0 stage 1) and JSX tag references (D-4)", functio
     assert.deepStrictEqual(field.sites[0].props.map((p) => [p.name, p.delivered, p.receivedAs]), [["label", "yes", "props.label"], ["ref", "react-version-dependent", "props.ref"]]);
   });
 });
+
+suite("Coverage: argument positions with a `this` parameter and bound rest parameters", function () {
+  this.timeout(30_000);
+
+  test("a TypeScript `this` parameter takes no argument position (plain call, call, apply, tuple, bind)", () => {
+    const r = relations(analyzeFiles({
+      "main.ts": [
+        `type Context = { id: number };`,
+        `function f(this: Context, value: string, n: number) { return value + n + this.id; }`,
+        `const ctx: Context = { id: 1 };`,
+        `export function direct(o: { f: typeof f; id: number }) { return o.f("d", 1); }`,
+        `export function viaCall() { return f.call(ctx, "c", 2); }`,
+        `export function viaApply() { return f.apply(ctx, ["a", 3]); }`,
+        `export function viaTuple(t: [string, number]) { return f.apply(ctx, t); }`,
+        `export function viaBind() { const g = f.bind(ctx, "b"); return g(4); }`,
+      ].join("\n"),
+    }, "main.ts"), ["dataflow"]);
+    const ids = analyzeFiles({ "main.ts": `function f(this: { id: number }, value: string) { return value; }\nexport function g() { return f.call({ id: 1 }, "v"); }\n` }, "main.ts")
+      .edges.filter((e) => e.kind === "dataflow").map((e) => e.id.split("@@").pop());
+    assert.deepStrictEqual(ids, ["arg#0"], "value is argIndex 0");
+    for (const expected of [
+      'dataflow direct -> f [value <- "d"]', "dataflow direct -> f [n <- 1]",
+      'dataflow viaCall -> f [value <- "c"]', "dataflow viaCall -> f [n <- 2]",
+      'dataflow viaApply -> f [value <- "a"]', "dataflow viaApply -> f [n <- 3]",
+      "dataflow viaTuple -> f [value <- t[0]]", "dataflow viaTuple -> f [n <- t[1]]",
+      "dataflow viaBind -> f [n <- 4]",
+    ]) {
+      assert.ok(r.includes(expected), `${expected}\n${r.join("\n")}`);
+    }
+    assert.ok(!r.some((x) => x.includes("[this <-")), r.join("\n"));
+  });
+
+  test("after the bound arguments use up the fixed parameters, later arguments go to the rest parameter", () => {
+    const g = analyzeFiles({
+      "main.ts": [
+        `function sum(...numbers: number[]) { return numbers.length; }`,
+        `export function restBound() { const bound = sum.bind(null, 1); return bound(2); }`,
+        `function mixed(a: string, b: number, ...rest: boolean[]) { return a + b + rest.length; }`,
+        `export function mixedBound1() { const m = mixed.bind(null, "x"); return m(5, true); }`,
+        `export function mixedBound2() { const m = mixed.bind(null, "x", 6); return m(true); }`,
+        `export function mixedBound3() { const m = mixed.bind(null, "x", 6, true); return m(false); }`,
+      ].join("\n"),
+    }, "main.ts");
+    const byId = new Map(g.nodes.map((n) => [n.id, n.name]));
+    const r = g.edges.filter((e) => e.kind === "dataflow").map((e) => `${byId.get(e.source)} -> ${byId.get(e.target)} [${e.label}] ${e.id.split("@@").pop()}`).sort();
+    assert.deepStrictEqual(r, [
+      "mixedBound1 -> mixed [...rest <- true] arg#2",
+      "mixedBound1 -> mixed [b <- 5] arg#1",
+      "mixedBound2 -> mixed [...rest <- true] arg#2",
+      "mixedBound3 -> mixed [...rest <- false] arg#2",
+      "restBound -> sum [...numbers <- 2] arg#0",
+    ]);
+  });
+});
