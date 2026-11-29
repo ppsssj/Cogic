@@ -2021,7 +2021,9 @@ function buildActiveFileGraph(
   // to the enclosing owner, as its calls already do (C1-3).
   const isNodeBoundaryForOwner = (node: ts.Node, ownerRoot: ts.Node): boolean =>
     node !== ownerRoot &&
-    (ts.isFunctionDeclaration(node) ||
+    // Decorator expressions belong to the owner around the class (C1-4), collected separately.
+    (ts.isDecorator(node) ||
+      ts.isFunctionDeclaration(node) ||
       ts.isMethodDeclaration(node) ||
       ts.isClassDeclaration(node) ||
       ts.isInterfaceDeclaration(node) ||
@@ -2625,12 +2627,39 @@ function buildActiveFileGraph(
   }
   // Module top-level code: the file node is the owner (C1-3); nested nodes stop at their boundary.
   addReferenceEdgesForOwner(fileNodeId, sf);
+  // Decorator expressions (class, member, parameter): legacy decorators are evaluated where the class
+  // is defined, so their references belong to the owner around the class (C1-4 rules 1-3).
+  {
+    const ownerIdByRoot = new Map<ts.Node, string>([...ownerDeclById].map(([id, root]) => [root, id]));
+    const ownerAroundClass = (decorator: ts.Decorator): string => {
+      let n: ts.Node = decorator;
+      while (n && !ts.isClassLike(n)) {n = n.parent;}
+      for (let a: ts.Node | undefined = n?.parent; a; a = a.parent) {
+        const id = ownerIdByRoot.get(a);
+        if (id) {return id;}
+      }
+      return fileNodeId;
+    };
+    const visitDecorators = (node: ts.Node) => {
+      if (ts.isDecorator(node)) {
+        addReferenceEdgesForOwner(ownerAroundClass(node), node.expression);
+      }
+      ts.forEachChild(node, visitDecorators);
+    };
+    visitDecorators(sf);
+  }
 
   // walk bodies with owner tracking
   const classOwnerId = (cls: ts.Node): string | undefined =>
     ts.isClassDeclaration(cls) && cls.name
       ? idByDeclPos.get(declLocation(cls).pos)
       : undefined;
+
+  const walkDecorators = (node: ts.Node, ownerId: string) => {
+    for (const d of (ts.canHaveDecorators(node) ? ts.getDecorators(node) : undefined) ?? []) {
+      walk(d.expression, ownerId);
+    }
+  };
 
   const walk = (node: ts.Node, ownerId: string) => {
     // owner switches
@@ -2651,6 +2680,10 @@ function buildActiveFileGraph(
       const pos = node.getStart(sf, false);
       const id = idByDeclPos.get(pos);
       const nextOwner = id ?? ownerId;
+      // Method and method-parameter decorators are evaluated with the class definition, not in the
+      // method body (C1-4): their owner is the owner around the class.
+      walkDecorators(node, ownerId);
+      for (const p of node.parameters) {walkDecorators(p, ownerId);}
       walk(node.body, nextOwner);
       return;
     }
