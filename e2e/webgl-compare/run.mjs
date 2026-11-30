@@ -1195,6 +1195,9 @@ async function verifySwitch(depthChange) {
     const s = await settle();
     return {
       renderer: s.renderer, viewport: s.viewport, collapsed: s.collapsed, badges: s.badges,
+      semantic: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null),
+      renderedGroupIds: await exp(() => Array.from(document.querySelectorAll('.react-flow__node:has(.cgGroup--collapsed), .react-flow__node:has(.cgFolder--collapsed)')).map((n) => n.getAttribute('data-id')).sort()),
+      geometryGroups: await exp(() => window.__cogicWebglDebug?.geometry().nodes.filter((n) => n.kind === 'file' || n.kind === 'folder').map((n) => ({ id: n.id, collapsed: n.collapsed })).sort((a, b) => a.id.localeCompare(b.id)) ?? null),
       selected: await frame.locator(".selectedNodeView .kvVal").first().innerText().catch(() => null),
       requests: sentRequests().size,
     };
@@ -1203,7 +1206,18 @@ async function verifySwitch(depthChange) {
     const d = Math.max(Math.abs(a.viewport.x - b.viewport.x), Math.abs(a.viewport.y - b.viewport.y));
     const problems = [];
     if (d > 1 || Math.abs(a.viewport.zoom - b.viewport.zoom) > 1e-4) problems.push(`viewport ${JSON.stringify(a.viewport)} -> ${JSON.stringify(b.viewport)}`);
-    if (a.collapsed !== b.collapsed) problems.push(`collapsed ${a.collapsed} -> ${b.collapsed}`);
+    if (!a.semantic || !b.semantic) problems.push('semantic snapshot unavailable');
+    else {
+      for (const key of ['graph', 'effective', 'files', 'folders', 'groups', 'nodes', 'edges']) {
+        if (JSON.stringify(a.semantic[key]) !== JSON.stringify(b.semantic[key])) problems.push(`semantic ${key} changed`);
+      }
+      for (const s of [a, b]) {
+        const groups = s.semantic.groups.map(({ id, collapsed }) => ({ id, collapsed }));
+        if (JSON.stringify(groups) !== JSON.stringify(s.semantic.rendererGroups)) problems.push(`${s.renderer} renderer group inputs differ`);
+        if (s.geometryGroups && JSON.stringify(groups) !== JSON.stringify(s.geometryGroups)) problems.push('WebGL geometry groups differ');
+        for (const id of s.renderedGroupIds) if (!groups.some((g) => g.id === id && g.collapsed)) problems.push(`React Flow DOM mismatch ${id}`);
+      }
+    }
     if (a.selected !== b.selected) problems.push(`selection ${a.selected} -> ${b.selected}`);
     if (a.requests !== b.requests) problems.push(`analysis requests ${a.requests} -> ${b.requests}`);
     if (problems.length) throw new Error(problems.join("; "));
@@ -1230,6 +1244,44 @@ async function verifySwitch(depthChange) {
   await check("WebGL scene released after switching back", async () => {
     if (!result.switch.back.sceneReleased) throw new Error("window.__cogicWebglStats still attached");
     return true;
+  });
+  await check("changed group state and reverse switch", async () => {
+    writeRenderer("webgl");
+    await waitRenderer("webgl");
+    await frame.locator('.cgWebglKeyboard button').first().focus();
+    const control = frame.locator('.cgWebglKeyboard button[value^="group:"][aria-expanded="false"]').first();
+    const value = await control.getAttribute('value');
+    if (!value) throw new Error('no collapsed group control');
+    await control.focus();
+    await control.press('Enter');
+    await frame.waitForFunction((v) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some((b) => b.value === v && b.getAttribute('aria-expanded') === 'true'), value);
+    await sleep(1000);
+    const changed = await snapshot();
+    writeRenderer('reactflow');
+    await waitRenderer('reactflow');
+    const middle = await snapshot();
+    same(changed, middle);
+    writeRenderer('webgl');
+    await waitRenderer('webgl');
+    const returned = await snapshot();
+    same(middle, returned);
+    await frame.locator('.cgWebglKeyboard button').first().focus();
+    const exact = frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`);
+    await exact.press('Enter');
+    await frame.waitForFunction((v) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some((b) => b.value === v && b.getAttribute('aria-expanded') === 'false'), value);
+    result.changedSwitch = { value, changed, middle, returned, afterToggle: await snapshot() };
+    return { value };
+  });
+  await check("context loss preserves effective groups", async () => {
+    const before = await snapshot();
+    if (before.renderer !== 'webgl') throw new Error('WebGL unavailable for fallback');
+    await exp(() => document.querySelector('.cgWebgl canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await waitRenderer('reactflow', 12000);
+    await sleep(800);
+    const after = await snapshot();
+    same(before, after);
+    result.fallbackGroups = { before, after };
+    return { renderer: after.renderer };
   });
   log("switch", JSON.stringify(result.switch));
 }

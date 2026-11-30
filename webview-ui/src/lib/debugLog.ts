@@ -12,6 +12,7 @@ export type WebviewDebugEntry = {
 type WebviewDebugStore = {
   entries: WebviewDebugEntry[];
   nextSeq: number;
+  canvasSnapshot?: () => unknown;
 };
 
 const MAX_DEBUG_ENTRIES = 80;

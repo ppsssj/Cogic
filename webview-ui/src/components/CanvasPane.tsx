@@ -3094,6 +3094,30 @@ export const CanvasPane = memo(function CanvasPane({
         : "empty",
     [filteredGraph],
   );
+  // Generate semantic diagnostics only when the profiling harness requests them.
+  useLayoutEffect(() => {
+    if (!pipelineEnabled) return;
+    const store = window.__CODEGRAPH_WEBVIEW_DEBUG__;
+    if (!store) return;
+    const snapshot = () => ({
+      renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
+      graph: filteredGraphSignature,
+      effective: {
+        files: [...effectiveLayoutState.collapsedFilePaths].sort(), folders: [...effectiveLayoutState.collapsedFolderPaths].sort(),
+        collapsingFiles: [...effectiveLayoutState.collapsingFilePaths].sort(), expandingFiles: [...effectiveLayoutState.expandingFilePaths].sort(),
+        collapsingFolders: [...effectiveLayoutState.collapsingFolderPaths].sort(), expandingFolders: [...effectiveLayoutState.expandingFolderPaths].sort(),
+      },
+      files: [...collapsedFilePathSet].sort(), folders: [...collapsedFolderPathSet].sort(),
+      groups: displayNodes.filter((n) => n.type === "fileGroup" || n.type === "folderGroup")
+        .map((n) => ({ id: n.id, parent: n.parentNode ?? null, kind: n.data.kind, collapsed: Boolean((n.data as FileGroupData | FolderGroupData).collapsed) })).sort((a, b) => a.id.localeCompare(b.id)),
+      nodes: displayNodes.map((n) => ({ id: n.id, parent: n.parentNode ?? null, type: n.type })).sort((a, b) => a.id.localeCompare(b.id)),
+      edges: edges.map((e) => ({ id: e.id, source: e.source, target: e.target, aggregate: e.data?.aggregate ? { kind: e.data.aggregate.kind, members: e.data.aggregate.members.map((m) => m.id).sort() } : null })).sort((a, b) => a.id.localeCompare(b.id)),
+      rendererGroups: (rfRef.current?.getNodes() ?? []).filter((n) => n.type === "fileGroup" || n.type === "folderGroup")
+        .map((n) => ({ id: n.id, collapsed: Boolean((n.data as FileGroupData | FolderGroupData).collapsed) })).sort((a, b) => a.id.localeCompare(b.id)),
+    });
+    store.canvasSnapshot = snapshot;
+    return () => { if (store.canvasSnapshot === snapshot) delete store.canvasSnapshot; };
+  });
   /** The camera of the outgoing renderer, once, when a renderer switch shows the same graph. */
   const takeSwitchViewport = (): Viewport | null => {
     const kept = switchViewportRef.current;
