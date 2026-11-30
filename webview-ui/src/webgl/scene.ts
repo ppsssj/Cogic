@@ -933,7 +933,7 @@ export class GraphScene {
     }
     const uiRes = this.uiAtlas.resolution;
     for (const l of this.labels) {
-      if (l.covered) continue;
+      if (l.covered && !this.exporting) continue;
       const r = this.labelScreenRect(l);
       const on = r.right > 0 && r.left < this.renderer.width && r.bottom > 0 && r.top < this.renderer.height;
       l.sprite.visible = on;
@@ -1125,21 +1125,31 @@ export class GraphScene {
 
   exportJpeg(padding: number, background: string): string {
     if (this.contextUnavailable || this.destroyed || !this.nodes.length) throw new Error("Graph canvas is not ready");
-    const nodes = this.getNodes();
-    const x = Math.min(...nodes.map((n) => n.positionAbsolute.x));
-    const y = Math.min(...nodes.map((n) => n.positionAbsolute.y));
-    const width = Math.max(320, Math.ceil(Math.max(...nodes.map((n) => n.positionAbsolute.x + n.width)) - x + 2 * padding));
-    const height = Math.max(240, Math.ceil(Math.max(...nodes.map((n) => n.positionAbsolute.y + n.height)) - y + 2 * padding));
+    const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const node of this.vnodes.values()) {
+      bounds.left = Math.min(bounds.left, node.x);
+      bounds.top = Math.min(bounds.top, node.y);
+      bounds.right = Math.max(bounds.right, node.x + node.w);
+      bounds.bottom = Math.max(bounds.bottom, node.y + node.h);
+    }
+    const width = Math.max(320, Math.ceil(bounds.right - bounds.left + 2 * padding));
+    const height = Math.max(240, Math.ceil(bounds.bottom - bounds.top + 2 * padding));
+    if (!Number.isFinite(width) || !Number.isFinite(height)) throw new Error("Graph bounds are invalid");
     const gl = (this.renderer as unknown as { gl: WebGLRenderingContext }).gl;
     const maxSide = Math.min(8192, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
     const pixelRatio = Math.min(2, maxSide / width, maxSide / height, Math.sqrt(16_000_000 / (width * height)));
     const output = document.createElement("canvas");
     const viewport = this.vp;
     const { width: screenWidth, height: screenHeight } = this.renderer.screen;
+    const atlas = this.atlas;
+    const uiAtlas = this.uiAtlas;
     this.exporting = true;
+    this.atlas = new Atlas(Math.min(1, atlas.resolution));
+    this.uiAtlas = new Atlas(1);
+    this.invalidateSpriteTextures();
     try {
       this.renderer.resize(width, height, pixelRatio);
-      this.vp = { x: Math.round(padding - x), y: Math.round(padding - y), zoom: 1 };
+      this.vp = { x: Math.round(padding - bounds.left), y: Math.round(padding - bounds.top), zoom: 1 };
       this.placeLabels();
       this.drawFrame(performance.now());
       output.width = this.canvas.width;
@@ -1152,12 +1162,25 @@ export class GraphScene {
       return output.toDataURL("image/jpeg", 0.94);
     } finally {
       output.width = output.height = 0;
+      this.invalidateSpriteTextures();
+      this.atlas.destroy();
+      this.uiAtlas.destroy();
+      this.atlas = atlas;
+      this.uiAtlas = uiAtlas;
       this.vp = viewport;
       this.placeLabels();
       this.renderer.resize(screenWidth, screenHeight, this.dpr);
       this.exporting = false;
       this.requestRender();
     }
+  }
+
+  private invalidateSpriteTextures() {
+    for (const d of this.displays.values()) {
+      d.texKey = undefined;
+      if (d.sprite) d.sprite.texture = Texture.EMPTY;
+    }
+    for (const l of this.labels) l.sprite.texture = Texture.EMPTY;
   }
 
   // ---------- node lookup for the React Flow instance adapter ----------

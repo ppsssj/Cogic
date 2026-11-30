@@ -4040,6 +4040,7 @@ export const CanvasPane = memo(function CanvasPane({
           {exportFlow && (
             <div
               ref={exportFlowRef}
+              inert
               aria-hidden="true"
               style={{ position: "fixed", left: -100000, top: 0, width: 320, height: 240, pointerEvents: "none" }}
             >
