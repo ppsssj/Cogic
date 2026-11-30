@@ -89,6 +89,10 @@ export type SemanticZoomState = {
   zoom: number | null;
   transitions: number;
   ignoredZooms: number;
+  /** Time spent in listeners for the last applied-level change (ms): the synchronous cost of a transition. */
+  lastPublishMs: number | null;
+  /** The last tracked zooms (newest last), for diagnostics: how a level was reached. */
+  recent: Array<{ via: "attach" | "zoom"; source: SemanticZoomSource; zoom: number; lod: SemanticLod }>;
 };
 
 /**
@@ -100,7 +104,7 @@ export type SemanticZoomState = {
 export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC_ZOOM_THRESHOLDS) {
   if (!validThresholds(thresholds)) {throw new Error("invalid semantic zoom thresholds");}
   const state: SemanticZoomState = {
-    enabled: false, suspended: null, lod: null, applied: null, source: null, zoom: null, transitions: 0, ignoredZooms: 0,
+    enabled: false, suspended: null, lod: null, applied: null, source: null, zoom: null, transitions: 0, ignoredZooms: 0, lastPublishMs: null, recent: [],
   };
   const listeners = new Set<(applied: SemanticLod | null) => void>();
   const effective = () => (state.enabled && !state.suspended ? state.lod : null);
@@ -108,10 +112,12 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     const next = effective();
     if (next === state.applied) {return;}
     state.applied = next;
+    const t0 = performance.now();
     for (const listener of [...listeners]) {listener(next);}
+    state.lastPublishMs = performance.now() - t0;
   };
-  const track = (zoom: number) => {
-    if (!usableZoom(zoom)) {
+  const track = (zoom: number, via: "attach" | "zoom") => {
+    if (!usableZoom(zoom) || !state.source) {
       state.ignoredZooms++;
       return;
     }
@@ -121,6 +127,8 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       if (state.lod !== null) {state.transitions++;}
       state.lod = next;
     }
+    state.recent.push({ via, source: state.source, zoom, lod: next });
+    if (state.recent.length > 24) {state.recent.shift();}
     publish();
   };
   return {
@@ -134,7 +142,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     /** A renderer's camera is established: from now on its zoom reports count. */
     attach(source: SemanticZoomSource, zoom: number) {
       state.source = source;
-      track(zoom);
+      track(zoom, "attach");
     },
     /** A renderer's zoom; ignored unless it is the attached renderer. */
     updateZoom(source: SemanticZoomSource, zoom: number) {
@@ -142,7 +150,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
         state.ignoredZooms++;
         return;
       }
-      track(zoom);
+      track(zoom, "zoom");
     },
     setEnabled(enabled: boolean) {
       state.enabled = enabled;

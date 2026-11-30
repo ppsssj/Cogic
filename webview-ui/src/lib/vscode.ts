@@ -82,6 +82,7 @@ export function isExtToWebviewMessage(x: unknown): x is ExtToWebviewMessage {
     t === "traceStateApplied" ||
     t === "dataflowMotion" ||
     t === "canvasRenderer" ||
+    t === "semanticZoom" ||
     t === "uiNotice" ||
     t === "flowExportResult" ||
     t === "runtimeDebug" ||

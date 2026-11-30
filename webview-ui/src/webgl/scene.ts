@@ -1303,6 +1303,8 @@ export class GraphScene {
         rect: toScreen(v.x, v.y, v.w, v.h),
         header: v.header ? toScreen(v.x + v.header.x, v.y + v.header.y, v.header.w, v.header.h) : null,
         children: (v.children ?? []).map((c) => ({ id: c.item.id, title: c.item.title, rect: toScreen(v.x + c.box.x, v.y + c.box.y, c.box.w, c.box.h) })),
+        // P17-A: the texture this card is currently drawn with leaves out the secondary text (null: not painted yet).
+        secondaryHidden: v.kind === "code" ? (this.displays.get(v.id)?.texKey?.includes("|sz:overview|") ?? null) : null,
       })),
       badges: this.labels.filter((l) => l.badge).map((l) => {
         const b = this.labelScreenRect(l);

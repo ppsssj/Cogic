@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
+  type MutableRefObject,
   type RefObject,
   type MouseEvent as ReactDomMouseEvent,
 } from "react";
@@ -23,6 +24,7 @@ import ReactFlow, {
   BaseEdge,
   getSmoothStepPath,
   getNodesBounds,
+  useReactFlow,
   useStoreApi,
   type EdgeProps,
   type Edge,
@@ -1126,17 +1128,79 @@ function LowDetailEdges({
  * the store directly, so zooming never sets React state. The controller ignores reports until CanvasPane has
  * attached React Flow after its first real camera.
  */
-function SemanticZoomReporter({ semanticZoom }: { semanticZoom: SemanticZoom }) {
+function SemanticZoomReporter({
+  semanticZoom,
+  restoringRef,
+}: {
+  semanticZoom: SemanticZoom;
+  restoringRef: MutableRefObject<Viewport | null>;
+}) {
   const store = useStoreApi();
-  useEffect(() => {
+  // A layout effect: its cleanup runs before React Flow's own passive cleanup resets the store transform to
+  // zoom 1 on unmount, which would otherwise be reported as a real zoom while switching away.
+  useLayoutEffect(() => {
+    let live = true;
     let last = store.getState().transform[2];
-    return store.subscribe((state) => {
+    const unsubscribe = store.subscribe((state) => {
       const zoom = state.transform[2];
-      if (zoom === last) return;
+      if (!live || zoom === last) return;
       last = zoom;
+      // A restored camera is pending (see KeepRestoredCamera): React Flow's late initial fit is not a real camera.
+      if (restoringRef.current) return;
       semanticZoom.updateZoom("reactflow", zoom);
     });
+    return () => {
+      live = false;
+      unsubscribe();
+    };
   }, [semanticZoom, store]);
+  return null;
+}
+
+/**
+ * React Flow calls onInit from a timeout, and its `fitView` prop fits once the nodes are measured, so either can
+ * come first. When CanvasPane restores a camera in onInit (renderer switch, WebGL context-loss fallback), a late
+ * initial fit replaced it (observed 1 in 6 fallbacks). `armRef` lets onInit hand over that camera: if the initial
+ * fit has already run there is nothing to guard; otherwise the camera is applied again right after the fit.
+ */
+function KeepRestoredCamera({
+  armRef,
+  restoringRef,
+}: {
+  armRef: MutableRefObject<((viewport: Viewport) => void) | null>;
+  restoringRef: MutableRefObject<Viewport | null>;
+}) {
+  const store = useStoreApi();
+  const flow = useReactFlow();
+  useLayoutEffect(() => {
+    let timer = 0;
+    const clear = () => {
+      window.clearTimeout(timer);
+      restoringRef.current = null;
+    };
+    armRef.current = (viewport) => {
+      if (store.getState().fitViewOnInitDone) return;
+      restoringRef.current = viewport;
+      // Safety: an initial fit that never comes (no measurable nodes) must not hold zoom reports back.
+      timer = window.setTimeout(clear, 3000);
+    };
+    const unsubscribe = store.subscribe((state, previous) => {
+      const viewport = restoringRef.current;
+      if (!viewport || !state.fitViewOnInitDone || previous.fitViewOnInitDone) return;
+      void flow.setViewport(viewport);
+      clear();
+      // Profile-only: how often the late initial fit was undone.
+      if (pipelineEnabled && window.__CODEGRAPH_WEBVIEW_DEBUG__) {
+        const debugStore = window.__CODEGRAPH_WEBVIEW_DEBUG__;
+        debugStore.restoredAfterFit = (debugStore.restoredAfterFit ?? 0) + 1;
+      }
+    });
+    return () => {
+      unsubscribe();
+      clear();
+      armRef.current = null;
+    };
+  }, [armRef, flow, restoringRef, store]);
   return null;
 }
 
@@ -2350,6 +2414,9 @@ export const CanvasPane = memo(function CanvasPane({
   const semanticZoomRef = useRef<SemanticZoom | null>(null);
   semanticZoomRef.current ??= createSemanticZoom();
   const semanticZoom = semanticZoomRef.current;
+  // React Flow camera restore guard (see KeepRestoredCamera).
+  const restoredCameraArmRef = useRef<((viewport: Viewport) => void) | null>(null);
+  const restoringCameraRef = useRef<Viewport | null>(null);
   // Profile-only: counts CanvasPane renders so a harness can show zooming does not render React.
   if (pipelineEnabled) {
     const debugStore = window.__CODEGRAPH_WEBVIEW_DEBUG__;
@@ -3184,6 +3251,7 @@ export const CanvasPane = memo(function CanvasPane({
       renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
       semanticZoom: { ...semanticZoom.state, attribute: canvasFlowRef.current?.dataset.semanticLod ?? null },
       canvasRenders: store.canvasRenders ?? 0,
+      restoredAfterFit: store.restoredAfterFit ?? 0,
       graph: filteredGraphSignature,
       selectedNodeId, selectedNodeIds: [...selectedNodeIds].sort(),
       rendererSelection: (rfRef.current?.getNodes() ?? []).filter((n) => n.selected).map((n) => n.id).sort(),
@@ -4168,7 +4236,7 @@ export const CanvasPane = memo(function CanvasPane({
                 const kept = takeSwitchViewport();
                 if (kept) void inst.setViewport(kept);
                 else if (ENABLE_AUTO_VIEWPORT_EFFECTS) fitGraphView(inst, 0);
-                semanticZoom.attach("webgl", inst.getZoom());
+                semanticZoom.attach("webgl", kept?.zoom ?? inst.getZoom());
               }}
             >
               {canvasOverlays}
@@ -4212,19 +4280,21 @@ export const CanvasPane = memo(function CanvasPane({
                 const fallbackViewport = fallbackViewportRef.current;
                 fallbackViewportRef.current = null;
                 const kept = takeSwitchViewport();
-                if (fallbackViewport) {
-                  void inst.setViewport(fallbackViewport);
-                } else if (kept) {
-                  void inst.setViewport(kept);
+                const restored = fallbackViewport ?? kept;
+                if (restored) {
+                  void inst.setViewport(restored);
+                  restoredCameraArmRef.current?.(restored);
                 } else if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
                   // Initial mount frames the whole graph, same role as Fit Graph.
                   fitGraphView(inst, 250);
                 }
-                semanticZoom.attach("reactflow", inst.getZoom());
+                // React Flow applies setViewport after onInit returns, so take the zoom from the camera set here.
+                semanticZoom.attach("reactflow", (fallbackViewport ?? kept)?.zoom ?? inst.getZoom());
               }}
             >
               <LowDetailEdges containerRef={canvasFlowRef} suspended={renderAllForExport} />
-              <SemanticZoomReporter semanticZoom={semanticZoom} />
+              <KeepRestoredCamera armRef={restoredCameraArmRef} restoringRef={restoringCameraRef} />
+              <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} />
               <AggregateBadgeScale containerRef={canvasFlowRef} suspended={renderAllForExport} />
               <Background gap={24} size={1} />
               {canvasOverlays}
