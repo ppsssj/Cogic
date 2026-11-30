@@ -1,3 +1,89 @@
+# P16-E final blocker resolution — READY FOR MERGE (PR stays draft; merge is the owner's decision)
+
+Inherited `18a384e`, clean, matching `github/proto/p16-webgl-renderer`; no test or Code processes running. Final HEAD `8654e21`. Product source last changed in `9ed0bf5`; `1947a62` (packaging check) and `8654e21` (test lint) do not change shipped files. Raw data: `C:\dev\p13\p16-data\p16e\f1-*`, `f2-*`, `f3-*`, `final-*`. React Flow remains the default renderer. Nothing published.
+
+## F1 — rapid group toggle: product defect, fixed (`3e1a66e`)
+
+**Cause (measured, not inferred).** The WebGL keyboard layer (`webgl/keyboard.ts`) rebuilds its controls, and the `onToggleCollapsed` closures they call, in the scene's next animation frame (`scene.ts` `syncKeyboardControls`). `handleToggleFileGroup` / `handleToggleFolderGroup` decided expand vs collapse from that render's `collapsed*Set` / `collapsing*Set`. A second key press inside the same frame called the previous render's handler, which saw the state from before the first press and repeated the first action (collapse, collapse), so the group ended collapsed. Evidence `f1-rapid-unfixed-3`: Space callback at +1.0 ms, Enter callback at +4.2 ms, same group path, focus kept on the same control. The second callback reported `sawCollapsed=false sawCollapsing=false` and took `collapse`; the wrong state held after settling plus a 400 ms hold. Ruled out: a different target group or ID, focus loss, and a check that ran too early. Timers were not involved. React Flow passed the same matrix (its node data is replaced every render).
+
+**Fix.** Handlers read the latest committed group view from a ref (refreshed in a layout effect and advanced immediately on each toggle, so presses in one React batch also alternate). The transition moved to `src/shared/groupToggle.ts` (+5 unit tests). Profile-only `groupToggles` trace records group path, state seen and branch.
+
+**Harness.** `MODE=rapid` tracks one file and one folder group by ID in WebGL and React Flow. Cases: single, rapid ×2 and ×3 from each start state, expand while collapsing, collapse while expanding. It waits until no transition is pending and the renderer agrees (WebGL `aria-expanded` and geometry; React Flow renderer input and DOM class), holds 400 ms past the 180/220 ms timers to catch residual transitions, and checks focus plus every callback's branch. The product `keyboard` check now tracks the group by ID and waits for the settled state instead of `sleep(260)`. React Flow consumes Space as its pan-activation key, so React Flow headers are driven with Enter (pre-existing React Flow behaviour; see limitations).
+
+| run | build | result |
+|---|---|---|
+| `f1-rapid-unfixed-3` | dev, unfixed | 6/32 cases FAIL (WebGL only); callback gaps 3–15 ms |
+| `f1-rapid-fixed-1` | dev, fixed | 35/35 PASS; 12/12 WebGL rapid callback gaps < 16 ms (same condition) |
+| `f1-product-small-1` | dev, fixed | 8/8 PASS incl. `keyboard`, `keyboard selection and Inspector`, context fallback |
+| `final-vsix-small-rapid-1` | final VSIX | 35/35 PASS, 12/12 gaps < 16 ms, focus kept, switches keep group state, Inspector ID |
+| `final-vsix-small-product-1` | final VSIX | 8/8 PASS |
+| `final-vsix-hono-switch-1` | final VSIX | 6/6 PASS (both directions, scene release, file toggle, context-loss fallback) |
+
+## F2 — Hono React Flow JPG: product memory requirement, reduced; PASS (`3225c5e`)
+
+Graph: Hono `src/helper/cookie/index.ts` depth 2, 20 nodes, 56 edges, bounds 2438×2470, export 2630×2662 CSS px, pixelRatio 2 → **5260×5324 px** (28 MP, RGBA 107 MiB, within the 16384 canvas limit). Host: 8 GB, about 3.2 GB free before VS Code; the Hono session itself uses about 1.9 GB of VS Code working set (extension host about 800 MB, renderer about 770 MB), leaving about 1.7–1.9 GB free.
+
+Measured stages (in-page trace + Electron `app.getAppMetrics()` per process, sampled in the main process every 250 ms; no extra processes):
+
+| stage | old path (`f2-hono-rf-jpg-mem-2`) | effect |
+|---|---|---|
+| `toSvg` clone, inline styles, serialize (21.6 MB data URL) | 0.2–2.3 s | renderer +~500 MB |
+| image decode, `drawImage` | 2.3–3.1 s | small (GPU canvas only records the draw) |
+| `toDataURL` on html-to-image's default (GPU) canvas | 3.1–4.9 s | **GPU process 134→796 MB WS, 1504 MB private**; host free 1891→500 MiB → guard |
+
+The old export did finish encoding (4.5 MB data URL) just as the guard closed VS Code, so this is a real product memory requirement of about 1.4 GB transient for a 28 MP snapshot, which exceeds this host's headroom. It is not a measurement artifact.
+
+**Fix (minimal; output policy unchanged).** `lib/snapshotJpeg.ts` runs html-to-image's own `toJpeg` steps explicitly: same `toSvg` options, same canvas size and auto-scale rule, background, `drawImage`, JPEG quality 0.94, pixelRatio 2. It uses a `willReadFrequently` (CPU-backed) 2D context and releases the image and canvas store afterwards. Resolution, bounds, quality and detail are unchanged. Old vs new React Flow JPG on the small fixture (`release-small-csp-1` vs `f2-small-csp-1`): PSNR 45.2 dB, mean abs diff 0.8/255, 4 px differ by >48. The differences are GPU gradient dithering and edge anti-aliasing (the new file is 11% smaller for that reason).
+
+Final VSIX `final-vsix-hono-csp-1` (one session, every export, `EXPORT_MEMORY=1 EXPORT_REPEAT=2`, eval probe): **all 7 checks PASS**, min free 588 MiB, no guard.
+
+| export | time | renderer WS base→peak→+6 s | GPU WS peak | output |
+|---|---|---|---|---|
+| React Flow JPG #1 | 5.3 s | 762→1697→1373 MB | 140 MB | 5260×5324, 2,283,331 B |
+| React Flow JPG #2 | 4.8 s | 1224→1685→1388 MB | 136 MB | byte-identical to #1 |
+| React Flow SVG | 2.4 s | 1388→1494 MB | 137 MB | 17.0 MB, 56 edge paths, 20 nodes |
+| WebGL JPG ×2 / SVG | 0.6 / 0.4 / 2.9 s | — | 315 MB | 2811×2846 / 17.0 MB |
+
+Camera, effective groups and selection were identical before and after every export. JPG validated (SOI/EOI, SOF size); the full image shows every group, node, edge and aggregate badge (preview checked). Reclamation: the second JPG peaks and settles at the first one's level, so the about 0.6 GB the renderer keeps after an export is one-time retention (allocator and Blink caches), not a per-export leak.
+
+## F3 — E6 design comparison: complete; one WebGL defect fixed (`9ed0bf5`)
+
+Pairs: `C:\Users\SCH\Desktop\Cogic-WebGL-Comparison\P16-E\final-e6\` (`E6-<view>-reactflow.png` / `-webgl.png` + `E6-record.json`), from `f3-e6-hono-4` (dev build of the final product source). The same four pairs were repeated on the final VSIX (`final-vsix-hono-e6-1`, 4/4 PASS). Hono `cookie/index.ts` depth 2, VS Code window 1600×1000, Cogic editor group maximized, canvas 703×815 (365×815 with the Inspector), DPR 1. For each pair, camera, effective groups, selection, Inspector ID, graph signature and canvas size are asserted equal across the switch. The Cogic TypeScript-diagnostic card is hidden only during capture (recorded).
+
+| view | camera | selection | result |
+|---|---|---|---|
+| A full graph | fit, zoom 0.257 | none | same groups, nodes, edges, 10 aggregate badges |
+| B class detail | Focus Selection on `class:…/context.ts:9216`, zoom 1.2 | cleared | method rows, METHOD tags, file:line, handles, arrows match |
+| B2 whole class card | zoom 0.579 | none | full `class Context` card, NESTED 16, all 16 methods |
+| C method selection | revealed `render()` row, zoom 1.2 | `method:…/context.ts:13731` = Inspector ID | same row highlight, Inspector with signature/parameters |
+
+**Fixed:** the WebGL edge label (e.g. `html <- content`) was drawn about 3 lines tall, overlapping neighbouring rows, while React Flow draws a one-line pill. Cause: the style probe measured `.cgEdgeLabel` (absolutely positioned) inside a zero-width probe wrapper, so the sample wrapped at min-content. The probe wrapper now has a layer-like width. Verified in the dev and VSIX E6 C pairs.
+
+**Accepted minor differences (no information loss):** no dotted background grid in WebGL; slightly different aggregate-badge border tints (the kind is in the badge text in both); small secondary text slightly softer in WebGL below zoom 1 (texture scaling); WebGL shows its keyboard focus ring when a graph control has focus (intended).
+
+## F4 — packaging and CI
+
+The repository has never had a workflow (no `.github` in any branch; 0 Actions runs). Releases are built locally and attached to the GitHub release with the exact Marketplace VSIX and its `.sha256` (v0.0.6). **Hosted CI is not a release condition**, so no workflow was added. Local CI-mode packaging from a clean detached worktree with physical `npm ci` installs is the established equivalent. It found a real tooling defect: `verify-vsix.mjs` ran whichever `tar` was first on PATH, and GNU tar (Git Bash, any Linux runner) cannot read the zip VSIX (`Cannot connect to C: resolve failed`). It now names bsdtar on Windows/macOS and `unzip` on Linux (`1947a62`). If hosted CI is wanted later, the minimal job is: `windows-latest`, `npm ci` in the root and `webview-ui`, `CI=true npm run package:vsix`, upload the VSIX as an artifact; no secrets and never `--publish`.
+
+## Final verification (HEAD `8654e21`)
+
+- Build `npm run build:all` exit 0; lint `npm run lint:all` exit 0; `npm test` exit 0, **210 passing** (205 + 5 group toggle), log `final2-unit-8654e21.log`.
+- Clean detached worktree `p16e\final-clean-worktree` at `8654e21`, physical `node_modules` via `npm ci` (root and `webview-ui`), `CI=true npm run package:vsix` exit 0: lint 0 problems, build, locked production install, archive dependency and TypeScript library check passed. Log `final-clean-package-3.log`.
+- **Final VSIX `C:\dev\p13\p16-data\p16e\p16e-final-8654e21.vsix`, 22,624,689 bytes, SHA-256 `b54169b7633f394ff323e90dd08556718e653f9adc308d70050c3f1864d2856b`** (`.sha256` beside it). 198 entries, 11 JS chunks + CSS, no tests, maps, e2e or handoff. Supersedes `p16e-release-final.vsix` (`d623f37`, `30ab0058…`).
+- Installed-VSIX (isolated profile) runs, all PASS: `final-vsix-small-csp-1` 7/7 (both renderers, CSP, chunks, JPG/SVG, injection probes), `final-vsix-small-rapid-1` 35/35, `final-vsix-small-product-1` 8/8, `final-vsix-hono-csp-1` 7/7, `final-vsix-hono-switch-1` 6/6, `final-vsix-hono-e6-1` 4/4.
+- Not re-run (code unchanged since they passed): lifecycle, fault injection, Runtime Debug, Aggregate Badge pagination, performance. No new performance samples.
+
+## Remaining limitations
+
+- Memory headroom: a 28 MP React Flow JPG still needs about 0.9 GB of renderer working set transiently (DOM serialization plus a CPU raster) on top of a 1.9 GB Hono session. On this 8 GB host the all-exports session bottomed at 588 MiB free. Larger graphs at pixelRatio 2 will need more; resolution policy was intentionally not changed.
+- About 0.6 GB of renderer memory stays allocated after a large export (retention, not growth).
+- React Flow group headers cannot be activated with Space (React Flow's pan-activation key); Enter works. Pre-existing; not changed because React Flow is the default renderer.
+- Hosted CI has never run; only local CI-mode packaging.
+- E6 minor visual differences listed above.
+
+**Decision: READY FOR MERGE.** All four P16-E blockers are resolved with evidence. The PR stays draft as instructed; merging and any Marketplace publish are the owner's decision. P17, G1.2, P14-E and the static analysis engine were not touched.
+
+---
 # P16-E final release verification — BLOCKED
 
 Source HEAD `d623f378e3e5ca3e5598b20ff609fd46a698515f`. Direct `npm test` completed with 205 passing and actual process exit 0. A separate detached clean worktree `p16e\release-clean-worktree` installed both lockfiles via `npm ci` with physical directories and ran `CI=true npm run package:vsix`; build, lint, locked production dependency install, archive resolution/library/chunk checks and package all passed. This is local CI-mode execution, not a hosted CI run; repository has no listed GitHub workflows. Original junction was untouched. VSIX `p16e\p16e-release-final.vsix`, 22,623,008 bytes, SHA-256 `30ab0058e76473ed2dfd98602efa4c733601743108b24c2b3e2914fa368ef145`.
