@@ -1510,9 +1510,12 @@ async function verifyProduct(depthChange) {
   await check("keyboard selection and Inspector", async () => {
     const node = frame.locator(".cgWebglKeyboard button[value^='node:']").first();
     const title = await node.getAttribute("aria-label");
+    const id = (await node.getAttribute('value')).slice('node:'.length);
+    const show = frame.locator('button[title="Show Inspector (I)"]');
+    if (await show.count()) await show.first().press('Enter');
     await node.focus();
     await page.keyboard.press("Enter");
-    await frame.locator(".selectedNodeView .kvVal", { hasText: title.replace(/\(\)$/, "") }).first().waitFor({ timeout: 8000 });
+    await frame.locator(`.selectedNodeView[data-node-id=${JSON.stringify(id)}]`).waitFor({ timeout: 8000 });
     const edge = frame.locator(".cgWebglKeyboard button[value^='edge:']").first();
     await edge.focus();
     await page.keyboard.press("Space");
@@ -1524,7 +1527,7 @@ async function verifyProduct(depthChange) {
       await page.keyboard.press("Enter");
       await frame.locator(".panel--aggregate").first().waitFor({ timeout: 8000 });
     }
-    return { title, aggregateBadge: hasBadge };
+    return { id, title, aggregateBadge: hasBadge };
   });
   const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
   for (const format of ["jpg", "svg"]) {
@@ -1558,7 +1561,8 @@ async function verifyProduct(depthChange) {
     return { nodes: before.nodes };
   });
   await check("context restore and fallback", async () => {
-    const before = { ...(await canvasState()), selected: await frame.locator(".selectedNodeView .kvVal").allInnerTexts().catch(() => []), requests: sentRequests().size };
+    const before = { ...(await settle()), selected: await frame.locator(".selectedNodeView .kvVal").allInnerTexts().catch(() => []), requests: sentRequests().size };
+    const beforeSemantic = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.());
     await exp(() => {
       const gl = document.querySelector(".cgWebgl canvas").getContext("webgl2");
       window.__p16Context = gl.getExtension("WEBGL_lose_context");
@@ -1572,11 +1576,12 @@ async function verifyProduct(depthChange) {
     const after = await waitRenderer("reactflow", 12000);
     await sleep(800);
     const settled = { ...(await settle()), selected: await frame.locator(".selectedNodeView .kvVal").allInnerTexts().catch(() => []), requests: sentRequests().size };
+    const afterSemantic = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.());
     const ledger = await exp(() => window.__cogicWebglLedger ?? null);
     const problems = [];
     const d = Math.max(Math.abs(before.viewport.x - settled.viewport.x), Math.abs(before.viewport.y - settled.viewport.y));
     if (d > 1 || Math.abs(before.viewport.zoom - settled.viewport.zoom) > 1e-3) problems.push(`viewport ${JSON.stringify(before.viewport)} -> ${JSON.stringify(settled.viewport)}`);
-    if (before.collapsed !== settled.collapsed) problems.push(`collapsed ${before.collapsed} -> ${settled.collapsed}`);
+    if (!beforeSemantic || !afterSemantic || JSON.stringify(beforeSemantic.effective) !== JSON.stringify(afterSemantic.effective) || JSON.stringify(beforeSemantic.groups) !== JSON.stringify(afterSemantic.groups)) problems.push('effective group state changed or unavailable');
     if (JSON.stringify(before.selected) !== JSON.stringify(settled.selected)) problems.push("selection/Inspector changed");
     if (before.requests !== settled.requests) problems.push("analysis ran again");
     if (!ledger || ledger.created !== ledger.destroyed) problems.push(`renderers alive after fallback: ${JSON.stringify(ledger)}`);

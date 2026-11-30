@@ -1,3 +1,10 @@
+# P16-E product Hono follow-up — release BLOCKED
+
+`p16e\final-lifecycle-hono-1`: rapid switches, superseded analysis, and closing panel before graph arrives then reopening all passed; minimum 1630 MiB. `final-product-hono-1`: motion, culling, keyboard groups, WebGL JPG/SVG and Trace passed; its Inspector and fallback checks used invalid assumptions. `final-product-hono-2` passed selection ID/Inspector but fallback camera comparison was made while the keyboard camera animation was moving. `final-product-hono-3` waits for settle and passed keyboard, selected ID/Inspector, context restore and fallback with effective group comparison and renderer release, minimum 1669 MiB. Preserve all runs.
+
+Candidate installed small VSIX `p16e\final-vsix-small-2` reports all CSP, both renderers, dynamic chunks, JPG/SVG, injection-blocking checks passed and result.ok=true, minimum 1445 MiB; PowerShell redirected process wrapper returned 1 despite result success. Hono candidate VSIX remains guarded/unverified (`final-vsix-hono-1`). This candidate was built from product source `cc145aa`; later commits modify packaging/harness/handoff. Group parity PASS; release remains BLOCKED pending installed Hono VSIX, final release build/package verification, remaining failure recovery checks and CI/non-junction packaging. The requested small fixture keyboard Inspector regression was not repeated, although the same harness fix passed on Hono.
+
+---
 # P16-E Hono interaction and packaging follow-up — BLOCKED
 
 Hono `p16e\final-interaction-2` passed node/Inspector, Focus, Aggregate Badge (all 31 members after pagination), file and folder toggles, camera, drag and source navigation at line 48. `final-interaction-1` failed because the harness assumed all members appeared in the first 20-item page and omitted SOURCE_LINE; both failure records are retained. The harness now pages through the list.
