@@ -1,3 +1,10 @@
+# P16-E renderer parity investigation — BLOCKED
+
+Inherited `c076340`, clean, matched remote. `official-switch-hono-1` compares viewport-culled React Flow DOM with all WebGL geometry, so its 3 -> 7 -> 3 count is not a valid logical-state comparison. New `p16e\parity-investigation-1` observed 0 versus 7 with a different viewport; common-state probe unavailable. `p16e\parity-investigation-2` read React hook `layoutState` arrays as empty and reported pass, but that pass is INVALID: when `layoutState.key` differs from `layoutStateKey`, CanvasPane actually uses computed `defaultLayoutState`. Probe changes were reverted. No group-state preservation conclusion is established. Product or harness defect is unresolved; implement a reliable snapshot of effectiveLayoutState, renderer inputs and visible/cull sets, then run the full requested transition cases.
+
+Packaging review: `package-vsix.mjs` executes npm/npx via Windows shell and passes output path without argument escaping, so spaces and shell metacharacters are unsafe; `npx @vscode/vsce` is unpinned. `verify-vsix.mjs` only checks the TypeScript default library and superficial HTML strings; referenced libraries and every imported chunk are not verified. No packaging fixes were made. Existing Hono screenshots are viewport-clipped and unsuitable for full E6 review. Keyboard/Inspector and remaining Hono tests remain open. No new product build or release decision. Draft PR remains BLOCKED.
+
+---
 # P16-E packaging continuation — BLOCKED
 
 Source commit `52c8940`: automated isolated production dependency staging, prepublish lint/build, archive extraction and runtime resolution check. `npm run package:vsix` passed on the junction worktree; `npm test` passed 205 tests. Marketplace script uses the verified package but was not published. Normal non-junction and CI environments have not been exercised. Windows shell argument handling and archive inspection coverage deserve review before release.
