@@ -6,33 +6,68 @@ Continue on `proto/p16-webgl-renderer` in `C:\dev\p13\p16-webgl`. Draft PR [#66]
 
 - `edgeMeshes.ts` uses the existing stroke buffer's signed dash period to identify animated strokes. The shader receives the React Flow 500 ms, 10 px dash-offset cycle through a uniform. Mesh topology and indices are reused during animation. `scene.ts` samples the cached tessellated centerline for the marker and uses the existing duration formula `clamp(length ? 2.5, 1200, 6000)` in milliseconds. The shared CanvasPane policy authorizes each effect. `safe` is static, `legacy` animates eligible dashes, `focused` animates explicitly highlighted eligible dashes, and `safe-marker` puts a marker on explicitly highlighted eligible relations. The existing zoom hysteresis suppresses dashes in the low-detail range. Visible moving effects schedule frames. Hidden documents and disposed scenes stop the loop.
 - `scene.ts` applies per-node alpha and transforms over the existing 180 ms collapse and 220 ms expand states. The shared layout and timing determine when the topology and Aggregate edges switch. The transition owns no additional graph or mesh. Per-frame interpolation covers node and group opacity and transforms. Aggregate edge crossfades and interpolated path endpoints remain open.
-- `CanvasPane.tsx` temporarily mounts an inert React Flow canvas for SVG export using the existing DOM/vector snapshot pipeline. It removes the temporary tree in `finally`. JPG renders the entire graph using WebGL, flattens it over the existing background, and scales output to the GL texture/renderbuffer limit, an 8,192 px side, and a 16 MP pixel budget. The temporary export atlases are destroyed and the original viewport and atlases are restored. JPG uses quality 0.94 and up to the existing 2? export scale.
+- `CanvasPane.tsx` temporarily mounts an inert React Flow canvas for SVG export using the existing DOM/vector snapshot pipeline. It removes the temporary tree in `finally`. JPG renders the entire graph using WebGL, flattens it over the existing background, and scales output to the GL texture/renderbuffer limit, an 8,192 px side, and an 8 MP pixel budget. It uses a single-sample offscreen render target to avoid resizing the live canvas and allocating a second multisampled framebuffer. The temporary export atlases are destroyed and the original viewport and atlases are restored. JPG uses quality 0.94 and up to the existing 2? export scale.
 - `keyboard.ts` adds semantic controls on entry to the graph. Controls reuse selection and group callbacks and expose focused node, class member, group header, edge and Aggregate Badge targets. The canvas continues to draw the graph.
 - Initialization, draw, data, and restoration errors take the existing graph view back to React Flow. After context loss, Pixi can restore the scene. After five seconds without recovery the UI falls back and restores the last camera when available. Theme attribute changes invalidate the existing probes and atlases. The graph and selection state stay in CanvasPane/App.
 - `e2e/webgl-compare/run.mjs` has guarded `product` and `runtime` modes. Product checks cover idle/moving frames, geometry reuse on pan, keyboard navigation, export to real files, Trace, and context loss. Runtime starts the existing P15 JavaScript debugger fixture. The benchmark can enable a named `MOTION_POLICY`, reports at least one topology check per Generate cycle, and disables group transitions for the matched P16-B controls.
 
 ## Verification state
 
-`build:all`, `lint:all`, and `npm test` passed during implementation. The test runner reported 202 passing. See the latest verification notes below for the final checkpoint.
+`build:all`, `lint:all`, and `npm test` passed. The test runner reported 202 passing. The final offscreen JPG build and actual VS Code save are separately verified.
 
 | Feature | P16-C status | Evidence and remaining coverage |
 |---|---|---|
-| Graph display | PARTIAL | Real VS Code rendered the 650 fixture and opened all 64 groups once. The expanded settled sample hit the memory guard. |
-| Node/edge selection, Inspector, source navigation | NOT VERIFIED | P16-B interactions are the reference. P16-C keyboard and Inspector/source checks require a valid rerun. |
-| File/folder collapse, Aggregate Badge | PARTIAL | The 650 E2E run observed the 64 file group toggles. Folder interactions and keyboard badges require verification. |
-| Zoom/Pan/Fit, Focus | NOT VERIFIED | Guarded comparison and selected/Focus captures are pending. |
-| Trace, Runtime Debug | NOT VERIFIED | Guarded VS Code checks are prepared. |
-| Dataflow Motion (all policies) | NOT VERIFIED | Shared policy wiring is implemented. Visual, timing and setting-change checks are pending. |
-| Group transition | PARTIAL | GPU node and group transitions are implemented. Aggregate edges change at the shared layout commit. Interruptions and normal enabled transitions need visual testing. The aligned benchmark disabled transitions. |
-| JPG/SVG export | NOT VERIFIED | Capture and save integration are implemented. Inspect actual saved files and large-graph release. |
-| Keyboard accessibility | NOT VERIFIED | Tab, Shift+Tab, activation, group/edge/badge state and Inspector access need real webview coverage. |
-| Renderer fallback | NOT VERIFIED | Verify context recovery, unrecovered loss, camera/state continuity and renderer re-entry. |
+| Graph display | PASS | Real VS Code displayed Hono D2, Vite D1, and the 650 fixture. Guarded expanded and Vite D2 input measurements are listed separately. |
+| Node / edge selection and Inspector | PASS | Actual VS Code selected getCookie() with the mouse and calculate() by Enter, and displayed each Inspector. Space selected a regular edge and Enter reached the Aggregate Inspector. |
+| Source navigation | PASS | Actual Hono double-click opened the source range ending on line 48. Keyboard class-member navigation remains open. |
+| File/folder collapse and Aggregate Badge | PASS | The 650 E2E opened all 64 file groups. Hono verified file and folder collapse/expand separately and a dataflow Aggregate Badge with eight relations. The small guarded fixture verified keyboard activation. |
+| Zoom/Pan/Fit | PASS | Three Hono D2 and two Vite D1 safe runs exercised Fit, Wheel, Fit Pan and zoomed Pan with a changing viewport. |
+| Focus | PASS | Hono selected getCookie() and showed the active one-hop Focus state. The standalone P16-C capture is in the Desktop folder. |
+| Trace | PARTIAL | Actual VS Code entered Trace, reached Step 4, and restored the original 12-node graph on exit. Source navigation and independent group-state edits during trace remain open. |
+| Runtime Debug | PASS | Actual Node debug session paused at compute(), line 5, selected the node and ancestors in WebGL, stepped over to line 6, and stopped. The normal six-node graph returned. The first attempt stopped at 493 MiB before verifying shutdown. |
+| Dataflow Motion | PASS | A live selected relation in VS Code produced legacy and focused dashes, one safe-marker, then static safe. The independent legacy product check observed frame progression with stable edge-work counters. Safe mode stopped at rest. Active performance remains a separate check. |
+| Group transition | PARTIAL | VS Code group controls completed sequential and interrupted toggles with normal transitions enabled. Aggregate edges change at the shared layout commit. Animated edge endpoints/crossfades and large-scale visual timing remain open. |
+| JPG export | PASS | VS Code saved a full 2672 ? 1760, 340,719-byte JPG from the offscreen WebGL capture. Manual inspection found the file/folder hierarchy, node cards, curves, dashes and arrow tips. Large-graph export memory remains open. |
+| SVG export | PASS | VS Code saved a 1336 ? 880 SVG using the existing vector/foreignObject structure. XML parsing found 12 actual edge paths. The temporary React Flow tree was removed. |
+| Keyboard accessibility | PARTIAL | Real VS Code Tab, Shift+Tab, node/edge/badge activation, Inspector and consecutive/interrupted group toggles passed. A keyboard class-member/source-navigation run remains open. |
+| Renderer fallback | PASS | Real VS Code simulated loss, restored WebGL and observed a new frame. Unrecovered repeat loss switched the existing graph to React Flow. Initialization-failure and full state continuity checks remain open. |
 
-## Guarded samples
+## Guarded performance and memory
 
-The Windows host still uses the existing 1,400 MiB launch / 500 MiB abort rules. Only one VS Code session runs at a time. The 650-node sample used hardware WebGL 2 on ANGLE, NVIDIA GeForce GT 710, D3D11. Two B attempts failed preflight at 1,025 and 1,263 MiB. The third opened all 64 groups and stopped at 491 MiB during the expanded settle. Three E attempts stopped during Generate at 494, 497 and 493 MiB. Earlier Hono and fixture product attempts also stopped at 493 and 488 MiB. The first D smoke stopped during Generate at 474 MiB. These attempts cannot support a P16-B/C regression conclusion.
+The Windows host still uses the existing 1,400 MiB launch / 500 MiB abort rules. One VS Code session ran at a time. The usable C scenes reported hardware WebGL 2 on ANGLE, NVIDIA GeForce GT 710, D3D11. Safe benchmark motion and the group animation flag matched P16-B's static comparison. The timings below refer to the instrumented P16-C checkpoint build. Final export, keyboard and lifecycle hardening was built separately.
 
-Raw attempts are in `C:\dev\p13\p16-data\p16c-safe-expanded`, `p16c-safe-default`, `p16c-smoke`, and `p16c-product-*`. Inspect each `result.json` and corresponding `.log`. Admission failures only produce logs. Keep closed sessions and failed samples in the report.
+| Workload | P16-B valid n, idle FPS, Pan / Wheel / zoomed Pan FPS | P16-C valid n, idle FPS, Pan / Wheel / zoomed Pan FPS |
+|---|---|---|
+| Hono D2 | 3 ? 102.3 ? 104.9 / 102.5 / 101.9 | 3 ? 120 ? 120 / 119.5 / 120 |
+| Vite D1 | 3 ? 103 ? 102.4 / 102.7 / 104.1 | 2 ? 120 ? 119.9 / 120 / 119.9 |
+| 650 all expanded | 3 ? 101.8 ? 104.4 / 102.3 / 104.9 | 0 ? All 64 groups opened once, then guarded during settle |
+| Vite D2 | 3 ? 102 ? 102.9 / 102.7 / 102.8 | 0 ? Guarded during Generate |
+| Vite D2 all expanded | 3 ? 101.7 ? 103.4 / 103 / 99.7 | 0 ? Guarded during Generate |
+
+Hono's normalized Wheel was 99.9% of idle in B and 99.6% in C. Vite D1 was 99.7% in B and 100.0% in C. Gestures in the valid C runs recorded `viewportMoved=true`. The Hono P50/P95/P99 were 8.3/8.5/8.6 ms for Fit Pan, 8.3/8.5/8.5 for Wheel and 8.3/8.5/8.5 for zoomed Pan. Vite D1 recorded 8.3/8.5/about 8.6, 8.3/8.5/8.5 and 8.3/8.5/about 8.6 ms. All valid C input windows recorded zero Long Tasks.
+
+| Case and stage | B renderer / GPU working set / JS heap (MiB) | C renderer / GPU working set / JS heap (MiB) |
+|---|---|---|
+| Hono Fit | 639 / 161 / 15 | 632 / 158 / 15 |
+| Hono after input | 573 / 152 / 19 | 570 / 155 / 19 |
+| Vite D1 Fit | 676 / 173 / 22 | 694 / 177.5 / 21.5 |
+| Vite D1 after input | 593 / 161 / 24 | 588.5 / 164 / 26.5 |
+
+Hono Fit displayed 20 nodes / 56 edges. Vite D1 Fit displayed 30 nodes / 260 edges. Vite D1 used 1,498,848 vertex and 333,408 index bytes in both versions. Both workloads used 4 MiB each for the card and UI atlases at Fit in both versions. Hono C first draw from graph receipt was 495.3 ms versus 512.1 ms in B. Vite D1 C was 717.1 ms versus 660.1 ms in B. Hono C static analysis had a 3,371.8 ms median. Vite D1 C static analysis took 5,460.3 and 5,831.5 ms. These are separate from graph receipt and draw. Scene and edge pass snapshots are in the raw runs. Some samples captured the last setData pass following the first draw.
+
+All nine Hono C Generate cycles kept the same graph counts and collapsed group IDs. Renderer working set ranged from 566 to 596 MiB, GPU from 151 to 159 MiB, and JS heap from 15 to 19 MiB. Two C Vite D1 runs retained their graph counts and completed three Generate attempts. The first version of the equality check also compared request IDs, so those cycles lack the corrected validation. The D/E regeneration and resource-release series is pending.
+
+Two B attempts failed preflight at 1,025 and 1,263 MiB. The third opened all 64 groups with 52,494 ms harness wall time and 7,808 ms summed click-to-frame, then stopped at 491 MiB during the expanded settle. Three E attempts stopped during Generate at 494, 497 and 493 MiB. The D runs stopped at 496, 497 and 480 MiB during Generate. A final-build D retry stopped at 487 MiB during setup. The third Vite D1 run stopped at 493 MiB during input. The first D smoke stopped during Generate at 474 MiB. Earlier Hono and fixture product attempts stopped at 493 and 488 MiB. These incomplete attempts supply no paired regression result.
+
+Raw attempts are in `C:\dev\p13\p16-data\p16c-safe-expanded`, `p16c-safe-default`, `p16c-smoke`, and `p16c-product-*`. Hono source navigation, Focus, group and pointer checks are in `p16c-interaction-hono`. The successful functional sessions are `p16c-export-recovery`, `p16c-runtime-verify`, `p16c-motion-trace` for animation and keyboard, `p16c-trace-verify` for Trace, and `p16c-motion-policies` for the four policies. Inspect each `result.json` and corresponding `.log`. Admission failures only produce logs.
+
+### Design evidence
+
+Desktop `Cogic-WebGL-Comparison/P16-C/vite-d1-safe-p16b-vs-p16c.png` contains the physically captured 703 ? 815 VS Code panes at Fit, zoom 0.1. Both runs preserved the 182-node / 456-edge analysis payload and 61-node / 260-edge display topology. Direct inspection shows matching strokes, badges and dense placement. The pixel files were identical. The existing TypeScript diagnostic banner is present in both captures. Hono D2 at zoom 0.25746 is also available as `hono-d2-safe-p16b-vs-p16c.png`. Its curves, dash cadence, group boxes and badge outlines matched at Fit. The corresponding raw files differed in about 0.15% of pixels. Actual JPG/SVG exports, the Hono D1 Focus capture, Trace step 4, the paused debugger, and a capture for each Dataflow policy are under the same Desktop folder. The paired React Flow/WebGL Focus attempt stopped at 493 MiB during Generate. Dense expanded, selected class-card comparisons, and shader visual-polish conclusions remain pending.
+
+## Default-renderer decision
+
+Keep React Flow as the default. The functional checks cover typical small graphs. The large guarded input and regeneration series, dense/class-card visual review, group edge interpolation and independent state-continuity checks are still required for a default switch. Build and lint pass, the final unit run reports 202 passing, and the branch stays a draft.
 
 ## Resume commands
 
@@ -72,7 +107,7 @@ $env:P16_PERF_ROOT = "C:\dev\p13\p16-data\p16c-safe-default-next"
 & .\e2e\webgl-compare\perf-batch.ps1
 ```
 
-Repeat the matching benchmark with `MOTION_POLICY=legacy` and a fresh output directory. For a matched active-motion P16-B result, note that its WebGL intentionally renders the static geometry, and record the cost of enabling animation separately from the safe regression comparison. Capture focused and safe-marker with a real highlighted Inspector relation. Inspect comparison images at identical graph, camera and DPR. Place actual captures and exported files in Desktop `Cogic-WebGL-Comparison/P16-C`. The shader/coverage and visual-polish review is pending.
+Repeat the large matching benchmark with `MOTION_POLICY=legacy` and a fresh output directory. The two Hono legacy input attempts stopped during Generate at 498 and 467 MiB. The small VS Code fixture passed the live policy checks. For a matched active-motion P16-B result, note that its WebGL intentionally renders the static geometry, and record the cost of enabling animation separately from the safe regression comparison. Repeat focused and safe-marker on additional fixtures with a real highlighted Inspector relation. Inspect comparison images at identical graph, camera and DPR. Place actual captures and exported files in Desktop `Cogic-WebGL-Comparison/P16-C`. The shader/coverage and visual-polish review is pending.
 
 Follow-up prompt for the next checkpoint
 
