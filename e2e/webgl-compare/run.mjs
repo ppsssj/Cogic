@@ -912,6 +912,20 @@ async function verifyProduct(depthChange) {
     if (JSON.stringify(start.work) !== JSON.stringify(end.work)) throw new Error("idle motion changed edge geometry or culling");
     return end.motion;
   });
+  await check("pan culling retains mesh geometry", async () => {
+    const before = await settle();
+    const { mesh } = before.stats.edgeWork;
+    const box = await paneBox();
+    await panToOffset(box, before.viewport, box.width * 3, 0);
+    const outside = await settle();
+    const culled = outside.stats.edgeWork.mesh;
+    if (sameViewport(before.viewport, outside.viewport) || culled.visible >= mesh.visible ||
+        culled.vertexBytes !== mesh.vertexBytes || culled.chunkUpdates !== mesh.chunkUpdates) {
+      throw new Error("panning did not cull existing geometry");
+    }
+    await clickFit();
+    return { visibleBefore: mesh.visible, visibleAfter: culled.visible, bytes: mesh.vertexBytes + mesh.indexBytes };
+  });
   await check("keyboard", async () => {
     const tabEntry = frame.locator(".cgWebglKeyboard button").first();
     await tabEntry.focus();

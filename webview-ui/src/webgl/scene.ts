@@ -174,6 +174,7 @@ export class GraphScene {
   private retiringAtlases = new Set<Atlas>();
   private nodeLayer = new Container();
   private labelLayer = new Container();
+  private flowMarkerLayer = new Container();
   private pulseLayer = new Container();
   private atlas: Atlas;
   private uiAtlas: Atlas;
@@ -309,7 +310,7 @@ export class GraphScene {
     this.edgeLayer.sortableChildren = true;
     // React Flow: .react-flow__nodes is one stacking context (z auto) while every edge z-level is its own
     // <svg class="react-flow__edges" style="z-index: N">, so all edges paint above all nodes; labels (7000) on top.
-    this.world.addChild(this.nodeLayer, this.pulseLayer, this.edgeLayer, this.labelLayer);
+    this.world.addChild(this.nodeLayer, this.pulseLayer, this.edgeLayer, this.labelLayer, this.flowMarkerLayer);
     this.root.addChild(this.dots, this.world);
 
     const c = this.canvas;
@@ -364,6 +365,7 @@ export class GraphScene {
     this.drawOrder = [...this.vnodes.values()].sort((a, b) => a.z - b.z || a.order - b.order);
     this.stats.collapsed = this.drawOrder.filter((v) => v.collapsed).length;
     const seen = new Set<string>();
+    const transitionsEnabled = document.documentElement.dataset.cogicDisableGroupMotion !== "true";
     for (const v of this.drawOrder) {
       seen.add(v.id);
       let d = this.displays.get(v.id);
@@ -377,7 +379,7 @@ export class GraphScene {
       d.container.position.set(v.x, v.y);
       const mode = v.flow.data?.transitionState;
       const transition = d.transition;
-      if (typeof mode === "string" && document.documentElement.dataset.cogicDisableGroupMotion !== "true") {
+      if (typeof mode === "string" && transitionsEnabled) {
         if (transition?.mode !== mode) {
           const group = v.kind !== "code";
           const alpha = v.alpha;
@@ -656,7 +658,7 @@ export class GraphScene {
               const display = existing?.display ?? new Graphics()
                 .circle(0, 0, 6.5).fill({ color: 0x0f172a, alpha: 0.85 })
                 .circle(0, 0, 4.5).fill(0x38bdf8);
-              if (!existing) this.labelLayer.addChild(display);
+              if (!existing) this.flowMarkerLayer.addChild(display);
               this.flowMarkers.set(e.id, { display, path: route.path, start: performance.now() });
             }
           }
@@ -1567,6 +1569,7 @@ export class GraphScene {
     this.retiringAtlases.clear();
     this.edgeMeshes?.destroy();
     this.routes.clear();
+    this.flowMarkers.clear();
     for (const g of this.gradients.values()) g.destroy();
     for (const t of this.shadowTextures.values()) t.destroy(true);
     this.gradients.clear();
