@@ -1,11 +1,11 @@
 // import "./../App.css";
 import "reactflow/dist/style.css";
 import "./CanvasPane.css";
-import { toJpeg, toSvg } from "html-to-image";
 import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -78,6 +78,58 @@ import {
 } from "../lib/debugLog";
 import type { ChipKey } from "./FiltersBar";
 import { pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
+import type { ExportTraceStage, GroupToggleTrace } from "../lib/debugLog";
+import { renderJpeg } from "../lib/snapshotJpeg";
+
+/**
+ * 2D context settings for the JPEG snapshot canvas. A CPU-backed canvas: with the default GPU canvas, encoding a
+ * full-graph snapshot rasterized the SVG image in the GPU process (Hono depth 2, 5260x5324 px: about 1.5 GB of GPU
+ * process private memory). The image is read back once, which is what this setting is for.
+ */
+const SNAPSHOT_CANVAS_SETTINGS: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+
+/** Profiling harness only: records the stages of one snapshot export. Returns a no-op otherwise. */
+function startExportTrace(detail: Record<string, unknown>) {
+  const store = pipelineEnabled ? window.__CODEGRAPH_WEBVIEW_DEBUG__ : undefined;
+  if (!store) return () => {};
+  const stages: ExportTraceStage[] = [];
+  const traces = (store.exportTraces ??= []);
+  traces.push(stages);
+  if (traces.length > 20) traces.shift();
+  const mark = (stage: string, extra: Record<string, unknown> = {}) => {
+    const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
+    const entry = { stage, t: performance.now(), ...(heap ? { heapMiB: Math.round(heap / 1048576) } : {}), ...extra };
+    stages.push(entry);
+    // Also on the console, so the harness sees each stage while the page is still busy.
+    console.debug("[cogic-export]", JSON.stringify(entry));
+  };
+  mark("start", detail);
+  return mark;
+}
+import { applyGroupToggle, toggleExpands, type GroupToggleView } from "../../../src/shared/groupToggle";
+
+/** The view a toggle leaves behind until React commits it: the key is collapsing, or neither collapsed nor collapsing. */
+function nextToggleView(view: GroupToggleView, key: string, expand: boolean): GroupToggleView {
+  const collapsed = new Set(view.collapsed);
+  const collapsing = new Set(view.collapsing);
+  collapsed.delete(key);
+  if (expand) collapsing.delete(key);
+  else collapsing.add(key);
+  return { collapsed, collapsing };
+}
+
+/** Profiling harness only: records which group a toggle callback hit and what state it acted on. */
+function traceGroupToggle(entry: Omit<GroupToggleTrace, "t">) {
+  if (!pipelineEnabled) return;
+  const store = window.__CODEGRAPH_WEBVIEW_DEBUG__;
+  if (!store) return;
+  const list = (store.groupToggles ??= []);
+  list.push({ t: performance.now(), ...entry });
+  if (list.length > 200) list.splice(0, list.length - 200);
+}
+import type { WebglSnapshot } from "../webgl/PixiGraphCanvas";
+import { loadedWebglRenderer, loadWebglRenderer, type WebglModule } from "../webgl/loadRenderer";
+import type { CanvasRenderer } from "../../../src/shared/protocol";
 
 type InterfaceSubkind = "interface" | "type" | "enum";
 function getInterfaceSubkind(n: GraphNode): InterfaceSubkind | undefined {
@@ -699,6 +751,7 @@ function CodeNode({
           {data.childItems.map((child) => (
             <div
               key={child.id}
+              data-node-id={pipelineEnabled ? child.id : undefined}
               className={[
                 "cgChildNode",
                 child.selected ? "cgChildNode--selected" : "",
@@ -2269,8 +2322,50 @@ export const CanvasPane = memo(function CanvasPane({
   onSelectAggregate,
   onClearAggregate,
   dataflowMotion = DEFAULT_DATAFLOW_MOTION_POLICY,
+  renderer = "reactflow",
 }: Props) {
   const rfRef = useRef<ReactFlowInstance | null>(null);
+  const webglSnapshotRef = useRef<WebglSnapshot | null>(null);
+  const fallbackViewportRef = useRef<Viewport | null>(null);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const activeWebgl = renderer === "webgl" && !webglFailed;
+  const exportFlowRef = useRef<HTMLDivElement | null>(null);
+  const [exportFlow, setExportFlow] = useState<{ onInit: (instance: ReactFlowInstance) => void } | null>(null);
+
+  useEffect(() => {
+    if (renderer !== "webgl") setWebglFailed(false);
+  }, [renderer]);
+  // P16-D: the WebGL chunk loads on demand. Until it arrives the canvas area stays empty (the graph and its
+  // React state live here, not in the renderer); a failed load uses the existing fallback to React Flow.
+  const [webglModule, setWebglModule] = useState<WebglModule | null>(() => loadedWebglRenderer());
+  // The chunk is fetched, and one renderer warmed (context + first-frame programs), as soon as WebGL is the
+  // active renderer, so both overlap the analysis. prewarmRenderer() does nothing while a scene is live; when
+  // WebGL stops being active (switch or fallback) an unused warm renderer is released.
+  useEffect(() => {
+    if (!activeWebgl) {
+      loadedWebglRenderer()?.releaseWarmRenderer();
+      return;
+    }
+    if (webglModule) {
+      webglModule.prewarmRenderer();
+      return;
+    }
+    let cancelled = false;
+    loadWebglRenderer().then(
+      (mod) => {
+        if (!cancelled) setWebglModule(mod);
+      },
+      (error: unknown) => {
+        if (cancelled) return;
+        pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error), stage: "chunk" });
+        setWebglFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [activeWebgl, webglModule, hasData]);
+  const PixiGraphCanvas = webglModule?.PixiGraphCanvas ?? null;
   const profileTimes = useRef({ nodesMs: 0, drawnEdgesMs: 0, edgesMs: 0 });
   const explorationViewportRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
   const canvasFlowRef = useRef<HTMLDivElement | null>(null);
@@ -2281,6 +2376,21 @@ export const CanvasPane = memo(function CanvasPane({
   // The view of the normal graph (not of a trace step), by graph signature.
   const normalViewportRef = useRef<{ signature: string; viewport: Viewport } | null>(null);
   const traceExitViewportRef = useRef<{ signature: string; viewport: Viewport } | null>(null);
+  // P16-D: a renderer switch on the same graph keeps the camera instead of framing the graph again. A layout
+  // effect marks the switch before the incoming renderer's onInit (React Flow calls it from a passive effect;
+  // the WebGL scene after its asynchronous start).
+  // The outgoing camera is read from its instance: React Flow's store and the WebGL scene stay readable after
+  // unmount, and programmatic moves (the zoom buttons) do not always report a move end.
+  const previousRendererRef = useRef<boolean | null>(null);
+  const switchViewportRef = useRef<{ signature: string; viewport: Viewport } | null>(null);
+  const switchSignatureRef = useRef("empty");
+  useLayoutEffect(() => {
+    if (previousRendererRef.current !== null && previousRendererRef.current !== activeWebgl) {
+      const viewport = rfRef.current?.getViewport() ?? null;
+      switchViewportRef.current = viewport ? { signature: switchSignatureRef.current, viewport } : null;
+    }
+    previousRendererRef.current = activeWebgl;
+  }, [activeWebgl]);
   const wasTraceVisibleRef = useRef(traceVisible);
   // Focus + Context is a style over the graph: nothing is added, removed or moved.
   const [focusMode, setFocusMode] = useState(false);
@@ -2611,94 +2721,78 @@ export const CanvasPane = memo(function CanvasPane({
     };
   }, [expandingFolderPaths, updateLayoutState]);
 
+  // The latest committed group state. Toggle callbacks read it instead of their render-time sets: the WebGL
+  // keyboard layer swaps its controls on the next animation frame, so a second key press in the same frame calls
+  // the previous render's callback (P16-E-F1).
+  const groupToggleViewRef = useRef<{ file: GroupToggleView; folder: GroupToggleView }>({
+    file: { collapsed: collapsedFilePathSet, collapsing: collapsingFilePathSet },
+    folder: { collapsed: collapsedFolderPathSet, collapsing: collapsingFolderPathSet },
+  });
+  useLayoutEffect(() => {
+    groupToggleViewRef.current = {
+      file: { collapsed: collapsedFilePathSet, collapsing: collapsingFilePathSet },
+      folder: { collapsed: collapsedFolderPathSet, collapsing: collapsingFolderPathSet },
+    };
+  }, [collapsedFilePathSet, collapsingFilePathSet, collapsedFolderPathSet, collapsingFolderPathSet]);
+
   const handleToggleFileGroup = useCallback(
     (filePath: string) => {
       const normalized = normalizePath(filePath);
       const groupNodeId = fileGroupIdByFile.get(normalized) ?? `file:${filePath}`;
-      const isCollapsed = collapsedFilePathSet.has(normalized);
-      const isCollapsing = collapsingFilePathSet.has(normalized);
+      const view = groupToggleViewRef.current.file;
+      const expand = toggleExpands(view, normalized);
+      traceGroupToggle({ kind: "file", path: normalized, sawCollapsed: view.collapsed.has(normalized), sawCollapsing: view.collapsing.has(normalized), branch: expand ? "expand" : "collapse" });
       suppressTopologyFit();
-
-      if (isCollapsed || isCollapsing) {
+      if (expand) {
         setGroupFollowRequest((current) => ({
           nodeId: groupNodeId,
           token: (current?.token ?? 0) + 1,
         }));
-        updateLayoutState((current) => ({
-          ...current,
-          collapsedFilePaths: current.collapsedFilePaths.filter(
-            (item) => normalizePath(item) !== normalized,
-          ),
-          collapsingFilePaths: current.collapsingFilePaths.filter(
-            (item) => normalizePath(item) !== normalized,
-          ),
-          expandingFilePaths: current.expandingFilePaths.some(
-            (item) => normalizePath(item) === normalized,
-          )
-            ? current.expandingFilePaths
-            : [...current.expandingFilePaths, normalized],
-        }));
-        return;
       }
-
-      updateLayoutState((current) => ({
-        ...current,
-        expandingFilePaths: current.expandingFilePaths.filter(
-          (item) => normalizePath(item) !== normalized,
-        ),
-        collapsingFilePaths: current.collapsingFilePaths.some(
-          (item) => normalizePath(item) === normalized,
-        )
-          ? current.collapsingFilePaths
-          : [...current.collapsingFilePaths, normalized],
-      }));
+      // Mark the decision as seen at once, so a further press before the next commit continues from it.
+      groupToggleViewRef.current = {
+        ...groupToggleViewRef.current,
+        file: nextToggleView(view, normalized, expand),
+      };
+      updateLayoutState((current) => {
+        const next = applyGroupToggle(
+          { collapsed: current.collapsedFilePaths, collapsing: current.collapsingFilePaths, expanding: current.expandingFilePaths },
+          normalized,
+          expand,
+          normalizePath,
+        );
+        return { ...current, collapsedFilePaths: next.collapsed, collapsingFilePaths: next.collapsing, expandingFilePaths: next.expanding };
+      });
     },
-    [
-      collapsedFilePathSet,
-      collapsingFilePathSet,
-      fileGroupIdByFile,
-      suppressTopologyFit,
-      updateLayoutState,
-    ],
+    [fileGroupIdByFile, suppressTopologyFit, updateLayoutState],
   );
 
   const handleToggleFolderGroup = useCallback(
     (folderPath: string) => {
-      const isCollapsed = collapsedFolderPathSet.has(folderPath);
-      const isCollapsing = collapsingFolderPathSet.has(folderPath);
+      const view = groupToggleViewRef.current.folder;
+      const expand = toggleExpands(view, folderPath);
+      traceGroupToggle({ kind: "folder", path: folderPath, sawCollapsed: view.collapsed.has(folderPath), sawCollapsing: view.collapsing.has(folderPath), branch: expand ? "expand" : "collapse" });
       suppressTopologyFit();
-
-      if (isCollapsed || isCollapsing) {
+      if (expand) {
         setGroupFollowRequest((current) => ({
           nodeId: `folder:${folderPath}`,
           token: (current?.token ?? 0) + 1,
         }));
-        updateLayoutState((current) => ({
-          ...current,
-          collapsedFolderPaths: current.collapsedFolderPaths.filter(
-            (item) => item !== folderPath,
-          ),
-          collapsingFolderPaths: current.collapsingFolderPaths.filter(
-            (item) => item !== folderPath,
-          ),
-          expandingFolderPaths: current.expandingFolderPaths.includes(folderPath)
-            ? current.expandingFolderPaths
-            : [...current.expandingFolderPaths, folderPath],
-        }));
-        return;
       }
-
-      updateLayoutState((current) => ({
-        ...current,
-        expandingFolderPaths: current.expandingFolderPaths.filter(
-          (item) => item !== folderPath,
-        ),
-        collapsingFolderPaths: current.collapsingFolderPaths.includes(folderPath)
-          ? current.collapsingFolderPaths
-          : [...current.collapsingFolderPaths, folderPath],
-      }));
+      groupToggleViewRef.current = {
+        ...groupToggleViewRef.current,
+        folder: nextToggleView(view, folderPath, expand),
+      };
+      updateLayoutState((current) => {
+        const next = applyGroupToggle(
+          { collapsed: current.collapsedFolderPaths, collapsing: current.collapsingFolderPaths, expanding: current.expandingFolderPaths },
+          folderPath,
+          expand,
+        );
+        return { ...current, collapsedFolderPaths: next.collapsed, collapsingFolderPaths: next.collapsing, expandingFolderPaths: next.expanding };
+      });
     },
-    [collapsedFolderPathSet, collapsingFolderPathSet, suppressTopologyFit, updateLayoutState],
+    [suppressTopologyFit, updateLayoutState],
   );
 
   const resolveVisibleNodeId = useCallback(
@@ -3034,6 +3128,41 @@ export const CanvasPane = memo(function CanvasPane({
         : "empty",
     [filteredGraph],
   );
+  // Generate semantic diagnostics only when the profiling harness requests them.
+  useLayoutEffect(() => {
+    if (!pipelineEnabled) return;
+    const store = window.__CODEGRAPH_WEBVIEW_DEBUG__;
+    if (!store) return;
+    const snapshot = () => ({
+      renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
+      graph: filteredGraphSignature,
+      selectedNodeId, selectedNodeIds: [...selectedNodeIds].sort(),
+      rendererSelection: (rfRef.current?.getNodes() ?? []).filter((n) => n.selected).map((n) => n.id).sort(),
+      effective: {
+        files: [...effectiveLayoutState.collapsedFilePaths].sort(), folders: [...effectiveLayoutState.collapsedFolderPaths].sort(),
+        collapsingFiles: [...effectiveLayoutState.collapsingFilePaths].sort(), expandingFiles: [...effectiveLayoutState.expandingFilePaths].sort(),
+        collapsingFolders: [...effectiveLayoutState.collapsingFolderPaths].sort(), expandingFolders: [...effectiveLayoutState.expandingFolderPaths].sort(),
+      },
+      files: [...collapsedFilePathSet].sort(), folders: [...collapsedFolderPathSet].sort(),
+      groups: displayNodes.filter((n) => n.type === "fileGroup" || n.type === "folderGroup")
+        .map((n) => ({ id: n.id, parent: n.parentNode ?? null, kind: n.data.kind, collapsed: Boolean((n.data as FileGroupData | FolderGroupData).collapsed) })).sort((a, b) => a.id.localeCompare(b.id)),
+      nodes: displayNodes.map((n) => ({ id: n.id, parent: n.parentNode ?? null, type: n.type })).sort((a, b) => a.id.localeCompare(b.id)),
+      edges: edges.map((e) => ({ id: e.id, source: e.source, target: e.target, aggregate: e.data?.aggregate ? { kind: e.data.aggregate.kind, members: e.data.aggregate.members.map((m) => m.id).sort() } : null })).sort((a, b) => a.id.localeCompare(b.id)),
+      rendererGroups: (rfRef.current?.getNodes() ?? []).filter((n) => n.type === "fileGroup" || n.type === "folderGroup")
+        .map((n) => ({ id: n.id, collapsed: Boolean((n.data as FileGroupData | FolderGroupData).collapsed) })).sort((a, b) => a.id.localeCompare(b.id)),
+    });
+    store.canvasSnapshot = snapshot;
+    return () => { if (store.canvasSnapshot === snapshot) delete store.canvasSnapshot; };
+  });
+  /** The camera of the outgoing renderer, once, when a renderer switch shows the same graph. */
+  const takeSwitchViewport = (): Viewport | null => {
+    const kept = switchViewportRef.current;
+    switchViewportRef.current = null;
+    return !traceVisible && kept?.signature === filteredGraphSignature ? kept.viewport : null;
+  };
+  useLayoutEffect(() => {
+    switchSignatureRef.current = filteredGraphSignature;
+  }, [filteredGraphSignature]);
   const selectedVisibleNode = useMemo(
     () => (selectedNodeId ? nodes.find((node) => node.id === selectedNodeId) ?? null : null),
     [nodes, selectedNodeId],
@@ -3277,15 +3406,27 @@ export const CanvasPane = memo(function CanvasPane({
   };
 
   const exportFullGraphSnapshot = useCallback(async (format: SnapshotFormat) => {
-    const inst = rfRef.current;
-    const container = canvasFlowRef.current;
-    if (!inst || !container || !visibleHasData) {
-      throw new Error("Graph canvas is not ready");
+    if (!visibleHasData) throw new Error("Graph canvas is not ready");
+    const mark = startExportTrace({ format, renderer: activeWebgl ? "webgl" : "reactflow" });
+    if (activeWebgl && format === "jpg") {
+      const snapshot = webglSnapshotRef.current;
+      if (!snapshot) throw new Error("Graph canvas is not ready");
+      return snapshot(EXPORT_PADDING, EXPORT_BACKGROUND);
     }
 
     setRenderAllForExport(true);
-
     try {
+      const inst = activeWebgl
+        ? await new Promise<ReactFlowInstance>((resolve, reject) => {
+            const timeout = window.setTimeout(() => reject(new Error("SVG export canvas did not initialize")), 5000);
+            setExportFlow({ onInit: (instance) => {
+              window.clearTimeout(timeout);
+              resolve(instance);
+            } });
+          })
+        : rfRef.current;
+      const container = activeWebgl ? exportFlowRef.current : canvasFlowRef.current;
+      if (!inst || !container) throw new Error("Graph canvas is not ready");
       await waitForAnimationFrames(2);
 
       const reactFlowRoot = container.querySelector(".react-flow") as HTMLElement | null;
@@ -3295,6 +3436,7 @@ export const CanvasPane = memo(function CanvasPane({
         throw new Error("Graph canvas is not ready");
       }
 
+      mark("mounted", { nodes: renderedNodes.length, edges: inst.getEdges().length, domElements: reactFlowRoot.querySelectorAll("*").length });
       const bounds = getNodesBounds(renderedNodes);
       if (
         !Number.isFinite(bounds.x) ||
@@ -3337,20 +3479,31 @@ export const CanvasPane = memo(function CanvasPane({
 
             exportViewport.style.transform = `translate(${Math.round(EXPORT_PADDING - bounds.x)}px, ${Math.round(EXPORT_PADDING - bounds.y)}px) scale(1)`;
             await waitForAnimationFrames(2);
+            const pixelRatio = format === "jpg" ? 2 : 1;
+            mark("sized", {
+              bounds: { x: Math.round(bounds.x), y: Math.round(bounds.y), width: Math.round(bounds.width), height: Math.round(bounds.height) },
+              cssPx: [exportWidth, exportHeight], pixelRatio, outputPx: [exportWidth * pixelRatio, exportHeight * pixelRatio],
+              rgbaMiB: Math.round((exportWidth * pixelRatio * exportHeight * pixelRatio * 4) / 1048576),
+            });
 
+            // P16-D: the export library loads on the first export only.
+            const { toSvg } = await import("html-to-image");
+            mark("library");
             if (format === "svg") {
-              return await toSvg(reactFlowRoot, {
+              const svg = await toSvg(reactFlowRoot, {
                 cacheBust: true,
                 backgroundColor: EXPORT_BACKGROUND,
                 width: exportWidth,
                 height: exportHeight,
                 filter: exportNodeFilter,
               });
+              mark("encoded", { length: svg.length });
+              return svg;
             }
 
-            return await toJpeg(reactFlowRoot, {
+            const jpg = await renderJpeg(toSvg, reactFlowRoot, {
               cacheBust: true,
-              pixelRatio: 2,
+              pixelRatio,
               quality: 0.94,
               backgroundColor: EXPORT_BACKGROUND,
               width: exportWidth,
@@ -3358,7 +3511,9 @@ export const CanvasPane = memo(function CanvasPane({
               canvasWidth: exportWidth,
               canvasHeight: exportHeight,
               filter: exportNodeFilter,
-            });
+            }, mark, SNAPSHOT_CANVAS_SETTINGS);
+            mark("encoded", { length: jpg.length });
+            return jpg;
           },
         );
       } finally {
@@ -3368,9 +3523,11 @@ export const CanvasPane = memo(function CanvasPane({
         exportViewport.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
       }
     } finally {
+      setExportFlow(null);
       setRenderAllForExport(false);
+      mark("restored");
     }
-  }, [visibleHasData]);
+  }, [activeWebgl, visibleHasData]);
 
   useEffect(() => {
     onRegisterSnapshotExporter?.(exportFullGraphSnapshot);
@@ -3792,57 +3949,9 @@ export const CanvasPane = memo(function CanvasPane({
     </div>
   );
 
-  return (
-    <section className="canvas" onContextMenu={handleCanvasContextMenu}>
-      {!hasData ? (
-        loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
-      ) : (
-        <div className="canvasFlow" ref={canvasFlowRef}>
-          {loadingState?.active ? renderLoadingState("inline") : null}
-          <ReactFlowProvider key={`provider:recovery:${recoveryTick}`}>
-            <ReactFlow
-              key={`flow:recovery:${recoveryTick}`}
-              nodes={displayNodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              edgeTypes={edgeTypes}
-              nodesDraggable={false}
-              panOnDrag
-              selectionOnDrag={false}
-              zoomOnDoubleClick={false}
-              onNodeClick={handleNodeClick}
-              onNodeDoubleClick={handleNodeDoubleClick}
-              onNodeContextMenu={handleNodeContextMenu}
-              onPaneClick={onClearSelection}
-              onMoveEnd={(_, viewport) => {
-                if (!traceVisible) {
-                  normalViewportRef.current = { signature: filteredGraphSignature, viewport };
-                }
-              }}
-              fitView
-              onlyRenderVisibleElements={!renderAllForExport}
-              minZoom={0.1}
-              maxZoom={2.2}
-              proOptions={{ hideAttribution: true }}
-              onInit={(inst) => {
-                rfRef.current = inst;
-                pushWebviewDebugEvent("canvas.reactflow.init", {
-                  renderedNodes: nodes.length,
-                  renderedEdges: edges.length,
-                  visibleHasData,
-                  recoveryTick,
-                  autoViewportEffects: ENABLE_AUTO_VIEWPORT_EFFECTS,
-                });
-                scheduleCanvasSnapshots("reactflow-init");
-                if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
-                  // Initial mount frames the whole graph, same role as Fit Graph.
-                  fitGraphView(inst, 250);
-                }
-              }}
-            >
-              <LowDetailEdges containerRef={canvasFlowRef} suspended={renderAllForExport} />
-              <AggregateBadgeScale containerRef={canvasFlowRef} suspended={renderAllForExport} />
-              <Background gap={24} size={1} />
+  // Overlays shared by both renderers (P16): zoom/focus/fit controls, banners, notices, trace controls.
+  const canvasOverlays = (
+    <>
 
               <div className="canvasControls canvasOverlay">
                 <button className="iconBtn" onClick={onZoomIn} title="Zoom in">
@@ -3966,8 +4075,130 @@ export const CanvasPane = memo(function CanvasPane({
                 </div>
               ) : null}
 
+    </>
+  );
+
+  return (
+    <section className="canvas" onContextMenu={handleCanvasContextMenu}>
+      {!hasData ? (
+        loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
+      ) : (
+        <div className="canvasFlow" ref={canvasFlowRef}>
+          {loadingState?.active ? renderLoadingState("inline") : null}
+          {activeWebgl && !PixiGraphCanvas ? (
+            <div className="cgWebgl" data-renderer="webgl" data-loading="true">
+              {canvasOverlays}
+            </div>
+          ) : activeWebgl && PixiGraphCanvas ? (
+            <PixiGraphCanvas
+              onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
+              onError={(error) => {
+                fallbackViewportRef.current = rfRef.current?.getViewport() ?? null;
+                pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error) });
+                setWebglFailed(true);
+              }}
+              nodes={displayNodes}
+              edges={edges}
+              onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
+              onNodeDoubleClick={(event, node) => handleNodeDoubleClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
+              onNodeContextMenu={(event, node) => handleNodeContextMenu(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
+              onPaneClick={onClearSelection}
+              onMoveEnd={(viewport) => {
+                if (!traceVisible) {
+                  normalViewportRef.current = { signature: filteredGraphSignature, viewport };
+                }
+              }}
+              onInit={(inst) => {
+                rfRef.current = inst;
+                pushWebviewDebugEvent("canvas.webgl.init", {
+                  renderedNodes: nodes.length,
+                  renderedEdges: edges.length,
+                  visibleHasData,
+                });
+                const kept = takeSwitchViewport();
+                if (kept) void inst.setViewport(kept);
+                else if (ENABLE_AUTO_VIEWPORT_EFFECTS) fitGraphView(inst, 0);
+              }}
+            >
+              {canvasOverlays}
+            </PixiGraphCanvas>
+          ) : (
+          <ReactFlowProvider key={`provider:recovery:${recoveryTick}`}>
+            <ReactFlow
+              key={`flow:recovery:${recoveryTick}`}
+              nodes={displayNodes}
+              edges={edges}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              nodesDraggable={false}
+              panOnDrag
+              selectionOnDrag={false}
+              zoomOnDoubleClick={false}
+              onNodeClick={handleNodeClick}
+              onNodeDoubleClick={handleNodeDoubleClick}
+              onNodeContextMenu={handleNodeContextMenu}
+              onPaneClick={onClearSelection}
+              onMoveEnd={(_, viewport) => {
+                if (!traceVisible) {
+                  normalViewportRef.current = { signature: filteredGraphSignature, viewport };
+                }
+              }}
+              fitView
+              onlyRenderVisibleElements={!renderAllForExport}
+              minZoom={0.1}
+              maxZoom={2.2}
+              proOptions={{ hideAttribution: true }}
+              onInit={(inst) => {
+                rfRef.current = inst;
+                pushWebviewDebugEvent("canvas.reactflow.init", {
+                  renderedNodes: nodes.length,
+                  renderedEdges: edges.length,
+                  visibleHasData,
+                  recoveryTick,
+                  autoViewportEffects: ENABLE_AUTO_VIEWPORT_EFFECTS,
+                });
+                scheduleCanvasSnapshots("reactflow-init");
+                const fallbackViewport = fallbackViewportRef.current;
+                fallbackViewportRef.current = null;
+                const kept = takeSwitchViewport();
+                if (fallbackViewport) {
+                  void inst.setViewport(fallbackViewport);
+                } else if (kept) {
+                  void inst.setViewport(kept);
+                } else if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
+                  // Initial mount frames the whole graph, same role as Fit Graph.
+                  fitGraphView(inst, 250);
+                }
+              }}
+            >
+              <LowDetailEdges containerRef={canvasFlowRef} suspended={renderAllForExport} />
+              <AggregateBadgeScale containerRef={canvasFlowRef} suspended={renderAllForExport} />
+              <Background gap={24} size={1} />
+              {canvasOverlays}
             </ReactFlow>
           </ReactFlowProvider>
+          )}
+          {exportFlow && (
+            <div
+              ref={exportFlowRef}
+              inert
+              aria-hidden="true"
+              style={{ position: "fixed", left: -100000, top: 0, width: 320, height: 240, pointerEvents: "none" }}
+            >
+              <ReactFlowProvider>
+                <ReactFlow
+                  nodes={displayNodes}
+                  edges={edges}
+                  nodeTypes={nodeTypes}
+                  edgeTypes={edgeTypes}
+                  onInit={exportFlow.onInit}
+                  proOptions={{ hideAttribution: true }}
+                >
+                  <Background gap={24} size={1} />
+                </ReactFlow>
+              </ReactFlowProvider>
+            </div>
+          )}
           {!visibleHasData ? renderEmptyState("no-visible") : null}
         </div>
       )}
@@ -4037,5 +4268,7 @@ type Props = {
   onClearAggregate: () => void;
   /** Which dataflow edges move (P15-R1); safe (none) by default (P15-RC). */
   dataflowMotion?: DataflowMotionPolicy;
+  /** Experimental renderer (P16): React Flow by default; "webgl" draws the same nodes and edges with PixiJS. */
+  renderer?: CanvasRenderer;
   onRegisterSnapshotExporter?: (exporter: ((format: SnapshotFormat) => Promise<string>) | null) => void;
 };

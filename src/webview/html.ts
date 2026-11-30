@@ -13,6 +13,11 @@ export function getWebviewHtml(
   if (process.env.COGIC_PIPELINE_PROFILE) {
     html = html.replace("</head>", '<meta name="cogic-pipeline-profile" content="on"></head>');
   }
+  // P16-E test hook (guarded harness only): controlled WebGL failures; see webview-ui/src/webgl/fault.ts.
+  const fault = process.env.COGIC_WEBGL_FAULT;
+  if (fault && /^[a-z,-]+$/.test(fault)) {
+    html = html.replace("</head>", `<meta name="cogic-webgl-fault" content="${fault}"></head>`);
+  }
 
   const assetBaseUri = webview
     .asWebviewUri(vscode.Uri.file(webviewDistPath))
@@ -28,19 +33,35 @@ export function getWebviewHtml(
     (_, p1) => `"${assetBaseUri}${p1}"`,
   );
 
-  // CSP (minimal)
+  // CSP (P16-E). Always set here, right after <head> and before any script, replacing any policy the
+  // built page carries (webview-ui/index.html has none, so `vite dev` keeps working). Scripts: the nonce only;
+  // the entry module's import() chunks inherit it, and Pixi runs without eval via pixi.js/unsafe-eval.
+  // Styles: the stylesheet plus the inline style attributes React writes. Images: extension resources and
+  // data:/blob: (inlined logos, export rasterization). Fetches: extension resources only (html-to-image reads
+  // the stylesheet). No remote origin is allowed.
   const cspSource = webview.cspSource;
   const nonce = getNonce();
-
-  html = html.replace(
-    /<meta http-equiv="Content-Security-Policy" content="[^"]*"\s*\/?>/g,
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${cspSource} https: data:; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">`,
-  );
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${buildWebviewCsp(cspSource, nonce)}">`;
+  html = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\s*/gi, "");
+  html = html.replace(/<head>/i, `<head>\n    ${meta}`);
 
   // Ensure script tags have nonce
   html = html.replace(/<script /g, `<script nonce="${nonce}" `);
 
   return html;
+}
+
+export function buildWebviewCsp(cspSource: string, nonce: string) {
+  return [
+    "default-src 'none'",
+    `script-src 'nonce-${nonce}'`,
+    `style-src ${cspSource} 'unsafe-inline'`,
+    `img-src ${cspSource} data: blob:`,
+    `font-src ${cspSource}`,
+    `connect-src ${cspSource}`,
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
 }
 
 function getNonce() {

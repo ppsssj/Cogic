@@ -1,0 +1,2261 @@
+// P16: React Flow vs WebGL renderer, in a real VS Code (no product test hooks drive the UI).
+// The renderer is the hidden setting cogic.experimental.renderer, written to the profile's settings.json
+// (VS Code forwards changes live). Everything is done with real mouse/keyboard events; the WebGL canvas has no
+// DOM per node, so its read-only window.__cogicWebglDebug.geometry() tells the harness where things are drawn.
+//
+// Usage:
+//   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
+// Env:
+//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
+//   RENDERER=reactflow|webgl   (perf) the session's renderer
+//   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
+//   FILE=<relative path>  active file;  DEPTH=0..3
+//   EXPAND_ALL=1          expand every file and folder group through its header
+//   VIEWS=fit,in2,in4     (visual) zoom-in clicks from the fitted view
+//   PAN_MS=5000  WARM=1 (perf: a second Generate in the same session)  CYCLES=3 (perf: regenerate cycles)
+//   SOURCE_LINE=<selection end>  MEMBER=<title> (interaction: the class member instead of the Hono checks)
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, "..", "..");
+const OUT = path.resolve(process.argv[2] ?? "");
+if (!process.argv[2] || fs.existsSync(OUT)) throw new Error("give a new output folder");
+fs.mkdirSync(OUT, { recursive: true });
+const MODE = process.env.MODE ?? "visual";
+const RENDERER = process.env.RENDERER ?? "reactflow";
+const DEPTH = process.env.DEPTH ?? "1";
+const PAN_MS = Number(process.env.PAN_MS ?? 5000);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+const result = { mode: MODE, renderer: RENDERER, depth: DEPTH, file: process.env.FILE, workspace: process.env.WORKSPACE ?? "fixture-650", runs: [] };
+const save = () => fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(result, null, 2));
+
+// ---- workspace
+let workspace = process.env.WORKSPACE;
+let FILE = process.env.FILE ?? "src/main.ts";
+if (process.env.FIXTURE === "650") {
+  const { makeFixture } = await import("../dataflow-motion/make-fixture.mjs");
+  workspace = path.join(OUT, "workspace");
+  makeFixture(workspace);
+  FILE = "src/main.ts";
+}
+if (!workspace) throw new Error("WORKSPACE or FIXTURE=650");
+
+// ---- profile
+const userData = path.join(OUT, "user-data");
+const settingsFile = path.join(userData, "User", "settings.json");
+fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
+const baseSettings = {
+  "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none",
+  "extensions.autoUpdate": false, "window.restoreWindows": "none", "git.enabled": false,
+  "cogic.experimental.dataflowMotion": process.env.MOTION_POLICY ?? "safe",
+  "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "debug.openDebug": "neverOpen", "debug.internalConsoleOptions": "neverOpen",
+  "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
+};
+const writeRenderer = (r, policy = baseSettings["cogic.experimental.dataflowMotion"]) => fs.writeFileSync(settingsFile, JSON.stringify({
+  ...baseSettings, "cogic.experimental.renderer": r, "cogic.experimental.dataflowMotion": policy,
+}, null, 2));
+writeRenderer(MODE === "visual" ? "reactflow" : RENDERER);
+
+// ---- memory guard (8 GB machine): preflight and abort
+const freeMiB = () => Math.round(os.freemem() / 1048576);
+const PRE = Number(process.env.MIN_FREE_START ?? 1400);
+const ABORT = Number(process.env.MIN_FREE_ABORT ?? 500);
+if (freeMiB() < PRE) throw new Error(`preflight: ${freeMiB()} MiB free < ${PRE}`);
+let minFree = freeMiB();
+let aborted = false;
+let appRef = null;
+const guard = setInterval(() => {
+  const f = freeMiB();
+  minFree = Math.min(minFree, f);
+  if (f < ABORT && !aborted) {
+    aborted = true;
+    result.memoryGuard = { freeMiB: f, thresholdMiB: ABORT };
+    log(`memory guard: ${f} MiB`);
+    void appRef?.close();
+  }
+}, 250);
+
+const pipelineLog = path.join(OUT, "pipeline.jsonl");
+// VSIX=<file>: P16-E packaged-product run. The VSIX is installed into this run's own extensions and user-data
+// folders (never the user's profile) and VS Code starts without --extensionDevelopmentPath.
+if (process.env.VSIX) {
+  const cli = path.join(path.dirname(process.env.VSCODE_EXE), "bin", "code.cmd");
+  const { execFileSync } = await import("node:child_process");
+  const out = execFileSync("cmd.exe", ["/c", cli, "--install-extension", process.env.VSIX, `--extensions-dir=${path.join(OUT, "extensions")}`, `--user-data-dir=${userData}`, "--force"], { encoding: "utf8" });
+  fs.writeFileSync(path.join(OUT, "vsix-install.log"), out);
+}
+const app = (appRef = await electron.launch({
+  executablePath: process.env.VSCODE_EXE,
+  args: [workspace, ...(process.env.VSIX ? [] : [`--extensionDevelopmentPath=${REPO}`]), `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
+    "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window"],
+  env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_PIPELINE_PROFILE: pipelineLog, ...(process.env.FAULT ? { COGIC_WEBGL_FAULT: process.env.FAULT } : {}) },
+  timeout: 90_000,
+}));
+
+const pipeline = () => (fs.existsSync(pipelineLog) ? fs.readFileSync(pipelineLog, "utf8").split(/\r?\n/).filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }) : []);
+
+let page;
+let frame;
+const exp = (fn, arg) => frame.evaluate(fn, arg);
+
+const consoleCsp = [];
+const exportConsole = [];
+async function setup() {
+  page = await app.firstWindow();
+  page.on("console", (m) => {
+    const text = m.text();
+    if (/Content Security Policy|Refused to/i.test(text)) consoleCsp.push(text.slice(0, 400));
+    if (text.startsWith("[cogic-export]")) exportConsole.push({ at: Date.now(), ...JSON.parse(text.slice(15)) });
+  });
+  await page.waitForSelector(".monaco-workbench", { timeout: 90_000 });
+  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; if (w.isMaximized()) w.unmaximize(); w.setBounds({ x: 0, y: 0, width: 1600, height: 1000 }); });
+  await sleep(3000);
+  const quick = async (key, text, rowText) => {
+    await page.keyboard.press(key);
+    const input = page.locator(".quick-input-widget input.input");
+    await input.waitFor({ state: "visible" });
+    await input.fill(text);
+    await page.locator(".quick-input-list .monaco-list-row", { hasText: rowText }).first().waitFor({ timeout: 30_000 });
+    await sleep(400);
+    await page.keyboard.press("Enter");
+    await sleep(1200);
+  };
+  await quick("Control+P", FILE, path.basename(FILE));
+  await page.keyboard.press("Control+B");
+  await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
+  if (MODE === "e6") {
+    // E6 screenshots: the Cogic group fills the editor area (this recreates the webview, so before the frame lookup).
+    await quick("Control+Shift+P", ">View: Toggle Maximize Editor Group", "Toggle Maximize Editor Group");
+    await quick("Control+Shift+P", ">Notifications: Clear All Notifications", "Clear All Notifications");
+  }
+  for (let i = 0; i < 90 && !frame; i++) {
+    for (const f of page.frames()) {
+      if (!f.url().startsWith("vscode-webview://")) continue;
+      if (await f.locator('select[aria-label="Graph depth"]').count().catch(() => 0)) frame = f;
+    }
+    await sleep(500);
+  }
+  if (!frame) throw new Error("Cogic webview not found");
+  if (process.env.EDGE_PROFILE === "1" || process.env.EDGE_MODE) {
+    await exp(({ profile, mode }) => {
+      if (mode) document.documentElement.dataset.cogicEdgeMode = mode;
+      if (!profile) return;
+      const proto = WebGL2RenderingContext.prototype;
+      const bindings = new WeakMap();
+      const allocations = new WeakMap();
+      const counters = window.__p16Buffers = { vertexBytes: 0, indexBytes: 0, peakBytes: 0, allocations: 0, deletes: 0 };
+      const state = (gl) => {
+        if (!bindings.has(gl)) bindings.set(gl, { vao: null, vertex: null, index: new Map() });
+        return bindings.get(gl);
+      };
+      const wrap = (name, observe) => {
+        const original = proto[name];
+        proto[name] = function (...args) {
+          const result = original.apply(this, args);
+          observe(this, ...args);
+          return result;
+        };
+      };
+      wrap("bindVertexArray", (gl, vao) => { state(gl).vao = vao; });
+      wrap("bindBuffer", (gl, target, buffer) => {
+        const s = state(gl);
+        if (target === gl.ARRAY_BUFFER) s.vertex = buffer;
+        if (target === gl.ELEMENT_ARRAY_BUFFER) s.index.set(s.vao, buffer);
+      });
+      wrap("deleteVertexArray", (gl, vao) => state(gl).index.delete(vao));
+      wrap("bufferData", (gl, target, data, usage, offset = 0, length = 0) => {
+        if (target !== gl.ARRAY_BUFFER && target !== gl.ELEMENT_ARRAY_BUFFER) return;
+        const s = state(gl);
+        const vertex = target === gl.ARRAY_BUFFER;
+        const buffer = vertex ? s.vertex : s.index.get(s.vao);
+        if (!buffer) return;
+        const key = vertex ? "vertexBytes" : "indexBytes";
+        const bytes = typeof data === "number" ? data : data
+          ? (length ? length * (data.BYTES_PER_ELEMENT ?? 1) : data.byteLength - offset * (data.BYTES_PER_ELEMENT ?? 1)) : 0;
+        const previous = allocations.get(buffer);
+        if (previous) counters[previous.key] -= previous.bytes;
+        allocations.set(buffer, { key, bytes });
+        counters[key] += bytes;
+        counters.allocations++;
+        counters.peakBytes = Math.max(counters.peakBytes, counters.vertexBytes + counters.indexBytes);
+      });
+      wrap("deleteBuffer", (_gl, buffer) => {
+        const previous = allocations.get(buffer);
+        if (!previous) return;
+        counters[previous.key] -= previous.bytes;
+        allocations.delete(buffer);
+        counters.deletes++;
+      });
+    }, { profile: process.env.EDGE_PROFILE === "1", mode: process.env.EDGE_MODE });
+  }
+  if (MODE === "perf") {
+    await exp((active) => {
+      document.documentElement.dataset.cogicBenchmarkDataflow = active ? "active" : "safe";
+      const style = new CSSStyleSheet();
+      const motion = document.documentElement.dataset.cogicBenchmarkDataflow === "active";
+      document.documentElement.dataset.cogicDisableGroupMotion = "true";
+      style.replaceSync(motion
+        ? ".canvasFlow * { transition: none !important; } .cgNode--expanding, .cgGroup--expanding, .cgFolder--expanding { animation: none !important; }"
+        : ".canvasFlow *, .canvasFlow *::before, .canvasFlow *::after { animation: none !important; transition: none !important; }");
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
+    }, Boolean(process.env.MOTION_POLICY && process.env.MOTION_POLICY !== "safe"));
+  }
+  await frame.locator(".projectPicker", { hasText: path.basename(FILE) }).waitFor({ timeout: 60_000 });
+  await sleep(1500);
+  if (process.env.WIDE !== "0") {
+    // A larger canvas: maximize the Cogic editor group and hide the Inspector (same for both renderers).
+    await page.keyboard.press("Control+Shift+P");
+    const input = page.locator(".quick-input-widget input.input");
+    await input.waitFor({ state: "visible" });
+    await input.fill(">View: Toggle Maximize Editor Group");
+    await page.locator(".quick-input-list .monaco-list-row", { hasText: "Maximize Editor Group" }).first().waitFor({ timeout: 20_000 }).catch(() => {});
+    await sleep(300);
+    await page.keyboard.press("Enter");
+    await sleep(1200);
+    const hide = frame.locator('button[title="Hide Inspector (I)"]');
+    if (await hide.count()) await hide.first().click();
+    await sleep(800);
+  }
+}
+
+/** What is on screen, renderer-independent. */
+async function canvasState() {
+  return exp(() => {
+    const webgl = document.querySelector(".cgWebgl");
+    const debug = window.__cogicWebglDebug;
+    if (webgl && debug) {
+      const g = debug.geometry();
+      const s = window.__cogicWebglStats;
+      return { renderer: "webgl", ready: true, nodes: g.nodes.length, collapsed: g.nodes.filter((n) => n.collapsed).length, badges: g.badges.length, viewport: g.viewport, frames: s.frames, visibleNodes: s.visibleNodes, drawCalls: s.lastDrawCalls, stats: JSON.parse(JSON.stringify(s)) };
+    }
+    const vp = document.querySelector(".react-flow__viewport");
+    if (!vp) return { renderer: webgl ? "webgl" : "none", ready: false };
+    const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)\s*scale\(([-\d.]+)\)/.exec(vp.style.transform);
+    return {
+      renderer: "reactflow",
+      ready: true,
+      nodes: document.querySelectorAll(".react-flow__node").length,
+      collapsed: document.querySelectorAll(".cgGroup--collapsed, .cgFolder--collapsed").length,
+      badges: document.querySelectorAll(".cgAggregateBadge").length,
+      domEdges: document.querySelectorAll(".react-flow__edge").length,
+      domElements: document.querySelectorAll(".canvasFlow *").length,
+      viewport: m ? { x: Number(m[1]), y: Number(m[2]), zoom: Number(m[3]) } : null,
+    };
+  });
+}
+
+async function waitRenderer(r, timeout = 60_000) {
+  const t0 = Date.now();
+  let last = null;
+  while (Date.now() - t0 < timeout) {
+    const s = await canvasState().catch((e) => ({ error: String(e) }));
+    last = s;
+    if (s?.ready && s.renderer === r && (s.nodes ?? 0) > 0) return s;
+    await sleep(250);
+  }
+  throw new Error(`renderer ${r} not ready: ${JSON.stringify(last).slice(0, 600)}`);
+}
+
+/** Waits until two reads 700 ms apart agree (viewport, counts and, for WebGL, no new frames). */
+async function settle(timeout = 30_000) {
+  const t0 = Date.now();
+  let prev = "";
+  while (Date.now() - t0 < timeout) {
+    const s = await canvasState();
+    const sig = JSON.stringify([s.renderer, s.nodes, s.collapsed, s.badges, s.viewport, s.stats?.motion?.dash || s.stats?.motion?.markers ? null : s.frames]);
+    if (sig === prev) return s;
+    prev = sig;
+    await sleep(700);
+  }
+  return canvasState();
+}
+
+async function paneBox() {
+  return frame.locator(".canvasFlow").boundingBox();
+}
+
+/** Page offset of the webview's own coordinates (debug geometry is in frame coordinates). */
+async function frameOffset() {
+  const b = await paneBox();
+  const r = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+  return { dx: b.x - r.x, dy: b.y - r.y };
+}
+
+const sameViewport = (a, b) => Boolean(a && b &&
+  Math.hypot(a.x - b.x, a.y - b.y) <= 1 && Math.abs(a.zoom - b.zoom) <= 0.001);
+
+async function clickFit(expected) {
+  const button = frame.locator('button[title="Fit Graph"]');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await button.press("Enter");
+    await sleep(900);
+    const current = (await canvasState()).viewport;
+    if (!expected || sameViewport(current, expected)) return current;
+  }
+  throw new Error(`Fit Graph did not restore ${JSON.stringify(expected)}`);
+}
+
+/** Expand every collapsed folder and file group through its header, like a user. Returns per-click timings. */
+async function expandAll(renderer, clicks = []) {
+  const missed = new Map();
+  await clickFit();
+  const visibleTarget = () => exp((renderer) => {
+      if (renderer === "webgl") {
+        const debug = window.__cogicWebglDebug;
+        for (const node of debug.geometry().nodes) {
+          if (!node.collapsed || !node.header) continue;
+          const { x, y, w, h } = node.header;
+          for (const fx of [0.5, 0.25, 0.75, 0.1, 0.9]) {
+            const point = { x: x + w * fx, y: y + h / 2, id: node.id };
+            if (document.elementFromPoint(point.x, point.y)?.matches(".cgWebgl > canvas") &&
+                (!debug.headerAt || debug.headerAt(point.x, point.y) === node.id)) return point;
+          }
+        }
+        return null;
+      }
+      for (const header of document.querySelectorAll(".cgFolder--collapsed .cgFolderHeader, .cgGroup--collapsed .cgGroupHeader")) {
+        const r = header.getBoundingClientRect();
+        const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        if (header.contains(document.elementFromPoint(x, y))) {
+          return { x, y, id: header.closest(".react-flow__node").dataset.id };
+        }
+      }
+      return null;
+    }, renderer);
+  for (let i = 0; i < 400; i++) {
+    const target = await visibleTarget() ?? await findClippedGroup(renderer, visibleTarget);
+    if (!target) return clicks;
+    const beforeClick = (await canvasState()).viewport;
+    const t0 = Date.now();
+    // In-page recorder: click (pointerup) -> first animation frame after the target expands, plus
+    // the frame gaps and long tasks in that window.
+    await exp((id) => {
+      const isCollapsed = () => window.__cogicWebglDebug
+        ? window.__cogicWebglDebug.geometry().nodes.some((n) => n.id === id && n.collapsed)
+        : Boolean(document.querySelector(`[data-id="${CSS.escape(id)}"] :is(.cgGroup--collapsed,.cgFolder--collapsed)`));
+      const rec = { start: 0, changedAt: 0, frameAt: 0, gaps: [], long: [], last: 0, on: true };
+      window.__p16expand = rec;
+      document.addEventListener("pointerup", () => { rec.start = performance.now(); rec.last = rec.start; }, { capture: true, once: true });
+      try {
+        rec.obs = new PerformanceObserver((l) => l.getEntries().forEach((e) => rec.long.push(e.duration)));
+        rec.obs.observe({ type: "longtask", buffered: false });
+      } catch { rec.obs = null; }
+      const tick = (t) => {
+        if (!rec.on) return;
+        if (rec.start && !rec.frameAt) {
+          rec.gaps.push(t - rec.last);
+          rec.last = t;
+          if (!rec.changedAt && !isCollapsed()) rec.changedAt = t;
+          else if (rec.changedAt && !rec.frameAt) rec.frameAt = t;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, target.id);
+    if (renderer === "webgl") {
+      const offset = await frameOffset();
+      await page.mouse.click(target.x + offset.dx, target.y + offset.dy, { delay: 55 });
+    } else {
+      await frame.locator('.react-flow__node').filter({ has: frame.locator(".cgFolder--collapsed .cgFolderHeader, .cgGroup--collapsed .cgGroupHeader") })
+        .and(frame.locator(`[data-id=${JSON.stringify(target.id)}]`))
+        .locator(".cgFolderHeader, .cgGroupHeader").click({ delay: 55, timeout: 2000 }).catch(() => {});
+    }
+    const expanded = await frame.waitForFunction(() => Boolean(window.__p16expand.frameAt), null, { timeout: 2500 })
+      .then(() => true, () => false);
+    if (expanded) await sleep(150);
+    const rec = await exp(() => {
+      const r = window.__p16expand;
+      r.on = false;
+      r.obs?.disconnect();
+      return { start: r.start, changedAt: r.changedAt, frameAt: r.frameAt, gaps: r.gaps, long: r.long };
+    });
+    if (!expanded) {
+      const retries = (missed.get(target.id) ?? 0) + 1;
+      if (retries > 2) throw new Error(`group did not expand after three attempts: ${target.id}`);
+      missed.set(target.id, retries);
+      log("group click retry", target.id);
+      await clickFit();
+      continue;
+    }
+    const settled = await canvasState();
+    clicks.push({
+      edgeWork: settled.stats?.edgeWork,
+      id: String(target.id).slice(0, 60),
+      clickToFrameMs: rec.frameAt ? Math.round((rec.frameAt - rec.start) * 10) / 10 : null,
+      maxGapMs: rec.gaps.length ? Math.round(Math.max(...rec.gaps) * 10) / 10 : null,
+      longTaskMs: Math.round(rec.long.reduce((a, b) => a + b, 0)),
+      wallMs: Date.now() - t0,
+      nodes: settled.nodes,
+    });
+    if (beforeClick.zoom <= 0.101) {
+      // The header centers its group. Keep that location while restoring minimum zoom,
+      // so the next search does not have to traverse the same clipped area from Fit.
+      const box = await paneBox();
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+      await page.mouse.wheel(0, 2400);
+      await sleep(230);
+    } else {
+      await frame.locator('button[title="Fit Graph"]').press("Enter");
+      await sleep(510);
+    }
+    if (clicks.length % 10 === 0) {
+      log("expand progress", clicks.length, "clicks", settled.collapsed, "collapsed");
+      save();
+    }
+  }
+  throw new Error("expand-all exceeded 400 clicks");
+}
+
+/** Fit can hit the 0.1 zoom floor. Pan across clipped graph bounds to reach the remaining headers. */
+async function findClippedGroup(renderer, visibleTarget) {
+  const box = await paneBox();
+  if (renderer === "webgl") {
+    // The renderer already exposes all headers, including those outside the fitted viewport.
+    const headers = await exp(() => window.__cogicWebglDebug.geometry().nodes
+      .filter((n) => n.collapsed && n.header).map((n) => n.header));
+    if (!headers.length) return null;
+    const pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    const cx = pane.x + pane.width / 2, cy = pane.y + pane.height / 2;
+    const candidates = headers.map((r) => ({ x: cx - r.x - r.w / 2, y: cy - r.y - r.h / 2 }));
+    candidates.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+    const origin = (await canvasState()).viewport;
+    const { x, y } = candidates[0];
+    if (Math.hypot(x, y) > 8) {
+      await panToOffset(box, origin, x, y);
+      const target = await visibleTarget();
+      if (target) return target;
+    }
+    await clickFit();
+  }
+  const layout = await exp((renderer) => {
+    const pane = document.querySelector(".canvasFlow").getBoundingClientRect();
+    const rects = renderer === "webgl"
+      ? window.__cogicWebglDebug.geometry().nodes.map((n) => n.rect)
+      : [...document.querySelectorAll(".react-flow__node")].map((n) => {
+          const b = n.getBoundingClientRect();
+          return { x: b.x, y: b.y, w: b.width, h: b.height };
+        });
+    if (!rects.length) return null;
+    return {
+      left: Math.min(...rects.map((r) => r.x)) - pane.left,
+      right: Math.max(...rects.map((r) => r.x + r.w)) - pane.right,
+      top: Math.min(...rects.map((r) => r.y)) - pane.top,
+      bottom: Math.max(...rects.map((r) => r.y + r.h)) - pane.bottom,
+    };
+  }, renderer);
+  if (!layout) return null;
+  const axis = (start, end, extent) => {
+    const points = [0];
+    for (const [length, sign] of [[-start, 1], [end, -1]]) {
+      for (let offset = 0; offset < length; offset += extent * 0.6) {
+        points.push(sign * Math.min(offset + extent * 0.6, length + 40));
+      }
+    }
+    return points;
+  };
+  const xs = axis(layout.left, layout.right, box.width);
+  const ys = axis(layout.top, layout.bottom, box.height);
+  if (xs.length === 1 && ys.length === 1) {
+    if ((await canvasState()).collapsed > 0) throw new Error("collapsed group header is occluded at Fit View");
+    return null;
+  }
+  const origin = (await canvasState()).viewport;
+  for (const y of ys) {
+    for (const x of xs) {
+      if (x === 0 && y === 0) continue;
+      await panToOffset(box, origin, x, y);
+      const target = await visibleTarget();
+      if (target) return target;
+    }
+  }
+  await clickFit();
+  if ((await canvasState()).collapsed > 0) throw new Error("collapsed group headers remain occluded");
+  return null;
+}
+
+async function panToOffset(box, origin, x, y) {
+  for (let step = 0; step < 60; step++) {
+    const vp = (await canvasState()).viewport;
+    const dx = origin.x + x - vp.x, dy = origin.y + y - vp.y;
+    if (Math.hypot(dx, dy) < 8) break;
+    const c = await panStart();
+    const endX = Math.max(box.x + 8, Math.min(c.x + dx, box.x + box.width - 8));
+    const endY = Math.max(box.y + 8, Math.min(c.y + dy, box.y + box.height - 8));
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.mouse.move(endX, endY, { steps: 3 });
+    await page.mouse.up();
+    await sleep(55);
+    if (sameViewport(vp, (await canvasState()).viewport)) throw new Error("viewport did not move while finding clipped groups");
+  }
+}
+
+async function clearGraphSelection(renderer) {
+  await clickFit();
+  const point = await exp((renderer) => {
+    const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+    const nodes = renderer === "webgl" ? window.__cogicWebglDebug.geometry().nodes.map((n) => n.rect) : [];
+    for (const fy of [0.95, 0.85, 0.75, 0.55, 0.35, 0.2]) {
+      for (const fx of [0.02, 0.98, 0.5, 0.1, 0.9, 0.2, 0.8]) {
+        const x = r.x + r.width * fx, y = r.y + r.height * fy;
+        const hit = document.elementFromPoint(x, y);
+        if (renderer === "reactflow" && hit?.classList.contains("react-flow__pane")) return { x, y };
+        if (renderer === "webgl" && hit?.matches(".cgWebgl > canvas") &&
+            !nodes.some((n) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)) return { x, y };
+      }
+    }
+    return null;
+  }, renderer);
+  if (!point) throw new Error("no empty canvas point to clear group selection");
+  const o = await frameOffset();
+  await page.mouse.click(point.x + o.dx, point.y + o.dy, { delay: 55 });
+  await settle();
+}
+
+// ---- measurement helpers (P15 method: rAF gaps, long tasks, heap, process working sets)
+async function measure(act) {
+  await exp(() => {
+    const rec = { gaps: [], long: [], last: performance.now(), on: true };
+    window.__p16rec = rec;
+    const tick = (t) => {
+      if (!rec.on) return;
+      rec.gaps.push(t - rec.last);
+      rec.last = t;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame((t) => { rec.last = t; requestAnimationFrame(tick); });
+    try {
+      rec.observer = new PerformanceObserver((list) => list.getEntries().forEach((e) => rec.long.push(e.duration)));
+      rec.observer.observe({ type: "longtask", buffered: false });
+    } catch { rec.observer = null; }
+  });
+  await sleep(100);
+  const vpBefore = (await canvasState()).viewport;
+  const input = await act();
+  await sleep(150);
+  const vpAfter = (await canvasState()).viewport;
+  const s = await exp(() => {
+    const rec = window.__p16rec;
+    rec.on = false;
+    rec.observer?.disconnect();
+    return { gaps: rec.gaps.slice(1), long: rec.long };
+  });
+  const viewportMoved = Boolean(vpBefore && vpAfter && (
+    Math.abs(vpBefore.x - vpAfter.x) > 1 || Math.abs(vpBefore.y - vpAfter.y) > 1 ||
+    Math.abs(vpBefore.zoom - vpAfter.zoom) > 0.001
+  ));
+  return { ...summarize(s), viewportMoved, vpBefore, vpAfter, input };
+}
+
+const pct = (arr, p) => {
+  const s = [...arr].sort((a, b) => a - b);
+  return s.length ? Math.round(s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))] * 10) / 10 : null;
+};
+function summarize(m) {
+  const total = m.gaps.reduce((a, b) => a + b, 0);
+  return {
+    frames: m.gaps.length,
+    fps: total ? Math.round((m.gaps.length / total) * 1000 * 10) / 10 : null,
+    p50: pct(m.gaps, 50), p95: pct(m.gaps, 95), p99: pct(m.gaps, 99), max: pct(m.gaps, 100),
+    over50: m.gaps.filter((g) => g > 50).length,
+    longTasks: m.long.length,
+    longTaskMs: Math.round(m.long.reduce((a, b) => a + b, 0)),
+  };
+}
+
+async function memory() {
+  const heap = await exp(() => (performance.memory ? { used: performance.memory.usedJSHeapSize, total: performance.memory.totalJSHeapSize } : null));
+  const metrics = await app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => ({ type: m.type, ws: m.memory.workingSetSize, peak: m.memory.peakWorkingSetSize, name: m.name ?? null, serviceName: m.serviceName ?? null })));
+  const sum = (f) => Math.round(metrics.filter(f).reduce((s, m) => s + m.ws, 0) / 1024);
+  return {
+    buffers: await exp(() => window.__p16Buffers ?? null),
+    edgeWork: await exp(() => window.__cogicWebglStats?.edgeWork ?? null),
+    heapMB: heap ? Math.round(heap.used / 1048576) : null,
+    renderersMB: sum((m) => m.type === "Tab" || m.type === "Renderer"),
+    gpuMB: sum((m) => m.type === "GPU"),
+    allMB: sum(() => true),
+    renderersPeakMB: Math.round(metrics.filter((m) => m.type === "Tab" || m.type === "Renderer").reduce((s, m) => s + (m.peak ?? 0), 0) / 1024),
+    gpuPeakMB: Math.round(metrics.filter((m) => m.type === "GPU").reduce((s, m) => s + (m.peak ?? 0), 0) / 1024),
+  };
+}
+
+/** A point on the pane not covered by a code node (a drag there pans in both renderers). */
+async function panStart(gesture = false) {
+  const box = await paneBox();
+  const cands = [];
+  const startX = gesture ? Math.min(0.9, Math.max(0.68, 425 / box.width)) : 0.25;
+  for (let fy = gesture ? 0.45 : 0.3; fy <= 0.7; fy += 0.05) {
+    for (let fx = startX; fx <= (gesture ? 0.9 : 0.75); fx += 0.05) {
+      cands.push({ x: box.x + box.width * fx, y: box.y + box.height * fy });
+    }
+  }
+  const state = await canvasState();
+  if (state.renderer === "webgl") {
+    const g = await exp(() => window.__cogicWebglDebug.geometry());
+    const o = await frameOffset();
+    const codes = g.nodes.filter((n) => n.kind === "code").map((n) => ({ x: n.rect.x + o.dx, y: n.rect.y + o.dy, w: n.rect.w, h: n.rect.h }));
+    const free = cands.find((p) => !codes.some((r) => p.x >= r.x - 4 && p.x <= r.x + r.w + 4 && p.y >= r.y - 4 && p.y <= r.y + r.h + 4));
+    return free ?? cands[0];
+  }
+  const o = await frameOffset();
+  return await exp(({ cands, o }) => cands.find((p) => {
+    const el = document.elementFromPoint(p.x - o.dx, p.y - o.dy);
+    return el && !el.closest(".react-flow__node-code, .cgGroupHeader, .cgFolderHeader, .cgAggregateBadge, .canvasOverlay");
+  }), { cands, o }) ?? cands[0];
+}
+
+async function pan() {
+  // Keep the entire pointer path inside the VS Code webview.
+  const c = await panStart(true);
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.down();
+  const steps = Math.round(PAN_MS / 16);
+  const t0 = Date.now();
+  for (let i = 1; i <= steps; i++) {
+    const a = (1.5 * Math.PI * i) / steps;
+    await page.mouse.move(c.x - 200 + 200 * Math.cos(a), c.y + 120 * Math.sin(a));
+    const wait = t0 + i * 16 - Date.now();
+    if (wait > 0) await sleep(wait);
+  }
+  await page.mouse.up();
+  return c;
+}
+
+async function wheelSweep() {
+  const box = await paneBox();
+  const c = { x: box.x + box.width * 0.25, y: box.y + box.height * 0.34 };
+  await page.mouse.move(c.x, c.y);
+  await sleep(150);
+  for (const dy of [...Array(12).fill(-120), ...Array(8).fill(120)]) {
+    await page.mouse.wheel(0, dy);
+    await sleep(60);
+  }
+  return c;
+}
+
+const sentRequests = () => new Set(pipeline().filter((r) => r.event === "pipeline.request.sent").map((r) => r.requestId));
+
+async function generate(depthChange, needsOwnFrame = true) {
+  const prior = depthChange?.prior ?? sentRequests();
+  const t0 = depthChange?.at ?? Date.now();
+  const button = frame.getByRole("button", { name: "Generate", exact: true });
+  let retried = false;
+  let requestId = null;
+  if (!depthChange) await button.click({ delay: 70, timeout: 15000 });
+  while (Date.now() - t0 < 120000) {
+    if (aborted) throw new Error("memory guard fired");
+    const rows = pipeline();
+    const pending = new Set(rows.filter((r) => r.event === "pipeline.request.sent" && !prior.has(r.requestId)
+      && r.webview?.origin?.startsWith(depthChange ? "topbar.graphDepth.change" : "topbar.generate"))
+      .map((r) => r.requestId));
+    const sent = pending.size > 0;
+    const commit = needsOwnFrame ? null : rows.find((r) => r.event === "pipeline.canvas.commit" && pending.has(r.requestId));
+    const frameEvent = rows.find((r) => r.event === "pipeline.canvas.twoAnimationFrames" &&
+      (pending.has(r.requestId) || (commit && r.monotonicMs >= commit.monotonicMs)));
+    if (frameEvent) {
+      requestId = frameEvent.requestId;
+      break;
+    }
+    if (!depthChange && !sent && Date.now() - t0 > 3000 && !retried) {
+      retried = true;
+      log("Generate click retry: no request sent");
+      await button.click({ delay: 100, timeout: 15000 });
+    }
+    if (!depthChange && !sent && Date.now() - t0 > 12000) throw new Error("Generate did not send a request");
+    await sleep(250);
+  }
+  if (!requestId) throw new Error("Analysis did not render within 120 seconds");
+  await settle(60_000);
+  return { wallMs: Date.now() - t0, requestId };
+}
+
+/** Pipeline timings of the last completed request: analysis vs. webview vs. canvas. */
+function requestTimings(id) {
+  const rows = pipeline();
+  const last = rows.find((r) => r.requestId === id && r.event === "pipeline.canvas.twoAnimationFrames");
+  if (!last) return null;
+  const of = (ev) => rows.filter((r) => r.requestId === id && r.event === ev).at(-1);
+  const sent = of("pipeline.request.sent");
+  const received = of("pipeline.result.received");
+  const commit = rows.find((r) => r.requestId === id && r.event === "pipeline.canvas.commit");
+  const analysis = of("depth.end");
+  const begin = of("request.begin");
+  const post = of("postMessage.call");
+  const w = (r) => r?.webview ?? r?.detail ?? null;
+  const ms = (a, b) => (w(a) && w(b) ? Math.round((w(b).monotonicMs - w(a).monotonicMs) * 10) / 10 : null);
+  return {
+    requestId: id,
+    analysisMs: analysis?.durationMs ?? null,
+    extensionRequestToPostMs: begin && post ? Math.round((post.monotonicMs - begin.monotonicMs) * 10) / 10 : null,
+    receiveAt: w(received)?.monotonicMs,
+    analysisAndTransferMs: ms(sent, received),
+    receiveToCommitMs: ms(received, commit),
+    commitToFramesMs: ms(commit, last),
+    receiveToFirstFrameMs: ms(received, last),
+    layoutMs: commit ? { nodes: w(commit).nodesMs, drawnEdges: w(commit).drawnEdgesMs, edges: w(commit).edgesMs } : null,
+    flowNodes: w(commit)?.flowNodes, flowEdges: w(commit)?.flowEdges,
+    graphNodes: w(commit)?.graphNodes, graphEdges: w(commit)?.graphEdges,
+  };
+}
+
+async function shot(name) {
+  const file = path.join(OUT, `${name}.png`);
+  await frame.locator(".canvasFlow").screenshot({ path: file });
+  return file;
+}
+
+async function verifyInteractions(depthChange) {
+  result.checks = {};
+  const check = async (name, action) => {
+    try {
+      result.checks[name] = { ok: true, evidence: await action() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error).split("\n")[0] };
+    }
+    save();
+    log(name, JSON.stringify(result.checks[name]));
+  };
+  const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
+  const click = async (rect, double = false) => {
+    const o = await frameOffset();
+    const x = o.dx + rect.x + rect.w / 2;
+    const y = o.dy + rect.y + rect.h / 2;
+    await (double ? page.mouse.dblclick(x, y, { delay: 50 }) : page.mouse.click(x, y, { delay: 50 }));
+  };
+  const nodeNamed = async (title) => (await geometry()).nodes.find((n) => n.title === title);
+  const inspector = async (name) => {
+    await frame.locator(".selectedNodeView .kvVal", { hasText: name }).first().waitFor({ timeout: 5000 });
+    return name;
+  };
+  const findVisible = async (candidates) => {
+    for (const candidate of candidates) {
+      const { x, y, w, h } = candidate.rect;
+      const hit = await exp(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.matches(".cgWebgl > canvas")), { x: x + w / 2, y: y + h / 2 });
+      if (hit) return candidate;
+    }
+    throw new Error("no unobstructed canvas target");
+  };
+  const source = async (rect, line) => {
+    await click(rect, true);
+    const editor = page.locator(".monaco-editor.focused");
+    await editor.first().waitFor({ timeout: 8000 })
+      .catch(() => { throw new Error("double-click did not focus the source editor"); });
+    const selection = page.locator(".statusbar").getByText(new RegExp(`Ln (?:${line}),`));
+    await selection.first().waitFor({ timeout: 8000 }).catch(async () => {
+      const status = await page.locator(".statusbar").innerText();
+      throw new Error(`source editor focused, expected line ${line}; status ${status.replace(/\s+/g, " ")}`);
+    });
+    return await selection.first().innerText();
+  };
+
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  const show = frame.locator('button[title="Show Inspector (I)"]');
+  if (await show.count()) await show.first().press("Enter");
+  await clickFit();
+  if (process.env.MEMBER) {
+    const member = async () => (await geometry()).nodes.flatMap((n) => n.children).find((n) => n.title === process.env.MEMBER);
+    await check("class member selection", async () => {
+      await click((await member()).rect);
+      return inspector(process.env.MEMBER.replace(/\(\)$/, ""));
+    });
+    await check("class member source", async () => source((await member()).rect, process.env.SOURCE_LINE));
+    return;
+  }
+
+  const title = process.env.SELECT ?? "getCookie()";
+  await check("node selection and Inspector", async () => {
+    await click((await nodeNamed(title)).rect);
+    if (!(await nodeNamed(title)).selected) {
+      await frame.waitForFunction((title) => window.__cogicWebglDebug.geometry().nodes.some((n) => n.title === title && n.selected), title, { timeout: 5000 });
+    }
+    return inspector(title.replace(/\(\)$/, ""));
+  });
+  await check("Focus", async () => {
+    const button = frame.locator("[data-focus-state]");
+    await button.press("Enter");
+    await frame.locator('[data-focus-state="active"][aria-pressed="true"]').waitFor({ timeout: 5000 });
+    await shot("focus-webgl");
+    await button.press("Enter");
+    return "1-hop active";
+  });
+  await check("aggregate badge", async () => {
+    const hide = frame.locator('button[title="Hide Inspector (I)"]');
+    if (await hide.count()) await hide.first().press("Enter");
+    await clearGraphSelection("webgl");
+    const list = frame.locator(".panel--aggregate .aggregateList");
+    const badges = (await geometry()).badges.filter((b) => !b.covered).sort((a, b) => b.count - a.count);
+    for (const target of badges) {
+      if (!await findVisible([target]).catch(() => null)) continue;
+      await click(target.rect);
+      if (!await list.waitFor({ timeout: 1200 }).then(() => true, () => false)) continue;
+      let count = await list.locator("li").count();
+      while (count < target.count) {
+        const more = frame.locator('.panel--aggregate button').filter({ hasText: /^Show \d+ more/ });
+        if (!(await more.count())) break;
+        await more.click();
+        const next = await list.locator('li').count();
+        if (next <= count) throw new Error('aggregate pagination did not advance');
+        count = next;
+      }
+      if (count !== target.count) throw new Error(`expected ${target.count} relations, got ${count}`);
+      return { kind: target.kind, count };
+    }
+    throw new Error("no visible badge opened aggregate relations");
+  });
+  const moveGraphDown = async () => {
+    const c = await panStart();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.mouse.move(c.x + 30, c.y + 170, { steps: 10 });
+    await page.mouse.up();
+    await settle();
+  };
+  for (const kind of ["file", "folder"]) {
+    await check(`${kind} group collapse and expand`, async () => {
+      const pick = async () => {
+        return findVisible((await geometry()).nodes
+          .filter((n) => n.kind === kind && n.header && !n.collapsed)
+          .map((n) => ({ id: n.id, rect: n.header })));
+      };
+      await clickFit();
+      const target = await pick().catch(async () => { await moveGraphDown(); return pick(); });
+      const toggle = async (rect, collapsed) => {
+        await click(rect);
+        await frame.waitForFunction(({ id, collapsed }) =>
+          window.__cogicWebglDebug.geometry().nodes.some((n) => n.id === id && n.collapsed === collapsed),
+          { id: target.id, collapsed }, { timeout: 5000 });
+      };
+      await toggle(target.rect, true);
+      await clickFit();
+      const collapsedHeader = async () => findVisible((await geometry()).nodes
+        .filter((n) => n.id === target.id && n.header)
+        .map((n) => ({ rect: n.header })));
+      const collapsed = await collapsedHeader().catch(async () => { await moveGraphDown(); return collapsedHeader(); });
+      await toggle(collapsed.rect, false);
+      await clickFit();
+      return target.id;
+    });
+  }
+  await check("Zoom, Pan and Fit View", async () => {
+    await clickFit();
+    const fit = (await geometry()).viewport;
+    await frame.locator('button[title="Zoom in"]').click();
+    const zoom = (await settle()).viewport;
+    const c = await panStart();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.mouse.move(c.x - 90, c.y + 55, { steps: 12 });
+    await page.mouse.up();
+    const moved = (await settle()).viewport;
+    await clickFit();
+    const restored = (await settle()).viewport;
+    if (zoom.zoom <= fit.zoom || Math.hypot(moved.x - zoom.x, moved.y - zoom.y) < 10 ||
+        Math.hypot(restored.x - fit.x, restored.y - fit.y) > 1 || Math.abs(restored.zoom - fit.zoom) > 0.001) {
+      throw new Error(JSON.stringify({ fit, zoom, moved, restored }));
+    }
+    return { fit, zoom, moved, restored };
+  });
+  await check("node drag", async () => {
+    const { rect } = await nodeNamed(title);
+    const o = await frameOffset();
+    const x = o.dx + rect.x + rect.w / 2;
+    const y = o.dy + rect.y + rect.h / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 38, y + 22, { steps: 10 });
+    await page.mouse.up();
+    const after = (await nodeNamed(title)).rect;
+    const distance = Math.hypot(after.x - rect.x, after.y - rect.y);
+    if (distance < 5) throw new Error(`node moved only ${distance}px`);
+    return distance;
+  });
+  await check("node source", async () => {
+    await generate();
+    await clickFit();
+    return source((await nodeNamed(title)).rect, process.env.SOURCE_LINE);
+  });
+}
+
+async function verifyRuntime(depthChange) {
+  await generate(depthChange);
+  const before = await waitRenderer("webgl");
+  await exp(() => {
+    window.__p16Runtime = [];
+    window.addEventListener("message", (event) => {
+      if (event.data?.type === "runtimeDebug") window.__p16Runtime.push(event.data.payload);
+    });
+  });
+  const waitState = (state) => frame.waitForFunction((expected) => window.__p16Runtime.at(-1)?.state === expected, state, { timeout: 45000 });
+  const pause = () => exp(() => ({
+    frame: window.__p16Runtime.at(-1)?.frame,
+    selected: window.__cogicWebglDebug.geometry().nodes.filter((node) => node.selected).map((node) => node.title),
+  }));
+  await page.locator(".monaco-editor .view-lines").first().click();
+  await page.keyboard.press("F5");
+  await waitState("paused");
+  await frame.waitForFunction(() => window.__cogicWebglDebug?.geometry().nodes.some((n) => n.selected));
+  const paused = await pause();
+  result.runtime = { paused };
+  save();
+  await shot("webgl-runtime-paused");
+  await page.keyboard.press("F10");
+  await frame.waitForFunction((line) => {
+    const state = window.__p16Runtime.at(-1);
+    return state?.state === "paused" && state.frame?.line !== line;
+  }, paused.frame.line, { timeout: 12000 });
+  const stepped = await pause();
+  result.runtime.stepped = stepped;
+  save();
+  await page.keyboard.press("Shift+F5");
+  await waitState("inactive");
+  const after = await waitRenderer("webgl");
+  if (after.nodes !== before.nodes) throw new Error("runtime exit changed graph nodes");
+  result.runtime = { paused, stepped, nodes: after.nodes };
+}
+
+// P16-E lifecycle (RENDERER=webgl): rapid renderer toggles, an analysis superseded by a depth change, and the
+// panel closed before its graph arrives. After each, at most the drawing renderer may be alive.
+async function verifyLifecycle(depthChange) {
+  result.checks = {};
+  const check = async (name, verify) => {
+    try {
+      result.checks[name] = { ok: true, detail: await verify() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error) };
+    }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 600));
+    save();
+  };
+  const ledger = () => exp(() => window.__cogicWebglLedger ?? null);
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await check("rapid renderer toggles", async () => {
+    const requests = sentRequests().size;
+    for (const [r, wait] of [["reactflow", 120], ["webgl", 60], ["reactflow", 250], ["webgl", 30], ["reactflow", 400], ["webgl", 0]]) {
+      writeRenderer(r);
+      await sleep(wait);
+    }
+    await waitRenderer("webgl", 30000);
+    await sleep(2500);
+    const l1 = await ledger();
+    const s = await settle();
+    if (l1.created - l1.destroyed !== 1) throw new Error(`after toggles ending on WebGL: ${JSON.stringify(l1)}`);
+    if (!(s.frames > 0)) throw new Error("WebGL not drawing");
+    writeRenderer("reactflow");
+    await waitRenderer("reactflow");
+    await sleep(1500);
+    const l2 = await ledger();
+    if (l2.created !== l2.destroyed) throw new Error(`after switching to React Flow: ${JSON.stringify(l2)}`);
+    if (sentRequests().size !== requests) throw new Error("a renderer switch sent an analysis request");
+    writeRenderer("webgl");
+    await waitRenderer("webgl");
+    return { webgl: l1, reactflow: l2 };
+  });
+  await check("superseded analysis", async () => {
+    const depth = frame.locator('select[aria-label="Graph depth"]');
+    const current = await depth.inputValue();
+    const other = current === "0" ? "1" : "0";
+    const prior = sentRequests();
+    await frame.getByRole("button", { name: "Generate", exact: true }).click();
+    await sleep(150);
+    await depth.selectOption(other); // supersedes the running request
+    await generate({ prior, at: Date.now() });
+    await sleep(1500);
+    const s = await settle();
+    const l = await ledger();
+    if (s.renderer !== "webgl" || !(s.nodes > 0)) throw new Error(`no WebGL graph: ${JSON.stringify(s).slice(0, 200)}`);
+    if (l.created - l.destroyed !== 1) throw new Error(JSON.stringify(l));
+    const restorePrior = sentRequests();
+    await depth.selectOption(current);
+    await generate({ prior: restorePrior, at: Date.now() });
+    return { nodes: s.nodes, setData: s.stats?.edgeWork?.setData, ledger: l };
+  });
+  await check("panel closed before the graph arrives, then reopened", async () => {
+    await frame.getByRole("button", { name: "Generate", exact: true }).click();
+    await sleep(200);
+    const command = async (name) => {
+      await page.locator(".monaco-workbench").first().click({ position: { x: 5, y: 5 } }).catch(() => {});
+      await page.keyboard.press("Control+Shift+P");
+      const input = page.locator(".quick-input-widget input.input");
+      await input.waitFor({ state: "visible" });
+      await input.fill(">" + name);
+      await page.locator(".quick-input-list .monaco-list-row", { hasText: name }).first().waitFor({ timeout: 30000 });
+      await sleep(300);
+      await page.keyboard.press("Enter");
+    };
+    const oldFrame = frame;
+    const sentBefore = sentRequests().size;
+    // Close the Cogic editor while its analysis runs: focus its tab, then View: Close Editor.
+    await page.locator(".tab", { hasText: "Cogic" }).first().click();
+    await command("View: Close Editor");
+    for (let i = 0; i < 40 && !oldFrame.isDetached(); i++) await sleep(250);
+    if (!oldFrame.isDetached()) throw new Error("the Cogic panel did not close");
+    const lastSent = pipeline().filter((r) => r.event === "pipeline.request.sent").at(-1)?.requestId;
+    const closedDuring = !pipeline().some((r) => r.event === "pipeline.canvas.twoAnimationFrames" && r.requestId === lastSent) ? "closed before its graph rendered" : "graph had rendered";
+    await sleep(2000);
+    frame = null;
+    // The reopened panel analyzes the active editor: bring the source file back first.
+    await page.keyboard.press("Control+P");
+    const quickOpen = page.locator(".quick-input-widget input.input");
+    await quickOpen.waitFor({ state: "visible" });
+    await quickOpen.fill(FILE);
+    await page.locator(".quick-input-list .monaco-list-row", { hasText: path.basename(FILE) }).first().waitFor({ timeout: 30000 });
+    await sleep(400);
+    await page.keyboard.press("Enter");
+    await sleep(1200);
+    await command("Cogic: Open Editor Panel");
+    for (let i = 0; i < 90 && !frame; i++) {
+      for (const f of page.frames()) {
+        if (f === oldFrame || !f.url().startsWith("vscode-webview://")) continue;
+        if (await f.locator('select[aria-label="Graph depth"]').count().catch(() => 0)) frame = f;
+      }
+      await sleep(500);
+    }
+    if (!frame) throw new Error("reopened webview not found");
+    await generate();
+    const s = await waitRenderer("webgl");
+    await sleep(1500);
+    const l = await ledger();
+    if (l.created - l.destroyed !== 1) throw new Error(JSON.stringify(l));
+    return { nodes: s.nodes, ledger: l, oldFrameDetached: oldFrame.isDetached(), requestsBeforeClose: sentBefore, framesWhenClosed: closedDuring };
+  });
+}
+
+// EXPORT_MEMORY=1: per-process VS Code memory (Electron app.getAppMetrics, sampled in the main process so the
+// probe adds no processes) and host free memory around one export, with the product's profile-only stage trace,
+// camera/group/selection before and after, and 6 s of reclamation after the file is written.
+async function exportMemoryProbe(label) {
+  const metrics = () => app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type, name: m.name ?? null, wsKiB: m.memory.workingSetSize, privKiB: m.memory.privateBytes ?? null })));
+  const state = async () => ({
+    viewport: (await canvasState()).viewport,
+    semantic: await exp(() => { const s = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.(); return s ? { effective: s.effective, selectedNodeId: s.selectedNodeId, selectedNodeIds: s.selectedNodeIds } : null; }),
+  });
+  const before = await state();
+  const traceCount = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.exportTraces?.length ?? 0);
+  const t0 = Date.now();
+  const samples = [];
+  const sample = async () => {
+    const procs = await metrics().catch(() => []);
+    const byType = {};
+    for (const p of procs) byType[p.type] = Math.round(((byType[p.type] ?? 0) * 1024 + p.wsKiB) / 1024);
+    const top = procs.sort((a, b) => b.wsKiB - a.wsKiB)[0];
+    samples.push({ ms: Date.now() - t0, freeMiB: freeMiB(), totalWsMiB: Math.round(procs.reduce((n, p) => n + p.wsKiB, 0) / 1024), byTypeMiB: byType, top: top ? { pid: top.pid, type: top.type, name: top.name, wsMiB: Math.round(top.wsKiB / 1024), privMiB: top.privKiB === null ? null : Math.round(top.privKiB / 1024) } : null });
+  };
+  await sample();
+  let running = true;
+  const loop = (async () => { while (running) { await sample(); await sleep(250); } })();
+  return {
+    async finish(written) {
+      const doneMs = Date.now() - t0;
+      if (written && !aborted) await sleep(6000);
+      running = false;
+      await loop;
+      await sample();
+      const after = await state().catch((e) => ({ error: String(e) }));
+      const trace = await exp((n) => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.exportTraces ?? []).slice(n), traceCount).catch(() => null);
+      const stages = exportConsole.filter((e) => e.at >= t0).map(({ at, ...e }) => ({ ms: at - t0, ...e }));
+      const peak = samples.reduce((a, b) => (b.totalWsMiB > a.totalWsMiB ? b : a), samples[0]);
+      const record = { label, written, doneMs, baseline: samples[0], peak, final: samples.at(-1), minFreeMiB: Math.min(...samples.map((x) => x.freeMiB)), stages, trace, before, after,
+        unchanged: JSON.stringify(before) === JSON.stringify(after), samples };
+      fs.writeFileSync(path.join(OUT, `export-memory-${label}.json`), JSON.stringify(record, null, 2));
+      const { samples: _omit, ...summary } = record;
+      return summary;
+    },
+  };
+}
+
+// P16-E: the served CSP in a real webview. Both renderers load, the WebGL chunk and shaders start, JPG/SVG
+// exports work, nothing in the product is reported, and controlled script injections are blocked.
+async function verifyCsp(depthChange) {
+  result.checks = {};
+  const check = async (name, verify) => {
+    try {
+      result.checks[name] = { ok: true, detail: await verify() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error) };
+    }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 600));
+    save();
+  };
+  const violations = () => exp(() => window.__cogicCspViolations ?? null);
+  const exportBoth = async (renderer) => {
+    const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
+    const out = {};
+    // EXPORT_REPEAT=n: n JPG exports in a row, so growth per export (a leak) is told apart from one-time retention.
+    const repeat = Math.max(1, Number(process.env.EXPORT_REPEAT ?? 1));
+    const runs = [...Array.from({ length: repeat }, (_, i) => ({ format: "jpg", n: i + 1 })), { format: "svg", n: 1 }];
+    for (const { format, n } of runs) {
+      if (process.env.CSP_FORMAT && process.env.CSP_FORMAT !== format) continue;
+      const file = path.join(OUT, n > 1 ? `${renderer}-${n}.${format}` : `${renderer}.${format}`);
+      const key = n > 1 ? `${format}${n}` : format;
+      await app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+      }, file);
+      const memory = process.env.EXPORT_MEMORY === "1" ? await exportMemoryProbe(`${renderer}-${key}`) : null;
+      await exportButton.click();
+      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      // EXPORT_MEMORY waits for the real completion of a large export (up to 3 min); the memory guard still aborts.
+      const waitSteps = memory ? 1800 : 100;
+      for (let i = 0; !fs.existsSync(file) && !aborted && i < waitSteps; i++) await sleep(100);
+      if (memory) out[`${key}Memory`] = await memory.finish(fs.existsSync(file));
+      if (!fs.existsSync(file)) throw new Error(`${format}: no file${aborted ? " (memory guard)" : ""}`);
+      await sleep(300);
+      const data = fs.readFileSync(file);
+      if (format === "jpg") {
+        if (data[0] !== 0xff || data[1] !== 0xd8 || data.at(-2) !== 0xff || data.at(-1) !== 0xd9) throw new Error("jpg: not a complete JPEG");
+        let i = 2, size = null;
+        while (i < data.length) { // SOF0/SOF2 frame header carries the size
+          if (data[i] !== 0xff) break;
+          const marker = data[i + 1], len = data.readUInt16BE(i + 2);
+          if (marker === 0xc0 || marker === 0xc2) { size = { height: data.readUInt16BE(i + 5), width: data.readUInt16BE(i + 7) }; break; }
+          i += 2 + len;
+        }
+        out[key] = { bytes: data.length, ...size };
+      } else {
+        const text = data.toString("utf8");
+        if (!text.startsWith("<svg") && !text.includes("<svg")) throw new Error("svg: no root");
+        out.svg = {
+          bytes: data.length,
+          edgePaths: (text.match(/react-flow__edge-path/g) ?? []).length,
+          nodes: (text.match(/react-flow__node /g) ?? text.match(/react-flow__node\b/g) ?? []).length,
+          foreignObject: text.includes("foreignObject"),
+        };
+        if (!out.svg.edgePaths) throw new Error("svg: no vector edge paths");
+      }
+    }
+    if (await frame.locator(".cgWebgl ~ div .react-flow").count()) throw new Error("temporary export canvas remained mounted");
+    return out;
+  };
+  await generate(depthChange);
+  await waitRenderer("reactflow");
+  await check("policy served", async () => {
+    const policy = await exp(() => [...document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]')].map((m) => m.content));
+    if (policy.length !== 1 || !/script-src 'nonce-[A-Za-z0-9]{32}'(;|$)/.test(policy[0]) || !/default-src 'none'/.test(policy[0])) throw new Error(JSON.stringify(policy));
+    return policy[0].replace(/'nonce-[^']+'/, "'nonce-…'");
+  });
+  await check("React Flow loads under the policy", async () => ({ state: (await canvasState()).renderer, violations: await violations() }));
+  if (!process.env.CSP_TARGET || process.env.CSP_TARGET === 'reactflow') await check("React Flow JPG/SVG export", async () => exportBoth("reactflow"));
+  writeRenderer("webgl");
+  await waitRenderer("webgl");
+  await settle();
+  await check("WebGL chunk, renderer and shaders under the policy", async () => {
+    const s = await canvasState();
+    const info = await exp(() => ({ chunk: window.__cogicWebglChunk, warm: window.__cogicWarmRenderer, ledger: window.__cogicWebglLedger,
+      scripts: performance.getEntriesByType("resource").filter((r) => /\.js$/.test(r.name)).map((r) => r.name.split("/").pop()) }));
+    if (s.stats?.renderer !== "webgl" || !(s.frames > 0) || !s.stats.edgeWork?.mesh?.meshes) throw new Error(`renderer not drawing: ${JSON.stringify(s.stats).slice(0, 300)}`);
+    if (!info.scripts.some((n) => n.startsWith("webglChunk-"))) throw new Error("WebGL chunk not fetched");
+    return { frames: s.frames, meshes: s.stats.edgeWork.mesh.meshes, gpu: s.stats.gpu, ...info };
+  });
+  if (!process.env.CSP_TARGET || process.env.CSP_TARGET === 'webgl') await check("WebGL JPG/SVG export", async () => exportBoth("webgl"));
+  const productViolations = await violations();
+  result.productViolations = productViolations;
+  await check("no CSP reports from the product", async () => {
+    if (productViolations === null) throw new Error("violation recorder missing");
+    // With FAULT=eval-probe the probe's own blocked eval is reported at load; nothing else may be.
+    const probe = (v) => process.env.FAULT === "eval-probe" && /eval/.test(`${v.directive} ${v.blocked} ${v}`);
+    const real = productViolations.filter((v) => !probe(v));
+    const realConsole = consoleCsp.filter((t) => !(process.env.FAULT === "eval-probe" && /unsafe-eval|evaluate a string/i.test(t)));
+    if (real.length) throw new Error(JSON.stringify(real));
+    if (realConsole.length) throw new Error(JSON.stringify(realConsole));
+    result.expectedProbeReports = { violations: productViolations.length - real.length, console: consoleCsp.length - realConsole.length };
+    return { violations: 0, console: 0 };
+  });
+  await check("controlled injections are blocked", async () => {
+    const r = await exp(async () => {
+      const before = window.__cogicCspViolations.length;
+      const res = {};
+      const inline = document.createElement("script");
+      inline.textContent = "window.__p16eInline = 1";
+      document.head.append(inline);
+      res.inlineRan = window.__p16eInline === 1;
+      // eval/new Function from page script (fault.ts eval-probe); DevTools evaluation is exempt from CSP.
+      res.pageEval = window.__cogicEvalProbe ?? null;
+      const load = (src, nonce) => new Promise((resolve) => {
+        const el = document.createElement("script");
+        el.src = src;
+        if (nonce) el.nonce = nonce;
+        el.onload = () => resolve("loaded");
+        el.onerror = () => resolve("blocked");
+        document.head.append(el);
+        setTimeout(() => resolve("timeout"), 3000);
+      });
+      const entry = [...document.querySelectorAll("script[src]")].find((x) => x.src.includes("/assets/index-"));
+      res.remote = await load("https://example.invalid/p16e.js");
+      res.localWithoutNonce = await load(entry.src + "?p16e=1");
+      res.fetchRemote = await fetch("https://example.com/").then(() => "fetched", () => "blocked");
+      await new Promise((r) => setTimeout(r, 300));
+      res.reported = window.__cogicCspViolations.slice(before).map((v) => v.directive);
+      return res;
+    });
+    if (!r.pageEval || !r.pageEval.eval.startsWith("blocked") || !r.pageEval.function.startsWith("blocked")) throw new Error(`eval not blocked: ${JSON.stringify(r)}`);
+    if (r.inlineRan || r.remote === "loaded" || r.localWithoutNonce === "loaded" || r.fetchRemote === "fetched") throw new Error(JSON.stringify(r));
+    return r;
+  });
+  result.consoleCsp = consoleCsp;
+}
+
+// P16-E: FAULT=<point> (passed to the webview through COGIC_WEBGL_FAULT). Recoverable points (warm-create,
+// compile, resize) must still draw WebGL; fatal ones (chunk, create, scene) must fall back to React Flow.
+// Either way no renderer may stay alive beyond the one drawing, and the analysis must not run again.
+async function verifyFault(depthChange) {
+  result.checks = {};
+  const point = process.env.FAULT;
+  const fatal = ["chunk", "create", "scene"].includes(point);
+  await generate(depthChange);
+  const requests = sentRequests().size;
+  const expect = fatal ? "reactflow" : "webgl";
+  try {
+    const s = await waitRenderer(expect, 20000);
+    await sleep(1500);
+    const info = await exp(() => ({ ledger: window.__cogicWebglLedger ?? null, warm: window.__cogicWarmRenderer ?? null,
+      webglAttached: Boolean(window.__cogicWebglStats), notice: document.querySelector(".canvasNotice--error")?.textContent ?? null }));
+    const alive = info.ledger ? info.ledger.created - info.ledger.destroyed : null;
+    const problems = [];
+    if (fatal && alive !== 0 && point !== "chunk") problems.push(`renderers alive after fallback: ${alive}`);
+    if (!fatal && alive !== 1) problems.push(`expected exactly one live renderer, got ${alive}`);
+    if (!fatal && info.warm?.adopted) problems.push("the faulted warm renderer was adopted");
+    if (sentRequests().size !== requests) problems.push("analysis ran again");
+    if (fatal && info.webglAttached) problems.push("WebGL scene still attached");
+    result.checks[`fault ${point}`] = problems.length ? { ok: false, error: problems.join("; "), info } : { ok: true, detail: { renderer: s.renderer, nodes: s.nodes, alive, ...info } };
+  } catch (error) {
+    result.checks[`fault ${point}`] = { ok: false, error: String(error) };
+  }
+  log(`fault ${point}`, JSON.stringify(result.checks[`fault ${point}`]).slice(0, 800));
+  save();
+}
+
+// P16-D: React Flow -> WebGL -> React Flow on one graph. The switch must not analyze again and must keep the
+// camera, the group state, the selection and the Inspector. Starts in React Flow (RENDERER=reactflow).
+async function verifySwitch(depthChange) {
+  result.checks = {};
+  const check = async (name, verify) => {
+    try {
+      result.checks[name] = { ok: true, detail: await verify() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error) };
+    }
+    log(name, JSON.stringify(result.checks[name]));
+    save();
+  };
+  await generate(depthChange);
+  await waitRenderer("reactflow");
+  const show = frame.locator('button[title="Show Inspector (I)"]');
+  if (await show.count()) await show.first().press("Enter");
+  const title = process.env.SELECT ?? "getCookie()";
+  await frame.locator(".react-flow__node .cgNodeTitle", { hasText: title }).first().click();
+  await frame.locator(".selectedNodeView .kvVal", { hasText: title.replace(/\(\)$/, "") }).first().waitFor({ timeout: 5000 });
+  for (let i = 0; i < 2; i++) {
+    await frame.locator('button[title="Zoom in"]').click();
+    await sleep(200);
+  }
+  await sleep(900); // the camera is recorded when the move ends
+  const snapshot = async () => {
+    const s = await settle();
+    return {
+      renderer: s.renderer, viewport: s.viewport, collapsed: s.collapsed, badges: s.badges,
+      semantic: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null),
+      renderedGroupIds: await exp(() => Array.from(document.querySelectorAll('.react-flow__node:has(.cgGroup--collapsed), .react-flow__node:has(.cgFolder--collapsed)')).map((n) => n.getAttribute('data-id')).sort()),
+      geometryGroups: await exp(() => window.__cogicWebglDebug?.geometry().nodes.filter((n) => n.kind === 'file' || n.kind === 'folder').map((n) => ({ id: n.id, collapsed: n.collapsed })).sort((a, b) => a.id.localeCompare(b.id)) ?? null),
+      selected: await frame.locator(".selectedNodeView .kvVal").first().innerText().catch(() => null),
+      requests: sentRequests().size,
+    };
+  };
+  const same = (a, b) => {
+    const d = Math.max(Math.abs(a.viewport.x - b.viewport.x), Math.abs(a.viewport.y - b.viewport.y));
+    const problems = [];
+    if (d > 1 || Math.abs(a.viewport.zoom - b.viewport.zoom) > 1e-4) problems.push(`viewport ${JSON.stringify(a.viewport)} -> ${JSON.stringify(b.viewport)}`);
+    if (!a.semantic || !b.semantic) problems.push('semantic snapshot unavailable');
+    else {
+      for (const key of ['graph', 'effective', 'files', 'folders', 'groups', 'nodes', 'edges']) {
+        if (JSON.stringify(a.semantic[key]) !== JSON.stringify(b.semantic[key])) problems.push(`semantic ${key} changed`);
+      }
+      for (const s of [a, b]) {
+        const groups = s.semantic.groups.map(({ id, collapsed }) => ({ id, collapsed }));
+        if (JSON.stringify(groups) !== JSON.stringify(s.semantic.rendererGroups)) problems.push(`${s.renderer} renderer group inputs differ`);
+        if (s.geometryGroups && JSON.stringify(groups) !== JSON.stringify(s.geometryGroups)) problems.push('WebGL geometry groups differ');
+        for (const id of s.renderedGroupIds) if (!groups.some((g) => g.id === id && g.collapsed)) problems.push(`React Flow DOM mismatch ${id}`);
+      }
+    }
+    if (a.selected !== b.selected) problems.push(`selection ${a.selected} -> ${b.selected}`);
+    if (a.requests !== b.requests) problems.push(`analysis requests ${a.requests} -> ${b.requests}`);
+    if (problems.length) throw new Error(problems.join("; "));
+    return { from: a, to: b };
+  };
+  const rf = await snapshot();
+  result.switch = { rf };
+  await shot("switch-reactflow");
+  const t0 = Date.now();
+  writeRenderer("webgl");
+  await waitRenderer("webgl");
+  const webgl = await snapshot();
+  result.switch.webgl = { ...webgl, wallMs: Date.now() - t0, init: (await canvasState()).stats?.init ?? null,
+    chunk: await exp(() => window.__cogicWebglChunk ?? null), warm: await exp(() => window.__cogicWarmRenderer ?? null) };
+  await shot("switch-webgl");
+  await check("React Flow -> WebGL keeps camera, groups, selection, no analysis", async () => same(rf, webgl));
+  const t1 = Date.now();
+  writeRenderer("reactflow");
+  await waitRenderer("reactflow");
+  const back = await snapshot();
+  result.switch.back = { ...back, wallMs: Date.now() - t1, sceneReleased: await exp(() => !window.__cogicWebglStats) };
+  await shot("switch-reactflow-back");
+  await check("WebGL -> React Flow keeps camera, groups, selection, no analysis", async () => same(webgl, back));
+  await check("WebGL scene released after switching back", async () => {
+    if (!result.switch.back.sceneReleased) throw new Error("window.__cogicWebglStats still attached");
+    return true;
+  });
+  await check("changed group state and reverse switch", async () => {
+    writeRenderer("webgl");
+    await waitRenderer("webgl");
+    await frame.locator('.cgWebglKeyboard button').first().focus();
+    const control = frame.locator('.cgWebglKeyboard button[value^="group:"][aria-expanded="false"]').first();
+    const value = await control.getAttribute('value');
+    if (!value) throw new Error('no collapsed group control');
+    await control.focus();
+    await control.press('Enter');
+    await frame.waitForFunction((v) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some((b) => b.value === v && b.getAttribute('aria-expanded') === 'true'), value);
+    await sleep(1000);
+    const changed = await snapshot();
+    writeRenderer('reactflow');
+    await waitRenderer('reactflow');
+    const middle = await snapshot();
+    same(changed, middle);
+    writeRenderer('webgl');
+    await waitRenderer('webgl');
+    const returned = await snapshot();
+    same(middle, returned);
+    await frame.locator('.cgWebglKeyboard button').first().focus();
+    const exact = frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`);
+    await exact.press('Enter');
+    await frame.waitForFunction((v) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some((b) => b.value === v && b.getAttribute('aria-expanded') === 'false'), value);
+    result.changedSwitch = { value, changed, middle, returned, afterToggle: await snapshot() };
+    return { value };
+  });
+  await check("file group toggle and reverse switch", async () => {
+    if ((await canvasState()).renderer !== 'webgl') throw new Error('WebGL unavailable');
+    const control = frame.locator('.cgWebglKeyboard button[value^="group:file:"][aria-expanded="false"]').first();
+    const value = await control.getAttribute('value', { timeout: 5000 });
+    await control.focus();
+    await control.press('Enter');
+    await frame.waitForFunction((v) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some((b) => b.value === v && b.getAttribute('aria-expanded') === 'true'), value);
+    await sleep(1000);
+    const changed = await snapshot();
+    writeRenderer('reactflow');
+    await waitRenderer('reactflow');
+    const middle = await snapshot();
+    same(changed, middle);
+    writeRenderer('webgl');
+    await waitRenderer('webgl');
+    const returned = await snapshot();
+    same(middle, returned);
+    await frame.locator('.cgWebglKeyboard button').first().focus();
+    await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`).press('Enter');
+    await frame.waitForFunction((v) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some((b) => b.value === v && b.getAttribute('aria-expanded') === 'false'), value);
+    result.fileSwitch = { value, changed, middle, returned, afterToggle: await snapshot() };
+    return { value };
+  });
+  await check("context loss preserves effective groups", async () => {
+    const before = await snapshot();
+    if (before.renderer !== 'webgl') throw new Error('WebGL unavailable for fallback');
+    await exp(() => document.querySelector('.cgWebgl canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await waitRenderer('reactflow', 12000);
+    await sleep(800);
+    const after = await snapshot();
+    same(before, after);
+    result.fallbackGroups = { before, after };
+    return { renderer: after.renderer };
+  });
+  log("switch", JSON.stringify(result.switch));
+}
+
+async function verifyParity(depthChange) {
+  result.checks = {};
+  const check = async (name, fn) => {
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name])); save();
+  };
+  await generate(depthChange);
+  await waitRenderer('webgl');
+  const snap = async () => ({ semantic: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()), viewport: (await canvasState()).viewport, inspector: await frame.locator('.selectedNodeView').getAttribute('data-node-id').catch(() => null), requests: sentRequests().size });
+  const activateKeyboard = async () => { await frame.locator('.cgWebglKeyboard button').first().focus(); };
+  const button = (id) => frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify('group:' + id)}]`);
+  const toggle = async (id, expanded) => {
+    const b = button(id);
+    if (await b.getAttribute('aria-expanded') !== String(!expanded)) throw new Error(`unexpected pre-toggle ${id}`);
+    await b.focus(); await b.press('Enter');
+    await frame.waitForFunction(({id, expanded}) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some(b => b.value === 'group:' + id && b.getAttribute('aria-expanded') === String(expanded)), {id, expanded}, {timeout: 10000});
+    await sleep(500);
+  };
+  const parent = 'folder:c:/dev/p11/projects/hono/src';
+  const fileA = 'file:c:/dev/p11/projects/hono/src/context.ts:0';
+  const fileB = 'file:c:/dev/p11/projects/hono/src/request.ts';
+  await activateKeyboard();
+  const showInspector = frame.locator('button[title="Show Inspector (I)"]');
+  if (await showInspector.count()) await showInspector.first().press('Enter');
+  if (process.env.PARITY_SELECTION_ONLY === '1') {
+    if (await button(fileA).getAttribute('aria-expanded') === 'false') await toggle(fileA, true);
+  }
+  if (process.env.PARITY_SELECTION_ONLY !== '1') {
+  await check('nested hidden child state', async () => {
+    await toggle(fileA, true);
+    const before = await snap();
+    if (before.semantic.groups.find(g => g.id === fileB)?.collapsed !== true) throw new Error('second file not collapsed');
+    await toggle(parent, false);
+    const hidden = await snap();
+    if (hidden.semantic.groups.some(g => g.id === fileA || g.id === fileB)) throw new Error('children not hidden');
+    writeRenderer('reactflow'); await waitRenderer('reactflow');
+    const switched = await snap();
+    if (JSON.stringify(hidden.semantic.effective) !== JSON.stringify(switched.semantic.effective)) throw new Error('hidden logical state changed');
+    const group = frame.locator(`.react-flow__node[data-id=${JSON.stringify(parent)}] .cgFolderHeader`);
+    await group.click({timeout: 8000}); await sleep(800);
+    const restored = await snap();
+    for (const id of [fileA,fileB]) {
+      const expected = before.semantic.groups.find(g => g.id === id);
+      const actual = restored.semantic.groups.find(g => g.id === id);
+      const rendered = restored.semantic.rendererGroups.find(g => g.id === id);
+      if (!expected || actual?.collapsed !== expected.collapsed || rendered?.collapsed !== expected.collapsed) throw new Error(`child not restored ${id}`);
+    }
+    writeRenderer('webgl'); await waitRenderer('webgl'); await activateKeyboard();
+    const geometry = await exp(() => window.__cogicWebglDebug.geometry().nodes.map(n => ({id:n.id, collapsed:n.collapsed})));
+    for (const id of [fileA,fileB]) {
+      const expected = before.semantic.groups.find(g => g.id === id);
+      await button(id).focus();
+      if ((await button(id).getAttribute('aria-expanded')) !== String(!expected.collapsed) || geometry.find(g => g.id === id)?.collapsed !== expected.collapsed) throw new Error(`rendered child not restored ${id}`);
+    }
+    result.nested = {parent,fileA,fileB,before,hidden,switched,restored,geometry};
+    return {parent,fileA,fileB};
+  });
+  await check('offscreen group and selection ID', async () => {
+    writeRenderer('webgl'); await waitRenderer('webgl'); await activateKeyboard();
+    const target = fileA;
+    const other = 'folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node';
+    await button(other).focus(); await sleep(1000);
+    const visibility = async (id) => exp((id) => {
+      const node = window.__cogicWebglDebug.geometry().nodes.find(n => n.id === id);
+      const host = document.querySelector('.cgWebgl').getBoundingClientRect();
+      if (!node) return null;
+      const r = node.header ?? node.rect;
+      return {rect:r, host:{left:host.left,top:host.top,right:host.right,bottom:host.bottom}, visible:r.x+r.w>host.left && r.x<host.right && r.y+r.h>host.top && r.y<host.bottom, collapsed:node.collapsed};
+    }, id);
+    const offscreen = await visibility(target);
+    if (!offscreen || offscreen.visible) throw new Error('target is not demonstrably offscreen');
+    const before = await snap();
+    writeRenderer('reactflow'); await waitRenderer('reactflow'); const middle = await snap();
+    if (!sameViewport(before.viewport,middle.viewport) || JSON.stringify(before.semantic.effective)!==JSON.stringify(middle.semantic.effective)) throw new Error('offscreen state or camera changed');
+    writeRenderer('webgl'); await waitRenderer('webgl'); await activateKeyboard();
+    await button(target).focus(); await sleep(1000);
+    const visible = await visibility(target);
+    if (!visible?.visible || visible.collapsed !== offscreen.collapsed) throw new Error('target did not return with same rendered state');
+    const after = await snap();
+    result.offscreen = {target,other,offscreen,before,middle,visible,after};
+    return {target, offscreen, visible};
+  });
+  }
+  await check('class member selection ID', async () => {
+    const member = frame.locator('.cgWebglKeyboard button[value^="member:"]').first();
+    const value = await member.getAttribute('value',{timeout:5000});
+    const id = value.slice('member:'.length);
+    await member.focus(); await member.press('Enter');
+    await sleep(500);
+    result.memberAttempt = { id, pressed: await member.getAttribute('aria-pressed').catch(() => null), snapshot: await snap(), inspectorText: await frame.locator('.selectedNodeView').innerText().catch(() => null) }; save();
+    await frame.waitForFunction(id => document.querySelector('.selectedNodeView')?.getAttribute('data-node-id') === id, id, {timeout:8000});
+    const before = await snap();
+    if (before.semantic.selectedNodeId !== id || !before.semantic.selectedNodeIds.includes(id) || before.inspector !== id || await member.getAttribute('aria-pressed') !== 'true') throw new Error('member selection/Inspector ID mismatch');
+    writeRenderer('reactflow'); await waitRenderer('reactflow'); const after = await snap();
+    if (after.semantic.selectedNodeId !== id || !after.semantic.selectedNodeIds.includes(id) || after.inspector !== id) throw new Error('selection ID changed');
+    await frame.locator(`.cgChildNode--selected[data-node-id=${JSON.stringify(id)}]`).waitFor({timeout:8000});
+    result.memberSelection = {id,before,after}; return {id};
+  });
+}
+
+async function verifyProduct(depthChange) {
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  result.checks = {};
+  const selectedChecks = process.env.PRODUCT_CHECKS?.split(",");
+  const check = async (name, verify) => {
+    if (selectedChecks && !selectedChecks.includes(name)) return;
+    if (aborted) throw new Error("memory guard stopped the product run");
+    try {
+      result.checks[name] = { ok: true, detail: await verify() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error) };
+    }
+    log(name, JSON.stringify(result.checks[name]));
+    save();
+  };
+  await shot("webgl-fit");
+  await check("settled motion", async () => {
+    const policy = process.env.MOTION_POLICY ?? "safe";
+    await settle();
+    const start = await exp(() => ({ frames: window.__cogicWebglStats.frames, motion: window.__cogicWebglStats.motion, work: window.__cogicWebglStats.edgeWork }));
+    await sleep(600);
+    const end = await exp(() => ({ frames: window.__cogicWebglStats.frames, motion: window.__cogicWebglStats.motion, work: window.__cogicWebglStats.edgeWork }));
+    if (policy === "safe" && end.frames !== start.frames) throw new Error("safe mode continued rendering while idle");
+    if (policy === "legacy" && (!end.motion.dash || end.frames === start.frames)) throw new Error("eligible legacy dashes did not progress");
+    if (JSON.stringify(start.work) !== JSON.stringify(end.work)) throw new Error("idle motion changed edge geometry or culling");
+    return end.motion;
+  });
+  if (selectedChecks?.includes("selected Dataflow policies")) {
+    await check("selected Dataflow policies", async () => {
+      await frame.locator(".cgWebglKeyboard button").first().focus();
+      const node = frame.getByRole("button", { name: process.env.MOTION_NODE ?? "compute()", exact: true });
+      await node.focus();
+      await page.keyboard.press("Enter");
+      const row = frame.locator(".inspectorFlowRow").first();
+      await row.waitFor({ timeout: 8000 });
+      const seen = [];
+      for (const policy of ["legacy", "focused", "safe-marker", "safe"]) {
+        writeRenderer("webgl", policy);
+        await sleep(1500);
+        if (!(await row.getAttribute("class")).includes("inspectorFlowRow--active")) await row.click();
+        const markers = policy === "safe-marker";
+        const dashes = policy === "legacy" || policy === "focused";
+        await frame.waitForFunction(({ markers, dashes }) => {
+          const motion = window.__cogicWebglStats?.motion;
+          return motion && Boolean(motion.markers) === markers && motion.dash === dashes;
+        }, { markers, dashes }, { timeout: 8000 });
+        seen.push({ policy, ...await exp(() => window.__cogicWebglStats.motion) });
+        await shot("webgl-motion-" + policy);
+      }
+      return seen;
+    });
+  }
+  await check("pan culling retains mesh geometry", async () => {
+    const before = await settle();
+    const { mesh } = before.stats.edgeWork;
+    const box = await paneBox();
+    await panToOffset(box, before.viewport, box.width * 3, 0);
+    const outside = await settle();
+    const culled = outside.stats.edgeWork.mesh;
+    if (sameViewport(before.viewport, outside.viewport) || culled.visible >= mesh.visible ||
+        culled.vertexBytes !== mesh.vertexBytes || culled.chunkUpdates !== mesh.chunkUpdates) {
+      throw new Error("panning did not cull existing geometry");
+    }
+    await clickFit();
+    return { visibleBefore: mesh.visible, visibleAfter: culled.visible, bytes: mesh.vertexBytes + mesh.indexBytes };
+  });
+  await check("keyboard", async () => {
+    const tabEntry = frame.locator(".cgWebglKeyboard button").first();
+    await tabEntry.focus();
+    const focused = () => exp(() => document.activeElement?.getAttribute("aria-label"));
+    const first = await focused();
+    await page.keyboard.press("Tab");
+    const second = await focused();
+    await page.keyboard.press("Shift+Tab");
+    if (!first || !second || first === second || await focused() !== first) throw new Error("keyboard tab order failed");
+    // Track one group by its ID: toggling can reorder or hide other group controls.
+    const value = await frame.locator(".cgWebglKeyboard button[aria-expanded]").first().getAttribute("value");
+    const group = frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`);
+    await group.focus();
+    const expanded = await group.getAttribute("aria-expanded");
+    /** Resolves once no group transition is pending and this control shows `want`; then holds past the timers. */
+    const settledAs = async (want) => {
+      await frame.waitForFunction(({ value, want }) => {
+        const e = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.effective;
+        const b = Array.from(document.querySelectorAll(".cgWebglKeyboard button")).find((x) => x.value === value);
+        return e && !e.collapsingFiles.length && !e.expandingFiles.length && !e.collapsingFolders.length && !e.expandingFolders.length && b?.getAttribute("aria-expanded") === want;
+      }, { value, want }, { timeout: 8000 });
+      await sleep(400);
+      return await group.getAttribute("aria-expanded") === want;
+    };
+    await page.keyboard.press("Space");
+    if (!(await settledAs(String(expanded !== "true")))) throw new Error("single toggle did not hold");
+    await page.keyboard.press("Enter");
+    if (!(await settledAs(expanded))) throw new Error("second toggle did not hold");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Enter");
+    if (!(await settledAs(expanded).catch(() => false))) throw new Error("interrupted group toggle left a stale state");
+    return { first, second, group: value, expanded };
+  });
+  await check("keyboard selection and Inspector", async () => {
+    await frame.locator('.cgWebglKeyboard button').first().focus();
+    const node = frame.locator(".cgWebglKeyboard button[value^='node:']").first();
+    const title = await node.getAttribute("aria-label");
+    const id = (await node.getAttribute('value')).slice('node:'.length);
+    const show = frame.locator('button[title="Show Inspector (I)"]');
+    if (await show.count()) await show.first().press('Enter');
+    await node.focus();
+    await page.keyboard.press("Enter");
+    await frame.locator(`.selectedNodeView[data-node-id=${JSON.stringify(id)}]`).waitFor({ timeout: 8000 });
+    const edge = frame.locator(".cgWebglKeyboard button[value^='edge:']").first();
+    await edge.focus();
+    await page.keyboard.press("Space");
+    await frame.waitForFunction(() => document.querySelector(".cgWebglKeyboard button[value^='edge:']")?.getAttribute("aria-pressed") === "true");
+    const badge = frame.locator(".cgWebglKeyboard button[value^='badge:']").first();
+    const hasBadge = await badge.count() > 0;
+    if (hasBadge) {
+      await badge.focus();
+      await page.keyboard.press("Enter");
+      await frame.locator(".panel--aggregate").first().waitFor({ timeout: 8000 });
+    }
+    return { id, title, aggregateBadge: hasBadge };
+  });
+  const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
+  for (const format of ["jpg", "svg"]) {
+    await check("export " + format, async () => {
+      const file = path.join(OUT, "webgl." + format);
+      await app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+      }, file);
+      await exportButton.click();
+      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      for (let i = 0; !fs.existsSync(file) && i < 80; i++) await sleep(100);
+      if (!fs.existsSync(file)) throw new Error("snapshot save did not produce a file");
+      const data = fs.readFileSync(file);
+      if (format === "svg" ? !data.toString().includes("react-flow__edge-path") : data[0] !== 255 || data[1] !== 216) throw new Error("snapshot structure is invalid");
+      if (await frame.locator(".cgWebgl ~ div .react-flow").count()) throw new Error("temporary export canvas remained mounted");
+      return { bytes: data.length };
+    });
+  }
+  await check("trace", async () => {
+    const before = await canvasState();
+    const toggle = frame.locator("button[title^='Trace mode']");
+    const next = frame.getByRole("button", { name: "->", exact: true }).first();
+    await toggle.click();
+    await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 12000 });
+    for (let step = 0; step < 4; step++) await next.click({ timeout: 8000 });
+    await frame.locator(".mono").filter({ hasText: /^4 \/ \d+$/ }).first().waitFor({ timeout: 8000 });
+    await waitRenderer("webgl");
+    await shot("webgl-trace");
+    await toggle.click();
+    await frame.waitForFunction((nodes) => window.__cogicWebglStats?.nodes === nodes, before.nodes, { timeout: 12000 });
+    return { nodes: before.nodes };
+  });
+  await check("context restore and fallback", async () => {
+    const before = { ...(await settle()), selected: await frame.locator(".selectedNodeView .kvVal").allInnerTexts().catch(() => []), requests: sentRequests().size };
+    const beforeSemantic = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.());
+    await exp(() => {
+      const gl = document.querySelector(".cgWebgl canvas").getContext("webgl2");
+      window.__p16Context = gl.getExtension("WEBGL_lose_context");
+      window.__p16Context.loseContext();
+    });
+    await frame.waitForFunction(() => window.__cogicWebglStats?.contextLost === 1);
+    await exp(() => window.__p16Context.restoreContext());
+    const frames = await exp(() => window.__cogicWebglStats.frames);
+    await frame.waitForFunction((count) => window.__cogicWebglStats?.frames > count, frames);
+    await exp(() => window.__p16Context.loseContext());
+    const after = await waitRenderer("reactflow", 12000);
+    await sleep(800);
+    const settled = { ...(await settle()), selected: await frame.locator(".selectedNodeView .kvVal").allInnerTexts().catch(() => []), requests: sentRequests().size };
+    const afterSemantic = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.());
+    const ledger = await exp(() => window.__cogicWebglLedger ?? null);
+    const problems = [];
+    const d = Math.max(Math.abs(before.viewport.x - settled.viewport.x), Math.abs(before.viewport.y - settled.viewport.y));
+    if (d > 1 || Math.abs(before.viewport.zoom - settled.viewport.zoom) > 1e-3) problems.push(`viewport ${JSON.stringify(before.viewport)} -> ${JSON.stringify(settled.viewport)}`);
+    if (!beforeSemantic || !afterSemantic || JSON.stringify(beforeSemantic.effective) !== JSON.stringify(afterSemantic.effective) || JSON.stringify(beforeSemantic.groups) !== JSON.stringify(afterSemantic.groups)) problems.push('effective group state changed or unavailable');
+    if (JSON.stringify(before.selected) !== JSON.stringify(settled.selected)) problems.push("selection/Inspector changed");
+    if (before.requests !== settled.requests) problems.push("analysis ran again");
+    if (!ledger || ledger.created !== ledger.destroyed) problems.push(`renderers alive after fallback: ${JSON.stringify(ledger)}`);
+    if (problems.length) throw new Error(problems.join("; "));
+    return { renderer: after.renderer, viewport: settled.viewport, collapsed: settled.collapsed, selected: settled.selected, ledger };
+  });
+}
+
+// P16-E-F1 (MODE=rapid): fast keyboard group toggles on one tracked group ID per kind, in WebGL and React Flow.
+// Each case presses real keys on the focused group control, then waits for the transition to finish (no
+// collapsing/expanding paths in the semantic snapshot, renderer agrees), holds past the longest transition timer
+// (220 ms) and re-reads, so a residual timer that flips the state afterwards is caught. Profile-only toggle traces
+// show which group each callback hit and which branch it took.
+async function verifyRapid(depthChange) {
+  result.checks = {};
+  const check = async (name, fn) => {
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 600)); save();
+  };
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await settle();
+  const snapshot = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const traces = () => exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.groupToggles ?? []).slice());
+  await exp(() => {
+    if (window.__rapidKeys) return;
+    window.__rapidKeys = [];
+    document.addEventListener("keydown", (e) => window.__rapidKeys.push({ t: performance.now(), key: e.key, target: document.activeElement?.value || document.activeElement?.className || null }), true);
+  });
+  const first = await snapshot();
+  if (!first) throw new Error("semantic snapshot unavailable");
+  const pick = (prefix) => first.groups.find((g) => g.id.startsWith(prefix))?.id ?? null;
+  const targets = { file: pick("file:"), folder: pick("folder:") };
+  result.rapidTargets = targets;
+  result.rapidCases = [];
+  const control = (r, id) => r === "webgl"
+    ? frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify("group:" + id)}]`)
+    : frame.locator(`.react-flow__node[data-id=${JSON.stringify(id)}] :is(.cgGroupHeader, .cgFolderHeader)`).first();
+  /** The group's settled collapsed state, or null while a transition or the renderer has not caught up. */
+  const settledState = (r, id) => exp(({ r, id }) => {
+    const s = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.();
+    if (!s) return { wait: "no snapshot" };
+    const e = s.effective;
+    if (e.collapsingFiles.length || e.expandingFiles.length || e.collapsingFolders.length || e.expandingFolders.length) return { wait: "transition", e };
+    const logical = s.groups.find((g) => g.id === id);
+    if (!logical) return { wait: "group missing", groups: s.groups.map((g) => g.id) };
+    if (r === "webgl") {
+      const b = Array.from(document.querySelectorAll(".cgWebglKeyboard button")).find((x) => x.value === "group:" + id);
+      const geo = window.__cogicWebglDebug?.geometry().nodes.find((n) => n.id === id);
+      if (!b || !geo || b.getAttribute("aria-expanded") !== String(!logical.collapsed) || geo.collapsed !== logical.collapsed) return { wait: "webgl", button: b?.getAttribute("aria-expanded") ?? null, geo: geo ? geo.collapsed : "missing", logical: logical.collapsed };
+    } else {
+      const rendered = s.rendererGroups.find((g) => g.id === id);
+      const el = document.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"]`);
+      if (!rendered || rendered.collapsed !== logical.collapsed || !el) return { wait: "reactflow", rendered: rendered?.collapsed ?? null, dom: Boolean(el) };
+      const domCollapsed = Boolean(el.querySelector(".cgGroup--collapsed, .cgFolder--collapsed")) || el.matches(".cgGroup--collapsed, .cgFolder--collapsed") || Boolean(el.firstElementChild?.matches(".cgGroup--collapsed, .cgFolder--collapsed"));
+      if (domCollapsed !== logical.collapsed) return { wait: "reactflow dom", domCollapsed };
+    }
+    return { collapsed: logical.collapsed, effective: e };
+  }, { r, id });
+  const waitSettled = async (r, id) => {
+    const t0 = Date.now();
+    let s = null;
+    while (Date.now() - t0 < 8000) {
+      s = await settledState(r, id);
+      if (!s.wait) break;
+      await sleep(30);
+    }
+    if (s.wait) throw new Error(`${r} ${id} did not settle: ${JSON.stringify(s).slice(0, 300)}`);
+    const settledMs = Date.now() - t0;
+    await sleep(400); // longer than the 180/220 ms transition timers: a stale timer would change the state now
+    const held = await settledState(r, id);
+    if (held.wait || held.collapsed !== s.collapsed) throw new Error(`${r} ${id} changed after settling (residual transition)`);
+    return { collapsed: s.collapsed, settledMs };
+  };
+  const focusState = (r, id) => exp(({ r, id }) => {
+    const a = document.activeElement;
+    if (r === "webgl") return a?.value === "group:" + id;
+    return Boolean(a?.closest(`.react-flow__node[data-id="${CSS.escape(id)}"]`));
+  }, { r, id });
+  // WebGL's keyboard layer activates groups with Space and Enter. React Flow consumes Space as its pan
+  // activation key, so a header button there is activated with Enter only.
+  const keyFor = (r, i) => r === "webgl" ? ["Space", "Enter", "Space"][i] : "Enter";
+  /** Presses `presses` keys; `midTransition` waits for the first press's transition to be observed first. */
+  // The WebGL keyboard layer builds its controls once its entry button has been focused.
+  const activate = async (r) => { if (r === "webgl") await frame.locator(".cgWebglKeyboard button").first().focus(); };
+  const runCase = async (r, kind, id, name, startCollapsed, presses, midTransition = false) => {
+    await activate(r);
+    let start = await waitSettled(r, id);
+    if (start.collapsed !== startCollapsed) {
+      await control(r, id).focus();
+      await page.keyboard.press("Enter");
+      start = await waitSettled(r, id);
+      if (start.collapsed !== startCollapsed) throw new Error(`could not prepare ${name}`);
+    }
+    await control(r, id).focus();
+    const traceFrom = (await traces()).length;
+    const keyFrom = await exp(() => window.__rapidKeys.length);
+    const pressedAt = [];
+    let transitionSeen = null;
+    for (let i = 0; i < presses; i++) {
+      pressedAt.push(Date.now());
+      await page.keyboard.press(keyFor(r, i));
+      if (midTransition && i === 0) {
+        transitionSeen = await frame.waitForFunction(({ id, collapse }) => {
+          const e = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.effective;
+          if (!e) return null;
+          const list = id.startsWith("file:") ? (collapse ? e.collapsingFiles : e.expandingFiles) : (collapse ? e.collapsingFolders : e.expandingFolders);
+          return list.length ? list : null;
+        }, { id, collapse: !startCollapsed }, { timeout: 2000, polling: 5 }).then((h) => h.jsonValue());
+      }
+    }
+    const end = await waitSettled(r, id);
+    const expected = presses % 2 ? !startCollapsed : startCollapsed;
+    const calls = (await traces()).slice(traceFrom);
+    const keyEvents = (await exp(() => window.__rapidKeys)).slice(keyFrom);
+    const focused = await focusState(r, id);
+    const problems = [];
+    if (end.collapsed !== expected) problems.push(`final collapsed=${end.collapsed}, expected ${expected}`);
+    if (calls.length !== presses) problems.push(`${calls.length} toggle callbacks for ${presses} presses`);
+    if (new Set(calls.map((c) => c.path)).size > 1 || calls.some((c) => c.kind !== kind)) problems.push("callbacks hit different groups");
+    calls.forEach((c, i) => {
+      const before = i % 2 ? !startCollapsed : startCollapsed;
+      const want = before ? "expand" : "collapse";
+      if (c.branch !== want) problems.push(`callback ${i + 1} took ${c.branch} (saw collapsed=${c.sawCollapsed} collapsing=${c.sawCollapsing}), expected ${want}`);
+    });
+    if (!focused) problems.push("keyboard focus left the group control");
+    const record = { renderer: r, kind, id, name, startCollapsed, presses, expected, final: end.collapsed, settledMs: end.settledMs, focused, transitionSeen, pressGapsMs: pressedAt.map((t) => t - pressedAt[0]), keyEvents, calls, problems };
+    result.rapidCases.push(record);
+    save();
+    if (problems.length) throw new Error(problems.join("; "));
+    return { final: end.collapsed, calls: calls.map((c) => c.branch).join(","), settledMs: end.settledMs };
+  };
+  const matrix = async (r) => {
+    for (const [kind, id] of Object.entries(targets)) {
+      if (!id) { result.checks[`${r} ${kind} group`] = { ok: false, error: `no ${kind} group in this graph` }; continue; }
+      for (const startCollapsed of [false, true]) {
+        const from = startCollapsed ? "collapsed" : "expanded";
+        await check(`${r} ${kind} single from ${from}`, () => runCase(r, kind, id, "single", startCollapsed, 1));
+        await check(`${r} ${kind} rapid x2 from ${from}`, () => runCase(r, kind, id, "rapid2", startCollapsed, 2));
+        await check(`${r} ${kind} rapid x3 from ${from}`, () => runCase(r, kind, id, "rapid3", startCollapsed, 3));
+      }
+      await check(`${r} ${kind} expand while collapsing`, () => runCase(r, kind, id, "expand-during-collapse", false, 2, true));
+      await check(`${r} ${kind} collapse while expanding`, () => runCase(r, kind, id, "collapse-during-expand", true, 2, true));
+    }
+  };
+  // Restore each target to its initial state so later checks see the original graph.
+  const restore = async (r) => {
+    await activate(r);
+    for (const id of [targets.folder, targets.file]) { // parent first: a collapsed folder hides its file group
+      if (!id) continue;
+      const initial = first.groups.find((g) => g.id === id).collapsed;
+      const now = await waitSettled(r, id).catch(() => null);
+      if (!now) log("restore: could not settle", id);
+      if (now && now.collapsed !== initial) { await control(r, id).focus(); await page.keyboard.press("Enter"); await waitSettled(r, id); }
+    }
+  };
+  await matrix("webgl");
+  await restore("webgl");
+  const webglState = (await snapshot()).effective;
+  writeRenderer("reactflow");
+  await waitRenderer("reactflow");
+  await settle();
+  await check("switch to React Flow keeps group state", async () => {
+    const s = (await snapshot()).effective;
+    if (JSON.stringify(s) !== JSON.stringify(webglState)) throw new Error("effective state changed across switch");
+    return s;
+  });
+  await matrix("reactflow");
+  await restore("reactflow");
+  const rfState = (await snapshot()).effective;
+  writeRenderer("webgl");
+  await waitRenderer("webgl");
+  await settle();
+  await check("switch back to WebGL keeps group state", async () => {
+    const s = (await snapshot()).effective;
+    if (JSON.stringify(s) !== JSON.stringify(rfState)) throw new Error("effective state changed across switch");
+    if (JSON.stringify(s) !== JSON.stringify(first.effective)) throw new Error("targets not restored to the initial state");
+    return s;
+  });
+  await check("keyboard selection and Inspector after rapid toggles", async () => {
+    await frame.locator(".cgWebglKeyboard button").first().focus();
+    const node = frame.locator(".cgWebglKeyboard button[value^='node:']").first();
+    const id = (await node.getAttribute("value", { timeout: 8000 })).slice("node:".length);
+    const show = frame.locator('button[title="Show Inspector (I)"]');
+    if (await show.count()) await show.first().press("Enter");
+    await node.focus();
+    await page.keyboard.press("Enter");
+    await frame.locator(`.selectedNodeView[data-node-id=${JSON.stringify(id)}]`).waitFor({ timeout: 8000 });
+    const s = await snapshot();
+    if (s.selectedNodeId !== id) throw new Error(`selected ${s.selectedNodeId}, expected ${id}`);
+    if (!(await exp((v) => document.activeElement?.value === v, "node:" + id))) throw new Error("focus left the node control");
+    return { id };
+  });
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
+// P16-E-F3 (MODE=e6, RENDERER=webgl): paired React Flow / WebGL screenshots of the same graph, group state,
+// selection and camera. The Cogic editor group is maximized and VS Code notifications cleared; the Cogic canvas
+// notice (a TypeScript diagnostic card) is hidden only while capturing, and recorded. For each pair WebGL is
+// captured, the renderer switched, and camera, groups and selection are asserted unchanged before React Flow.
+async function verifyE6(depthChange) {
+  result.checks = {};
+  result.e6 = [];
+  const check = async (name, fn) => {
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
+  };
+  const palette = async (text) => {
+    await page.keyboard.press("Control+Shift+P");
+    const input = page.locator(".quick-input-widget input.input");
+    await input.waitFor({ state: "visible" });
+    await input.fill(">" + text);
+    await page.locator(".quick-input-list .monaco-list-row", { hasText: text }).first().waitFor({ timeout: 15_000 });
+    await sleep(300);
+    await page.keyboard.press("Enter");
+    await sleep(1200);
+  };
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await palette("Notifications: Clear All Notifications");
+  await settle();
+  const snapshot = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const state = async () => {
+    const s = await snapshot();
+    const size = await exp(() => { const r = document.querySelector(".canvasFlow").getBoundingClientRect(); return { width: Math.round(r.width), height: Math.round(r.height), dpr: window.devicePixelRatio }; });
+    return { renderer: s.renderer, graph: s.graph, effective: s.effective, selectedNodeId: s.selectedNodeId, selectedNodeIds: s.selectedNodeIds,
+      inspector: await frame.locator(".selectedNodeView").getAttribute("data-node-id", { timeout: 500 }).catch(() => null),
+      viewport: (await canvasState()).viewport, canvas: size };
+  };
+  const hideNotice = (hide) => exp((hide) => {
+    let style = document.getElementById("e6-hide-notice");
+    if (hide && !style) { style = document.createElement("style"); style.id = "e6-hide-notice"; style.textContent = ".canvasNotice.canvasOverlay{visibility:hidden!important}"; document.head.append(style); }
+    if (!hide) style?.remove();
+    return Boolean(document.querySelector(".canvasNotice.canvasOverlay"));
+  }, hide);
+  let inspectorIntoView = false;
+  const capture = async (name, target) => {
+    const noticeHidden = await hideNotice(true);
+    if (inspectorIntoView) {
+      await exp(() => document.querySelector(".selectedNodeView")?.scrollIntoView({ block: "start" }));
+      await sleep(300);
+    }
+    const file = path.join(OUT, `${name}.png`);
+    await (target === "app" ? frame.locator("#root") : frame.locator(".canvasFlow")).screenshot({ path: file });
+    await hideNotice(false);
+    return { file, noticeHidden };
+  };
+  /** Captures WebGL, switches to React Flow (same camera, groups, selection) and captures again, then returns to WebGL. */
+  const pair = async (key, title, target = "canvas") => {
+    await settle();
+    const webgl = await state();
+    const wShot = await capture(`E6-${key}-webgl`, target);
+    writeRenderer("reactflow");
+    await waitRenderer("reactflow");
+    await settle();
+    const rf = await state();
+    const rShot = await capture(`E6-${key}-reactflow`, target);
+    const problems = [];
+    if (!sameViewport(webgl.viewport, rf.viewport)) problems.push("camera changed");
+    if (JSON.stringify(webgl.effective) !== JSON.stringify(rf.effective)) problems.push("group state changed");
+    if (webgl.selectedNodeId !== rf.selectedNodeId || JSON.stringify(webgl.selectedNodeIds) !== JSON.stringify(rf.selectedNodeIds)) problems.push("selection changed");
+    if (webgl.inspector !== rf.inspector) problems.push("Inspector ID changed");
+    if (webgl.graph !== rf.graph || JSON.stringify(webgl.canvas) !== JSON.stringify(rf.canvas)) problems.push("graph or canvas size changed");
+    const record = { key, title, webgl: { ...webgl, ...wShot }, reactflow: { ...rf, ...rShot }, problems };
+    result.e6.push(record);
+    writeRenderer("webgl");
+    await waitRenderer("webgl");
+    await settle();
+    if (problems.length) throw new Error(problems.join("; "));
+    return { viewport: webgl.viewport, selected: webgl.selectedNodeId, inspector: webgl.inspector, canvas: webgl.canvas, noticeHidden: wShot.noticeHidden };
+  };
+  const activate = () => frame.locator(".cgWebglKeyboard button").first().focus();
+  const button = (value) => frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`);
+  /** Clicks an empty canvas point at the current camera (no fit), which clears the selection. */
+  const clearSelectionHere = async () => {
+    const point = await exp(() => {
+      const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+      const nodes = window.__cogicWebglDebug.geometry().nodes.map((n) => n.rect);
+      for (const fy of [0.97, 0.9, 0.05, 0.5]) for (const fx of [0.01, 0.99, 0.5, 0.25, 0.75]) {
+        const x = r.x + r.width * fx, y = r.y + r.height * fy;
+        if (document.elementFromPoint(x, y)?.matches(".cgWebgl > canvas") && !nodes.some((n) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)) return { x, y };
+      }
+      return null;
+    });
+    if (!point) return false;
+    const o = await frameOffset();
+    await page.mouse.click(point.x + o.dx, point.y + o.dy, { delay: 55 });
+    await settle();
+    return (await snapshot()).selectedNodeId === null;
+  };
+
+  await check("A full graph", async () => {
+    await clickFit();
+    return pair("A-full-graph", "Full graph: file and folder groups, edges, aggregate badges (default groups, fit view)");
+  });
+
+  const contextFile = (await snapshot()).groups.find((g) => /\/src\/context\.ts(:\d+)?$/.test(g.id) && g.id.startsWith("file:"))?.id;
+  await check("B class detail", async () => {
+    if (!contextFile) throw new Error("context.ts file group not in graph");
+    await activate();
+    if ((await button("group:" + contextFile).getAttribute("aria-expanded")) === "false") {
+      await button("group:" + contextFile).focus();
+      await page.keyboard.press("Enter");
+      await frame.waitForFunction((v) => Array.from(document.querySelectorAll(".cgWebglKeyboard button")).some((b) => b.value === v && b.getAttribute("aria-expanded") === "true"), "group:" + contextFile, { timeout: 8000 });
+      await settle();
+    }
+    const s = await snapshot();
+    const cls = s.nodes.find((n) => n.id.startsWith("class:") && n.id.includes("/src/context.ts"))?.id;
+    if (!cls) throw new Error("no class node in context.ts: " + s.nodes.filter((n) => n.id.includes("context.ts")).map((n) => n.id).slice(0, 8).join(", "));
+    await activate();
+    await button("node:" + cls).focus();
+    await page.keyboard.press("Enter");
+    await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, cls, { timeout: 8000 });
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(1200);
+    const cleared = await clearSelectionHere();
+    const detail = await pair("B-class-detail", `Class detail: ${cls} (camera from Focus Selection; selection ${cleared ? "cleared" : "kept"})`);
+    result.e6Class = cls;
+    return { cls, cleared, ...detail };
+  });
+
+  await check("B2 whole class card", async () => {
+    const cls = result.e6Class;
+    if (!cls) throw new Error("no class from B");
+    const fits = () => exp((id) => {
+      const n = window.__cogicWebglDebug.geometry().nodes.find((x) => x.id === id);
+      const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+      return n ? { h: n.rect.h, w: n.rect.w, canvasH: r.height, fits: n.rect.h <= r.height * 0.92 && n.rect.w <= r.width * 0.92 } : null;
+    }, cls);
+    let f = await fits();
+    for (let i = 0; i < 12 && f && !f.fits; i++) {
+      await frame.locator('button[title="Zoom out"]').press("Enter");
+      await sleep(500);
+      f = await fits();
+    }
+    if (!f?.fits) throw new Error("class card does not fit: " + JSON.stringify(f));
+    // Zooming out is centred on the view, which Focus Selection centred on the card; focusing the card's keyboard
+    // control only moves the camera if the card is outside the view.
+    await activate();
+    await button("node:" + cls).focus();
+    await sleep(800);
+    const detail = await pair("B2-class-card-whole", `Whole class card ${cls} (zoomed out from Focus Selection until it fits)`);
+    return { cls, card: f, ...detail };
+  });
+
+  await check("C selection and Inspector", async () => {
+    const show = frame.locator('button[title="Show Inspector (I)"]');
+    if (await show.count()) await show.first().press("Enter");
+    await activate();
+    const member = frame.locator('.cgWebglKeyboard button[value^="member:method:"]').first();
+    const value = await member.getAttribute("value", { timeout: 8000 });
+    const id = value.slice("member:".length);
+    await member.focus();
+    await page.keyboard.press("Enter");
+    await frame.waitForFunction((id) => document.querySelector(".selectedNodeView")?.getAttribute("data-node-id") === id, id, { timeout: 8000 });
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(1200);
+    // Focus Selection centres the method's visible owner (the class card); returning keyboard focus to the
+    // method's control reveals the selected row itself when it is outside the narrower canvas.
+    await member.focus();
+    await sleep(1200);
+    const row = await exp((id) => {
+      const c = window.__cogicWebglDebug.geometry().nodes.flatMap((x) => x.children ?? []).find((x) => x.id === id);
+      const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+      return c ? { rect: c.rect, inView: c.rect.y >= r.top && c.rect.y + c.rect.h <= r.bottom && c.rect.x + c.rect.w > r.left && c.rect.x < r.right } : null;
+    }, id);
+    if (!row?.inView) throw new Error("selected method row not in view: " + JSON.stringify(row));
+    inspectorIntoView = true;
+    const detail = await pair("C-method-selection", `Class method selection and Inspector: ${id} (camera from Focus Selection)`, "app");
+    if (detail.selected !== id || detail.inspector !== id) throw new Error(`selected ${detail.selected}, Inspector ${detail.inspector}, expected ${id}`);
+    const rfSelected = result.e6.at(-1).reactflow;
+    return { id, ...detail, reactflowSelected: rfSelected.selectedNodeId };
+  });
+  // Copy the pairs and their records to the comparison folder.
+  const dest = process.env.E6_DEST;
+  if (dest) {
+    fs.mkdirSync(dest, { recursive: true });
+    for (const r of result.e6) for (const side of ["webgl", "reactflow"]) fs.copyFileSync(r[side].file, path.join(dest, path.basename(r[side].file)));
+    fs.writeFileSync(path.join(dest, "E6-record.json"), JSON.stringify({ run: OUT, workspace, file: FILE, depth: DEPTH, pairs: result.e6 }, null, 2));
+  }
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
+try {
+  await setup();
+  const depthSelect = frame.locator('select[aria-label="Graph depth"]');
+  const depthChange = await depthSelect.inputValue() === DEPTH ? null : { prior: sentRequests(), at: Date.now() };
+  if (depthChange) await depthSelect.selectOption(DEPTH);
+  if (MODE === "runtime") {
+    await verifyRuntime(depthChange);
+  } else if (MODE === "product") {
+    await verifyProduct(depthChange);
+  } else if (MODE === "switch") {
+    await verifySwitch(depthChange);
+  } else if (MODE === "e6") {
+    await verifyE6(depthChange);
+  } else if (MODE === "rapid") {
+    await verifyRapid(depthChange);
+  } else if (MODE === "parity") {
+    await verifyParity(depthChange);
+  } else if (MODE === "csp") {
+    await verifyCsp(depthChange);
+  } else if (MODE === "fault") {
+    await verifyFault(depthChange);
+  } else if (MODE === "lifecycle") {
+    await verifyLifecycle(depthChange);
+  } else if (MODE === "interaction") {
+    await verifyInteractions(depthChange);
+  } else if (MODE === "visual") {
+    const gen = await generate(depthChange);
+    log(`generated in ${gen.wallMs} ms`);
+    let s = await waitRenderer("reactflow");
+    if (process.env.EXPAND_ALL === "1") {
+      const expandRenderer = process.env.VISUAL_EXPAND_RENDERER === "webgl" ? "webgl" : "reactflow";
+      if (expandRenderer !== "reactflow") {
+        writeRenderer(expandRenderer);
+        await waitRenderer(expandRenderer);
+      }
+      result.expand = await expandAll(expandRenderer);
+      await clearGraphSelection(expandRenderer);
+    }
+    if (process.env.SELECT) {
+      await clickFit();
+      const node = frame.locator(".react-flow__node-code", { hasText: process.env.SELECT }).first();
+      await node.click();
+      await sleep(1500);
+      log("selected", process.env.SELECT);
+      if (process.env.FOCUS === "1") {
+        await frame.locator('button[data-focus-state]').first().click().catch(() => {});
+        await sleep(1200);
+      }
+    }
+    const views = (process.env.VIEWS ?? "fit,in3").split(",");
+    if (views.some((view) => !/^(fit|in[1-9]\d*)$/.test(view))) throw new Error("VIEWS must contain fit or comma-separated zoom counts");
+    for (const view of views) {
+      for (const r of ["reactflow", "webgl"]) {
+        const beforeRelease = r === "reactflow" && process.env.EDGE_PROFILE === "1" ? await exp(() => window.__cogicWebglStats ? window.__p16Buffers : null) : null;
+        writeRenderer(r);
+        await waitRenderer(r);
+        if (beforeRelease) {
+          const afterRelease = await exp(() => ({ buffers: window.__p16Buffers, sceneAttached: Boolean(window.__cogicWebglStats) }));
+          (result.releases ??= []).push({ before: beforeRelease, after: afterRelease });
+        }
+        await sleep(600);
+        await clickFit();
+        const n = view === "fit" ? 0 : Number(view.replace("in", ""));
+        for (let i = 0; i < n; i++) {
+          await frame.locator('button[title="Zoom in"]').click();
+          await sleep(120);
+        }
+        s = await settle();
+        if (process.env.EXPAND_ALL === "1" && r === "webgl" && s.collapsed > 0) {
+          throw new Error(`visual switch still has ${s.collapsed} collapsed groups`);
+        }
+        const file = await shot(`${view}-${r}`);
+        const classCards = r === "reactflow" ? await exp(() => [...document.querySelectorAll(".cgNode:has(.cgChildList)")].map((card) => {
+          const r = card.getBoundingClientRect(), wrapper = card.closest(".react-flow__node").getBoundingClientRect();
+          return { title: card.querySelector(".cgNodeTitle")?.textContent, width: r.width, height: r.height, layoutWidth: wrapper.width, layoutHeight: wrapper.height };
+        })) : undefined;
+        result.runs.push({ view, renderer: r, state: s, file, classCards });
+        log(view, r, JSON.stringify(s.viewport), `nodes=${s.nodes} badges=${s.badges}`);
+        save();
+      }
+    }
+  } else {
+    const run = { renderer: RENDERER };
+    const canvasTopology = () => {
+      const commit = pipeline().filter((r) => r.event === "pipeline.canvas.commit").at(-1);
+      if (!commit) return null;
+      const { flowNodes, flowEdges, graphNodes, graphEdges } = commit.webview;
+      return { requestId: commit.requestId, flowNodes, flowEdges, graphNodes, graphEdges };
+    };
+    const phase = async (name, expected = canvasTopology()) => {
+      await clickFit();
+      if (JSON.stringify(canvasTopology()) !== JSON.stringify(expected)) throw new Error("graph changed before measurement");
+      const state = await settle();
+      const out = run[name] = { state, topology: expected, topologyVerified: false, memBefore: await memory() };
+      save();
+      out.idle = await measure(() => sleep(2000));
+      out.pan = await measure(pan);
+      save();
+      await clickFit(state.viewport);
+      const zoom = frame.locator('button[title="Zoom in"]');
+      for (let i = 0; i < 6; i++) {
+        const before = (await canvasState()).viewport.zoom;
+        await zoom.press("Enter");
+        await sleep(300);
+        if (before < 2.199 && (await canvasState()).viewport.zoom <= before) {
+          await zoom.press("Enter");
+          await sleep(300);
+        }
+      }
+      out.zoomedState = await settle();
+      save();
+      out.panZoomed = await measure(pan);
+      save();
+      await clickFit(state.viewport);
+      out.wheel = await measure(wheelSweep);
+      out.memAfter = await memory();
+      out.webgl = (await canvasState()).stats ?? null;
+      out.topologyVerified = JSON.stringify(canvasTopology()) === JSON.stringify(expected);
+      save();
+      if (!out.topologyVerified) throw new Error("graph changed during measurement");
+      log(name, `pan p95=${out.pan.p95} p99=${out.pan.p99} moved=${out.pan.viewportMoved} wheel p95=${out.wheel.p95} panZoomed p95=${out.panZoomed.p95} heap=${out.memAfter.heapMB} gpu=${out.memAfter.gpuMB}`);
+    };
+    run.gpu = await app.evaluate(async ({ app: a }) => ({
+      features: a.getGPUFeatureStatus(),
+      devices: (await a.getGPUInfo("complete")).gpuDevice,
+    }));
+    run.memStart = await memory();
+    const cold = await generate(depthChange);
+    run.cold = { wallMs: cold.wallMs, timings: requestTimings(cold.requestId), state: await settle(), mem: await memory() };
+    // P16-D: entry evaluation, WebGL chunk timing and the scripts/styles this webview actually fetched.
+    run.boot = await exp(() => {
+      const nav = performance.getEntriesByType("navigation")[0];
+      return {
+        boot: window.__cogicBoot ?? null,
+        chunk: window.__cogicWebglChunk ?? null,
+        warm: window.__cogicWarmRenderer ?? null,
+        navigation: nav ? { responseEnd: nav.responseEnd, domInteractive: nav.domInteractive, domContentLoaded: nav.domContentLoadedEventEnd } : null,
+        resources: performance.getEntriesByType("resource")
+          .filter((r) => /\.(js|css)(\?|$)/.test(r.name))
+          .map((r) => ({ name: r.name.split("/").pop(), startTime: r.startTime, responseEnd: r.responseEnd, decodedBodySize: r.decodedBodySize, encodedBodySize: r.encodedBodySize })),
+      };
+    });
+    log("boot", JSON.stringify({ boot: run.boot.boot, chunk: run.boot.chunk, warm: run.boot.warm, scripts: run.boot.resources.length, init: run.cold.state.stats?.init ?? null }));
+    log("cold", JSON.stringify(run.cold.timings));
+    result.runs.push(run);
+    save();
+    const webglFrame = run.cold.state.stats?.firstFrameAt;
+    if (webglFrame != null && run.cold.timings?.receiveAt != null) {
+      run.cold.webglReceiveToFirstFrameMs = Math.round((webglFrame - run.cold.timings.receiveAt) * 10) / 10;
+    }
+    if (process.env.FIXTURE !== "650" || process.env.EXPAND_ALL !== "1") await phase("default");
+    if (process.env.EXPAND_ALL === "1") {
+      await clickFit();
+      const t0 = Date.now();
+      run.expand = { clicks: [] };
+      await expandAll(RENDERER, run.expand.clicks);
+      run.expand.totalMs = Date.now() - t0;
+      run.expand.state = await settle();
+      run.expand.mem = await memory();
+      run.expand.sumClickToFrameMs = Math.round(run.expand.clicks.reduce((a, c) => a + (c.clickToFrameMs ?? 0), 0));
+      run.expand.longTaskMs = run.expand.clicks.reduce((a, c) => a + c.longTaskMs, 0);
+      log("expanded", run.expand.clicks.length, "clicks", `sum click->frame ${run.expand.sumClickToFrameMs} ms`, `nodes=${run.expand.state.nodes}`);
+      const expected = canvasTopology();
+      await clearGraphSelection(RENDERER);
+      await phase("expanded", expected);
+    }
+    if ((process.env.WARM === "1" || Number(process.env.CYCLES ?? 0)) &&
+        process.env.FIXTURE === "650" &&
+        !(await frame.locator(".projectPicker").innerText()).includes(path.basename(FILE))) {
+      // Group selection can change the file picker without changing the expanded graph.
+      // Re-select the fixture root before measuring repeated analyses.
+      await frame.locator(".projectPicker").press("Enter");
+      await frame.locator(".projectMenuSearchInput").fill(path.basename(FILE));
+      await frame.locator(".projectMenuItem", { hasText: path.basename(FILE) }).first().click();
+      await settle();
+    }
+    if (process.env.WARM === "1") {
+      const warm = await generate();
+      run.warm = { wallMs: warm.wallMs, timings: requestTimings(warm.requestId), mem: await memory() };
+      log("warm", JSON.stringify(run.warm.timings));
+    }
+    const cycles = Number(process.env.CYCLES ?? 0);
+    run.cycles = [];
+    const measureCycleTopology = async () => {
+      const commit = canvasTopology();
+      const graph = commit && {
+        graphNodes: commit.graphNodes, graphEdges: commit.graphEdges,
+        flowNodes: commit.flowNodes, flowEdges: commit.flowEdges,
+      };
+      const collapsed = await exp(() => window.__cogicWebglDebug?.geometry().nodes
+        .filter((node) => node.collapsed).map((node) => node.id).sort() ?? null);
+      return { graph, collapsed };
+    };
+    const cycleTopology = cycles ? await measureCycleTopology() : null;
+    for (let i = 0; i < cycles; i++) {
+      // A refresh from editor activation can supersede the explicit request after commit.
+      // A committed regeneration followed by a frame is sufficient for the working-set sample.
+      const regenerate = await generate(null, false);
+      await sleep(3000);
+      const state = await canvasState();
+      const valid = JSON.stringify(cycleTopology) === JSON.stringify(await measureCycleTopology());
+      run.cycles.push({ ...await memory(), timings: requestTimings(regenerate.requestId), state, topologyVerified: valid });
+      save();
+    }
+    run.minFreeMiB = minFree;
+    save();
+    await shot(`perf-${RENDERER}`);
+  }
+  result.minFreeMiB = minFree;
+  result.ok = !aborted && Object.values(result.checks ?? {}).every((check) => check.ok);
+} catch (error) {
+  result.error = String(error?.stack ?? error);
+  log("ERROR", result.error);
+  try { await page?.screenshot({ path: path.join(OUT, "error.png") }); } catch { /* ignore */ }
+} finally {
+  result.minFreeMiB = minFree;
+  save();
+  clearInterval(guard);
+  await app.close().catch(() => {});
+  if (!result.ok) process.exitCode = 1;
+}

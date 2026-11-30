@@ -79,6 +79,15 @@ function getDataflowMotionPolicy() {
   );
 }
 
+/** Hidden experimental key (P16), like dataflowMotion: anything but "webgl" keeps React Flow. */
+const CANVAS_RENDERER_SETTING = "experimental.renderer";
+
+function getCanvasRenderer(): "reactflow" | "webgl" {
+  return vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(CANVAS_RENDERER_SETTING) === "webgl"
+    ? "webgl"
+    : "reactflow";
+}
+
 function clampGraphDepth(depth: number | undefined) {
   if (!Number.isFinite(depth)) {return 0;}
   return Math.max(0, Math.min(3, Math.round(depth ?? 0)));
@@ -355,6 +364,7 @@ export class CodeGraphPanel {
           }
           if (msg.type === "requestAnalysisCacheState") {
             this.postDataflowMotion();
+            this.postCanvasRenderer();
             return this.postAnalysisCacheState();
           }
           if (msg.type === "switchHost") {
@@ -507,6 +517,7 @@ export class CodeGraphPanel {
     this.postSelection();
     this.postAnalysisCacheState();
     this.postDataflowMotion();
+    this.postCanvasRenderer();
     const runtimePayload = this.runtimeDebugBridge?.getLastPayload();
     if (runtimePayload) {
       this.panel.webview.postMessage({
@@ -680,6 +691,9 @@ export class CodeGraphPanel {
       if (e.affectsConfiguration(`${CONFIG_SECTION}.${DATAFLOW_MOTION_SETTING}`)) {
         this.postDataflowMotion();
       }
+      if (e.affectsConfiguration(`${CONFIG_SECTION}.${CANVAS_RENDERER_SETTING}`)) {
+        this.postCanvasRenderer();
+      }
       if (!e.affectsConfiguration("cogic.analysisCache.enabled")) {
         return;
       }
@@ -777,6 +791,13 @@ export class CodeGraphPanel {
     this.panel.webview.postMessage({
       type: "hostState",
       payload,
+    } satisfies ExtToWebviewMessage);
+  }
+
+  private postCanvasRenderer() {
+    this.panel.webview.postMessage({
+      type: "canvasRenderer",
+      payload: { renderer: getCanvasRenderer() },
     } satisfies ExtToWebviewMessage);
   }
 

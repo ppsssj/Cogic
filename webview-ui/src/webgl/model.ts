@@ -1,0 +1,443 @@
+// Visual model for the WebGL renderer (P16): the same React Flow node and edge arrays CanvasPane passes to
+// <ReactFlow>, resolved to absolute boxes, z order, handle anchors and Canvas2D painters.
+import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
+import type { BadgeSlot, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
+
+export type FlowNode = {
+  id: string;
+  type?: string;
+  position: { x: number; y: number };
+  parentNode?: string;
+  style?: { width?: number | string; height?: number | string; zIndex?: number | string };
+  data: Record<string, unknown> & { kind?: string };
+  selected?: boolean;
+  className?: string;
+  zIndex?: number;
+};
+
+export type FlowEdge = {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle?: string | null;
+  targetHandle?: string | null;
+  type?: string;
+  style?: { stroke?: string; strokeWidth?: number | string; strokeDasharray?: string; opacity?: number | string };
+  markerEnd?: string | { type?: string; width?: number; height?: number; color?: string };
+  className?: string;
+  zIndex?: number;
+  animated?: boolean;
+  data?: Record<string, unknown>;
+};
+
+export type Box = { x: number; y: number; w: number; h: number };
+export type HandlePos = "left" | "right" | "top" | "bottom";
+
+export type ChildItem = {
+  id: string;
+  kind: string;
+  title: string;
+  subtitle: string;
+  selected?: boolean;
+  focusContext?: boolean;
+  diagnosticCount?: number;
+  warningCount?: number;
+  onClick?: (event: unknown) => void;
+  onDoubleClick?: () => void;
+};
+
+export type VNode = {
+  card?: { w: number; h: number };
+  id: string;
+  kind: "code" | "file" | "folder";
+  flow: FlowNode;
+  order: number;
+  z: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  alpha: number;
+  /** Visual identity: same key, same pixels (without hover). */
+  key: string;
+  /** Paint margin around the border box (shadows, handles). */
+  margin: number;
+  // code
+  tone?: string;
+  states?: string;
+  badgeSig?: string;
+  children?: Array<{ item: ChildItem; box: Box }>;
+  // groups
+  header?: Box;
+  collapsed?: boolean;
+  groupStates?: string;
+};
+
+function num(v: unknown): number | undefined {
+  if (typeof v === "number") return v;
+  if (typeof v === "string" && v.trim() && !Number.isNaN(Number(v))) return Number(v);
+  return undefined;
+}
+
+export function toneOf(data: { kind?: string; subkind?: string }): string {
+  if (data.kind === "class") return "cgNode--class";
+  if (data.kind === "function" || data.kind === "method") return "cgNode--function";
+  if (data.kind === "interface") {
+    if (data.subkind === "type") return "cgNode--type";
+    if (data.subkind === "enum") return "cgNode--enum";
+    return "cgNode--interface";
+  }
+  if (data.kind === "external") return "cgNode--external";
+  return "cgNode--default";
+}
+
+type CodeData = {
+  kind?: string;
+  subkind?: string;
+  title?: string;
+  subtitle?: string;
+  selected?: boolean;
+  highlighted?: boolean;
+  searchHit?: boolean;
+  transitionState?: string;
+  diagnosticCount?: number;
+  warningCount?: number;
+  childItems?: ChildItem[];
+};
+
+function codeBadges(d: CodeData): Array<{ k: "e" | "w" | "k"; text: string }> {
+  const out: Array<{ k: "e" | "w" | "k"; text: string }> = [];
+  if ((d.diagnosticCount ?? 0) > 0) out.push({ k: "e", text: `ERROR ${d.diagnosticCount}` });
+  if ((d.warningCount ?? 0) > 0) out.push({ k: "w", text: `WARN ${d.warningCount}` });
+  const badge = d.kind === "interface" ? d.subkind : d.kind === "external" ? "external" : undefined;
+  if (badge) out.push({ k: "k", text: badge.toUpperCase() });
+  return out;
+}
+
+function codeStates(n: FlowNode, d: CodeData): string {
+  const selected = Boolean(n.selected || d.selected);
+  return [
+    d.highlighted ? "cgNode--connected" : "",
+    d.searchHit ? "cgNode--searchHit" : "",
+    selected ? "cgNode--selected" : "",
+  ].filter(Boolean).join(" ");
+}
+
+function badgeWidth(slot: BadgeSlot, text: string) {
+  return measureText(text, slot.text) + 2 * slot.padX + 2 * slot.borderX;
+}
+
+/** Resolves boxes for every node (layout positions are relative to the parent node). */
+export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Map<string, { x: number; y: number }>): Map<string, VNode> {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const out = new Map<string, VNode>();
+  const absCache = new Map<string, { x: number; y: number }>();
+  const abs = (n: FlowNode): { x: number; y: number } => {
+    const hit = absCache.get(n.id);
+    if (hit) return hit;
+    const own = overrides?.get(n.id) ?? n.position;
+    const parent = n.parentNode ? byId.get(n.parentNode) : undefined;
+    const p = parent ? abs(parent) : { x: 0, y: 0 };
+    const r = { x: p.x + own.x, y: p.y + own.y };
+    absCache.set(n.id, r);
+    return r;
+  };
+
+  nodes.forEach((n, order) => {
+    const { x, y } = abs(n);
+    const focusContext = n.className?.includes("cgFocus--context");
+    const z = num(n.style?.zIndex) ?? n.zIndex ?? 0;
+    if (n.type === "fileGroup" || n.type === "folderGroup") {
+      const kind = n.type === "fileGroup" ? "file" : "folder";
+      const d = n.data as { collapsed?: boolean; transitionState?: string; title?: string; subtitle?: string; count?: number };
+      const w = num(n.style?.width) ?? 320;
+      const h = num(n.style?.height) ?? 160;
+      const p = kind === "file" ? "cgGroup" : "cgFolder";
+      const groupStates = [n.selected ? `${p}--selected` : "", d.collapsed ? `${p}--collapsed` : "", d.transitionState ? `${p}--${d.transitionState}` : ""].filter(Boolean).join(" ");
+      const gs = probe.groupStyle(kind, groupStates);
+      const header = headerBox(gs, w, d.title ?? "", d.subtitle ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed)));
+      out.set(n.id, {
+        id: n.id, kind, flow: n, order, z, x, y, w, h, alpha: focusContext ? 0.25 : 1,
+        key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}`,
+        margin: Math.max(16, boxOverflow(gs.header.box)),
+        header, collapsed: Boolean(d.collapsed), groupStates,
+      });
+      return;
+    }
+    const d = n.data as CodeData;
+    const tone = toneOf(d);
+    const states = codeStates(n, d);
+    const badges = codeBadges(d);
+    const badgeSig = badges.map((b) => b.k).join("");
+    const geo = probe.codeGeometry(badgeSig);
+    const style = probe.codeStyle(tone, states);
+    const children = d.childItems ?? [];
+    let w = num(n.style?.width);
+    const h = num(n.style?.height) ?? geo.height;
+    if (w === undefined) {
+      const slots = { e: style.errorBadge, w: style.warnBadge, k: style.kindBadge };
+      const badgesW = badges.reduce((s, b, i) => s + badgeWidth(slots[b.k], b.text) + (i ? geo.badgeGap : 0), 0);
+      const titleW = measureText(d.title ?? "", style.title);
+      const subW = measureText(d.subtitle ?? "", style.sub);
+      const content = Math.max(titleW + (badges.length ? geo.topGap + badgesW : 0), subW);
+      w = Math.min(geo.maxWidth, Math.max(geo.minWidth, content + geo.padL + geo.padR + geo.borderL + geo.borderR));
+    }
+    let childBoxes: VNode["children"];
+    let card: VNode["card"];
+    if (children.length) {
+      const cg = probe.childGeometry();
+      card = { w: cg.cardWidth, h: cg.firstTop + (children.length - 1) * cg.pitch + cg.childH + cg.cardBottom };
+      childBoxes = children.map((item, i) => ({
+        item,
+        box: { x: cg.childLeft, y: cg.firstTop + i * cg.pitch, w: cg.cardWidth - cg.childLeft - cg.childRight, h: cg.childH },
+      }));
+    }
+    const childKey = children.map((c) => `${c.id}:${c.title}:${c.subtitle}:${c.kind}:${c.selected ? 1 : 0}${c.focusContext ? 1 : 0}:${c.diagnosticCount ?? 0}/${c.warningCount ?? 0}`).join(",");
+    out.set(n.id, {
+      id: n.id, kind: "code", flow: n, order, z, x, y, w, h,
+      alpha: d.transitionState === "collapsing" ? 0 : focusContext ? 0.25 : 1,
+      key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${childKey}`,
+      margin: Math.max(24, boxOverflow(style.box)),
+      tone, states, badgeSig, children: childBoxes, card,
+    });
+  });
+  return out;
+}
+
+export function countText(kind: "file" | "folder", count: number, collapsed: boolean) {
+  return kind === "file" ? (collapsed ? `${count} hidden` : `${count} nodes`) : collapsed ? `${count} files hidden` : `${count} files`;
+}
+
+/** The header box relative to its group (a centered or left-anchored max-content button). */
+function headerBox(gs: GroupStyle, W: number, title: string, path: string, count: string): Box {
+  const h = gs.header;
+  const content = Math.max(measureText(title, h.title.style), measureText(path, h.path) + h.meta.gap + measureText(count, h.count));
+  const maxW = Math.min(h.maxFrac * W, h.maxPx);
+  const w = Math.max(h.minWidth, Math.min(maxW, content + 2 * h.padX + 2 * h.borderX));
+  return { x: h.leftFrac * W + h.leftPx - h.widthFrac * w, y: -h.topFrac * h.height, w, h: h.height };
+}
+
+/** Absolute anchor of a handle (React Flow's getHandlePosition on the handle box). */
+export function handleAnchor(v: VNode, handleId: string | null | undefined, probe: StyleProbe): { x: number; y: number; pos: HandlePos } | null {
+  const fromBox = (hb: HandleBox, pos: HandlePos, ox: number, oy: number, W: number, H: number) => {
+    const left = ox + hb.xa * W + hb.xb;
+    const top = oy + hb.ya * H + hb.yb;
+    switch (pos) {
+      case "left": return { x: left, y: top + hb.h / 2, pos };
+      case "right": return { x: left + hb.w, y: top + hb.h / 2, pos };
+      case "top": return { x: left + hb.w / 2, y: top, pos };
+      default: return { x: left + hb.w / 2, y: top + hb.h, pos };
+    }
+  };
+  const id = handleId ?? "";
+  const posOf = (hid: string): HandlePos => (hid.startsWith("in-control") || hid.startsWith("in-child") ? "left" : hid.startsWith("out-control") || hid.startsWith("out-child") ? "right" : hid.startsWith("in-dataflow") ? "top" : "bottom");
+  if (v.kind === "code") {
+    if (id.startsWith("in-child-") || id.startsWith("out-child-")) {
+      const childId = id.slice(id.indexOf("-child-") + 7);
+      const child = v.children?.find((c) => c.item.id === childId);
+      if (!child) return null;
+      const cg = probe.childGeometry();
+      const hb = id.startsWith("in-") ? cg.inHandle : cg.outHandle;
+      return fromBox(hb, posOf(id), v.x + child.box.x, v.y + child.box.y, child.box.w, child.box.h);
+    }
+    const geo = probe.codeGeometry(v.badgeSig ?? "");
+    const hb = geo.handles[id as keyof CodeGeometry["handles"]];
+    if (!hb) return null;
+    return fromBox(hb, posOf(id), v.x, v.y, v.card?.w ?? v.w, v.card?.h ?? v.h);
+  }
+  const gs = probe.groupStyle(v.kind, v.groupStates ?? "");
+  const hb = gs.handles[id];
+  if (!hb) return null;
+  return fromBox(hb, posOf(id), v.x, v.y, v.w, v.h);
+}
+
+// ---- painters (origin = the node's border box; the caller adds the margin translate) ----
+
+function paintBadge(ctx: CanvasRenderingContext2D, slot: BadgeSlot, text: string, x: number, top: number, height: number) {
+  const w = badgeWidth(slot, text);
+  paintBox(ctx, x, top, w, height, slot.box);
+  drawText(ctx, text, slot.text, x + slot.borderX + slot.padX, top + slot.borderY + slot.padY, height - 2 * (slot.borderY + slot.padY));
+  return w;
+}
+
+function paintHandle(ctx: CanvasRenderingContext2D, hb: HandleBox, ox: number, oy: number, W: number, H: number) {
+  paintBox(ctx, ox + hb.xa * W + hb.xb, oy + hb.ya * H + hb.yb, hb.w, hb.h, hb.box);
+}
+
+export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null) {
+  const d = v.flow.data as CodeData;
+  const geo = probe.codeGeometry(v.badgeSig ?? "");
+  const st = probe.codeStyle(v.tone ?? "cgNode--default", v.states ?? "");
+  const { w: W, h: H } = v.card ?? v;
+  paintBox(ctx, 0, 0, W, H, st.box);
+  // ::before accent bar
+  const bar = st.accentBar;
+  if (bar.height > 0) {
+    ctx.save();
+    ctx.globalAlpha = bar.opacity;
+    ctx.fillStyle = bar.color;
+    ctx.beginPath();
+    rrectPath(ctx, bar.left, bar.top, W - bar.left - bar.right, bar.height, bar.radius);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (const id of ["in-control", "out-control", "in-dataflow", "out-dataflow"] as const) {
+    paintHandle(ctx, geo.handles[id], 0, 0, W, H);
+  }
+  const innerLeft = geo.borderL + geo.padL;
+  const innerRight = W - geo.borderR - geo.padR;
+  // badges, right-aligned
+  const badges = codeBadges(d);
+  const slots = { e: st.errorBadge, w: st.warnBadge, k: st.kindBadge };
+  const widths = badges.map((b) => badgeWidth(slots[b.k], b.text));
+  const total = widths.reduce((s, w, i) => s + w + (i ? geo.badgeGap : 0), 0);
+  let bx = innerRight - total;
+  badges.forEach((b, i) => {
+    const slot = geo.badges[i] ?? geo.badges[geo.badges.length - 1] ?? { top: 0, height: 0 };
+    paintBadge(ctx, slots[b.k], b.text, bx, slot.top, slot.height);
+    bx += widths[i] + geo.badgeGap;
+  });
+  const titleMax = innerRight - innerLeft - (badges.length ? total + geo.topGap : 0);
+  drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, geo.title.top, geo.title.height);
+  drawText(ctx, ellipsize(d.subtitle ?? "", st.sub, innerRight - innerLeft), st.sub, innerLeft, geo.sub.top, geo.sub.height);
+  if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId);
+}
+
+function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null) {
+  const cg: ChildGeometry = probe.childGeometry();
+  const W = v.card?.w ?? v.w;
+  const tone = v.tone ?? "cgNode--class";
+  // list separator
+  ctx.fillStyle = cg.listBorder.color;
+  ctx.fillRect(cg.listBorder.left, cg.listTop, W - cg.listBorder.left - cg.listBorder.right, cg.listBorder.width);
+  // header: "Nested" and the count pill
+  const hd = cg.header;
+  drawText(ctx, "Nested", hd.title.style, hd.title.left, hd.title.top, hd.title.height);
+  const n = String(v.children?.length ?? 0);
+  const pillW = Math.max(hd.count.w, measureText(n, hd.count.text) + 2 * hd.count.box.left.width);
+  const pillX = W - hd.count.right - pillW;
+  paintBox(ctx, pillX, hd.count.top, pillW, hd.count.h, hd.count.box);
+  drawText(ctx, n, hd.count.text, pillX + pillW / 2, hd.count.top, hd.count.h, "center");
+  for (const { item, box } of v.children ?? []) {
+    const interactive = Boolean(item.onClick || item.onDoubleClick);
+    const states = [
+      item.selected ? "cgChildNode--selected" : "",
+      item.focusContext ? "cgChildNode--focusContext" : "",
+      interactive ? "cgChildNode--interactive" : "",
+      interactive && hoverChildId === item.id ? "cgProbeHover" : "",
+    ].filter(Boolean).join(" ");
+    const cs = probe.childStyle(tone, states);
+    ctx.save();
+    ctx.globalAlpha *= cs.opacity;
+    const y = box.y + cs.translateY;
+    paintBox(ctx, box.x, y, box.w, box.h, cs.box);
+    paintHandle(ctx, cg.inHandle, box.x, y, box.w, box.h);
+    paintHandle(ctx, cg.outHandle, box.x, y, box.w, box.h);
+    const badges: Array<{ slot: BadgeSlot; text: string }> = [];
+    if ((item.diagnosticCount ?? 0) > 0) badges.push({ slot: cs.errorBadge, text: `ERROR ${item.diagnosticCount}` });
+    if ((item.warningCount ?? 0) > 0) badges.push({ slot: cs.warnBadge, text: `WARN ${item.warningCount}` });
+    badges.push({ slot: cs.kindBadge, text: item.kind.toUpperCase() });
+    const widths = badges.map((b) => badgeWidth(b.slot, b.text));
+    const total = widths.reduce((s, w, i) => s + w + (i ? cg.badgeGap : 0), 0);
+    const right = box.x + box.w - cs.box.right.width - cg.padR;
+    let bx = right - total;
+    badges.forEach((b, i) => {
+      const h = b.slot.height;
+      const top = y + cg.badge.top + (cg.badge.height - h) / 2;
+      paintBadge(ctx, b.slot, b.text, bx, top, h);
+      bx += widths[i] + cg.badgeGap;
+    });
+    const left = box.x + cg.title.left;
+    drawText(ctx, ellipsize(item.title, cs.title, right - left - total - 8), cs.title, left, y + cg.title.top, cg.title.height);
+    drawText(ctx, ellipsize(item.subtitle, cs.sub, right - left), cs.sub, box.x + cg.sub.left, y + cg.sub.top, cg.sub.height);
+    ctx.restore();
+  }
+}
+
+export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hover: boolean) {
+  const kind = v.kind as "file" | "folder";
+  const gs = probe.groupStyle(kind, v.groupStates ?? "");
+  const h = gs.header;
+  const d = v.flow.data as { title?: string; subtitle?: string; count?: number; collapsed?: boolean };
+  const box = v.header!;
+  const bs: BoxStyle = hover ? gs.headerHover : h.box;
+  paintBox(ctx, 0, 0, box.w, box.h, bs);
+  const inner = box.w - 2 * h.padX - 2 * h.borderX;
+  const count = countText(kind, d.count ?? 0, Boolean(d.collapsed));
+  const countW = measureText(count, h.count);
+  const path = ellipsize(d.subtitle ?? "", h.path, Math.max(0, inner - h.meta.gap - countW));
+  const pathW = measureText(path, h.path);
+  const title = d.title ?? "";
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(h.borderX, 0, box.w - 2 * h.borderX, box.h);
+  ctx.clip();
+  if (h.align === "center") {
+    drawText(ctx, title, h.title.style, box.w / 2, h.title.top, h.title.height, "center");
+    const rowW = pathW + h.meta.gap + countW;
+    const start = box.w / 2 - rowW / 2;
+    drawText(ctx, path, h.path, start, h.meta.top, h.meta.height);
+    drawText(ctx, count, h.count, start + pathW + h.meta.gap, h.meta.top, h.meta.height);
+  } else {
+    const left = h.borderX + h.padX;
+    drawText(ctx, title, h.title.style, left, h.title.top, h.title.height);
+    drawText(ctx, path, h.path, left, h.meta.top, h.meta.height);
+    drawText(ctx, count, h.count, left + pathW + h.meta.gap, h.meta.top, h.meta.height);
+  }
+  ctx.restore();
+}
+
+export type BadgeInfo = {
+  id: string;
+  kind: string;
+  count: number;
+  focusedLabel?: string;
+  focusRelated?: number;
+  selected: boolean;
+  muted: boolean;
+};
+
+export function badgeStates(b: BadgeInfo, lowDetail: boolean) {
+  return [
+    b.selected ? "cgAggregateBadge--selected" : "",
+    b.focusRelated === undefined ? "" : b.focusRelated > 0 ? "cgAggregateBadge--focusRelated" : "cgAggregateBadge--focusContext",
+    lowDetail ? "lowDetail" : "",
+  ].filter(Boolean).join(" ");
+}
+
+export function badgeParts(b: BadgeInfo, probe: StyleProbe, lowDetail: boolean) {
+  const st = probe.badgeStyle(b.kind, badgeStates(b, lowDetail));
+  const kindText = st.kindHidden ? "" : `${b.focusedLabel ? `${b.focusedLabel} · ` : ""}${b.kind} `;
+  const countText = `×${b.count}`;
+  const focusText = b.focusRelated && !st.focusHidden ? ` · ${b.focusRelated} in focus` : "";
+  const w = measureText(kindText, st.kind) + measureText(countText, st.text) + measureText(focusText, st.focus) + 2 * st.padX + 2 * st.borderX;
+  return { st, kindText, countText, focusText, w, h: st.height };
+}
+
+export function paintAggregateBadge(ctx: CanvasRenderingContext2D, b: BadgeInfo, probe: StyleProbe, lowDetail: boolean, hover: boolean) {
+  const p = badgeParts(b, probe, lowDetail);
+  paintBox(ctx, 0, 0, p.w, p.h, hover ? p.st.hoverBox : p.st.box);
+  const lineTop = p.st.borderX;
+  const lineH = p.h - 2 * p.st.borderX;
+  let x = p.st.borderX + p.st.padX;
+  const parts: Array<[string, TextStyle]> = [[p.kindText, p.st.kind], [p.countText, p.st.text], [p.focusText, p.st.focus]];
+  for (const [t, s] of parts) {
+    if (!t) continue;
+    drawText(ctx, t, s, x, lineTop, lineH);
+    x += measureText(t, s);
+  }
+}
+
+export function paintEdgeLabel(ctx: CanvasRenderingContext2D, text: string, slot: BadgeSlot, borderColor?: string) {
+  const w = measureText(text, slot.text) + 2 * slot.padX + 2 * slot.borderX;
+  const box = borderColor
+    ? { ...slot.box, top: { ...slot.box.top, color: borderColor }, right: { ...slot.box.right, color: borderColor }, bottom: { ...slot.box.bottom, color: borderColor }, left: { ...slot.box.left, color: borderColor } }
+    : slot.box;
+  paintBox(ctx, 0, 0, w, slot.height, box);
+  drawText(ctx, text, slot.text, slot.borderX + slot.padX, slot.borderY + slot.padY, slot.height - 2 * (slot.borderY + slot.padY));
+  return w;
+}
+
+export function edgeLabelWidth(text: string, slot: BadgeSlot) {
+  return measureText(text, slot.text) + 2 * slot.padX + 2 * slot.borderX;
+}

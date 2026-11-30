@@ -1,0 +1,142 @@
+// React host for the P16 WebGL renderer. It takes the same node and edge arrays as <ReactFlow>, hands the
+// existing CanvasPane code an object with the React Flow instance methods it uses, and keeps React state out
+// of the render loop: data changes call scene.setData; zoom and pan never touch React.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { Edge, Node, ReactFlowInstance } from "reactflow";
+import { GraphScene, type Viewport } from "./scene";
+import type { FlowEdge, FlowNode } from "./model";
+import "./webgl.css";
+
+export type WebglSnapshot = (padding: number, background: string) => string;
+
+type Props = {
+  nodes: Node[];
+  edges: Edge[];
+  onNodeClick: (event: MouseEvent, node: Node) => void;
+  onNodeDoubleClick: (event: MouseEvent, node: Node) => void;
+  onNodeContextMenu: (event: MouseEvent, node: Node) => void;
+  onPaneClick: () => void;
+  onMoveEnd?: (viewport: Viewport) => void;
+  onInit?: (instance: ReactFlowInstance) => void;
+  onSnapshotReady?: (snapshot: WebglSnapshot | null) => void;
+  onError?: (error: unknown) => void;
+  children?: ReactNode;
+};
+
+declare global {
+  interface Window {
+    /** P16 diagnostics: read-only renderer statistics for measurement harnesses. */
+    __cogicWebglStats?: GraphScene["stats"];
+    /** P16 diagnostics: read-only screen geometry (where nodes, headers and badges are drawn). */
+    __cogicWebglDebug?: {
+      geometry: () => ReturnType<GraphScene["debugGeometry"]>;
+      headerAt: (x: number, y: number) => string | null;
+    };
+  }
+}
+
+/** The subset of ReactFlowInstance that CanvasPane calls. */
+function makeInstance(scene: GraphScene): ReactFlowInstance {
+  const inst = {
+    fitView: (o?: { padding?: number; duration?: number; minZoom?: number; maxZoom?: number }) => scene.fitView(o),
+    setCenter: (x: number, y: number, o?: { zoom?: number; duration?: number }) => scene.setCenter(x, y, o),
+    setViewport: (vp: Viewport, o?: { duration?: number }) => scene.setViewport(vp, o),
+    getViewport: () => scene.getViewport(),
+    getZoom: () => scene.getViewport().zoom,
+    zoomIn: (o?: { duration?: number }) => scene.zoomBy(1.2, o?.duration ?? 0),
+    zoomOut: (o?: { duration?: number }) => scene.zoomBy(1 / 1.2, o?.duration ?? 0),
+    getNode: (id: string) => scene.getNode(id),
+    getNodes: () => scene.getNodes(),
+    viewportInitialized: true,
+  };
+  return inst as unknown as ReactFlowInstance;
+}
+
+export function PixiGraphCanvas(props: Props) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<GraphScene | null>(null);
+  const propsRef = useRef(props);
+  useLayoutEffect(() => {
+    propsRef.current = props;
+  });
+  const [ready, setReady] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let disposed = false;
+    let scene: GraphScene | null = null;
+    GraphScene.create(host, {
+      onNodeClick: (e, n) => propsRef.current.onNodeClick(e, n as unknown as Node),
+      onNodeDoubleClick: (e, n) => propsRef.current.onNodeDoubleClick(e, n as unknown as Node),
+      onNodeContextMenu: (e, n) => propsRef.current.onNodeContextMenu(e, n as unknown as Node),
+      onPaneClick: () => propsRef.current.onPaneClick(),
+      onMoveEnd: (vp) => propsRef.current.onMoveEnd?.(vp),
+      onError: (error) => {
+        if (!disposed) propsRef.current.onError?.(error);
+      },
+    })
+      .then((s) => {
+        if (disposed) {
+          s.destroy();
+          return;
+        }
+        scene = s;
+        sceneRef.current = s;
+        propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
+        window.__cogicWebglStats = s.stats;
+        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), headerAt: (x, y) => s.debugHeaderAt(x, y) };
+        setReady(true);
+      })
+      .catch((error) => {
+        if (disposed) return;
+        setFailure(String(error));
+        propsRef.current.onError?.(error);
+      });
+    return () => {
+      disposed = true;
+      sceneRef.current = null;
+      propsRef.current.onSnapshotReady?.(null);
+      scene?.destroy();
+      if (window.__cogicWebglStats === scene?.stats) {
+        delete window.__cogicWebglStats;
+        delete window.__cogicWebglDebug;
+      }
+    };
+  }, []);
+
+  // Data changes go straight to the scene; the first data also frames the graph (React Flow's `fitView`).
+  const fittedRef = useRef(false);
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!ready || !scene) return;
+    try {
+      scene.setData(props.nodes as unknown as FlowNode[], props.edges as unknown as FlowEdge[]);
+    } catch (error) {
+      propsRef.current.onError?.(error);
+      return;
+    }
+    if (!fittedRef.current && props.nodes.length) {
+      fittedRef.current = true;
+      // P16-D: CanvasPane's onInit frames the graph itself; fit here only when it did not move the camera,
+      // so the first frame is not laid out (labels, detail level, atlas resolution) for two viewports.
+      const before = scene.getViewport();
+      propsRef.current.onInit?.(makeInstance(scene));
+      const after = scene.getViewport();
+      if (after.x === before.x && after.y === before.y && after.zoom === before.zoom) scene.fitView({ padding: 0.1 });
+    }
+  }, [ready, props.nodes, props.edges]);
+
+  return (
+    <div className="cgWebgl" ref={hostRef} data-renderer="webgl">
+      {failure ? (
+        <div className="canvasNotice canvasOverlay canvasNotice--error">
+          <div className="canvasNoticeTitle">WebGL renderer failed to start</div>
+          <div className="canvasNoticeDetail">{failure}</div>
+        </div>
+      ) : null}
+      {props.children}
+    </div>
+  );
+}

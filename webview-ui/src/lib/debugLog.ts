@@ -12,6 +12,27 @@ export type WebviewDebugEntry = {
 type WebviewDebugStore = {
   entries: WebviewDebugEntry[];
   nextSeq: number;
+  canvasSnapshot?: () => unknown;
+  /** Profile-only record of every group toggle callback and the state it acted on. */
+  groupToggles?: GroupToggleTrace[];
+  /** Profile-only stages of graph snapshot exports (sizes, times, JS heap). */
+  exportTraces?: ExportTraceStage[][];
+};
+
+export type ExportTraceStage = {
+  stage: string;
+  t: number;
+  heapMiB?: number;
+  [key: string]: unknown;
+};
+
+export type GroupToggleTrace = {
+  t: number;
+  kind: "file" | "folder";
+  path: string;
+  sawCollapsed: boolean;
+  sawCollapsing: boolean;
+  branch: "expand" | "collapse";
 };
 
 const MAX_DEBUG_ENTRIES = 80;

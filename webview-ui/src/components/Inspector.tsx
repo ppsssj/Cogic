@@ -1131,7 +1131,7 @@ export function Inspector({
             No node selected. Click a node in the graph.
           </div>
         ) : (
-          <div className="selectedNodeView">
+          <div className="selectedNodeView" data-node-id={selectedNode.id}>
             <div className="kvList selectedNodeBlock">
               <div className="kvRow">
                 <div className="kvKey mono">kind</div>

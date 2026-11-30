@@ -1,0 +1,94 @@
+/*
+ * P16 WebGL renderer.
+ * Hover styles cannot be read from a hidden template (and the webview's stylesheets are cross-origin, so
+ * their rules cannot be read either). These copy the :hover rules of CanvasPane.css under `.cgProbeHover`
+ * so the style probe can measure them. Keep them in sync with CanvasPane.css.
+ */
+.cgProbeRoot .cgChildNode--interactive.cgProbeHover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--cg-node-accent) 100%, white 10%);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fg) 5%, transparent), transparent),
+    color-mix(in srgb, var(--surface1) 82%, transparent);
+}
+
+.cgProbeRoot .cgGroupHeader.cgProbeHover {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--surfaceCanvas) 92%, transparent);
+}
+
+.cgProbeRoot .cgFolderHeader.cgProbeHover {
+  border-color: rgba(251, 191, 36, 0.52);
+  background: color-mix(in srgb, var(--surfaceCanvas) 96%, transparent);
+}
+
+.cgProbeRoot .cgAggregateBadge.cgProbeHover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 28%, var(--surfaceCanvas));
+}
+
+.cgProbeRoot {
+  position: absolute;
+  left: -100000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout style;
+}
+
+.cgProbeRoot > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.cgWebgl {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.cgWebgl > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cgWebgl--pointer {
+  cursor: pointer;
+}
+
+.cgWebgl--grabbing {
+  cursor: grabbing;
+}
+
+/* Semantic controls are positioned over the item only while it has keyboard focus. */
+.cgWebglKeyboard {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cgWebglKeyboard > button {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cgWebglKeyboard > button:focus-visible {
+  opacity: 1;
+  color: transparent;
+  background: transparent;
+  border-radius: 5px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

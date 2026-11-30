@@ -1,4 +1,5 @@
 .vscode/**
+.vscode-test
 .vscode-test/**
 sample-workspace/**
 test-workspace/**
@@ -18,3 +19,4 @@ vsc-extension-quickstart.md
 out/test/**
 scripts/**
 e2e/**
+P16_HANDOFF.md

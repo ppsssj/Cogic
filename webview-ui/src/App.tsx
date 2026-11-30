@@ -689,6 +689,8 @@ export default function App() {
   const [analysis, setAnalysis] = useState<AnalysisPayload>(null);
   // Hidden setting cogic.experimental.dataflowMotion; safe (static dashes) until told otherwise (P15-RC).
   const [dataflowMotion, setDataflowMotion] = useState<DataflowMotionPolicy>(DEFAULT_DATAFLOW_MOTION_POLICY);
+  // Hidden setting cogic.experimental.renderer (P16 prototype); React Flow until told otherwise.
+  const [canvasRenderer, setCanvasRenderer] = useState<"reactflow" | "webgl">("reactflow");
   const [profileRequestId, setProfileRequestId] = useState<string | null>(null);
 
   const [graphState, setGraphState] = useState<GraphPayload | undefined>(
@@ -1195,6 +1197,12 @@ export default function App() {
 
       if (msg.type === "dataflowMotion") {
         setDataflowMotion(parseDataflowMotionPolicy(msg.payload.policy));
+        return;
+      }
+
+      if (msg.type === "canvasRenderer") {
+        const next = msg.payload.renderer === "webgl" ? "webgl" : "reactflow";
+        setCanvasRenderer(next);
         return;
       }
 
@@ -2947,6 +2955,7 @@ export default function App() {
           onSelectAggregate={selectAggregate}
           onClearAggregate={clearAggregate}
           dataflowMotion={dataflowMotion}
+          renderer={canvasRenderer}
           loadingState={analysisLoading}
           autoLayoutTick={autoLayoutTick}
           workspaceRoot={workspaceRoot}
