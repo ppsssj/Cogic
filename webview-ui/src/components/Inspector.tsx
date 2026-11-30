@@ -23,6 +23,7 @@ import { ActiveFileSnapshot } from "./ActiveFileSnapshot";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
 import type { AggregateSelection } from "./AggregateEdge";
+import { formatSignature } from "../../../src/shared/semanticProjection";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
 import "./Inspector.css";
 
@@ -230,19 +231,8 @@ type NodeSig = {
 type GraphNodeWithSig = GraphNode & { sig?: NodeSig; signature?: string };
 
 function fmtSig(n: GraphNodeWithSig) {
-  if (n.sig && Array.isArray(n.sig.params)) {
-    const params = n.sig.params
-      .map((p) => {
-        const opt = p.optional ? "?" : "";
-        const ty = p.type ? `: ${p.type}` : "";
-        return `${p.name}${opt}${ty}`;
-      })
-      .join(", ");
-    const ret = n.sig.returnType ? `: ${n.sig.returnType}` : "";
-    return `(${params})${ret}`;
-  }
-
-  return n.signature?.trim() ? n.signature : "(none)";
+  // Shared with the canvas Detail level (P17-B), so both show the same text.
+  return formatSignature(n) ?? "(none)";
 }
 
 function fmtAnalyzerMode(mode: string | undefined) {

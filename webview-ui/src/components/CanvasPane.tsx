@@ -51,7 +51,7 @@ import type {
   UINotice,
 } from "../lib/vscode";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
-import { createSemanticZoom, type SemanticZoom } from "../../../src/shared/semanticZoom";
+import { createSemanticZoom, type SemanticLod, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
   shouldShowFlowMarker,
@@ -67,7 +67,29 @@ import {
   isFocusPaused,
   type FocusNeighborhood,
 } from "../../../src/shared/focusNeighborhood";
-import { aggregateEdges, type DrawnEdge } from "../../../src/shared/edgeAggregation";
+import type { DrawnEdge } from "../../../src/shared/edgeAggregation";
+import {
+  absolutePosition,
+  anchorToLayout,
+  formatSignature,
+  buildFileGroupIdByFile,
+  checkDrawnEdgeKinds,
+  checkEdgePartition,
+  dirName,
+  folderKeyForFile,
+  getCollapsedFolderAncestorForFile,
+  getFolderPathChain,
+  groupCountText,
+  MODULE_CONTROL_HANDLE,
+  MODULE_DATAFLOW_HANDLE,
+  normalizePath,
+  overviewCollapsedFiles,
+  projectEdges,
+  projectNodes,
+  semanticallyHidden,
+  summarizeFile,
+  summarizeFolder,
+} from "../../../src/shared/semanticProjection";
 import {
   AggregateBadge,
   AggregateBadgeScale,
@@ -90,6 +112,9 @@ import { renderJpeg } from "../lib/snapshotJpeg";
  * process private memory). The image is read back once, which is what this setting is for.
  */
 const SNAPSHOT_CANVAS_SETTINGS: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+
+/** Never mutated: the empty file transition sets of a projected pass. */
+const EMPTY_PATHS = new Set<string>();
 
 /** Profiling harness only: records the stages of one snapshot export. Returns a no-op otherwise. */
 function startExportTrace(detail: Record<string, unknown>) {
@@ -186,6 +211,8 @@ type FileGroupData = {
   kind: "file";
   file: string;
   count: number;
+  /** P17-B Overview: what the current graph holds inside this group, shown instead of the count. */
+  summary?: string;
   collapsed?: boolean;
   transitionState?: "collapsing" | "expanding";
   onSelect?: () => void;
@@ -199,6 +226,8 @@ type FolderGroupData = {
   kind: "folder";
   path: string;
   count: number;
+  /** P17-B Overview: what the current graph holds inside this group, shown instead of the count. */
+  summary?: string;
   collapsed?: boolean;
   transitionState?: "collapsing" | "expanding";
   onSelect?: () => void;
@@ -237,6 +266,21 @@ const EXPORT_BACKGROUND = "#081226";
 function getNodeAbsolutePosition(node: Node<CanvasNodeData>) {
   const absolute = (node as NodeWithAbsolutePosition).positionAbsolute;
   return absolute ?? node.position;
+}
+
+/**
+ * P17-B: resolves when the finite CSS transitions and animations running under `root` have finished. Used by export
+ * after a semantic level is suspended: groups change class (180 ms background transitions) and remounted cards
+ * replay the selection pulse (900 ms), which would otherwise be captured midway. Infinite animations (dashes) are
+ * not waited for.
+ */
+async function finishCssTransitions(root: Element) {
+  const running = root.getAnimations({ subtree: true }).filter((a) => {
+    if (a instanceof CSSTransition) return true;
+    const end = a.effect?.getComputedTiming().endTime;
+    return a instanceof CSSAnimation && typeof end === "number" && Number.isFinite(end);
+  });
+  await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
 }
 
 function waitForAnimationFrames(count = 1) {
@@ -337,11 +381,6 @@ function isMultiSelectEvent(
   return event.ctrlKey || event.metaKey;
 }
 
-function dirName(p: string) {
-  const norm = p.replace(/\\/g, "/");
-  const i = norm.lastIndexOf("/");
-  return i >= 0 ? norm.slice(0, i) : "";
-}
 
 function relativePathFromRoot(path: string, workspaceRoot?: string | null) {
   if (!workspaceRoot) return normalizePath(path);
@@ -379,41 +418,7 @@ function formatFileGroupSubtitle(filePath: string, workspaceRoot?: string | null
   };
 }
 
-function folderKeyForFile(filePath: string) {
-  const normalizedDir = normalizePath(dirName(filePath));
-  return normalizedDir || ".";
-}
 
-function getFolderPathChain(folderPath: string, workspaceRoot?: string | null) {
-  const normalizedFolder = normalizePath(folderPath) || ".";
-  if (normalizedFolder === ".") return ["."];
-
-  const normalizedRoot = workspaceRoot
-    ? normalizePath(workspaceRoot).replace(/\/+$/, "")
-    : null;
-  if (normalizedRoot) {
-    if (normalizedFolder === normalizedRoot) {
-      return [normalizedFolder];
-    }
-
-    const rootPrefix = `${normalizedRoot}/`;
-    if (normalizedFolder.startsWith(rootPrefix)) {
-      const relativePath = normalizedFolder.slice(rootPrefix.length);
-      const segments = relativePath.split("/").filter(Boolean);
-      if (!segments.length) {
-        return [normalizedFolder];
-      }
-
-      let currentPath = normalizedRoot;
-      return segments.map((segment) => {
-        currentPath = `${currentPath}/${segment}`;
-        return currentPath;
-      });
-    }
-  }
-
-  return [normalizedFolder];
-}
 
 function getVisibleFolderPathsForFiles(
   filePaths: Iterable<string>,
@@ -429,15 +434,6 @@ function getVisibleFolderPathsForFiles(
   return folderPaths;
 }
 
-function getCollapsedFolderAncestorForFile(
-  filePath: string,
-  collapsedFolders: Set<string>,
-  workspaceRoot?: string | null,
-) {
-  const folderPath = folderKeyForFile(filePath);
-  const folderChain = getFolderPathChain(folderPath, workspaceRoot);
-  return folderChain.find((ancestorPath) => collapsedFolders.has(ancestorPath)) ?? null;
-}
 
 function folderTitleForPath(folderPath: string, workspaceRoot?: string | null) {
   if (folderPath === ".") {
@@ -520,9 +516,6 @@ function getNodeToneClass(data: CodeNodeData): string {
   return "cgNode--default";
 }
 
-function normalizePath(p: string) {
-  return p.replace(/\\/g, "/");
-}
 
 function comparePos(
   a: { line: number; character: number },
@@ -744,7 +737,7 @@ function CodeNode({
           {badge ? <div className="cgBadge">{badge.toUpperCase()}</div> : null}
         </div>
       </div>
-      <div className="cgNodeSub">{data.subtitle}</div>
+      <div className="cgNodeSub" title={data.subtitle}>{data.subtitle}</div>
       {data.childItems?.length ? (
         <div className="cgChildList">
           <div className="cgChildListHeader">
@@ -819,8 +812,6 @@ function CodeNode({
 }
 
 /** Handles on an expanded file group for relations whose source is the file node (top-level code). */
-const MODULE_CONTROL_HANDLE = "out-module";
-const MODULE_DATAFLOW_HANDLE = "out-module-dataflow";
 
 function FileGroupNode({
   data,
@@ -893,7 +884,7 @@ function FileGroupNode({
             {data.subtitle}
           </span>
           <span className="cgGroupCount">
-            {data.collapsed ? `${data.count} hidden` : `${data.count} nodes`}
+            {groupCountText("file", data.count, Boolean(data.collapsed), data.summary)}
           </span>
         </div>
       </button>
@@ -957,7 +948,7 @@ function FolderGroupNode({
             {data.subtitle}
           </span>
           <span className="cgFolderCount">
-            {data.collapsed ? `${data.count} files hidden` : `${data.count} files`}
+            {groupCountText("folder", data.count, Boolean(data.collapsed), data.summary)}
           </span>
         </div>
       </button>
@@ -1153,7 +1144,7 @@ function SemanticZoomReporter({
       live = false;
       unsubscribe();
     };
-  }, [semanticZoom, store]);
+  }, [restoringRef, semanticZoom, store]);
   return null;
 }
 
@@ -1204,167 +1195,8 @@ function KeepRestoredCamera({
   return null;
 }
 
-function buildFileGroupIdByFile(graph?: GraphPayload) {
-  const map = new Map<string, string>();
-  if (!graph) return map;
-
-  for (const node of graph.nodes) {
-    if (node.kind === "file") {
-      map.set(normalizePath(node.file), node.id);
-    }
-  }
-
-  for (const node of graph.nodes) {
-    const fileKey = normalizePath(node.file);
-    if (!map.has(fileKey)) {
-      map.set(fileKey, `file:${node.file}`);
-    }
-  }
-
-  return map;
-}
 
 /** Maps relations to what is drawn. Depends only on the graph and the collapse state. */
-function buildDrawnEdges(
-  graph?: GraphPayload,
-  collapsedFilePaths?: Set<string>,
-  collapsedFolderPaths?: Set<string>,
-  workspaceRoot?: string | null,
-): DrawnEdge[] {
-  if (!graph) return [];
-  const collapsedFiles = collapsedFilePaths ?? new Set<string>();
-  const collapsedFolders = collapsedFolderPaths ?? new Set<string>();
-
-  const existingNodeIds = new Set(graph.nodes.map((n) => n.id));
-  const collapsedNodeIds = new Set(
-    graph.nodes
-      .filter((n) => n.parentId && existingNodeIds.has(n.parentId))
-      .map((n) => n.id),
-  );
-  const parentIdByNodeId = new Map(
-    graph.nodes
-      .filter((n) => n.parentId && existingNodeIds.has(n.parentId))
-      .map((n) => [n.id, n.parentId as string]),
-  );
-
-  const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
-  const fileGroupIdByFile = buildFileGroupIdByFile(graph);
-  const visibleNodeKindById = new Map<string, GraphNode["kind"] | "fileGroup" | "folderGroup">();
-  for (const node of graph.nodes) {
-    const fileKey = normalizePath(node.file);
-    const collapsedFolderPath = getCollapsedFolderAncestorForFile(
-      fileKey,
-      collapsedFolders,
-      workspaceRoot,
-    );
-    const visibleId =
-      node.kind !== "file" && collapsedFolderPath
-        ? `folder:${collapsedFolderPath}`
-        : node.kind !== "file" && collapsedFiles.has(fileKey)
-          ? (fileGroupIdByFile.get(fileKey) ?? `file:${node.file}`)
-          : (parentIdByNodeId.get(node.id) ?? node.id);
-    const visibleKind =
-      node.kind !== "file" && collapsedFolderPath
-        ? "folderGroup"
-        : node.kind !== "file" && collapsedFiles.has(fileKey)
-          ? "fileGroup"
-          : node.kind;
-    if (!visibleNodeKindById.has(visibleId)) {
-      visibleNodeKindById.set(visibleId, visibleKind);
-    }
-  }
-  const remappedEdges = graph.edges
-    .map((e) => {
-      const sourceNode = nodeById.get(e.source);
-      const targetNode = nodeById.get(e.target);
-      if (!sourceNode || !targetNode) {
-        return null;
-      }
-
-      const sourceFileKey = normalizePath(sourceNode.file);
-      const targetFileKey = normalizePath(targetNode.file);
-      const sourceCollapsedFolderPath = getCollapsedFolderAncestorForFile(
-        sourceFileKey,
-        collapsedFolders,
-        workspaceRoot,
-      );
-      const targetCollapsedFolderPath = getCollapsedFolderAncestorForFile(
-        targetFileKey,
-        collapsedFolders,
-        workspaceRoot,
-      );
-      const sourceFolderCollapsed = Boolean(sourceCollapsedFolderPath);
-      const targetFolderCollapsed = Boolean(targetCollapsedFolderPath);
-      const sourceFileCollapsed = collapsedFiles.has(sourceFileKey);
-      const targetFileCollapsed = collapsedFiles.has(targetFileKey);
-
-      if (
-        sourceFolderCollapsed &&
-        targetFolderCollapsed &&
-        sourceCollapsedFolderPath === targetCollapsedFolderPath
-      ) {
-        return null;
-      }
-
-      if (sourceFileCollapsed && targetFileCollapsed && sourceFileKey === targetFileKey) {
-        return null;
-      }
-
-      return {
-        ...e,
-        source: sourceFolderCollapsed
-          ? `folder:${sourceCollapsedFolderPath}`
-          : sourceFileCollapsed
-            ? (fileGroupIdByFile.get(sourceFileKey) ?? `file:${sourceNode.file}`)
-            : (parentIdByNodeId.get(e.source) ?? e.source),
-        target: targetFolderCollapsed
-          ? `folder:${targetCollapsedFolderPath}`
-          : targetFileCollapsed
-            ? (fileGroupIdByFile.get(targetFileKey) ?? `file:${targetNode.file}`)
-            : (parentIdByNodeId.get(e.target) ?? e.target),
-        originalSource: e.source,
-        originalTarget: e.target,
-        sourceHandleId: sourceFolderCollapsed
-          ? (e.kind === "dataflow" ? "out-dataflow" : "out-control")
-          : sourceFileCollapsed
-          ? (e.kind === "dataflow" ? "out-dataflow" : "out-control")
-          : sourceNode.kind === "file"
-          ? (e.kind === "dataflow" ? MODULE_DATAFLOW_HANDLE : MODULE_CONTROL_HANDLE)
-          : (parentIdByNodeId.has(e.source) ? `out-child-${e.source}` : undefined),
-        targetHandleId: targetFolderCollapsed
-          ? (e.kind === "dataflow" ? "in-dataflow" : "in-control")
-          : targetFileCollapsed
-          ? (e.kind === "dataflow" ? "in-dataflow" : "in-control")
-          : (parentIdByNodeId.has(e.target) ? `in-child-${e.target}` : undefined),
-        collapsedBridge:
-          sourceFolderCollapsed ||
-          targetFolderCollapsed ||
-          sourceFileCollapsed ||
-          targetFileCollapsed,
-      };
-    })
-    .filter((edge): edge is NonNullable<typeof edge> => Boolean(edge))
-    // Distinct members of one class share a rendered parent node but use
-    // separate child handles. Keep those edges; suppress true self-loops and
-    // collapsed groups that map both endpoints to the same visual anchor.
-    .filter((e) => e.source !== e.target || (
-      e.originalSource !== e.originalTarget &&
-      Boolean(e.sourceHandleId?.startsWith("out-child-") && e.targetHandleId?.startsWith("in-child-"))
-    ));
-
-  return aggregateEdges(remappedEdges).filter((e) => {
-    const srcKind = visibleNodeKindById.get(e.source);
-    const tgtKind = visibleNodeKindById.get(e.target);
-    if (!srcKind || !tgtKind) return false;
-
-    // The file node is drawn as its group. A relation of the module's top-level code (source: the
-    // file node) is drawn from the group header; other file endpoints are drawn only as bridges.
-    const fromModuleTopLevel = srcKind === "file" && tgtKind !== "file";
-    if ((srcKind === "file" || tgtKind === "file") && !e.collapsedBridge && !fromModuleTopLevel) return false;
-    if (collapsedNodeIds.has(e.source) || collapsedNodeIds.has(e.target)) return false;
-    return true;
-  });
-}
 
 function toReactFlowEdges(
   visibleEdges: DrawnEdge[],
@@ -2741,6 +2573,26 @@ export const CanvasPane = memo(function CanvasPane({
     [expandingFolderPaths, visibleFolderPathSet],
   );
   const fileGroupIdByFile = useMemo(() => buildFileGroupIdByFile(graph), [graph]);
+
+  // ---------- P17-B semantic projection ----------
+  // The applied Semantic Zoom level as React state: it changes only at level boundaries (the controller hears every
+  // zoom), so zooming within a level renders nothing. Null = existing representation (off, suspended, no camera).
+  const [semanticLod, setSemanticLod] = useState<SemanticLod | null>(() => semanticZoom.applied);
+  const semanticLodRef = useRef(semanticLod);
+  useLayoutEffect(() => {
+    semanticLodRef.current = semanticLod;
+  }, [semanticLod]);
+  useLayoutEffect(() => {
+    setSemanticLod(semanticZoom.applied);
+    return semanticZoom.subscribe(setSemanticLod);
+  }, [semanticZoom]);
+  const overviewActive = semanticLod === "overview";
+  // What the canvas draws as collapsed files. Overview draws every file of the current graph as its file group; the
+  // user's own collapsed set is not changed and is what Structure draws again. Folders always keep the user state.
+  const displayCollapsedFilePathSet = useMemo(
+    () => (overviewActive ? overviewCollapsedFiles(visibleFilePathSet, EMPTY_PATHS) : collapsedFilePathSet),
+    [collapsedFilePathSet, overviewActive, visibleFilePathSet],
+  );
   useEffect(() => {
     if (!collapsingFilePaths.length) return;
 
@@ -2854,8 +2706,17 @@ export const CanvasPane = memo(function CanvasPane({
       const normalized = normalizePath(filePath);
       const groupNodeId = fileGroupIdByFile.get(normalized) ?? `file:${filePath}`;
       const view = groupToggleViewRef.current.file;
-      const expand = toggleExpands(view, normalized);
-      traceGroupToggle({ kind: "file", path: normalized, sawCollapsed: view.collapsed.has(normalized), sawCollapsing: view.collapsing.has(normalized), branch: expand ? "expand" : "collapse" });
+      // P17-B: in Overview every file is drawn collapsed by the projection, so activating one means "open this file":
+      // it is expanded in the user's state if the user had it collapsed (an explicit user command) and followed by
+      // the camera, which leaves Overview. It never collapses the user's state from a group that only looks collapsed.
+      const drill = semanticLodRef.current === "overview";
+      const expand = drill ? view.collapsed.has(normalized) || view.collapsing.has(normalized) : toggleExpands(view, normalized);
+      traceGroupToggle({ kind: "file", path: normalized, sawCollapsed: view.collapsed.has(normalized), sawCollapsing: view.collapsing.has(normalized), branch: drill ? (expand ? "drill-expand" : "drill") : expand ? "expand" : "collapse" });
+      if (drill && !expand) {
+        suppressTopologyFit();
+        setGroupFollowRequest((current) => ({ nodeId: groupNodeId, token: (current?.token ?? 0) + 1 }));
+        return;
+      }
       suppressTopologyFit();
       if (expand) {
         setGroupFollowRequest((current) => ({
@@ -2930,7 +2791,7 @@ export const CanvasPane = memo(function CanvasPane({
         return collapsedFileGroupId ?? nodeId;
       }
 
-      if (collapsedFilePathSet.has(normalizedFile)) {
+      if (displayCollapsedFilePathSet.has(normalizedFile)) {
         return collapsedFileGroupId ?? nodeId;
       }
 
@@ -2939,7 +2800,7 @@ export const CanvasPane = memo(function CanvasPane({
       );
       return hasParent ? (target.parentId as string) : target.id;
     },
-    [collapsedFilePathSet, collapsedFolderPathSet, fileGroupIdByFile, graph, workspaceRoot],
+    [displayCollapsedFilePathSet, collapsedFolderPathSet, fileGroupIdByFile, graph, workspaceRoot],
   );
   const searchHitIds = useMemo(
     () => getSearchHitIds(filteredGraph, searchQuery),
@@ -3033,17 +2894,19 @@ export const CanvasPane = memo(function CanvasPane({
   const activeFocus = focusPaused ? null : focusNeighborhood;
   const focusUiState = getFocusUiState(focusMode, Boolean(focusNeighborhood), focusPaused);
 
-  const nodes = useMemo<Array<Node<CanvasNodeData>>>(
-    () =>
-      measureProfile(() => toReactFlowNodes(
+  // P17-B: one node builder for the Structure pass (the user's group state) and the Overview pass (projected file
+  // state); everything but the file sets is shared, so both passes describe the same graph.
+  const buildNodesFor = useCallback(
+    (files: { collapsed: Set<string>; collapsing: Set<string>; expanding: Set<string> }) =>
+      toReactFlowNodes(
         filteredGraph,
         searchHitIds,
         analysisDiagnostics,
         visibleHighlightedNodeIds,
         selectedNodeIds,
-        collapsedFilePathSet,
-        collapsingFilePathSet,
-        expandingFilePathSet,
+        files.collapsed,
+        files.collapsing,
+        files.expanding,
         collapsedFolderPathSet,
         collapsingFolderPathSet,
         expandingFolderPathSet,
@@ -3105,13 +2968,10 @@ export const CanvasPane = memo(function CanvasPane({
         },
         handleToggleFileGroup,
         handleToggleFolderGroup,
-      ), (duration) => { profileTimes.current.nodesMs = duration; }),
+      ),
     [
       analysisDiagnostics,
       cancelCanvasFocus,
-      collapsedFilePathSet,
-      collapsingFilePathSet,
-      expandingFilePathSet,
       collapsedFolderPathSet,
       collapsingFolderPathSet,
       expandingFolderPathSet,
@@ -3130,6 +2990,83 @@ export const CanvasPane = memo(function CanvasPane({
       workspaceRoot,
     ],
   );
+  const structureNodes = useMemo(
+    () =>
+      measureProfile(
+        () => buildNodesFor({ collapsed: collapsedFilePathSet, collapsing: collapsingFilePathSet, expanding: expandingFilePathSet }),
+        (duration) => { profileTimes.current.nodesMs = duration; },
+      ),
+    [buildNodesFor, collapsedFilePathSet, collapsingFilePathSet, expandingFilePathSet],
+  );
+  const graphNodeById = useMemo(
+    () => new Map((filteredGraph?.nodes ?? []).map((node) => [node.id, node])),
+    [filteredGraph],
+  );
+  // Overview summaries: what the current graph contains per file and folder (never more than was analyzed).
+  const overviewSummaries = useMemo(() => {
+    if (!overviewActive || !filteredGraph) return null;
+    const nodesByFile = new Map<string, GraphNode[]>();
+    for (const node of filteredGraph.nodes) {
+      const key = normalizePath(node.file);
+      const list = nodesByFile.get(key) ?? [];
+      if (node.kind !== "file") list.push(node);
+      nodesByFile.set(key, list);
+    }
+    const folderTotals = new Map<string, { files: number; elements: number }>();
+    for (const [file, list] of nodesByFile) {
+      for (const folder of getFolderPathChain(folderKeyForFile(file), workspaceRoot)) {
+        const t = folderTotals.get(folder) ?? { files: 0, elements: 0 };
+        t.files += 1;
+        t.elements += list.length;
+        folderTotals.set(folder, t);
+      }
+    }
+    return {
+      file: (file: string) => summarizeFile(nodesByFile.get(normalizePath(file)) ?? []),
+      folder: (folder: string) => {
+        const t = folderTotals.get(folder);
+        return t ? summarizeFolder(t.files, t.elements) : undefined;
+      },
+    };
+  }, [filteredGraph, overviewActive, workspaceRoot]);
+  const projectionTimes = useRef({ overviewMs: 0, detailMs: 0 });
+  // Overview pass: the same builder with every file collapsed, anchored to the Structure layout (no relayout), and
+  // group headers carrying their summary. Computed only while Overview is applied.
+  const overviewNodes = useMemo(() => {
+    if (!overviewActive || !overviewSummaries) return null;
+    return measureProfile(() => {
+      const projected = buildNodesFor({ collapsed: displayCollapsedFilePathSet, collapsing: EMPTY_PATHS, expanding: EMPTY_PATHS });
+      return anchorToLayout(projected, structureNodes).map((node) => {
+        if (node.type === "fileGroup") {
+          const data = node.data as FileGroupData;
+          return { ...node, data: { ...data, summary: overviewSummaries.file(data.file) } as CanvasNodeData };
+        }
+        if (node.type === "folderGroup") {
+          const data = node.data as FolderGroupData;
+          return { ...node, data: { ...data, summary: overviewSummaries.folder(data.path) } as CanvasNodeData };
+        }
+        return node;
+      });
+    }, (duration) => { projectionTimes.current.overviewMs = duration; });
+  }, [buildNodesFor, displayCollapsedFilePathSet, overviewActive, overviewSummaries, structureNodes]);
+  // Detail pass: the Structure layout with each function's and method's signature (as the Inspector shows it) in
+  // the secondary line. Cards keep their size (the line ellipsizes), so nothing moves.
+  const detailNodes = useMemo(() => {
+    if (semanticLod !== "detail") return null;
+    return measureProfile(() => structureNodes.map((node) => {
+      if (node.type !== "code") return node;
+      const data = node.data as CodeNodeData;
+      const own = graphNodeById.get(node.id);
+      const signature = own ? formatSignature(own) : null;
+      const childItems = data.childItems?.map((child) => {
+        const c = graphNodeById.get(child.id);
+        const childSignature = c ? formatSignature(c) : null;
+        return childSignature ? { ...child, subtitle: childSignature } : child;
+      });
+      return { ...node, data: { ...data, subtitle: signature ?? data.subtitle, childItems } as CanvasNodeData };
+    }), (duration) => { projectionTimes.current.detailMs = duration; });
+  }, [graphNodeById, semanticLod, structureNodes]);
+  const nodes = overviewNodes ?? detailNodes ?? structureNodes;
   // Sets a class on each drawn node. Collapsed groups and class cards stand for the members
   // they hide, and the groups around a kept node stay readable.
   const displayNodes = useMemo(() => {
@@ -3177,14 +3114,20 @@ export const CanvasPane = memo(function CanvasPane({
     () => new Map((graph?.nodes ?? []).map((node) => [node.id, node.name])),
     [graph],
   );
-  const drawnEdges = useMemo(
+  const edgeProjection = useMemo(
     () =>
-      measureProfile(() => buildDrawnEdges(
+      measureProfile(() => projectEdges(
         filteredGraph,
-        collapsedFilePathSet,
+        displayCollapsedFilePathSet,
         collapsedFolderPathSet,
         workspaceRoot,
       ), (duration) => { profileTimes.current.drawnEdgesMs = duration; }),
+    [displayCollapsedFilePathSet, collapsedFolderPathSet, filteredGraph, workspaceRoot],
+  );
+  const drawnEdges = edgeProjection.drawn;
+  // Representatives with the user's group state, and with the projection: what the semantic level hides (and why).
+  const userProjection = useMemo(
+    () => projectNodes(filteredGraph, collapsedFilePathSet, collapsedFolderPathSet, workspaceRoot),
     [collapsedFilePathSet, collapsedFolderPathSet, filteredGraph, workspaceRoot],
   );
   const edges = useMemo<Array<Edge<DataflowEdgeData>>>(
@@ -3242,6 +3185,18 @@ export const CanvasPane = memo(function CanvasPane({
         : "empty",
     [filteredGraph],
   );
+  // Profile-only: when a level change is committed and when the frame after it has been drawn.
+  useLayoutEffect(() => {
+    if (!pipelineEnabled) return;
+    const store = window.__CODEGRAPH_WEBVIEW_DEBUG__;
+    if (!store) return;
+    const entry = { lod: semanticLod, changedAt: semanticZoom.state.lastChangeAt, committedAt: performance.now(), displayNodes: displayNodes.length, displayEdges: edges.length } as NonNullable<typeof store.lodTransitions>[number];
+    (store.lodTransitions ??= []).push(entry);
+    if (store.lodTransitions.length > 50) store.lodTransitions.shift();
+    requestAnimationFrame(() => requestAnimationFrame(() => { entry.stableAt = performance.now(); }));
+    // Only level changes; display counts are read at that commit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [semanticLod]);
   // Generate semantic diagnostics only when the profiling harness requests them.
   useLayoutEffect(() => {
     if (!pipelineEnabled) return;
@@ -3250,6 +3205,44 @@ export const CanvasPane = memo(function CanvasPane({
     const snapshot = () => ({
       renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
       semanticZoom: { ...semanticZoom.state, attribute: canvasFlowRef.current?.dataset.semanticLod ?? null },
+      projection: (() => {
+        const projected = projectNodes(filteredGraph, displayCollapsedFilePathSet, collapsedFolderPathSet, workspaceRoot);
+        const hidden = semanticallyHidden(userProjection, projected);
+        const excluded: Record<string, number> = {};
+        for (const e of edgeProjection.excluded) excluded[e.reason] = (excluded[e.reason] ?? 0) + 1;
+        return {
+          level: semanticLod,
+          analyzed: { nodes: filteredGraph?.nodes.length ?? 0, edges: filteredGraph?.edges.length ?? 0, distinctEdges: new Set(filteredGraph?.edges.map((e) => e.id)).size },
+          display: { nodes: displayNodes.length, edges: edges.length, codeNodes: displayNodes.filter((n) => n.type === "code").length },
+          drawnEdges: edgeProjection.drawn.length,
+          aggregated: edgeProjection.drawn.filter((e) => e.aggregated).length,
+          internal: edgeProjection.internal.length,
+          excluded,
+          partitionProblems: checkEdgePartition(filteredGraph, edgeProjection),
+          kindProblems: checkDrawnEdgeKinds(filteredGraph, edgeProjection.drawn),
+          aggregates: edgeProjection.drawn.filter((e) => e.aggregated).map((e) => ({ id: e.id, kind: e.kind, source: e.source, target: e.target, members: e.members.map((m) => m.id).sort() })).sort((a, b) => a.id.localeCompare(b.id)),
+          hiddenBySemanticLevel: hidden.size,
+          selectedRepresentative: selectedNodeId ? { id: selectedNodeId, user: userProjection.get(selectedNodeId) ?? null, projected: projected.get(selectedNodeId) ?? null } : null,
+          userCollapsedFiles: [...collapsedFilePathSet].sort(),
+          displayNodeIds: displayNodes.map((n) => n.id).sort(),
+          drawnEdgeIds: edges.map((e) => e.id).sort(),
+          rendererNodeIds: (rfRef.current?.getNodes() ?? []).map((n) => n.id).sort(),
+          selectedDisplayIds: displayNodes.filter((n) => n.selected || (n.data as { selected?: boolean }).selected).map((n) => n.id).sort(),
+          selectedSubtitle: (() => {
+            if (!selectedNodeId) return null;
+            for (const n of displayNodes) {
+              const data = n.data as CodeNodeData;
+              if (n.id === selectedNodeId) return data.subtitle ?? null;
+              const child = data.childItems?.find((c) => c.id === selectedNodeId);
+              if (child) return child.subtitle;
+            }
+            return null;
+          })(),
+          selectedSignature: selectedNodeId && graphNodeById.get(selectedNodeId) ? formatSignature(graphNodeById.get(selectedNodeId)!) : null,
+          displayCollapsedFiles: displayCollapsedFilePathSet.size,
+          times: { ...projectionTimes.current, edgesMs: profileTimes.current.drawnEdgesMs },
+        };
+      })(),
       canvasRenders: store.canvasRenders ?? 0,
       restoredAfterFit: store.restoredAfterFit ?? 0,
       graph: filteredGraphSignature,
@@ -3516,6 +3509,19 @@ export const CanvasPane = memo(function CanvasPane({
   const onFocusSelection = () => {
     const inst = rfRef.current;
     if (!inst || !visibleSelectedNodeId) return;
+    // P17-B: Overview anchors to the Structure layout, so the hidden element's Structure position is where it
+    // appears once the camera's zoom brings Structure back. Focus there instead of on its group.
+    if (semanticLod === "overview" && selectedNodeId) {
+      const structureId = userProjection.get(selectedNodeId)?.visibleId ?? selectedNodeId;
+      const target = structureNodes.find((node) => node.id === structureId);
+      const pos = target ? absolutePosition(structureNodes, structureId) : null;
+      if (target && pos) {
+        const width = Number(target.style?.width) || target.width || 210;
+        const height = Number(target.style?.height) || target.height || 72;
+        void inst.setCenter(pos.x + width / 2, pos.y + height / 2, { zoom: 1.2, duration: 320 });
+        return;
+      }
+    }
 
     const node = inst.getNode(visibleSelectedNodeId);
     if (!node) return;
@@ -3528,9 +3534,20 @@ export const CanvasPane = memo(function CanvasPane({
     if (activeWebgl && format === "jpg") {
       const snapshot = webglSnapshotRef.current;
       if (!snapshot) throw new Error("Graph canvas is not ready");
-      return snapshot(EXPORT_PADDING, EXPORT_BACKGROUND);
+      // P17-B: the export contract is the full graph in the user's group state. A semantic level changes the drawn
+      // graph, so suspend it (as React Flow export does) and let the scene receive the Structure graph first.
+      if (semanticZoom.applied === null) return snapshot(EXPORT_PADDING, EXPORT_BACKGROUND);
+      setRenderAllForExport(true);
+      try {
+        await waitForAnimationFrames(4);
+        return snapshot(EXPORT_PADDING, EXPORT_BACKGROUND);
+      } finally {
+        setRenderAllForExport(false);
+      }
     }
 
+    // P17-B: a semantic level applied now is suspended for the export (the full graph in the user's group state).
+    const levelWasApplied = semanticZoom.applied !== null;
     setRenderAllForExport(true);
     try {
       const inst = activeWebgl
@@ -3547,6 +3564,10 @@ export const CanvasPane = memo(function CanvasPane({
       await waitForAnimationFrames(2);
 
       const reactFlowRoot = container.querySelector(".react-flow") as HTMLElement | null;
+      if (levelWasApplied && reactFlowRoot) {
+        await waitForAnimationFrames(1);
+        await finishCssTransitions(reactFlowRoot);
+      }
       const exportViewport = reactFlowRoot?.querySelector(".react-flow__viewport") as HTMLElement | null;
       const renderedNodes = inst.getNodes();
       if (!reactFlowRoot || !exportViewport || renderedNodes.length === 0) {
@@ -3644,7 +3665,7 @@ export const CanvasPane = memo(function CanvasPane({
       setRenderAllForExport(false);
       mark("restored");
     }
-  }, [activeWebgl, visibleHasData]);
+  }, [activeWebgl, semanticZoom, visibleHasData]);
 
   useEffect(() => {
     onRegisterSnapshotExporter?.(exportFullGraphSnapshot);
@@ -3805,8 +3826,15 @@ export const CanvasPane = memo(function CanvasPane({
     visibleTraceActiveNodeId,
   ]);
 
+  // P17-B: a level change moves the visible representative of a highlighted edge or Inspector target; that alone
+  // must not move the camera (the request did not change).
+  const highlightFocusLodRef = useRef(semanticLod);
+  const inspectorFocusLodRef = useRef(semanticLod);
   useEffect(() => {
     if (!ENABLE_AUTO_VIEWPORT_EFFECTS) return;
+    const lodChanged = highlightFocusLodRef.current !== semanticLod;
+    highlightFocusLodRef.current = semanticLod;
+    if (lodChanged) return;
     const inst = rfRef.current;
     if (!inst || !highlightedEdgeId || visibleHighlightedNodeIds.size === 0) return;
 
@@ -3823,17 +3851,20 @@ export const CanvasPane = memo(function CanvasPane({
     const node = firstNode ?? secondNode;
     if (!node) return;
     focusCanvasNode(inst, node, 1.15, 320);
-  }, [highlightedEdgeId, visibleHighlightedNodeIds]);
+  }, [highlightedEdgeId, semanticLod, visibleHighlightedNodeIds]);
 
   useEffect(() => {
     if (!ENABLE_AUTO_VIEWPORT_EFFECTS) return;
+    const lodChanged = inspectorFocusLodRef.current !== semanticLod;
+    inspectorFocusLodRef.current = semanticLod;
+    if (lodChanged) return;
     const inst = rfRef.current;
     if (!inst || !visibleInspectorFocusNodeId || !inspectorFocusRequest) return;
 
     const node = inst.getNode(visibleInspectorFocusNodeId);
     if (!node) return;
     focusCanvasNode(inst, node, 1.18, 320);
-  }, [inspectorFocusRequest, visibleInspectorFocusNodeId]);
+  }, [inspectorFocusRequest, semanticLod, visibleInspectorFocusNodeId]);
 
   useEffect(() => {
     const inst = rfRef.current;

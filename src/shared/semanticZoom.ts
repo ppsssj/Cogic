@@ -91,6 +91,8 @@ export type SemanticZoomState = {
   ignoredZooms: number;
   /** Time spent in listeners for the last applied-level change (ms): the synchronous cost of a transition. */
   lastPublishMs: number | null;
+  /** performance.now() of the last applied-level change. */
+  lastChangeAt: number | null;
   /** The last tracked zooms (newest last), for diagnostics: how a level was reached. */
   recent: Array<{ via: "attach" | "zoom"; source: SemanticZoomSource; zoom: number; lod: SemanticLod }>;
 };
@@ -104,7 +106,7 @@ export type SemanticZoomState = {
 export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC_ZOOM_THRESHOLDS) {
   if (!validThresholds(thresholds)) {throw new Error("invalid semantic zoom thresholds");}
   const state: SemanticZoomState = {
-    enabled: false, suspended: null, lod: null, applied: null, source: null, zoom: null, transitions: 0, ignoredZooms: 0, lastPublishMs: null, recent: [],
+    enabled: false, suspended: null, lod: null, applied: null, source: null, zoom: null, transitions: 0, ignoredZooms: 0, lastPublishMs: null, lastChangeAt: null, recent: [],
   };
   const listeners = new Set<(applied: SemanticLod | null) => void>();
   const effective = () => (state.enabled && !state.suspended ? state.lod : null);
@@ -113,6 +115,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     if (next === state.applied) {return;}
     state.applied = next;
     const t0 = performance.now();
+    state.lastChangeAt = t0;
     for (const listener of [...listeners]) {listener(next);}
     state.lastPublishMs = performance.now() - t0;
   };

@@ -6,7 +6,7 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|semantic|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
+//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|semantic|hsz|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
@@ -134,7 +134,7 @@ async function setup() {
   await quick("Control+P", FILE, path.basename(FILE));
   await page.keyboard.press("Control+B");
   await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
-  if (MODE === "e6" || MODE === "semantic") {
+  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz") {
     // E6 screenshots: the Cogic group fills the editor area (this recreates the webview, so before the frame lookup).
     await quick("Control+Shift+P", ">View: Toggle Maximize Editor Group", "Toggle Maximize Editor Group");
     await quick("Control+Shift+P", ">Notifications: Clear All Notifications", "Clear All Notifications");
@@ -903,6 +903,8 @@ async function verifyRuntime(depthChange) {
     selected: window.__cogicWebglDebug.geometry().nodes.filter((node) => node.selected).map((node) => node.title),
     // P17-A: Semantic Zoom state and whether any drawn card leaves out its secondary text.
     semantic: window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom ?? null,
+    // P17-B: the projected level and how many code nodes are drawn.
+    projection: (() => { const p = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.projection; return p ? { level: p.level, codeNodes: p.display.codeNodes } : null; })(),
     secondaryHidden: window.__cogicWebglDebug.geometry().nodes.filter((n) => n.secondaryHidden).length,
   }));
   // P17-A (SEMANTIC_ZOOM=1): zoom out to Overview first, so runtime debug has something it must not hide.
@@ -913,7 +915,7 @@ async function verifyRuntime(depthChange) {
     for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 120); await sleep(90); }
     await settle();
     semanticBefore = await pause();
-    if (semanticBefore.semantic?.applied !== "overview" || !semanticBefore.secondaryHidden) throw new Error("Overview not applied before debugging: " + JSON.stringify(semanticBefore.semantic));
+    if (semanticBefore.semantic?.applied !== "overview" || semanticBefore.projection?.level !== "overview" || semanticBefore.projection.codeNodes !== 0) throw new Error("Overview not applied before debugging: " + JSON.stringify([semanticBefore.semantic, semanticBefore.projection]));
   }
   await page.locator(".monaco-editor .view-lines").first().click();
   await page.keyboard.press("F5");
@@ -939,13 +941,14 @@ async function verifyRuntime(depthChange) {
   if (semanticSetting) {
     await settle();
     const ended = await pause();
-    result.runtime.semantic = { before: semanticBefore, paused: paused.semantic, stepped: stepped.semantic, ended: ended.semantic, secondaryHidden: { paused: paused.secondaryHidden, stepped: stepped.secondaryHidden, ended: ended.secondaryHidden } };
+    result.runtime.semantic = { before: semanticBefore, paused: paused.semantic, stepped: stepped.semantic, ended: ended.semantic, projection: { before: semanticBefore.projection, paused: paused.projection, stepped: stepped.projection, ended: ended.projection }, secondaryHidden: { paused: paused.secondaryHidden, stepped: stepped.secondaryHidden, ended: ended.secondaryHidden } };
     const problems = [];
     for (const [name, s] of [["paused", paused], ["stepped", stepped]]) {
       if (s.semantic?.suspended !== "runtime" || s.semantic?.applied !== null) problems.push(`${name}: ${JSON.stringify(s.semantic)}`);
       if (s.secondaryHidden) problems.push(`${name}: ${s.secondaryHidden} cards drawn without secondary text`);
+      if (s.projection?.level !== null || !(s.projection?.codeNodes > 0)) problems.push(`${name}: projection ${JSON.stringify(s.projection)}`);
     }
-    if (ended.semantic?.suspended !== null || ended.semantic?.applied !== ended.semantic?.lod) problems.push(`ended: ${JSON.stringify(ended.semantic)}`);
+    if (ended.semantic?.suspended !== null || ended.semantic?.applied !== ended.semantic?.lod || ended.projection?.level !== ended.semantic?.applied) problems.push(`ended: ${JSON.stringify([ended.semantic, ended.projection])}`);
     result.runtime.semanticOk = problems.length === 0;
     if (problems.length) throw new Error("runtime semantic zoom: " + problems.join("; "));
   }
@@ -2530,6 +2533,698 @@ async function verifySemantic(depthChange) {
   result.ok = Object.values(result.checks).every((c) => c.ok);
 }
 
+// P17-B (MODE=hsz, RENDERER=reactflow): hierarchical Semantic Zoom in a real VS Code. The hidden setting starts off
+// (baseline: the existing representation) and is enabled live. Real wheel input. Every check reads CanvasPane's
+// profile-only projection snapshot (display graph, aggregates with members, relation partition, user group state,
+// selection representative) and what each renderer actually holds (renderer node IDs, WebGL geometry).
+// HSZ_EXPORT=skip|only splits the export check into its own session; HSZ_DEST copies screenshots and the record.
+async function verifyHierarchical(depthChange) {
+  const policy = require(path.join(REPO, "out", "shared", "semanticZoom.js"));
+  const T = policy.SEMANTIC_ZOOM_THRESHOLDS;
+  result.checks = {};
+  result.hsz = { levels: {}, switches: [], transitions: [], shots: [], memory: null, offOn: null };
+  const EXPORT_CHECK = "export at Overview equals the disabled export";
+  const KEEP_FOR_EXPORT = ["user group state and selection", "enable live", EXPORT_CHECK];
+  const check = async (name, fn) => {
+    if (process.env.HSZ_EXPORT === "skip" && name === EXPORT_CHECK) return;
+    if (process.env.HSZ_EXPORT === "only" && !KEEP_FOR_EXPORT.includes(name)) return;
+    // HSZ_ONLY=<regex>: debugging aid, runs the setup checks and the matching ones.
+    if (process.env.HSZ_ONLY && !KEEP_FOR_EXPORT.slice(0, 2).includes(name) && !new RegExp(process.env.HSZ_ONLY).test(name)) return;
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
+  };
+  let renderer = RENDERER;
+  const useRenderer = async (r) => {
+    if (r === renderer) return;
+    writeRenderer(r);
+    renderer = r;
+    await waitRenderer(r);
+    await settle();
+  };
+  await generate(depthChange);
+  await waitRenderer(renderer);
+  await settle();
+
+  const raw = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const snap = async () => {
+    const s = await raw();
+    const webgl = await exp(() => {
+      const w = window.__cogicWebglStats;
+      return w && document.querySelector(".cgWebgl") ? { setData: w.edgeWork.setData, edgeRebuilds: w.edgeWork.rebuilds, nodeRebuilds: w.semantic.nodeRebuilds, drawCalls: w.lastDrawCalls, visibleNodes: w.visibleNodes, mesh: w.edgeWork.mesh ? { vertexBytes: w.edgeWork.mesh.vertexBytes, indexBytes: w.edgeWork.mesh.indexBytes, visible: w.edgeWork.mesh.visible } : null, atlasBytes: w.atlas.bytes, lastFrameMs: w.lastFrameMs } : null;
+    });
+    return {
+      renderer: s.renderer, sz: s.semanticZoom, p: s.projection, viewport: (await canvasState()).viewport, effective: s.effective,
+      selectedNodeId: s.selectedNodeId, selectedNodeIds: s.selectedNodeIds, graph: s.graph,
+      inspector: await frame.locator(".selectedNodeView").getAttribute("data-node-id", { timeout: 300 }).catch(() => null),
+      requests: sentRequests().size, canvasRenders: s.canvasRenders, webgl,
+    };
+  };
+  const center = async () => {
+    const box = await paneBox();
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45);
+    return box;
+  };
+  /** One wheel tick at the pane centre; returns the zoom and whether the world point under the cursor held. */
+  const tick = async (dy, wait = 90) => {
+    const box = await paneBox();
+    // Cursor in the renderer's own coordinates (React Flow's .react-flow can sit inside .canvasFlow with an offset).
+    const origin = await exp(() => {
+      const pane = document.querySelector(".canvasFlow").getBoundingClientRect();
+      const own = (document.querySelector(".cgWebgl") ?? document.querySelector(".canvasFlow .react-flow")).getBoundingClientRect();
+      return { dx: own.x - pane.x, dy: own.y - pane.y };
+    });
+    result.hsz.rendererOffset = origin;
+    const cx = box.width * 0.5 - origin.dx, cy = box.height * 0.45 - origin.dy;
+    const before = (await canvasState()).viewport;
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45);
+    await page.mouse.wheel(0, dy);
+    if (wait) await sleep(wait);
+    const after = (await canvasState()).viewport;
+    const wx0 = (cx - before.x) / before.zoom, wy0 = (cy - before.y) / before.zoom;
+    const wx1 = (cx - after.x) / after.zoom, wy1 = (cy - after.y) / after.zoom;
+    return { zoom: after.zoom, anchorDrift: Math.hypot(wx1 - wx0, wy1 - wy0) * after.zoom };
+  };
+  const levelOf = async () => (await raw()).semanticZoom.lod;
+  const reach = async (target) => {
+    await center();
+    const order = ["overview", "structure", "detail"];
+    for (let i = 0; i < 60; i++) {
+      const lod = await levelOf();
+      if (lod === target) { await settle(); return (await canvasState()).viewport.zoom; }
+      await tick(order.indexOf(target) > order.indexOf(lod ?? "structure") ? -120 : 120);
+    }
+    throw new Error(`could not reach ${target}`);
+  };
+  const setEnabled = async (on) => {
+    semanticSetting = on;
+    writeRenderer(renderer);
+    await frame.waitForFunction((on) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.enabled === on, on, { timeout: 15000 });
+    await settle();
+  };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /** Semantic state that a level change, a switch or an export must not change. */
+  const keep = (a, b, { camera = true } = {}) => {
+    const p = [];
+    if (camera && !sameViewport(a.viewport, b.viewport)) p.push(`camera ${JSON.stringify(a.viewport)} -> ${JSON.stringify(b.viewport)}`);
+    if (!same(a.p.userCollapsedFiles, b.p.userCollapsedFiles)) p.push("user collapsed files changed");
+    if (!same(a.effective, b.effective)) p.push("user group state changed");
+    if (a.selectedNodeId !== b.selectedNodeId || !same(a.selectedNodeIds, b.selectedNodeIds)) p.push("selection changed");
+    if (a.inspector !== b.inspector) p.push(`Inspector ${a.inspector} -> ${b.inspector}`);
+    if (a.graph !== b.graph) p.push("analyzed graph changed");
+    if (b.requests !== a.requests) p.push(`analysis requests ${a.requests} -> ${b.requests}`);
+    return p;
+  };
+  /** Invariants of any projected state. */
+  const sound = (s) => {
+    const p = [];
+    if (s.p.partitionProblems.length) p.push("relation partition: " + s.p.partitionProblems.slice(0, 3).join("; "));
+    if (s.p.kindProblems.length) p.push("aggregate kinds: " + s.p.kindProblems.slice(0, 3).join("; "));
+    if (!same(s.p.rendererNodeIds, s.p.displayNodeIds)) p.push(`${s.renderer} holds ${s.p.rendererNodeIds.length} nodes, display graph ${s.p.displayNodeIds.length}`);
+    if (s.p.level !== s.sz.applied) p.push(`projection level ${s.p.level}, applied ${s.sz.applied}`);
+    const rep = s.p.selectedRepresentative?.projected?.visibleId;
+    if (rep && !s.p.selectedDisplayIds.includes(rep)) p.push(`selected representative ${rep} not highlighted`);
+    return p;
+  };
+  const levelRecord = (s) => ({
+    zoom: +s.viewport.zoom.toFixed(3), level: s.p.level, analyzed: s.p.analyzed, display: s.p.display, drawnEdges: s.p.drawnEdges,
+    aggregated: s.p.aggregated, internal: s.p.internal, excluded: s.p.excluded, hiddenBySemanticLevel: s.p.hiddenBySemanticLevel,
+    times: s.p.times, selectedRepresentative: s.p.selectedRepresentative,
+  });
+  const shot = async (key, note, target = "canvas") => {
+    const dest = process.env.HSZ_DEST;
+    const s = await snap();
+    const file = path.join(OUT, `P17B-${key}-${s.renderer}.png`);
+    await exp(() => { const st = document.createElement("style"); st.id = "hsz-hide-notice"; st.textContent = ".canvasNotice.canvasOverlay{visibility:hidden!important}"; document.head.append(st); });
+    await (target === "app" ? frame.locator("#root") : frame.locator(".canvasFlow")).screenshot({ path: file });
+    await exp(() => document.getElementById("hsz-hide-notice")?.remove());
+    if (dest) { fs.mkdirSync(dest, { recursive: true }); fs.copyFileSync(file, path.join(dest, path.basename(file))); }
+    const rec = { key, note, file: path.basename(file), renderer: s.renderer, zoom: s.viewport.zoom, viewport: s.viewport, enabled: s.sz.enabled, level: s.p.level,
+      displayNodes: s.p.display.nodes, displayEdges: s.p.display.edges, codeNodes: s.p.display.codeNodes, aggregated: s.p.aggregated, internal: s.p.internal,
+      analyzed: s.p.analyzed, graph: s.graph, selectedNodeId: s.selectedNodeId, inspector: s.inspector, selectedRepresentative: s.p.selectedRepresentative?.projected?.visibleId ?? null };
+    result.hsz.shots.push(rec);
+    return rec;
+  };
+  const pair = async (key, note, target) => {
+    const first = renderer, other = first === "reactflow" ? "webgl" : "reactflow";
+    const a = await shot(key, note, target);
+    await useRenderer(other);
+    const b = await shot(key, note, target);
+    await useRenderer(first);
+    if (a.level !== b.level || a.displayNodes !== b.displayNodes || a.displayEdges !== b.displayEdges || !sameViewport(a.viewport, b.viewport)) throw new Error(`${key}: renderers differ ${JSON.stringify([a, b]).slice(0, 300)}`);
+    return { level: a.level, zoom: +a.zoom.toFixed(3), nodes: a.displayNodes, edges: a.displayEdges };
+  };
+  const toggleInspector = async (open) => {
+    const b = frame.locator(open ? 'button[title="Show Inspector (I)"]' : 'button[title="Hide Inspector (I)"]');
+    if (await b.count()) { await b.first().press("Enter"); await sleep(600); }
+  };
+
+  // ---- user state and selection (Semantic Zoom off)
+  let userFile = null;
+  await check("user group state and selection", async () => {
+    await toggleInspector(true);
+    // Through the WebGL keyboard layer (every node has a control at any zoom): open one file the default layout
+    // keeps collapsed, so the user state differs from the default, then select a code element.
+    await useRenderer("webgl");
+    await frame.locator(".cgWebglKeyboard button").first().focus();
+    const controls = () => exp(() => [...document.querySelectorAll(".cgWebglKeyboard button")].map((b) => ({ value: b.value, expanded: b.getAttribute("aria-expanded") })));
+    // The export session keeps the default group state: opening a large file (Hono's Context class) makes the full
+    // 2x JPG exceed this 8 GB host's RAM guard (P16-F2 export memory), which is not what the export check is about.
+    const collapsedFile = process.env.HSZ_EXPORT === "only" ? null : (await controls()).find((c) => c.value.startsWith("group:file:") && c.expanded === "false");
+    if (collapsedFile) {
+      await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(collapsedFile.value)}]`).focus();
+      await page.keyboard.press("Enter");
+      await frame.waitForFunction((v) => [...document.querySelectorAll(".cgWebglKeyboard button")].some((b) => b.value === v && b.getAttribute("aria-expanded") === "true"), collapsedFile.value, { timeout: 8000 });
+      await settle();
+      userFile = collapsedFile.value.slice("group:".length);
+    }
+    // HSZ_EXPAND_ALL=1: the user opens every folder and file (a large drawn Structure graph to project).
+    if (process.env.HSZ_EXPAND_ALL === "1") {
+      let opened = 0;
+      for (let round = 0; round < 400; round++) {
+        const next = (await controls()).find((c) => c.value.startsWith("group:") && c.expanded === "false");
+        if (!next) break;
+        await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(next.value)}]`).focus();
+        await page.keyboard.press("Enter");
+        await frame.waitForFunction((v) => [...document.querySelectorAll(".cgWebglKeyboard button")].some((b) => b.value === v && b.getAttribute("aria-expanded") === "true"), next.value, { timeout: 8000 });
+        opened++;
+      }
+      await settle();
+      result.hsz.expandedAll = opened;
+    }
+    const nodeControl = (await controls()).find((c) => c.value.startsWith("node:"));
+    if (!nodeControl) throw new Error("no code node control");
+    await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(nodeControl.value)}]`).focus();
+    await page.keyboard.press("Enter");
+    const id = nodeControl.value.slice("node:".length);
+    await frame.waitForFunction((id) => document.querySelector(".selectedNodeView")?.getAttribute("data-node-id") === id, id, { timeout: 8000 });
+    await settle();
+    await useRenderer("reactflow");
+    const s = await snap();
+    if (!s.selectedNodeId || s.inspector !== s.selectedNodeId) throw new Error(`selection ${s.selectedNodeId} / Inspector ${s.inspector}`);
+    result.hsz.selected = s.selectedNodeId;
+    return { openedByUser: userFile, selected: s.selectedNodeId, userCollapsedFiles: s.p.userCollapsedFiles.length };
+  });
+
+  // ---- baseline: Semantic Zoom off at an Overview zoom
+  let base = null;
+  await check("off: existing representation at every zoom", async () => {
+    await useRenderer("reactflow");
+    const structure = await snap();
+    for (let i = 0; i < 6; i++) await tick(120);
+    await settle();
+    const far = await snap();
+    if (far.p.level !== null || far.sz.applied !== null) throw new Error(`applied while off: ${far.p.level}`);
+    if (!same(far.p.displayNodeIds, structure.p.displayNodeIds) || !same(far.p.drawnEdgeIds, structure.p.drawnEdgeIds)) throw new Error("display graph changed while off");
+    const p = [...keep(structure, far, { camera: false }), ...sound(far)];
+    if (p.length) throw new Error(p.join("; "));
+    base = far;
+    result.hsz.levels.off = levelRecord(far);
+    return { zoom: far.viewport.zoom, tracked: far.sz.lod, display: far.p.display };
+  });
+
+  await check("enable live", async () => {
+    const before = await snap();
+    await setEnabled(true);
+    const after = await snap();
+    const p = [...keep(before, after), ...sound(after)];
+    if (p.length) throw new Error(p.join("; "));
+    return { level: after.p.level, zoom: after.viewport.zoom };
+  });
+
+  // ---- each level against the Structure baseline (React Flow, then WebGL)
+  let structureRef = null;
+  for (const r of ["reactflow", "webgl"]) {
+    await check(`${r}: Overview -> Structure -> Detail -> Structure`, async () => {
+      await useRenderer(r);
+      await reach("structure");
+      const s0 = await snap();
+      if (r === "reactflow") structureRef = s0;
+      else if (!same(s0.p.displayNodeIds, structureRef.p.displayNodeIds) || !same(s0.p.drawnEdgeIds, structureRef.p.drawnEdgeIds)) throw new Error("WebGL Structure differs from React Flow Structure");
+      const out = {};
+      const drift = [];
+      // Overview
+      await center();
+      const tickLog = [];
+      const logged = async (dy) => {
+        const lodBefore = await levelOf();
+        const t = await tick(dy);
+        tickLog.push({ dy, zoom: +t.zoom.toFixed(4), drift: +t.anchorDrift.toFixed(3), lodBefore, lodAfter: await levelOf() });
+        return t;
+      };
+      result.hsz.ticks ??= {};
+      result.hsz.ticks[r] = tickLog;
+      for (let i = 0; i < 40 && (await levelOf()) !== "overview"; i++) drift.push((await logged(120)).anchorDrift);
+      await settle();
+      const o = await snap();
+      const p = [...keep(s0, o, { camera: false }), ...sound(o)];
+      if (o.p.level !== "overview") p.push(`level ${o.p.level}`);
+      if (o.p.display.nodes >= s0.p.display.nodes) p.push(`Overview draws ${o.p.display.nodes} nodes, Structure ${s0.p.display.nodes}`);
+      if (o.p.display.codeNodes !== 0) p.push(`${o.p.display.codeNodes} code nodes left in Overview`);
+      if (!o.p.selectedRepresentative?.projected || o.p.selectedRepresentative.projected.reason === "visible") p.push("selection not represented by a group");
+      out.overview = levelRecord(o);
+      // back to Structure
+      for (let i = 0; i < 40 && (await levelOf()) !== "structure"; i++) drift.push((await logged(-120)).anchorDrift);
+      await settle();
+      const s1 = await snap();
+      p.push(...keep(s0, s1, { camera: false }), ...sound(s1));
+      if (!same(s1.p.displayNodeIds, s0.p.displayNodeIds) || !same(s1.p.drawnEdgeIds, s0.p.drawnEdgeIds)) p.push("Structure not restored exactly");
+      if (!same(s1.p.selectedDisplayIds, s0.p.selectedDisplayIds)) p.push(`selection highlight ${s0.p.selectedDisplayIds} -> ${s1.p.selectedDisplayIds}`);
+      out.structure = levelRecord(s1);
+      // Detail
+      for (let i = 0; i < 40 && (await levelOf()) !== "detail"; i++) drift.push((await logged(-120)).anchorDrift);
+      await settle();
+      const d = await snap();
+      p.push(...keep(s0, d, { camera: false }), ...sound(d));
+      if (!same(d.p.displayNodeIds, s0.p.displayNodeIds)) p.push("Detail changed the drawn nodes");
+      if (d.p.selectedSignature && d.p.selectedSubtitle !== d.p.selectedSignature) p.push(`Detail shows ${d.p.selectedSubtitle}, Inspector signature ${d.p.selectedSignature}`);
+      if (r === "reactflow" && d.p.selectedSignature) {
+        const dom = await exp((id) => document.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"] .cgNodeSub`)?.textContent ?? null, d.selectedNodeId).catch(() => null);
+        if (dom !== null && dom !== d.p.selectedSignature) p.push(`React Flow card shows ${dom}`);
+        out.detailDom = dom;
+      }
+      out.detail = { ...levelRecord(d), selectedSubtitle: d.p.selectedSubtitle, selectedSignature: d.p.selectedSignature };
+      for (let i = 0; i < 40 && (await levelOf()) !== "structure"; i++) drift.push((await logged(120)).anchorDrift);
+      await settle();
+      const s2 = await snap();
+      if (!same(s2.p.displayNodeIds, s0.p.displayNodeIds)) p.push("Structure not restored after Detail");
+      // The renderer's own wheel anchor can sit a constant distance from the harness cursor (React Flow: about 5 px
+      // per 1.18x tick at every zoom). A level change must add nothing: compare crossing ticks with the other ticks
+      // of the same direction.
+      const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+      const crossing = tickLog.filter((t) => t.lodBefore !== t.lodAfter);
+      const extra = crossing.map((t) => Math.abs(t.drift - median(tickLog.filter((u) => u.lodBefore === u.lodAfter && Math.sign(u.dy) === Math.sign(t.dy)).map((u) => u.drift))));
+      out.anchor = { crossingTicks: crossing.length, maxDriftPx: +Math.max(...drift).toFixed(3), maxExtraAtCrossingPx: +Math.max(0, ...extra).toFixed(3) };
+      if (!crossing.length) p.push("no level-crossing tick recorded");
+      if (out.anchor.maxExtraAtCrossingPx > 0.5) p.push(`level change moved the cursor anchor by ${out.anchor.maxExtraAtCrossingPx}px`);
+      result.hsz.levels[r] = out;
+      if (p.length) throw new Error(p.join("; "));
+      return { overview: out.overview.display, structure: out.structure.display, detail: out.detail.selectedSubtitle, anchor: out.anchor };
+    });
+  }
+
+  await check("WebGL: group anchors do not move between Structure and Overview", async () => {
+    await useRenderer("webgl");
+    await reach("structure");
+    // Step to the Overview boundary without moving the camera between the two reads: the last tick crosses it.
+    for (let i = 0; i < 40; i++) {
+      const z = (await canvasState()).viewport.zoom;
+      if (z <= T.overviewEnter * 1.181 + 1e-6) break;
+      await tick(120);
+    }
+    await settle();
+    const before = await exp(() => window.__cogicWebglDebug.geometry());
+    const vp = before.viewport;
+    await tick(120);
+    await settle();
+    if ((await levelOf()) !== "overview") throw new Error("did not cross into Overview");
+    const after = await exp(() => window.__cogicWebglDebug.geometry());
+    // Compare in world coordinates (the tick zoomed): rect -> world.
+    const world = (r, v) => ({ x: (r.x - v.x) / v.zoom, y: (r.y - v.y) / v.zoom, w: r.w / v.zoom, h: r.h / v.zoom });
+    const host = await exp(() => { const r = document.querySelector(".cgWebgl").getBoundingClientRect(); return { x: r.x, y: r.y }; });
+    const toWorld = (r, v) => world({ x: r.x - host.x, y: r.y - host.y, w: r.w, h: r.h }, v);
+    const moved = [];
+    let compared = 0;
+    for (const a of before.nodes.filter((n) => n.kind === "file" || n.kind === "folder")) {
+      const b = after.nodes.find((n) => n.id === a.id);
+      if (!b) continue;
+      compared++;
+      const wa = toWorld(a.rect, before.viewport), wb = toWorld(b.rect, after.viewport);
+      if (Math.abs(wa.x - wb.x) > 0.5 || Math.abs(wa.y - wb.y) > 0.5) moved.push(`${a.id} (${wa.x.toFixed(1)},${wa.y.toFixed(1)}) -> (${wb.x.toFixed(1)},${wb.y.toFixed(1)})`);
+      if (a.kind === "folder" && (Math.abs(wa.w - wb.w) > 0.5 || Math.abs(wa.h - wb.h) > 0.5)) moved.push(`${a.id} size changed`);
+    }
+    if (!compared) throw new Error("no groups compared");
+    if (moved.length) throw new Error("moved: " + moved.slice(0, 4).join("; "));
+    return { groupsCompared: compared, zoomBefore: vp.zoom };
+  });
+
+  await check("same level: repeated zoom does not project again", async () => {
+    await useRenderer("webgl");
+    await reach("overview");
+    // stay inside Overview (zoom <= overviewExit): zoom out further, then back, never crossing
+    const a = await snap();
+    const transitionsBefore = (await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.lodTransitions?.length ?? 0));
+    for (const dy of [120, 120, 120, -120, -120, 120, -120, 120, 120, -120]) {
+      const { zoom } = await tick(dy, 60);
+      if (zoom >= T.overviewExit) throw new Error("left Overview");
+    }
+    await settle();
+    const b = await snap();
+    const transitionsAfter = (await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.lodTransitions?.length ?? 0));
+    const p = [...keep(a, b, { camera: false }), ...sound(b)];
+    if (b.canvasRenders !== a.canvasRenders) p.push(`${b.canvasRenders - a.canvasRenders} CanvasPane renders`);
+    if (transitionsAfter !== transitionsBefore) p.push("level transitions");
+    if (b.webgl.setData !== a.webgl.setData || b.webgl.nodeRebuilds !== a.webgl.nodeRebuilds || b.webgl.edgeRebuilds !== a.webgl.edgeRebuilds) p.push("WebGL data rebuilt");
+    if (p.length) throw new Error(p.join("; "));
+    return { ticks: 10, canvasRenders: 0, setData: 0 };
+  });
+
+  await check("rapid level crossings stay consistent", async () => {
+    await useRenderer("reactflow");
+    await reach("overview");
+    // up to just below the exit, then alternate quickly across both band edges without waiting
+    for (let i = 0; i < 40 && (await canvasState()).viewport.zoom < T.overviewEnter; i++) await tick(-40);
+    const a = await snap();
+    for (const dy of [-120, 120, -120, 120, -120, -120, 120, 120, -120, 120, -120, 120]) await tick(dy, 0);
+    await sleep(400);
+    await settle();
+    const b = await snap();
+    const p = [...keep(a, b, { camera: false }), ...sound(b)];
+    const expected = policy.nextSemanticLod(null, b.viewport.zoom);
+    if (b.p.level === "overview" && b.p.display.codeNodes !== 0) p.push("Overview with code nodes");
+    if (b.p.level !== "overview" && !same(b.p.displayNodeIds, structureRef.p.displayNodeIds)) p.push("Structure not exact after rapid crossings");
+    if (p.length) throw new Error(p.join("; "));
+    return { finalZoom: +b.viewport.zoom.toFixed(3), level: b.p.level, freshDecisionWouldBe: expected, transitions: b.sz.transitions - a.sz.transitions };
+  });
+
+  await check("rapid group toggles across a level change", async () => {
+    await useRenderer("webgl");
+    await reach("structure");
+    const a = await snap();
+    const target = await exp(() => [...document.querySelectorAll(".cgWebglKeyboard button[aria-expanded]")].map((b) => b.value).find((v) => v.startsWith("group:file:")) ?? null)
+      ?? (await (async () => { await frame.locator(".cgWebglKeyboard button").first().focus(); return exp(() => [...document.querySelectorAll(".cgWebglKeyboard button[aria-expanded]")].map((b) => b.value).find((v) => v.startsWith("group:file:")) ?? null); })());
+    if (!target) throw new Error("no file group control");
+    const control = frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(target)}]`);
+    await control.focus();
+    // two toggles (net: no change) with zoom ticks across the Overview boundary in between
+    await page.keyboard.press("Space");
+    for (let i = 0; i < 8; i++) await tick(120, 30);
+    await control.focus().catch(() => {});
+    await page.keyboard.press("Enter").catch(() => {});
+    for (let i = 0; i < 8; i++) await tick(-120, 30);
+    await sleep(500);
+    await settle();
+    await reach("structure");
+    const b = await snap();
+    const p = [...sound(b)];
+    const traces = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.groupToggles ?? []).slice(-2));
+    // In Structure the first press toggles the user state; a press in Overview opens (drill) and never collapses.
+    result.hsz.rapidToggle = { target, traces, userBefore: a.p.userCollapsedFiles, userAfter: b.p.userCollapsedFiles };
+    if (traces.some((t) => t.branch === "collapse" && t.sawCollapsed)) p.push("collapse taken on a collapsed group (stale state)");
+    if (p.length) throw new Error(p.join("; "));
+    return { traces: traces.map((t) => t.branch), userChanged: !same(a.p.userCollapsedFiles, b.p.userCollapsedFiles) };
+  });
+
+  // ---- renderer switches at each level
+  for (const level of ["overview", "structure", "detail"]) {
+    for (const start of ["reactflow", "webgl"]) {
+      await check(`${level}: ${start} -> other -> ${start}`, async () => {
+        await useRenderer(start);
+        await reach(level);
+        const a = await snap();
+        const other = start === "reactflow" ? "webgl" : "reactflow";
+        await useRenderer(other);
+        const b = await snap();
+        await useRenderer(start);
+        const c = await snap();
+        const p = [];
+        for (const [s, n] of [[b, other], [c, start]]) {
+          p.push(...keep(a, s).map((x) => `${n}: ${x}`), ...sound(s).map((x) => `${n}: ${x}`));
+          if (s.p.level !== a.p.level || s.sz.transitions !== a.sz.transitions) p.push(`${n}: level ${a.p.level} -> ${s.p.level}, transitions +${s.sz.transitions - a.sz.transitions}`);
+          if (!same(s.p.displayNodeIds, a.p.displayNodeIds) || !same(s.p.drawnEdgeIds, a.p.drawnEdgeIds) || !same(s.p.aggregates, a.p.aggregates)) p.push(`${n}: display graph or aggregate members differ`);
+        }
+        result.hsz.switches.push({ level, start, problems: p, recent: c.sz.recent.slice(-8), viewports: [a.viewport, b.viewport, c.viewport] });
+        if (p.length) throw new Error(p.join("; "));
+        return { level, nodes: a.p.display.nodes, edges: a.p.display.edges, aggregates: a.p.aggregates.length };
+      });
+    }
+  }
+
+  // Measurements and screenshots run before trace: leaving trace resets the user's group layout to the default
+  // (existing P16 behaviour), which would change the graph they describe.
+  // ---- measurements (Hono and the 650-node fixture): transition cost, memory over round trips, off vs on
+  await check("measurements", async () => {
+    await useRenderer("webgl");
+    await reach("structure");
+    const metrics = () => app.evaluate(({ app }) => app.getAppMetrics().reduce((m, p) => { m[p.type] = (m[p.type] ?? 0) + Math.round(p.memory.workingSetSize / 1024); return m; }, {}));
+    const heap = () => exp(() => Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576));
+    const transitionsFrom = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.lodTransitions?.length ?? 0);
+    const rounds = [];
+    for (let i = 0; i < 10; i++) {
+      const a = await snap();
+      await reach("overview");
+      await reach("structure");
+      const b = await snap();
+      rounds.push({ i, heapMiB: await heap(), ws: await metrics(), setData: b.webgl.setData - a.webgl.setData, nodeRebuilds: b.webgl.nodeRebuilds - a.webgl.nodeRebuilds, edgeRebuilds: b.webgl.edgeRebuilds - a.webgl.edgeRebuilds });
+    }
+    const lt = (await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.lodTransitions ?? []).slice())).slice(transitionsFrom);
+    const toStable = lt.filter((t) => t.stableAt && t.changedAt).map((t) => ({ lod: t.lod, commitMs: +(t.committedAt - t.changedAt).toFixed(1), stableMs: +(t.stableAt - t.changedAt).toFixed(1), nodes: t.displayNodes, edges: t.displayEdges }));
+    const o = await snap();
+    result.hsz.memory = { rounds };
+    result.hsz.transitions = toStable;
+    // off vs on at the same camera (Overview zoom): what is drawn, not a frame-rate claim
+    await reach("overview");
+    await settle();
+    const on = await snap();
+    const domOn = null;
+    await setEnabled(false);
+    const off = await snap();
+    await setEnabled(true);
+    result.hsz.offOn = {
+      zoom: on.viewport.zoom,
+      on: { nodes: on.p.display.nodes, edges: on.p.display.edges, webgl: on.webgl },
+      off: { nodes: off.p.display.nodes, edges: off.p.display.edges, webgl: off.webgl },
+      sameCamera: sameViewport(on.viewport, off.viewport),
+    };
+    const heaps = rounds.map((r) => r.heapMiB);
+    return {
+      analyzed: o.p.analyzed, transitions: toStable.length,
+      stableMs: { median: toStable.map((t) => t.stableMs).sort((a, b) => a - b)[Math.floor(toStable.length / 2)], max: Math.max(...toStable.map((t) => t.stableMs)) },
+      heapMiB: { round1: heaps[0], round10: heaps.at(-1) },
+      tabWsMiB: { round1: rounds[0].ws.Tab, round10: rounds.at(-1).ws.Tab },
+      perRound: { setData: rounds[1].setData, nodeRebuilds: rounds[1].nodeRebuilds, edgeRebuilds: rounds[1].edgeRebuilds },
+      offOn: { off: result.hsz.offOn.off.nodes, on: result.hsz.offOn.on.nodes, drawCallsOff: off.webgl?.drawCalls, drawCallsOn: on.webgl?.drawCalls },
+      domOn,
+    };
+  });
+
+  await check("screenshots", async () => {
+    if (!process.env.HSZ_DEST) return { skipped: true };
+    await toggleInspector(false);
+    const out = {};
+    try {
+      await useRenderer("webgl");
+      await clickFit(); // a camera over the graph (earlier checks may have left it over an empty area)
+      await reach("overview");
+      out.overview = await pair("2-overview", "Overview: files as summary groups, relations aggregated per kind and direction");
+      await setEnabled(false);
+      out.off = await pair("1-off", "Semantic Zoom off at the same camera (existing representation)");
+      await setEnabled(true);
+      await reach("structure");
+      out.structure = await pair("3-structure", "Structure: existing representation, user group state");
+      await reach("detail");
+      out.detail = await pair("4-detail", "Detail: signatures in the card's secondary line (as in the Inspector)");
+    } finally {
+      await toggleInspector(true);
+    }
+    return out;
+  });
+
+  await check("Overview: aggregate badge lists exactly its analyzed members", async () => {
+    await useRenderer("webgl");
+    await reach("overview");
+    const s = await snap();
+    const aggregates = [...s.p.aggregates].sort((a, b) => b.members.length - a.members.length);
+    if (!aggregates.length) {
+      if (s.p.analyzed.edges && s.p.internal + (s.p.excluded ? Object.values(s.p.excluded).reduce((a, b) => a + b, 0) : 0) === s.p.analyzed.distinctEdges) return { skipped: "no relation crosses groups in this graph (all internal or excluded)", internal: s.p.internal };
+      if (s.p.drawnEdges > 0) return { skipped: "no aggregate: every group pair has at most one relation of each kind and direction", drawnEdges: s.p.drawnEdges, internal: s.p.internal };
+      throw new Error("no aggregate in Overview");
+    }
+    await frame.locator(".cgWebglKeyboard button").first().focus();
+    let opened = null;
+    for (const agg of aggregates) {
+      const badge = frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify("badge:" + agg.id)}]`);
+      if (!(await badge.count())) continue;
+      await badge.focus();
+      await page.keyboard.press("Enter");
+      const list = frame.locator(".panel--aggregate .aggregateList");
+      if (!(await list.waitFor({ timeout: 3000 }).then(() => true, () => false))) continue;
+      for (let i = 0; i < 20; i++) {
+        const more = frame.locator(".panel--aggregate button").filter({ hasText: /^Show \d+ more/ });
+        if (!(await more.count())) break;
+        await more.first().click();
+        await sleep(150);
+      }
+      const ids = (await list.locator("li").evaluateAll((li) => li.map((x) => x.getAttribute("data-edge-id")))).sort();
+      const header = await frame.locator(".panel--aggregate .kvVal").first().innerText();
+      opened = { id: agg.id, kind: agg.kind, expected: agg.members, listed: ids, header };
+      break;
+    }
+    if (!opened) throw new Error("no aggregate badge could be opened");
+    result.hsz.aggregate = opened;
+    if (!same(opened.listed, opened.expected)) throw new Error(`listed ${opened.listed.length} members, projection ${opened.expected.length}`);
+    if (!opened.header.startsWith(`${opened.kind} ×${opened.expected.length}`)) throw new Error(`header ${opened.header}`);
+    await toggleInspector(false);
+    const shots = await pair("5-overview-aggregate-selected", "Overview with an aggregated relation selected (Inspector lists its analyzed members)", "app").catch((e) => ({ error: String(e) }));
+    await toggleInspector(true);
+    return { id: opened.id, kind: opened.kind, members: opened.expected.length, shots };
+  });
+
+  await check("hidden selection: Overview group, Focus Selection restores the element", async () => {
+    await useRenderer("webgl");
+    // Earlier keyboard activations selected groups (a normal selection change); select the code element again.
+    await reach("structure");
+    const id = result.hsz.selected;
+    if ((await raw()).selectedNodeId !== id) {
+      await frame.locator(".cgWebglKeyboard button").first().focus();
+      const control = frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify("node:" + id)}], .cgWebglKeyboard button[value=${JSON.stringify("member:" + id)}]`).first();
+      await control.focus({ timeout: 8000 });
+      await page.keyboard.press("Enter");
+      await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8000 });
+      await settle();
+    }
+    await reach("overview");
+    const o = await snap();
+    const rep = o.p.selectedRepresentative?.projected?.visibleId;
+    if (!rep || !o.p.selectedDisplayIds.includes(rep)) throw new Error(`representative ${rep} not selected in ${o.p.selectedDisplayIds}`);
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(1500);
+    await settle();
+    const s = await snap();
+    const p = [...sound(s)];
+    if (s.p.level === "overview") p.push("still Overview after Focus Selection");
+    if (s.selectedNodeId !== o.selectedNodeId || s.inspector !== o.inspector) p.push("selection or Inspector changed");
+    const userRep = s.p.selectedRepresentative?.user?.visibleId;
+    const onScreen = await exp((id) => {
+      const g = window.__cogicWebglDebug.geometry();
+      const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+      const n = g.nodes.find((x) => x.id === id);
+      return n ? n.rect.x + n.rect.w > r.left && n.rect.x < r.right && n.rect.y + n.rect.h > r.top && n.rect.y < r.bottom : false;
+    }, userRep);
+    if (!onScreen) p.push(`${userRep} not on screen`);
+    if (!s.p.selectedDisplayIds.includes(userRep)) p.push(`${userRep} not highlighted`);
+    if (p.length) throw new Error(p.join("; "));
+    await toggleInspector(false);
+    const shots = await pair("6-hidden-selection-restored", "Focus Selection from Overview: the hidden element in Structure, selected", "canvas").catch((e) => ({ error: String(e) }));
+    await toggleInspector(true);
+    return { overviewRepresentative: rep, restored: userRep, zoom: +s.viewport.zoom.toFixed(3), shots };
+  });
+
+  await check("Overview drill-down opens a file by explicit command", async () => {
+    await useRenderer("webgl");
+    await reach("overview");
+    const a = await snap();
+    await frame.locator(".cgWebglKeyboard button").first().focus();
+    // a file the user has collapsed and that has a control (not inside a collapsed folder)
+    const found = await exp((files) => {
+      const values = [...document.querySelectorAll(".cgWebglKeyboard button")].map((b) => b.value).filter((v) => v.startsWith("group:file:"));
+      for (const file of files) {
+        const v = values.find((x) => x.slice("group:file:".length).replace(/:\d+$/, "").toLowerCase() === file.toLowerCase());
+        if (v) return { file, value: v };
+      }
+      return null;
+    }, a.p.userCollapsedFiles);
+    if (!found) return { skipped: "no user-collapsed file with a control" };
+    const { file, value: groupValue } = found;
+    await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(groupValue)}]`).focus();
+    await page.keyboard.press("Enter");
+    await sleep(1200);
+    await settle();
+    const b = await snap();
+    const p = [...sound(b)];
+    if (b.p.userCollapsedFiles.includes(file)) p.push("file still collapsed in the user state");
+    if (b.p.level === "overview") p.push("camera did not leave Overview");
+    if (p.length) throw new Error(p.join("; "));
+    return { file, level: b.p.level, zoom: +b.viewport.zoom.toFixed(3) };
+  });
+
+  await check("trace suspends the projection", async () => {
+    await useRenderer("webgl");
+    await reach("overview");
+    const toggle = frame.locator("button[title^='Trace mode']");
+    await toggle.click();
+    await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 12000 });
+    const next = frame.getByRole("button", { name: "->", exact: true }).first();
+    for (let i = 0; i < 3; i++) { await next.click({ timeout: 8000 }); await sleep(400); }
+    const during = await snap();
+    await toggle.click();
+    await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.suspended === null, null, { timeout: 12000 });
+    await settle();
+    const after = await snap();
+    const p = [];
+    if (during.sz.suspended !== "trace" || during.p.level !== null) p.push(`during trace: ${during.sz.suspended}/${during.p.level}`);
+    if (during.p.display.codeNodes === 0) p.push("trace graph drew no code nodes");
+    if (after.p.level !== after.sz.lod) p.push(`after: ${after.p.level} vs ${after.sz.lod}`);
+    p.push(...sound(after));
+    if (p.length) throw new Error(p.join("; "));
+    return { during: { level: during.p.level, codeNodes: during.p.display.codeNodes }, after: after.p.level };
+  });
+
+  await check("context loss at Overview falls back with the same projection", async () => {
+    await useRenderer("webgl");
+    await reach("overview");
+    const a = await snap();
+    await exp(() => document.querySelector(".cgWebgl canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+    await waitRenderer("reactflow", 15000);
+    renderer = "reactflow";
+    await settle();
+    const b = await snap();
+    const p = [...keep(a, b), ...sound(b)];
+    if (b.p.level !== a.p.level || b.sz.transitions !== a.sz.transitions) p.push(`level ${a.p.level} -> ${b.p.level}`);
+    if (!same(b.p.displayNodeIds, a.p.displayNodeIds) || !same(b.p.aggregates, a.p.aggregates)) p.push("display graph differs");
+    if (p.length) throw new Error(p.join("; "));
+    writeRenderer("reactflow");
+    await sleep(1200);
+    return { level: b.p.level, nodes: b.p.display.nodes };
+  });
+
+  await check(EXPORT_CHECK, async () => {
+    const exportOnce = async (name, format) => {
+      const file = path.join(OUT, name);
+      await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, file);
+      await frame.locator("button[title='Export graph'], button[title='Export complete']").click();
+      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      for (let i = 0; !fs.existsSync(file) && i < 900 && !aborted; i++) await sleep(100);
+      if (!fs.existsSync(file)) throw new Error(`${name}: no file${aborted ? " (memory guard)" : ""}`);
+      await sleep(400);
+      return fs.readFileSync(file);
+    };
+    const normalizeSvg = (buf) => {
+      let text = buf.toString("utf8");
+      const names = [...new Set([...text.matchAll(/<style>\.([a-z0-9]+)::(?:before|after)/g)].map((m) => m[1]))];
+      names.forEach((name, i) => { text = text.replace(new RegExp(`\\b${name}\\b`, "g"), `pseudo${i}`); });
+      text = text.replace(/(<span class="cg(?:Node|Child)Pulse"[^>]*?style=")[^"]*"/g, '$1"');
+      return text.replace(/ d="([^"]*)"/g, (_, d) => ` d="${d.replace(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g, (x) => String(Math.round(Number(x) * 100) / 100))}"`);
+    };
+    const out = {};
+    for (const r of ["reactflow", "webgl"]) {
+      await useRenderer(r);
+      await reach("overview");
+      const before = await snap();
+      const onJpg = await exportOnce(`export-${r}-overview.jpg`, "jpg");
+      const onSvg = await exportOnce(`export-${r}-overview.svg`, "svg");
+      await settle();
+      const mid = await snap();
+      await setEnabled(false);
+      const offJpg = await exportOnce(`export-${r}-off.jpg`, "jpg");
+      const offSvg = await exportOnce(`export-${r}-off.svg`, "svg");
+      await setEnabled(true);
+      const after = await snap();
+      const p = [...keep(before, mid), ...keep(before, after)];
+      if (mid.p.level !== "overview") p.push(`${r}: level after export ${mid.p.level}`);
+      let jpgDiff = null;
+      if (!onJpg.equals(offJpg)) {
+        const { execFileSync } = await import("node:child_process");
+        jpgDiff = JSON.parse(execFileSync("python", [path.join(HERE, "image-diff.py"), path.join(OUT, `export-${r}-overview.jpg`), path.join(OUT, `export-${r}-off.jpg`)], { encoding: "utf8" }));
+        if (!jpgDiff.sameSize || jpgDiff.max > 32 || jpgDiff.over16Pct > 0.01) p.push(`${r} JPG differs: ${JSON.stringify(jpgDiff)}`);
+      }
+      const svgSame = normalizeSvg(onSvg) === normalizeSvg(offSvg);
+      if (!svgSame) p.push(`${r} SVG differs from the disabled export`);
+      out[r] = { jpgIdentical: onJpg.equals(offJpg), jpgDiff, svgSame, jpgBytes: onJpg.length, svgBytes: onSvg.length };
+      if (p.length) throw new Error(p.join("; "));
+    }
+    return out;
+  });
+
+  const dest = process.env.HSZ_DEST;
+  if (dest) {
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, `P17B-record-${path.basename(OUT)}.json`), JSON.stringify({ run: OUT, workspace, file: FILE, depth: DEPTH, thresholds: T,
+      note: "P17-B hierarchical Semantic Zoom prototype (experimental, off by default); thresholds are provisional", shots: result.hsz.shots, levels: result.hsz.levels }, null, 2));
+  }
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
 try {
   await setup();
   const depthSelect = frame.locator('select[aria-label="Graph depth"]');
@@ -2541,6 +3236,8 @@ try {
     await verifyProduct(depthChange);
   } else if (MODE === "switch") {
     await verifySwitch(depthChange);
+  } else if (MODE === "hsz") {
+    await verifyHierarchical(depthChange);
   } else if (MODE === "semantic") {
     await verifySemantic(depthChange);
   } else if (MODE === "e6") {

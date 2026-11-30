@@ -17,6 +17,8 @@ type WebviewDebugStore = {
   canvasRenders?: number;
   /** Profile-only count of restored cameras applied again after React Flow's late initial fit. */
   restoredAfterFit?: number;
+  /** Profile-only P17-B level changes: controller change, React commit, two animation frames later. */
+  lodTransitions?: Array<{ lod: string | null; changedAt: number | null; committedAt: number; stableAt?: number; displayNodes: number; displayEdges: number }>;
   /** Profile-only record of every group toggle callback and the state it acted on. */
   groupToggles?: GroupToggleTrace[];
   /** Profile-only stages of graph snapshot exports (sizes, times, JS heap). */
@@ -36,7 +38,8 @@ export type GroupToggleTrace = {
   path: string;
   sawCollapsed: boolean;
   sawCollapsing: boolean;
-  branch: "expand" | "collapse";
+  /** drill / drill-expand: a file activated in Overview (P17-B). */
+  branch: "expand" | "collapse" | "drill" | "drill-expand";
 };
 
 const MAX_DEBUG_ENTRIES = 80;
