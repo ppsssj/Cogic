@@ -78,6 +78,28 @@ import {
 } from "../lib/debugLog";
 import type { ChipKey } from "./FiltersBar";
 import { pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
+import type { GroupToggleTrace } from "../lib/debugLog";
+import { applyGroupToggle, toggleExpands, type GroupToggleView } from "../../../src/shared/groupToggle";
+
+/** The view a toggle leaves behind until React commits it: the key is collapsing, or neither collapsed nor collapsing. */
+function nextToggleView(view: GroupToggleView, key: string, expand: boolean): GroupToggleView {
+  const collapsed = new Set(view.collapsed);
+  const collapsing = new Set(view.collapsing);
+  collapsed.delete(key);
+  if (expand) collapsing.delete(key);
+  else collapsing.add(key);
+  return { collapsed, collapsing };
+}
+
+/** Profiling harness only: records which group a toggle callback hit and what state it acted on. */
+function traceGroupToggle(entry: Omit<GroupToggleTrace, "t">) {
+  if (!pipelineEnabled) return;
+  const store = window.__CODEGRAPH_WEBVIEW_DEBUG__;
+  if (!store) return;
+  const list = (store.groupToggles ??= []);
+  list.push({ t: performance.now(), ...entry });
+  if (list.length > 200) list.splice(0, list.length - 200);
+}
 import type { WebglSnapshot } from "../webgl/PixiGraphCanvas";
 import { loadedWebglRenderer, loadWebglRenderer, type WebglModule } from "../webgl/loadRenderer";
 import type { CanvasRenderer } from "../../../src/shared/protocol";
@@ -2672,94 +2694,78 @@ export const CanvasPane = memo(function CanvasPane({
     };
   }, [expandingFolderPaths, updateLayoutState]);
 
+  // The latest committed group state. Toggle callbacks read it instead of their render-time sets: the WebGL
+  // keyboard layer swaps its controls on the next animation frame, so a second key press in the same frame calls
+  // the previous render's callback (P16-E-F1).
+  const groupToggleViewRef = useRef<{ file: GroupToggleView; folder: GroupToggleView }>({
+    file: { collapsed: collapsedFilePathSet, collapsing: collapsingFilePathSet },
+    folder: { collapsed: collapsedFolderPathSet, collapsing: collapsingFolderPathSet },
+  });
+  useLayoutEffect(() => {
+    groupToggleViewRef.current = {
+      file: { collapsed: collapsedFilePathSet, collapsing: collapsingFilePathSet },
+      folder: { collapsed: collapsedFolderPathSet, collapsing: collapsingFolderPathSet },
+    };
+  }, [collapsedFilePathSet, collapsingFilePathSet, collapsedFolderPathSet, collapsingFolderPathSet]);
+
   const handleToggleFileGroup = useCallback(
     (filePath: string) => {
       const normalized = normalizePath(filePath);
       const groupNodeId = fileGroupIdByFile.get(normalized) ?? `file:${filePath}`;
-      const isCollapsed = collapsedFilePathSet.has(normalized);
-      const isCollapsing = collapsingFilePathSet.has(normalized);
+      const view = groupToggleViewRef.current.file;
+      const expand = toggleExpands(view, normalized);
+      traceGroupToggle({ kind: "file", path: normalized, sawCollapsed: view.collapsed.has(normalized), sawCollapsing: view.collapsing.has(normalized), branch: expand ? "expand" : "collapse" });
       suppressTopologyFit();
-
-      if (isCollapsed || isCollapsing) {
+      if (expand) {
         setGroupFollowRequest((current) => ({
           nodeId: groupNodeId,
           token: (current?.token ?? 0) + 1,
         }));
-        updateLayoutState((current) => ({
-          ...current,
-          collapsedFilePaths: current.collapsedFilePaths.filter(
-            (item) => normalizePath(item) !== normalized,
-          ),
-          collapsingFilePaths: current.collapsingFilePaths.filter(
-            (item) => normalizePath(item) !== normalized,
-          ),
-          expandingFilePaths: current.expandingFilePaths.some(
-            (item) => normalizePath(item) === normalized,
-          )
-            ? current.expandingFilePaths
-            : [...current.expandingFilePaths, normalized],
-        }));
-        return;
       }
-
-      updateLayoutState((current) => ({
-        ...current,
-        expandingFilePaths: current.expandingFilePaths.filter(
-          (item) => normalizePath(item) !== normalized,
-        ),
-        collapsingFilePaths: current.collapsingFilePaths.some(
-          (item) => normalizePath(item) === normalized,
-        )
-          ? current.collapsingFilePaths
-          : [...current.collapsingFilePaths, normalized],
-      }));
+      // Mark the decision as seen at once, so a further press before the next commit continues from it.
+      groupToggleViewRef.current = {
+        ...groupToggleViewRef.current,
+        file: nextToggleView(view, normalized, expand),
+      };
+      updateLayoutState((current) => {
+        const next = applyGroupToggle(
+          { collapsed: current.collapsedFilePaths, collapsing: current.collapsingFilePaths, expanding: current.expandingFilePaths },
+          normalized,
+          expand,
+          normalizePath,
+        );
+        return { ...current, collapsedFilePaths: next.collapsed, collapsingFilePaths: next.collapsing, expandingFilePaths: next.expanding };
+      });
     },
-    [
-      collapsedFilePathSet,
-      collapsingFilePathSet,
-      fileGroupIdByFile,
-      suppressTopologyFit,
-      updateLayoutState,
-    ],
+    [fileGroupIdByFile, suppressTopologyFit, updateLayoutState],
   );
 
   const handleToggleFolderGroup = useCallback(
     (folderPath: string) => {
-      const isCollapsed = collapsedFolderPathSet.has(folderPath);
-      const isCollapsing = collapsingFolderPathSet.has(folderPath);
+      const view = groupToggleViewRef.current.folder;
+      const expand = toggleExpands(view, folderPath);
+      traceGroupToggle({ kind: "folder", path: folderPath, sawCollapsed: view.collapsed.has(folderPath), sawCollapsing: view.collapsing.has(folderPath), branch: expand ? "expand" : "collapse" });
       suppressTopologyFit();
-
-      if (isCollapsed || isCollapsing) {
+      if (expand) {
         setGroupFollowRequest((current) => ({
           nodeId: `folder:${folderPath}`,
           token: (current?.token ?? 0) + 1,
         }));
-        updateLayoutState((current) => ({
-          ...current,
-          collapsedFolderPaths: current.collapsedFolderPaths.filter(
-            (item) => item !== folderPath,
-          ),
-          collapsingFolderPaths: current.collapsingFolderPaths.filter(
-            (item) => item !== folderPath,
-          ),
-          expandingFolderPaths: current.expandingFolderPaths.includes(folderPath)
-            ? current.expandingFolderPaths
-            : [...current.expandingFolderPaths, folderPath],
-        }));
-        return;
       }
-
-      updateLayoutState((current) => ({
-        ...current,
-        expandingFolderPaths: current.expandingFolderPaths.filter(
-          (item) => item !== folderPath,
-        ),
-        collapsingFolderPaths: current.collapsingFolderPaths.includes(folderPath)
-          ? current.collapsingFolderPaths
-          : [...current.collapsingFolderPaths, folderPath],
-      }));
+      groupToggleViewRef.current = {
+        ...groupToggleViewRef.current,
+        folder: nextToggleView(view, folderPath, expand),
+      };
+      updateLayoutState((current) => {
+        const next = applyGroupToggle(
+          { collapsed: current.collapsedFolderPaths, collapsing: current.collapsingFolderPaths, expanding: current.expandingFolderPaths },
+          folderPath,
+          expand,
+        );
+        return { ...current, collapsedFolderPaths: next.collapsed, collapsingFolderPaths: next.collapsing, expandingFolderPaths: next.expanding };
+      });
     },
-    [collapsedFolderPathSet, collapsingFolderPathSet, suppressTopologyFit, updateLayoutState],
+    [suppressTopologyFit, updateLayoutState],
   );
 
   const resolveVisibleNodeId = useCallback(

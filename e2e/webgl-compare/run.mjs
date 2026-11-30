@@ -6,7 +6,7 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf|interaction|product|runtime|switch|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
+//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
@@ -1495,18 +1495,29 @@ async function verifyProduct(depthChange) {
     const second = await focused();
     await page.keyboard.press("Shift+Tab");
     if (!first || !second || first === second || await focused() !== first) throw new Error("keyboard tab order failed");
-    const group = frame.locator(".cgWebglKeyboard button[aria-expanded]").first();
+    // Track one group by its ID: toggling can reorder or hide other group controls.
+    const value = await frame.locator(".cgWebglKeyboard button[aria-expanded]").first().getAttribute("value");
+    const group = frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`);
     await group.focus();
     const expanded = await group.getAttribute("aria-expanded");
+    /** Resolves once no group transition is pending and this control shows `want`; then holds past the timers. */
+    const settledAs = async (want) => {
+      await frame.waitForFunction(({ value, want }) => {
+        const e = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.effective;
+        const b = Array.from(document.querySelectorAll(".cgWebglKeyboard button")).find((x) => x.value === value);
+        return e && !e.collapsingFiles.length && !e.expandingFiles.length && !e.collapsingFolders.length && !e.expandingFolders.length && b?.getAttribute("aria-expanded") === want;
+      }, { value, want }, { timeout: 8000 });
+      await sleep(400);
+      return await group.getAttribute("aria-expanded") === want;
+    };
     await page.keyboard.press("Space");
-    await frame.waitForFunction((old) => document.querySelector(".cgWebglKeyboard button[aria-expanded]")?.getAttribute("aria-expanded") !== old, expanded);
+    if (!(await settledAs(String(expanded !== "true")))) throw new Error("single toggle did not hold");
     await page.keyboard.press("Enter");
-    await frame.waitForFunction((old) => document.querySelector(".cgWebglKeyboard button[aria-expanded]")?.getAttribute("aria-expanded") === old, expanded);
+    if (!(await settledAs(expanded))) throw new Error("second toggle did not hold");
     await page.keyboard.press("Space");
     await page.keyboard.press("Enter");
-    await sleep(260);
-    if (await group.getAttribute("aria-expanded") !== expanded) throw new Error("interrupted group toggle left a stale state");
-    return { first, second, expanded };
+    if (!(await settledAs(expanded).catch(() => false))) throw new Error("interrupted group toggle left a stale state");
+    return { first, second, group: value, expanded };
   });
   await check("keyboard selection and Inspector", async () => {
     await frame.locator('.cgWebglKeyboard button').first().focus();
@@ -1592,6 +1603,195 @@ async function verifyProduct(depthChange) {
   });
 }
 
+// P16-E-F1 (MODE=rapid): fast keyboard group toggles on one tracked group ID per kind, in WebGL and React Flow.
+// Each case presses real keys on the focused group control, then waits for the transition to finish (no
+// collapsing/expanding paths in the semantic snapshot, renderer agrees), holds past the longest transition timer
+// (220 ms) and re-reads, so a residual timer that flips the state afterwards is caught. Profile-only toggle traces
+// show which group each callback hit and which branch it took.
+async function verifyRapid(depthChange) {
+  result.checks = {};
+  const check = async (name, fn) => {
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 600)); save();
+  };
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await settle();
+  const snapshot = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const traces = () => exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.groupToggles ?? []).slice());
+  await exp(() => {
+    if (window.__rapidKeys) return;
+    window.__rapidKeys = [];
+    document.addEventListener("keydown", (e) => window.__rapidKeys.push({ t: performance.now(), key: e.key, target: document.activeElement?.value || document.activeElement?.className || null }), true);
+  });
+  const first = await snapshot();
+  if (!first) throw new Error("semantic snapshot unavailable");
+  const pick = (prefix) => first.groups.find((g) => g.id.startsWith(prefix))?.id ?? null;
+  const targets = { file: pick("file:"), folder: pick("folder:") };
+  result.rapidTargets = targets;
+  result.rapidCases = [];
+  const control = (r, id) => r === "webgl"
+    ? frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify("group:" + id)}]`)
+    : frame.locator(`.react-flow__node[data-id=${JSON.stringify(id)}] :is(.cgGroupHeader, .cgFolderHeader)`).first();
+  /** The group's settled collapsed state, or null while a transition or the renderer has not caught up. */
+  const settledState = (r, id) => exp(({ r, id }) => {
+    const s = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.();
+    if (!s) return { wait: "no snapshot" };
+    const e = s.effective;
+    if (e.collapsingFiles.length || e.expandingFiles.length || e.collapsingFolders.length || e.expandingFolders.length) return { wait: "transition", e };
+    const logical = s.groups.find((g) => g.id === id);
+    if (!logical) return { wait: "group missing", groups: s.groups.map((g) => g.id) };
+    if (r === "webgl") {
+      const b = Array.from(document.querySelectorAll(".cgWebglKeyboard button")).find((x) => x.value === "group:" + id);
+      const geo = window.__cogicWebglDebug?.geometry().nodes.find((n) => n.id === id);
+      if (!b || !geo || b.getAttribute("aria-expanded") !== String(!logical.collapsed) || geo.collapsed !== logical.collapsed) return { wait: "webgl", button: b?.getAttribute("aria-expanded") ?? null, geo: geo ? geo.collapsed : "missing", logical: logical.collapsed };
+    } else {
+      const rendered = s.rendererGroups.find((g) => g.id === id);
+      const el = document.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"]`);
+      if (!rendered || rendered.collapsed !== logical.collapsed || !el) return { wait: "reactflow", rendered: rendered?.collapsed ?? null, dom: Boolean(el) };
+      const domCollapsed = Boolean(el.querySelector(".cgGroup--collapsed, .cgFolder--collapsed")) || el.matches(".cgGroup--collapsed, .cgFolder--collapsed") || Boolean(el.firstElementChild?.matches(".cgGroup--collapsed, .cgFolder--collapsed"));
+      if (domCollapsed !== logical.collapsed) return { wait: "reactflow dom", domCollapsed };
+    }
+    return { collapsed: logical.collapsed, effective: e };
+  }, { r, id });
+  const waitSettled = async (r, id) => {
+    const t0 = Date.now();
+    let s = null;
+    while (Date.now() - t0 < 8000) {
+      s = await settledState(r, id);
+      if (!s.wait) break;
+      await sleep(30);
+    }
+    if (s.wait) throw new Error(`${r} ${id} did not settle: ${JSON.stringify(s).slice(0, 300)}`);
+    const settledMs = Date.now() - t0;
+    await sleep(400); // longer than the 180/220 ms transition timers: a stale timer would change the state now
+    const held = await settledState(r, id);
+    if (held.wait || held.collapsed !== s.collapsed) throw new Error(`${r} ${id} changed after settling (residual transition)`);
+    return { collapsed: s.collapsed, settledMs };
+  };
+  const focusState = (r, id) => exp(({ r, id }) => {
+    const a = document.activeElement;
+    if (r === "webgl") return a?.value === "group:" + id;
+    return Boolean(a?.closest(`.react-flow__node[data-id="${CSS.escape(id)}"]`));
+  }, { r, id });
+  // WebGL's keyboard layer activates groups with Space and Enter. React Flow consumes Space as its pan
+  // activation key, so a header button there is activated with Enter only.
+  const keyFor = (r, i) => r === "webgl" ? ["Space", "Enter", "Space"][i] : "Enter";
+  /** Presses `presses` keys; `midTransition` waits for the first press's transition to be observed first. */
+  // The WebGL keyboard layer builds its controls once its entry button has been focused.
+  const activate = async (r) => { if (r === "webgl") await frame.locator(".cgWebglKeyboard button").first().focus(); };
+  const runCase = async (r, kind, id, name, startCollapsed, presses, midTransition = false) => {
+    await activate(r);
+    let start = await waitSettled(r, id);
+    if (start.collapsed !== startCollapsed) {
+      await control(r, id).focus();
+      await page.keyboard.press("Enter");
+      start = await waitSettled(r, id);
+      if (start.collapsed !== startCollapsed) throw new Error(`could not prepare ${name}`);
+    }
+    await control(r, id).focus();
+    const traceFrom = (await traces()).length;
+    const keyFrom = await exp(() => window.__rapidKeys.length);
+    const pressedAt = [];
+    let transitionSeen = null;
+    for (let i = 0; i < presses; i++) {
+      pressedAt.push(Date.now());
+      await page.keyboard.press(keyFor(r, i));
+      if (midTransition && i === 0) {
+        transitionSeen = await frame.waitForFunction(({ id, collapse }) => {
+          const e = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.effective;
+          if (!e) return null;
+          const list = id.startsWith("file:") ? (collapse ? e.collapsingFiles : e.expandingFiles) : (collapse ? e.collapsingFolders : e.expandingFolders);
+          return list.length ? list : null;
+        }, { id, collapse: !startCollapsed }, { timeout: 2000, polling: 5 }).then((h) => h.jsonValue());
+      }
+    }
+    const end = await waitSettled(r, id);
+    const expected = presses % 2 ? !startCollapsed : startCollapsed;
+    const calls = (await traces()).slice(traceFrom);
+    const keyEvents = (await exp(() => window.__rapidKeys)).slice(keyFrom);
+    const focused = await focusState(r, id);
+    const problems = [];
+    if (end.collapsed !== expected) problems.push(`final collapsed=${end.collapsed}, expected ${expected}`);
+    if (calls.length !== presses) problems.push(`${calls.length} toggle callbacks for ${presses} presses`);
+    if (new Set(calls.map((c) => c.path)).size > 1 || calls.some((c) => c.kind !== kind)) problems.push("callbacks hit different groups");
+    calls.forEach((c, i) => {
+      const before = i % 2 ? !startCollapsed : startCollapsed;
+      const want = before ? "expand" : "collapse";
+      if (c.branch !== want) problems.push(`callback ${i + 1} took ${c.branch} (saw collapsed=${c.sawCollapsed} collapsing=${c.sawCollapsing}), expected ${want}`);
+    });
+    if (!focused) problems.push("keyboard focus left the group control");
+    const record = { renderer: r, kind, id, name, startCollapsed, presses, expected, final: end.collapsed, settledMs: end.settledMs, focused, transitionSeen, pressGapsMs: pressedAt.map((t) => t - pressedAt[0]), keyEvents, calls, problems };
+    result.rapidCases.push(record);
+    save();
+    if (problems.length) throw new Error(problems.join("; "));
+    return { final: end.collapsed, calls: calls.map((c) => c.branch).join(","), settledMs: end.settledMs };
+  };
+  const matrix = async (r) => {
+    for (const [kind, id] of Object.entries(targets)) {
+      if (!id) { result.checks[`${r} ${kind} group`] = { ok: false, error: `no ${kind} group in this graph` }; continue; }
+      for (const startCollapsed of [false, true]) {
+        const from = startCollapsed ? "collapsed" : "expanded";
+        await check(`${r} ${kind} single from ${from}`, () => runCase(r, kind, id, "single", startCollapsed, 1));
+        await check(`${r} ${kind} rapid x2 from ${from}`, () => runCase(r, kind, id, "rapid2", startCollapsed, 2));
+        await check(`${r} ${kind} rapid x3 from ${from}`, () => runCase(r, kind, id, "rapid3", startCollapsed, 3));
+      }
+      await check(`${r} ${kind} expand while collapsing`, () => runCase(r, kind, id, "expand-during-collapse", false, 2, true));
+      await check(`${r} ${kind} collapse while expanding`, () => runCase(r, kind, id, "collapse-during-expand", true, 2, true));
+    }
+  };
+  // Restore each target to its initial state so later checks see the original graph.
+  const restore = async (r) => {
+    await activate(r);
+    for (const id of [targets.folder, targets.file]) { // parent first: a collapsed folder hides its file group
+      if (!id) continue;
+      const initial = first.groups.find((g) => g.id === id).collapsed;
+      const now = await waitSettled(r, id).catch(() => null);
+      if (!now) log("restore: could not settle", id);
+      if (now && now.collapsed !== initial) { await control(r, id).focus(); await page.keyboard.press("Enter"); await waitSettled(r, id); }
+    }
+  };
+  await matrix("webgl");
+  await restore("webgl");
+  const webglState = (await snapshot()).effective;
+  writeRenderer("reactflow");
+  await waitRenderer("reactflow");
+  await settle();
+  await check("switch to React Flow keeps group state", async () => {
+    const s = (await snapshot()).effective;
+    if (JSON.stringify(s) !== JSON.stringify(webglState)) throw new Error("effective state changed across switch");
+    return s;
+  });
+  await matrix("reactflow");
+  await restore("reactflow");
+  const rfState = (await snapshot()).effective;
+  writeRenderer("webgl");
+  await waitRenderer("webgl");
+  await settle();
+  await check("switch back to WebGL keeps group state", async () => {
+    const s = (await snapshot()).effective;
+    if (JSON.stringify(s) !== JSON.stringify(rfState)) throw new Error("effective state changed across switch");
+    if (JSON.stringify(s) !== JSON.stringify(first.effective)) throw new Error("targets not restored to the initial state");
+    return s;
+  });
+  await check("keyboard selection and Inspector after rapid toggles", async () => {
+    await frame.locator(".cgWebglKeyboard button").first().focus();
+    const node = frame.locator(".cgWebglKeyboard button[value^='node:']").first();
+    const id = (await node.getAttribute("value", { timeout: 8000 })).slice("node:".length);
+    const show = frame.locator('button[title="Show Inspector (I)"]');
+    if (await show.count()) await show.first().press("Enter");
+    await node.focus();
+    await page.keyboard.press("Enter");
+    await frame.locator(`.selectedNodeView[data-node-id=${JSON.stringify(id)}]`).waitFor({ timeout: 8000 });
+    const s = await snapshot();
+    if (s.selectedNodeId !== id) throw new Error(`selected ${s.selectedNodeId}, expected ${id}`);
+    if (!(await exp((v) => document.activeElement?.value === v, "node:" + id))) throw new Error("focus left the node control");
+    return { id };
+  });
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
 try {
   await setup();
   const depthSelect = frame.locator('select[aria-label="Graph depth"]');
@@ -1603,6 +1803,8 @@ try {
     await verifyProduct(depthChange);
   } else if (MODE === "switch") {
     await verifySwitch(depthChange);
+  } else if (MODE === "rapid") {
+    await verifyRapid(depthChange);
   } else if (MODE === "parity") {
     await verifyParity(depthChange);
   } else if (MODE === "csp") {
