@@ -702,6 +702,7 @@ function CodeNode({
           {data.childItems.map((child) => (
             <div
               key={child.id}
+              data-node-id={pipelineEnabled ? child.id : undefined}
               className={[
                 "cgChildNode",
                 child.selected ? "cgChildNode--selected" : "",
@@ -3102,6 +3103,8 @@ export const CanvasPane = memo(function CanvasPane({
     const snapshot = () => ({
       renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
       graph: filteredGraphSignature,
+      selectedNodeId, selectedNodeIds: [...selectedNodeIds].sort(),
+      rendererSelection: (rfRef.current?.getNodes() ?? []).filter((n) => n.selected).map((n) => n.id).sort(),
       effective: {
         files: [...effectiveLayoutState.collapsedFilePaths].sort(), folders: [...effectiveLayoutState.collapsedFolderPaths].sort(),
         collapsingFiles: [...effectiveLayoutState.collapsingFilePaths].sort(), expandingFiles: [...effectiveLayoutState.expandingFilePaths].sort(),

@@ -1309,6 +1309,107 @@ async function verifySwitch(depthChange) {
   log("switch", JSON.stringify(result.switch));
 }
 
+async function verifyParity(depthChange) {
+  result.checks = {};
+  const check = async (name, fn) => {
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name])); save();
+  };
+  await generate(depthChange);
+  await waitRenderer('webgl');
+  const snap = async () => ({ semantic: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()), viewport: (await canvasState()).viewport, inspector: await frame.locator('.selectedNodeView').getAttribute('data-node-id').catch(() => null), requests: sentRequests().size });
+  const activateKeyboard = async () => { await frame.locator('.cgWebglKeyboard button').first().focus(); };
+  const button = (id) => frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify('group:' + id)}]`);
+  const toggle = async (id, expanded) => {
+    const b = button(id);
+    if (await b.getAttribute('aria-expanded') !== String(!expanded)) throw new Error(`unexpected pre-toggle ${id}`);
+    await b.focus(); await b.press('Enter');
+    await frame.waitForFunction(({id, expanded}) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some(b => b.value === 'group:' + id && b.getAttribute('aria-expanded') === String(expanded)), {id, expanded}, {timeout: 10000});
+    await sleep(500);
+  };
+  const parent = 'folder:c:/dev/p11/projects/hono/src';
+  const fileA = 'file:c:/dev/p11/projects/hono/src/context.ts:0';
+  const fileB = 'file:c:/dev/p11/projects/hono/src/request.ts';
+  await activateKeyboard();
+  const showInspector = frame.locator('button[title="Show Inspector (I)"]');
+  if (await showInspector.count()) await showInspector.first().press('Enter');
+  if (process.env.PARITY_SELECTION_ONLY === '1') {
+    if (await button(fileA).getAttribute('aria-expanded') === 'false') await toggle(fileA, true);
+  }
+  if (process.env.PARITY_SELECTION_ONLY !== '1') {
+  await check('nested hidden child state', async () => {
+    await toggle(fileA, true);
+    const before = await snap();
+    if (before.semantic.groups.find(g => g.id === fileB)?.collapsed !== true) throw new Error('second file not collapsed');
+    await toggle(parent, false);
+    const hidden = await snap();
+    if (hidden.semantic.groups.some(g => g.id === fileA || g.id === fileB)) throw new Error('children not hidden');
+    writeRenderer('reactflow'); await waitRenderer('reactflow');
+    const switched = await snap();
+    if (JSON.stringify(hidden.semantic.effective) !== JSON.stringify(switched.semantic.effective)) throw new Error('hidden logical state changed');
+    const group = frame.locator(`.react-flow__node[data-id=${JSON.stringify(parent)}] .cgFolderHeader`);
+    await group.click({timeout: 8000}); await sleep(800);
+    const restored = await snap();
+    for (const id of [fileA,fileB]) {
+      const expected = before.semantic.groups.find(g => g.id === id);
+      const actual = restored.semantic.groups.find(g => g.id === id);
+      const rendered = restored.semantic.rendererGroups.find(g => g.id === id);
+      if (!expected || actual?.collapsed !== expected.collapsed || rendered?.collapsed !== expected.collapsed) throw new Error(`child not restored ${id}`);
+    }
+    writeRenderer('webgl'); await waitRenderer('webgl'); await activateKeyboard();
+    const geometry = await exp(() => window.__cogicWebglDebug.geometry().nodes.map(n => ({id:n.id, collapsed:n.collapsed})));
+    for (const id of [fileA,fileB]) {
+      const expected = before.semantic.groups.find(g => g.id === id);
+      await button(id).focus();
+      if ((await button(id).getAttribute('aria-expanded')) !== String(!expected.collapsed) || geometry.find(g => g.id === id)?.collapsed !== expected.collapsed) throw new Error(`rendered child not restored ${id}`);
+    }
+    result.nested = {parent,fileA,fileB,before,hidden,switched,restored,geometry};
+    return {parent,fileA,fileB};
+  });
+  await check('offscreen group and selection ID', async () => {
+    writeRenderer('webgl'); await waitRenderer('webgl'); await activateKeyboard();
+    const target = fileA;
+    const other = 'folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node';
+    await button(other).focus(); await sleep(1000);
+    const visibility = async (id) => exp((id) => {
+      const node = window.__cogicWebglDebug.geometry().nodes.find(n => n.id === id);
+      const host = document.querySelector('.cgWebgl').getBoundingClientRect();
+      if (!node) return null;
+      const r = node.header ?? node.rect;
+      return {rect:r, host:{left:host.left,top:host.top,right:host.right,bottom:host.bottom}, visible:r.x+r.w>host.left && r.x<host.right && r.y+r.h>host.top && r.y<host.bottom, collapsed:node.collapsed};
+    }, id);
+    const offscreen = await visibility(target);
+    if (!offscreen || offscreen.visible) throw new Error('target is not demonstrably offscreen');
+    const before = await snap();
+    writeRenderer('reactflow'); await waitRenderer('reactflow'); const middle = await snap();
+    if (!sameViewport(before.viewport,middle.viewport) || JSON.stringify(before.semantic.effective)!==JSON.stringify(middle.semantic.effective)) throw new Error('offscreen state or camera changed');
+    writeRenderer('webgl'); await waitRenderer('webgl'); await activateKeyboard();
+    await button(target).focus(); await sleep(1000);
+    const visible = await visibility(target);
+    if (!visible?.visible || visible.collapsed !== offscreen.collapsed) throw new Error('target did not return with same rendered state');
+    const after = await snap();
+    result.offscreen = {target,other,offscreen,before,middle,visible,after};
+    return {target, offscreen, visible};
+  });
+  }
+  await check('class member selection ID', async () => {
+    const member = frame.locator('.cgWebglKeyboard button[value^="member:"]').first();
+    const value = await member.getAttribute('value',{timeout:5000});
+    const id = value.slice('member:'.length);
+    await member.focus(); await member.press('Enter');
+    await sleep(500);
+    result.memberAttempt = { id, pressed: await member.getAttribute('aria-pressed').catch(() => null), snapshot: await snap(), inspectorText: await frame.locator('.selectedNodeView').innerText().catch(() => null) }; save();
+    await frame.waitForFunction(id => document.querySelector('.selectedNodeView')?.getAttribute('data-node-id') === id, id, {timeout:8000});
+    const before = await snap();
+    if (before.semantic.selectedNodeId !== id || !before.semantic.selectedNodeIds.includes(id) || before.inspector !== id || await member.getAttribute('aria-pressed') !== 'true') throw new Error('member selection/Inspector ID mismatch');
+    writeRenderer('reactflow'); await waitRenderer('reactflow'); const after = await snap();
+    if (after.semantic.selectedNodeId !== id || !after.semantic.selectedNodeIds.includes(id) || after.inspector !== id) throw new Error('selection ID changed');
+    await frame.locator(`.cgChildNode--selected[data-node-id=${JSON.stringify(id)}]`).waitFor({timeout:8000});
+    result.memberSelection = {id,before,after}; return {id};
+  });
+}
+
 async function verifyProduct(depthChange) {
   await generate(depthChange);
   await waitRenderer("webgl");
@@ -1487,6 +1588,8 @@ try {
     await verifyProduct(depthChange);
   } else if (MODE === "switch") {
     await verifySwitch(depthChange);
+  } else if (MODE === "parity") {
+    await verifyParity(depthChange);
   } else if (MODE === "csp") {
     await verifyCsp(depthChange);
   } else if (MODE === "fault") {
