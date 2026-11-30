@@ -64,3 +64,31 @@
 .cgWebgl--grabbing {
   cursor: grabbing;
 }
+
+/* Semantic controls are positioned over the item only while it has keyboard focus. */
+.cgWebglKeyboard {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cgWebglKeyboard > button {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cgWebglKeyboard > button:focus-visible {
+  opacity: 1;
+  color: transparent;
+  background: transparent;
+  border-radius: 5px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

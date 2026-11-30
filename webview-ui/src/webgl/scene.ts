@@ -38,6 +38,7 @@ import {
   type FlowNode,
   type VNode,
 } from "./model";
+import { GraphKeyboard, type KeyboardControl } from "./keyboard";
 import { StyleProbe } from "./styleProbe";
 
 export type Viewport = { x: number; y: number; zoom: number };
@@ -72,6 +73,14 @@ type NodeDisplay = {
   body?: Graphics;
   shadow?: NineSliceSprite;
   texKey?: string;
+  transition?: {
+    mode: string;
+    start: number;
+    duration: number;
+    offset: number;
+    from: { alpha: number; scale: number; offset: number };
+    to: { alpha: number; scale: number; offset: number };
+  };
 };
 
 type LabelDisplay = {
@@ -120,6 +129,7 @@ export type SceneStats = {
     routesBuilt: number; routesReused: number; labelRefreshes: number;
     mesh: (ReturnType<EdgeMeshes["stats"]> & { visible: number }) | null;
   };
+  motion: { dash: boolean; markers: number };
   contextLost: number;
   lowDetail: boolean;
   viewport: Viewport;
@@ -190,10 +200,14 @@ export class GraphScene {
   private pulses: Array<{ g: Graphics; start: number; dur: number; s0: number; s1: number; cx: number; cy: number }> = [];
   private pulseTokens = new Map<string, number>();
   private resizeObserver: ResizeObserver;
+  private themeObserver = new MutationObserver(() => this.onThemeChange());
   private destroyed = false;
   private contextTimer = 0;
   private contextUnavailable = false;
   private exporting = false;
+  private keyboard?: GraphKeyboard;
+  private keyboardDirty = false;
+  private keyboardSelectedEdge: string | null = null;
   private drawCalls = 0;
   private edgeRebuildPending = false;
   private nodesRebuildPending = false;
@@ -215,6 +229,7 @@ export class GraphScene {
       edgeVertices: 0,
       edgeWork: { setData: 0, rebuilds: 0, graphics: 0, contexts: 0, dashSegments: 0, created: 0, removedWithoutDestroy: 0, disposed: 0,
         routesBuilt: 0, routesReused: 0, labelRefreshes: 0, mesh: null },
+      motion: { dash: false, markers: 0 },
       contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
     };
   }
@@ -250,6 +265,10 @@ export class GraphScene {
     if (this.renderer.type !== RendererType.WEBGL) throw new Error("WebGL is unavailable");
     this.canvas = this.renderer.canvas as HTMLCanvasElement;
     this.host.appendChild(this.canvas);
+    this.keyboard = new GraphKeyboard(this.host, () => this.syncKeyboardControls(), (x, y) => {
+      const vp = this.vp;
+      void this.setCenter((x - vp.x) / vp.zoom, (y - vp.y) / vp.zoom, { zoom: vp.zoom });
+    });
     this.stats.rendererType = this.renderer.type;
     this.stats.renderer = this.renderer.type === RendererType.WEBGL ? "webgl" : this.renderer.type === RendererType.WEBGPU ? "webgpu" : "other";
     if (this.renderer.type === RendererType.WEBGL) {
@@ -266,6 +285,8 @@ export class GraphScene {
       throw new Error("WebGL 2 is required");
     }
     document.addEventListener("visibilitychange", this.onVisibilityChange);
+    this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ["data-vscode-theme-id", "data-vscode-theme-kind", "style", "class"] });
+    this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
     this.canvas.addEventListener("webglcontextlost", this.onContextLost);
     this.canvas.addEventListener("webglcontextrestored", this.onContextRestored);
 
@@ -320,6 +341,9 @@ export class GraphScene {
     }
     this.nodes = nodes;
     this.edges = edges;
+    if (this.keyboardSelectedEdge && !edges.some((edge) => edge.id === this.keyboardSelectedEdge)) {
+      this.keyboardSelectedEdge = null;
+    }
     this.rebuildNodes();
     const t1 = performance.now();
     this.rebuildEdges();
@@ -332,6 +356,7 @@ export class GraphScene {
   }
 
   private rebuildNodes() {
+    this.keyboardDirty = true;
     const t0 = performance.now();
     this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides);
     const t1 = performance.now();
@@ -348,8 +373,34 @@ export class GraphScene {
         this.nodeLayer.addChild(d.container);
       }
       d.container.zIndex = v.z * 1e6 + v.order;
+      const previousOffset = d.transition?.offset ?? 0;
       d.container.position.set(v.x, v.y);
-      d.container.alpha = v.alpha;
+      const mode = v.flow.data?.transitionState;
+      const transition = d.transition;
+      if (typeof mode === "string" && document.documentElement.dataset.cogicDisableGroupMotion !== "true") {
+        if (transition?.mode !== mode) {
+          const group = v.kind !== "code";
+          const alpha = v.alpha;
+          const normal = { alpha, scale: 1, offset: 0 };
+          const expandedStart = { alpha: group ? 0.78 * alpha : 0, scale: group ? 0.99 : 0.97, offset: group ? 0 : -10 };
+          const collapsingEnd = { alpha: group ? alpha * (v.kind === "folder" ? 0.94 : 1) : 0, scale: group ? 1 : 0.97, offset: group ? 0 : -10 };
+          const collapsing = mode === "collapsing";
+          d.transition = {
+            mode,
+            start: performance.now(),
+            duration: collapsing ? 180 : 220,
+            offset: previousOffset,
+            from: transition
+              ? { alpha: d.container.alpha, scale: d.container.scale.x, offset: clamp(previousOffset, -10, 0) }
+              : collapsing ? { ...normal, alpha: d.container.alpha } : expandedStart,
+            to: collapsing ? collapsingEnd : normal,
+          };
+        }
+      } else {
+        d.transition = undefined;
+        d.container.alpha = v.alpha;
+        d.container.scale.set(1);
+      }
       if (d.key !== v.key) {
         this.buildNodeDisplay(v, d);
         d.key = v.key;
@@ -585,7 +636,7 @@ export class GraphScene {
       const geo = route?.geometry ?? edgePath(e.type, sa, ta, lane);
       if (!labelsOnly && (data.aggregate || data.label)) this.labelEdges.push(e);
       if (!labelsOnly) {
-        const stroke = toPixi(e.style?.stroke ?? css.color);
+        const stroke = toPixi(e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
         const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
         const focusContext = e.className?.includes("cgFocus--context");
         const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha;
@@ -733,6 +784,7 @@ export class GraphScene {
     });
     this.placeLabels();
     this.scheduleDeclutter();
+    this.keyboardDirty = true;
   }
 
   private placeLabels() {
@@ -838,11 +890,15 @@ export class GraphScene {
     // cull and make sure visible items have textures
     const view = this.viewRectWorld(64 / this.vp.zoom);
     const lowDetail = !this.exporting && this.lowDetail.low;
+    const motion = this.stats.motion;
+    motion.dash = false;
+    motion.markers = 0;
     if (this.edgeMeshes && this.stats.edgeWork.mesh) {
       this.stats.edgeWork.mesh.visible = this.edgeMeshes.render(
-        view, 1 / (this.vp.zoom * this.dpr), lowDetail, this.exporting ? 0 : 10 * (1 - (now % 500) / 500),
+        view, 1 / (this.vp.zoom * this.renderer.resolution), lowDetail, this.exporting ? 0 : 10 * (1 - (now % 500) / 500),
       );
-      if (!lowDetail && this.edgeMeshes.hasVisibleMotion) again = true;
+      motion.dash = !this.exporting && !lowDetail && this.edgeMeshes.hasVisibleMotion;
+      if (motion.dash) again = true;
     }
     for (const { display, path, start } of this.flowMarkers.values()) {
       display.visible = !this.exporting && intersectsEdge(path.part.bounds, view, 7);
@@ -851,6 +907,7 @@ export class GraphScene {
       const distance = path.length * (Math.max(0, now - start) % duration) / duration;
       const point = sampleEdge(path.part, distance);
       display.position.set(point.x, point.y);
+      motion.markers++;
       again = true;
     }
     let visible = 0;
@@ -858,7 +915,17 @@ export class GraphScene {
       const d = this.displays.get(v.id);
       if (!d) continue;
       const on = intersects(v, view, v.margin + (v.header ? v.header.h : 0));
-      d.container.visible = on && v.alpha > 0;
+      if (d.transition) {
+        const { start, duration, from, to } = d.transition;
+        const t = this.exporting ? 1 : clamp((now - start) / duration, 0, 1);
+        const k = ease(t);
+        d.container.alpha = from.alpha + (to.alpha - from.alpha) * k;
+        d.container.scale.set(from.scale + (to.scale - from.scale) * k);
+        d.transition.offset = from.offset + (to.offset - from.offset) * k;
+        d.container.y = v.y + d.transition.offset;
+        if (t < 1 && on) again = true;
+      }
+      d.container.visible = on && d.container.alpha > 0;
       if (on) {
         visible++;
         this.ensureNodeTexture(v, d);
@@ -879,6 +946,10 @@ export class GraphScene {
       }
     }
     this.stats.visibleNodes = visible;
+    if (!this.exporting && this.keyboard?.active) {
+      if (this.keyboardDirty) this.syncKeyboardControls();
+      this.keyboard.positionFocus();
+    }
     // pulses
     for (const p of [...this.pulses]) {
       const t = (now - p.start) / p.dur;
@@ -1069,6 +1140,7 @@ export class GraphScene {
     try {
       this.renderer.resize(width, height, pixelRatio);
       this.vp = { x: Math.round(padding - x), y: Math.round(padding - y), zoom: 1 };
+      this.placeLabels();
       this.drawFrame(performance.now());
       output.width = this.canvas.width;
       output.height = this.canvas.height;
@@ -1081,6 +1153,7 @@ export class GraphScene {
     } finally {
       output.width = output.height = 0;
       this.vp = viewport;
+      this.placeLabels();
       this.renderer.resize(screenWidth, screenHeight, this.dpr);
       this.exporting = false;
       this.requestRender();
@@ -1284,6 +1357,66 @@ export class GraphScene {
     this.applyViewport({ x: p.sx - p.x * zoom, y: p.sy - p.y * zoom, zoom });
   };
 
+  private syncKeyboardControls() {
+    this.keyboardDirty = false;
+    const controls: KeyboardControl[] = [];
+    const boxRect = (v: VNode, box: Box) => {
+      const { x, y, zoom } = this.vp;
+      const left = (v.x + box.x) * zoom + x, top = (v.y + box.y) * zoom + y;
+      return { left, top, right: left + box.w * zoom, bottom: top + box.h * zoom };
+    };
+    for (const v of this.vnodes.values()) {
+      const data = v.flow.data as { title?: string; onSelect?: () => void; onToggleCollapsed?: () => void };
+      const title = data?.title ?? v.id;
+      const header = v.header;
+      controls.push(header ? {
+        id: "group:" + v.id, name: title + " " + v.kind + " group", expanded: !v.collapsed,
+        rect: () => boxRect(v, header),
+        activate: () => { data.onSelect?.(); data.onToggleCollapsed?.(); },
+      } : {
+        id: "node:" + v.id, name: title, pressed: v.states?.includes("cgNode--selected") ?? false,
+        rect: () => boxRect(v, { x: 0, y: 0, w: v.w, h: v.h }),
+        activate: (event) => this.cb.onNodeClick(event, v.flow),
+      });
+      for (const { item, box } of v.children ?? []) {
+        if (item.onClick) controls.push({
+          id: "member:" + item.id, name: item.title, pressed: Boolean(item.selected),
+          rect: () => boxRect(v, box), activate: (event) => item.onClick?.(event),
+        });
+      }
+    }
+    for (const label of this.labels) {
+      if (!label.badge) continue;
+      const { agg, info } = label.badge;
+      controls.push({
+        id: "badge:" + agg.id, name: info.count + " " + info.kind + " relationships", pressed: info.selected,
+        rect: () => this.labelScreenRect(label),
+        activate: () => agg.onSelect({ id: agg.id, kind: agg.kind, source: agg.source, target: agg.target, members: agg.members }),
+      });
+    }
+    for (const edge of this.edges) {
+      const route = this.routes.get(edge.id);
+      if (!route?.path.length) continue;
+      const nameOf = (id: string) => this.vnodes.get(id)?.flow.data?.title ?? id;
+      const name = (edge.type === "dataflow" ? "Dataflow" : "Relationship") + " from " + nameOf(edge.source) + " to " + nameOf(edge.target);
+      controls.push({
+        id: "edge:" + edge.id, name, pressed: edge.id === this.keyboardSelectedEdge,
+        rect: () => {
+          const { x, y, zoom } = this.vp;
+          const center = sampleEdge(route.path.part, route.path.length / 2);
+          const left = center.x * zoom + x - 6, top = center.y * zoom + y - 6;
+          return { left, top, right: left + 12, bottom: top + 12 };
+        },
+        activate: () => {
+          this.keyboardSelectedEdge = this.keyboardSelectedEdge === edge.id ? null : edge.id;
+          this.edgeRebuildPending = true;
+          this.requestRender();
+        },
+      });
+    }
+    this.keyboard?.sync(controls);
+  }
+
   private onClick = (e: MouseEvent) => {
     if (this.suppressClick) {
       this.suppressClick = false;
@@ -1308,6 +1441,11 @@ export class GraphScene {
     if (hit.type === "node") {
       this.cb.onNodeClick(e, hit.node.flow);
       return;
+    }
+    if (this.keyboardSelectedEdge) {
+      this.keyboardSelectedEdge = null;
+      this.edgeRebuildPending = true;
+      this.requestRender();
     }
     this.cb.onPaneClick(e);
   };
@@ -1334,6 +1472,17 @@ export class GraphScene {
   };
 
   // ---------- context loss / teardown ----------
+
+  private onThemeChange() {
+    this.probe.invalidate();
+    this.retireAtlas(this.atlas);
+    this.retireAtlas(this.uiAtlas);
+    this.atlas = new Atlas(this.atlas.resolution);
+    this.uiAtlas = new Atlas(this.uiAtlas.resolution);
+    for (const display of this.displays.values()) display.key = "";
+    this.nodesRebuildPending = this.edgeRebuildPending = true;
+    this.requestRender();
+  }
 
   private onContextLost = (e: Event) => {
     e.preventDefault();
@@ -1368,6 +1517,7 @@ export class GraphScene {
     window.clearTimeout(this.settleTimer);
     window.clearTimeout(this.declutterTimer);
     this.resizeObserver.disconnect();
+    this.themeObserver.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.anim = null;
     if (this.canvas) {
@@ -1397,6 +1547,7 @@ export class GraphScene {
     this.root.destroy({ children: true, context: true });
     this.dotSource?.destroy();
     this.probe.dispose();
+    this.keyboard?.destroy();
     if (this.renderer) {
       this.renderer.destroy({ removeView: true });
     }
