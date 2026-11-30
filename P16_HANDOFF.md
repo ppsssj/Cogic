@@ -1,3 +1,64 @@
+# P16-D checkpoint — initial render and bundle
+
+Continue on `proto/p16-webgl-renderer` (Draft PR #66, not to be merged). P16-C reference: `8d5e34b`. Codex had not started P16-D (HEAD was `8d5e34b`, clean tree, no P16-D data); everything below was done by Claude Code. React Flow stays the default. Raw data: `C:\dev\p13\p16-data\p16d` (`init\*`, `switch-*`, `smoke-*`, `bundle-p16c.txt`, `bundle-p16d.txt`, `report-all.json`, both VSIX files).
+
+## What changed
+
+- **Bundle split (D2).** `vite.config.ts` drops `inlineDynamicImports`, turns off modulepreload and CSS code splitting. The tracked, hand-synced `webview-ui/vite.config.js(.map)` was removed: Vite resolved it before the `.ts`, so config edits had no effect. `CanvasPane` loads the renderer via `webgl/loadRenderer.ts` → `import("./webglChunk")` (one shared promise, retried after a failure, fallback to React Flow on a chunk error). `html-to-image` loads on the first export. Chunk URLs are relative to `import.meta.url`; no CDN, no new script source, `html.ts` unchanged.
+- **Warm renderer (D1/D3).** `webgl/warmRenderer.ts`: when the `canvasRenderer=webgl` message arrives, App loads the chunk and creates one Pixi renderer (1×1, same options) and draws one throwaway sprite/graphics/tiling/edge-mesh item so their programs are linked while the analysis runs. `GraphScene.init` adopts it via `acquireRenderer` (resized), so the context is created once. It is never created while a scene is live, and is destroyed on a switch back to React Flow before use.
+- **Atlas and fit (D3).** At the first fit, before anything is painted, the atlas resolution for the fit zoom is chosen immediately (was: paint every card at zoom 1, repaint 180 ms later). `PixiGraphCanvas` fits only if CanvasPane's `onInit` did not move the camera (was: fit 0.1 then fit 0.12).
+- **Renderer switch (D4).** A user switch on the same graph keeps the camera: a layout effect reads the outgoing renderer's viewport (React Flow store / scene) before the incoming `onInit`. Group, selection, Inspector state stay in CanvasPane/App as before.
+- **Diagnostics.** `stats.init` (renderer, setup, first setData, first frame prep/render, atlas paints, presented), `window.__cogicBoot`, `__cogicWebglChunk`, `__cogicWarmRenderer`; harness `run.boot`; `MODE=switch`; `p16d-batch.ps1` (P16-C webview extracted from its VSIX vs current build); `p16d-report.mjs`.
+- `.vscodeignore` excludes the `.vscode-test` junction itself (vsce failed with EISDIR in this worktree).
+
+## Bundle (measured on the built files; VS Code resource timing confirms what each session fetched)
+
+| | P16-C | P16-D |
+|---|---|---|
+| React Flow session JS | 1 file, 1,167,535 B min / 349,062 B gzip | 1 file (`index-*`), 500,090 B / 155,274 B gzip (−57% / −56%) |
+| WebGL session JS | same 1,167,535 B | 8 files, 1,082,884 B (entry + `webglChunk` 402,060 + Pixi WebGL/system chunks); WebGPU, Canvas renderer and html-to-image not fetched |
+| Export | in the bundle | `html-to-image` chunk 13,771 B, first export only |
+| CSS | 71,045 B | 71,045 B, one file |
+| VSIX | 18,143,964 B | 18,152,600 B (+8.6 kB, 66 vs 56 files) |
+
+Entry evaluation (D, `__cogicBoot` − entry `responseEnd`): 23.5–26.8 ms on Hono. P16-C has no marker, and navigation timing inside the webview iframe belongs to the shell document, so no paired parse figure exists for C.
+
+## Initialization (real VS Code, GT 710 / ANGLE D3D11, graph receipt → first WebGL frame)
+
+| Workload | P16-C | P16-D | Change |
+|---|---|---|---|
+| Small runtime fixture (6 nodes) | 620.5 ms (D build before the warm renderer) | 205.6 ms | −67% |
+| Hono D2 (20 nodes / 56 edges) | 498.3 ms (n=1; the P16-C handoff recorded 495.3) | 283.5 ms (full run), 298.9 ms (cold, run guarded later) | −40% to −43% |
+| Vite D1 | 725.5 ms (n=1; handoff 717.1) | not measured: 4 attempts guarded during Generate | — |
+
+Hono D breakdown: renderer adopt 63–66 ms (vs ~210 ms create), scene build 60 ms, first frame 128–138 ms (prep 8, render 120–130), 29 atlas paints at resolution 0.5 directly; warm create 118–131 ms + compile 70–72 ms happened during the 2.9 s analysis. Small fixture: first render 298 → 123 ms, renderer 214.5 → 11.8 ms. Remaining first-render cost is texture upload / GPU work, not program linking (the tiling and NineSlice items are batched with the warmed batcher). `setData` ran once at cold.
+
+Memory at cold (renderer / GPU / heap MiB): Hono C 781/167/14, D 742/168/13 and 631/169/13; after input C 573/158/19, D 570/155/17. Pan/Zoom: Hono D Pan 104.7, zoomed Pan 101.8, Wheel 102.2 at 102.7 FPS idle (C 120/120/120 at 120 idle; the session refresh rate differs), zero Long Tasks in both. React Flow D on Hono: 74.5 ms receive → two frames (C React Flow sessions were all guarded).
+
+Small samples: the 8 GB host was in concurrent use; most paired sessions stopped at the 500 MiB guard (logs in `init\*.log`). Treat the Hono figures as n=1–2.
+
+## Verification
+
+- `build:all`, `lint:all`, `npm test`: **205 passing** (new `webviewBundle.test.ts`: one nonce'd module entry, no modulepreload, WebGL/edge shader outside the entry, chunk imported lazily with relative URLs).
+- VSIX packaged; contents checked (14 webview files). Not installed into a separate VS Code profile.
+- Real VS Code: WebGL sessions loaded the chunk (33–100 ms) and adopted the warm renderer; React Flow sessions fetched only `index-*.js` + CSS; Pan/Wheel ran with `viewportMoved=true`.
+- `MODE=switch`, small fixture (`switch-small-2`): React Flow → WebGL and back kept the camera (±0.001 px), selection/Inspector, group state, and sent no analysis request; the WebGL scene was released. The first attempt (`switch-small-1`) found the camera reset on React Flow → WebGL and led to the outgoing-instance fix. The Hono switch run (collapsed groups) was guarded during Generate.
+- Not re-run in P16-D: product checks (JPG/SVG export to file, context loss → fallback, keyboard). The code paths are unchanged except the lazy `html-to-image` import and the chunk loader; rerun `MODE=product` in P16-E.
+
+## Finding: no CSP meta in the webview
+
+`webview-ui/index.html` (and the built HTML, also in P16-C) has no `<meta http-equiv="Content-Security-Policy">`; `html.ts` only rewrites one if present, so the nonce-only policy is never applied. Scripts do carry the nonce. P16-D did not add or relax any policy. Adding the meta (scripts nonce-only; styles `cspSource` + inline; images `data:`/`blob:` for exports; fonts) is a separate hardening change and must be verified in VS Code, including the dynamic chunk imports.
+
+## P16-E list
+
+1. Paired Vite D1 (both renderers) and Hono React Flow C/D when RAM allows; Vite D2 smoke; the deferred P16-C large/expanded and regeneration series.
+2. `MODE=switch` on Hono (collapsed groups, Aggregate selection) and `MODE=product` (exports, fallback, context loss, keyboard) on the D build.
+3. Initialization-failure fallback with the lazy chunk (simulated chunk/renderer failure).
+4. CSP meta hardening (above).
+5. Optional: first-frame texture upload (two 4 MiB atlas pages for small graphs); WebGL sessions still evaluate React Flow (needed for layout helpers and SVG export).
+
+---
+
 # P16-C checkpoint ? WebGL functional parity
 
 Continue on `proto/p16-webgl-renderer` in `C:\dev\p13\p16-webgl`. Draft PR [#66](https://github.com/ppsssj/Cogic/pull/66) stays open. P16-B at `e8b8ad5497bcf13da7b6fa1571944189d97239f8` is the comparison reference. React Flow is the default.
