@@ -1145,14 +1145,24 @@ try {
     }
     const cycles = Number(process.env.CYCLES ?? 0);
     run.cycles = [];
-    const cycleTopology = canvasTopology();
+    const measureCycleTopology = async () => {
+      const commit = canvasTopology();
+      const graph = commit && {
+        graphNodes: commit.graphNodes, graphEdges: commit.graphEdges,
+        flowNodes: commit.flowNodes, flowEdges: commit.flowEdges,
+      };
+      const collapsed = await exp(() => window.__cogicWebglDebug?.geometry().nodes
+        .filter((node) => node.collapsed).map((node) => node.id).sort() ?? null);
+      return { graph, collapsed };
+    };
+    const cycleTopology = cycles ? await measureCycleTopology() : null;
     for (let i = 0; i < cycles; i++) {
       // A refresh from editor activation can supersede the explicit request after commit.
       // A committed regeneration followed by a frame is sufficient for the working-set sample.
       const regenerate = await generate(null, false);
       await sleep(3000);
       const state = await canvasState();
-      const valid = JSON.stringify(cycleTopology) === JSON.stringify(canvasTopology());
+      const valid = JSON.stringify(cycleTopology) === JSON.stringify(await measureCycleTopology());
       run.cycles.push({ ...await memory(), timings: requestTimings(regenerate.requestId), state, topologyVerified: valid });
       save();
     }
