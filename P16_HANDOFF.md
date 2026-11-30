@@ -1,3 +1,54 @@
+# P16-E checkpoint — IN PROGRESS (handoff to Codex)
+
+Branch `proto/p16-webgl-renderer`, Draft PR #66 (do not merge). P16-D HEAD `bf25ead`. Code under test was frozen at `12f8da0`; later commits are harness/handoff only. Raw data: `C:\dev\p13\p16-data\p16e` (queue sessions in `p16e\queue\<name>-a<attempt>` + `.log`, summary in `p16e\queue.log`). VSIX: `C:\dev\p13\p16-data\p16e\cogic-p16e.vsix` (18,134,257 B, 65 files). A background queue (`e2e\webgl-compare\p16e-queue.ps1`) may still be running when you read this. Check `Get-Process Code` and `queue.log` before you start another session.
+
+## Done and verified
+
+**E1 CSP (cause and fix).** `webview-ui/index.html` had no CSP `<meta>`. `html.ts` only replaced an existing one, so the nonce policy was never served. `html.ts` now always inserts one policy right after `<head>`, before any script, and removes any existing one. `index.html` stays policy-free, so `vite dev` works. The policy is `default-src 'none'; script-src 'nonce-…'; style-src <cspSource> 'unsafe-inline'; img-src <cspSource> data: blob:; font-src <cspSource>; connect-src <cspSource>; base-uri 'none'; form-action 'none'`. Remote `https:` images were dropped; the logos are inlined `data:` URIs. Pixi needs no eval: `pixi.js/unsafe-eval` replaces both eval checks and the generated sync code.
+- Real VS Code, dev build, small fixture: `p16e\csp-small-2` (`MODE=csp`, `FAULT=eval-probe`). Every check PASSES.
+  - One policy is served.
+  - React Flow and WebGL load. The chunk is fetched and the shaders start: 4 frames, 2 edge meshes.
+  - JPG (2672×1760) and SVG (12 vector edge paths, 6 nodes, foreignObject) are valid for both renderers.
+  - The product makes zero CSP reports (zero console reports too).
+  - Blocked: inline script, page-script `eval` and `new Function` (EvalError), remote script, local script without a nonce, and remote fetch. The violations were reported.
+  - DevTools evaluation is exempt from CSP, so the eval probe runs from page script (`fault.ts`, `eval-probe`).
+- Unit test `webviewBundle.test.ts` pins the policy.
+
+**E2 lifecycle.**
+- `warmRenderer.ts` destroys the renderer when compile or resize fails, and when the warm renderer is unusable. All destruction goes through `destroyRenderer`, which counts in `window.__cogicWebglLedger` (created, destroyed, adopted, failures).
+- The scene destroys a renderer that is acquired after disposal and never attaches it.
+- The prewarm moved from App to CanvasPane, which also releases it on fallback or switch.
+- Fault hooks are test-only: the env var `COGIC_WEBGL_FAULT` becomes a meta. There is no setting or UI.
+- Fault results on the small fixture (`p16e\faults*`). All PASS; none sent an analysis request.
+  - `chunk`, `create` and `scene` fell back to React Flow with 0 renderers alive.
+  - `warm-create`, `compile` and `resize` still drew WebGL with exactly 1 renderer alive. The faulted warm renderer was destroyed and not adopted.
+- Lifecycle on the small fixture (`queue\lifecycle-small-a1`) PASSES:
+  - Rapid toggles: 1 renderer alive on WebGL, 0 on React Flow, and no analysis request.
+  - Superseded analysis: `setData` ran once and 1 renderer is alive.
+  - Panel close, then reopen: the old frame detached and the new one has 1 renderer alive.
+  - The small fixture's analysis is cached, so the graph rendered before the close. The real "before the graph arrives" case needs Hono, which the guard blocked.
+
+**E3, small fixture only, E build** (`queue\product-small-a1`):
+- PASS: settled motion, pan culling, keyboard groups, JPG/SVG export, trace, context loss → restore → unrecovered loss → React Flow. The fallback kept the viewport and collapsed state, ran no analysis, and left 0 renderers alive.
+- FAIL: "keyboard selection and Inspector" timed out waiting for the Inspector text `add`. This is probably harness-specific: the small fixture's first keyboard node is `add`. Not investigated.
+
+**Build and tests.** `build:all`, `lint:all`, `npm test` **205 passing**. The VSIX packaged; it contains all 11 chunks and the CSS, and no tests, maps, e2e, `webview-ui` or `node_modules`. `P16_HANDOFF.md` is now excluded.
+
+## Not verified / failed (next steps, in order)
+
+1. **VSIX installed run FAILED: "Cogic webview not found"** (`queue\vsix-csp-small-a1`, with `error.png` and `vsix-install.log`). The install into the isolated `--extensions-dir` succeeded (`ppsssj.cogic-0.0.6`). Find out whether the extension activated, whether the harness's `--disable-extension`/command flow differs without `--extensionDevelopmentPath`, or whether the packaged webview failed to load (check `error.png` and the extension host log under `user-data\logs`). **This is a merge blocker until it passes.**
+2. All Hono sessions so far stopped at the 500 MiB guard (switch, interaction, product, lifecycle-hono, 3 attempts each). The host's Chrome was using about 2.5 GB. Rerun with `$env:P16E_ONLY="switch-hono,interaction-hono,product-hono,lifecycle-hono,runtime-small,vsix-csp-hono"; .\e2e\webgl-compare\p16e-queue.ps1`. Use a fresh queue root, or the existing `-aN` folders will make the harness throw.
+3. `runtime-small` (Runtime Debug) and the perf sessions are queued. Read `queue.log`. Perf: Hono D2 React Flow/WebGL ×3 with `CYCLES=2` (resource reclaim), Vite D1 WebGL ×3, Vite D2 smoke. Aggregate with `node e2e/webgl-compare/p16d-report.mjs <root>`; the report expects `<set>-<c|d>-<renderer>-<rep>` names, so adapt it for queue names. Compare only with same-condition P16-C runs (`p16d\init\*-c-*`), and normalize by idle FPS.
+4. The small-fixture keyboard-selection failure above.
+5. E6 design review: not started. Use the Hono `switch-*` screenshots (same graph and camera, both renderers) once `switch-hono` passes. Put them in Desktop `Cogic-WebGL-Comparison\P16-E`.
+6. Then update this section and the PR #66 body, and give the merge decision. Mandatory items still open: VSIX run, Hono functional checks.
+
+## Harness additions (`e2e/webgl-compare/run.mjs`)
+
+`MODE=csp | fault (FAULT=<point>) | lifecycle | switch`. `VSIX=<file>` installs into the run's own profile and drops `--extensionDevelopmentPath`. Console CSP messages are captured. The context-loss check now asserts state and ledger. Scripts: `p16e-faults.ps1`, `p16e-queue.ps1` (gate: wait for 1,900 MiB free, then 3 attempts).
+
+---
+
 # P16-D checkpoint — initial render and bundle
 
 Continue on `proto/p16-webgl-renderer` (Draft PR #66, not to be merged). P16-C reference: `8d5e34b`. Codex had not started P16-D (HEAD was `8d5e34b`, clean tree, no P16-D data); everything below was done by Claude Code. React Flow stays the default. Raw data: `C:\dev\p13\p16-data\p16d` (`init\*`, `switch-*`, `smoke-*`, `bundle-p16c.txt`, `bundle-p16d.txt`, `report-all.json`, both VSIX files).
