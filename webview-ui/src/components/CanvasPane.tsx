@@ -2288,8 +2288,18 @@ export const CanvasPane = memo(function CanvasPane({
   // P16-D: the WebGL chunk loads on demand. Until it arrives the canvas area stays empty (the graph and its
   // React state live here, not in the renderer); a failed load uses the existing fallback to React Flow.
   const [webglModule, setWebglModule] = useState<WebglModule | null>(() => loadedWebglRenderer());
+  // The chunk is fetched, and one renderer warmed (context + first-frame programs), as soon as WebGL is the
+  // active renderer, so both overlap the analysis. prewarmRenderer() does nothing while a scene is live; when
+  // WebGL stops being active (switch or fallback) an unused warm renderer is released.
   useEffect(() => {
-    if (!activeWebgl || webglModule) return;
+    if (!activeWebgl) {
+      loadedWebglRenderer()?.releaseWarmRenderer();
+      return;
+    }
+    if (webglModule) {
+      webglModule.prewarmRenderer();
+      return;
+    }
     let cancelled = false;
     loadWebglRenderer().then(
       (mod) => {
@@ -2304,7 +2314,7 @@ export const CanvasPane = memo(function CanvasPane({
     return () => {
       cancelled = true;
     };
-  }, [activeWebgl, webglModule]);
+  }, [activeWebgl, webglModule, hasData]);
   const PixiGraphCanvas = webglModule?.PixiGraphCanvas ?? null;
   const profileTimes = useRef({ nodesMs: 0, drawnEdgesMs: 0, edgesMs: 0 });
   const explorationViewportRef = useRef<{ x: number; y: number; zoom: number } | null>(null);

@@ -19,7 +19,8 @@ import {
 import { getViewportForBounds } from "reactflow";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { Atlas, resolutionBucket } from "./atlas";
-import { acquireRenderer } from "./warmRenderer";
+import { acquireRenderer, destroyRenderer } from "./warmRenderer";
+import { injectFault } from "./fault";
 import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
 import { edgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
@@ -269,11 +270,13 @@ export class GraphScene {
     this.releaseRenderer = acquired.release;
     this.stats.init.warmRenderer = acquired.warm;
     if (this.destroyed) {
-      this.renderer.destroy({ removeView: true });
+      // Disposed while the renderer was being acquired: never attach it.
+      destroyRenderer(this.renderer);
       this.releaseRenderer();
       this.releaseRenderer = null;
       return;
     }
+    injectFault("scene");
     if (this.renderer.type !== RendererType.WEBGL) throw new Error("WebGL is unavailable");
     const tRenderer = performance.now();
     this.stats.init.rendererMs = tRenderer - tInit;
@@ -1616,7 +1619,7 @@ export class GraphScene {
     this.probe.dispose();
     this.keyboard?.destroy();
     if (this.renderer) {
-      this.renderer.destroy({ removeView: true });
+      destroyRenderer(this.renderer);
     }
     this.releaseRenderer?.();
     this.releaseRenderer = null;

@@ -6,7 +6,7 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf|interaction|product|runtime|switch   visual: one session, both renderers on the same graph and views; perf: one renderer
+//   MODE=visual|perf|interaction|product|runtime|switch|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
@@ -84,11 +84,19 @@ const guard = setInterval(() => {
 }, 250);
 
 const pipelineLog = path.join(OUT, "pipeline.jsonl");
+// VSIX=<file>: P16-E packaged-product run. The VSIX is installed into this run's own extensions and user-data
+// folders (never the user's profile) and VS Code starts without --extensionDevelopmentPath.
+if (process.env.VSIX) {
+  const cli = path.join(path.dirname(process.env.VSCODE_EXE), "bin", "code.cmd");
+  const { execFileSync } = await import("node:child_process");
+  const out = execFileSync("cmd.exe", ["/c", cli, "--install-extension", process.env.VSIX, `--extensions-dir=${path.join(OUT, "extensions")}`, `--user-data-dir=${userData}`, "--force"], { encoding: "utf8" });
+  fs.writeFileSync(path.join(OUT, "vsix-install.log"), out);
+}
 const app = (appRef = await electron.launch({
   executablePath: process.env.VSCODE_EXE,
-  args: [workspace, `--extensionDevelopmentPath=${REPO}`, `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
+  args: [workspace, ...(process.env.VSIX ? [] : [`--extensionDevelopmentPath=${REPO}`]), `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
     "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window"],
-  env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_PIPELINE_PROFILE: pipelineLog },
+  env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_PIPELINE_PROFILE: pipelineLog, ...(process.env.FAULT ? { COGIC_WEBGL_FAULT: process.env.FAULT } : {}) },
   timeout: 90_000,
 }));
 
@@ -98,8 +106,13 @@ let page;
 let frame;
 const exp = (fn, arg) => frame.evaluate(fn, arg);
 
+const consoleCsp = [];
 async function setup() {
   page = await app.firstWindow();
+  page.on("console", (m) => {
+    const text = m.text();
+    if (/Content Security Policy|Refused to/i.test(text)) consoleCsp.push(text.slice(0, 400));
+  });
   await page.waitForSelector(".monaco-workbench", { timeout: 90_000 });
   await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; if (w.isMaximized()) w.unmaximize(); w.setBounds({ x: 0, y: 0, width: 1600, height: 1000 }); });
   await sleep(3000);
@@ -894,6 +907,157 @@ async function verifyRuntime(depthChange) {
   result.runtime = { paused, stepped, nodes: after.nodes };
 }
 
+// P16-E: the served CSP in a real webview. Both renderers load, the WebGL chunk and shaders start, JPG/SVG
+// exports work, nothing in the product is reported, and controlled script injections are blocked.
+async function verifyCsp(depthChange) {
+  result.checks = {};
+  const check = async (name, verify) => {
+    try {
+      result.checks[name] = { ok: true, detail: await verify() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error) };
+    }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 600));
+    save();
+  };
+  const violations = () => exp(() => window.__cogicCspViolations ?? null);
+  const exportBoth = async (renderer) => {
+    const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
+    const out = {};
+    for (const format of ["jpg", "svg"]) {
+      const file = path.join(OUT, `${renderer}.${format}`);
+      await app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+      }, file);
+      await exportButton.click();
+      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      for (let i = 0; !fs.existsSync(file) && i < 100; i++) await sleep(100);
+      if (!fs.existsSync(file)) throw new Error(`${format}: no file`);
+      await sleep(300);
+      const data = fs.readFileSync(file);
+      if (format === "jpg") {
+        if (data[0] !== 0xff || data[1] !== 0xd8 || data.at(-2) !== 0xff || data.at(-1) !== 0xd9) throw new Error("jpg: not a complete JPEG");
+        let i = 2, size = null;
+        while (i < data.length) { // SOF0/SOF2 frame header carries the size
+          if (data[i] !== 0xff) break;
+          const marker = data[i + 1], len = data.readUInt16BE(i + 2);
+          if (marker === 0xc0 || marker === 0xc2) { size = { height: data.readUInt16BE(i + 5), width: data.readUInt16BE(i + 7) }; break; }
+          i += 2 + len;
+        }
+        out.jpg = { bytes: data.length, ...size };
+      } else {
+        const text = data.toString("utf8");
+        if (!text.startsWith("<svg") && !text.includes("<svg")) throw new Error("svg: no root");
+        out.svg = {
+          bytes: data.length,
+          edgePaths: (text.match(/react-flow__edge-path/g) ?? []).length,
+          nodes: (text.match(/react-flow__node /g) ?? text.match(/react-flow__node\b/g) ?? []).length,
+          foreignObject: text.includes("foreignObject"),
+        };
+        if (!out.svg.edgePaths) throw new Error("svg: no vector edge paths");
+      }
+    }
+    if (await frame.locator(".cgWebgl ~ div .react-flow").count()) throw new Error("temporary export canvas remained mounted");
+    return out;
+  };
+  await generate(depthChange);
+  await waitRenderer("reactflow");
+  await check("policy served", async () => {
+    const policy = await exp(() => [...document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]')].map((m) => m.content));
+    if (policy.length !== 1 || !/script-src 'nonce-[A-Za-z0-9]{32}'(;|$)/.test(policy[0]) || !/default-src 'none'/.test(policy[0])) throw new Error(JSON.stringify(policy));
+    return policy[0].replace(/'nonce-[^']+'/, "'nonce-…'");
+  });
+  await check("React Flow loads under the policy", async () => ({ state: (await canvasState()).renderer, violations: await violations() }));
+  await check("React Flow JPG/SVG export", async () => exportBoth("reactflow"));
+  writeRenderer("webgl");
+  await waitRenderer("webgl");
+  await settle();
+  await check("WebGL chunk, renderer and shaders under the policy", async () => {
+    const s = await canvasState();
+    const info = await exp(() => ({ chunk: window.__cogicWebglChunk, warm: window.__cogicWarmRenderer, ledger: window.__cogicWebglLedger,
+      scripts: performance.getEntriesByType("resource").filter((r) => /\.js$/.test(r.name)).map((r) => r.name.split("/").pop()) }));
+    if (s.stats?.renderer !== "webgl" || !(s.frames > 0) || !s.stats.edgeWork?.mesh?.meshes) throw new Error(`renderer not drawing: ${JSON.stringify(s.stats).slice(0, 300)}`);
+    if (!info.scripts.some((n) => n.startsWith("webglChunk-"))) throw new Error("WebGL chunk not fetched");
+    return { frames: s.frames, meshes: s.stats.edgeWork.mesh.meshes, gpu: s.stats.gpu, ...info };
+  });
+  await check("WebGL JPG/SVG export", async () => exportBoth("webgl"));
+  const productViolations = await violations();
+  result.productViolations = productViolations;
+  await check("no CSP reports from the product", async () => {
+    if (productViolations === null) throw new Error("violation recorder missing");
+    // With FAULT=eval-probe the probe's own blocked eval is reported at load; nothing else may be.
+    const probe = (v) => process.env.FAULT === "eval-probe" && /eval/.test(`${v.directive} ${v.blocked} ${v}`);
+    const real = productViolations.filter((v) => !probe(v));
+    const realConsole = consoleCsp.filter((t) => !(process.env.FAULT === "eval-probe" && /unsafe-eval|evaluate a string/i.test(t)));
+    if (real.length) throw new Error(JSON.stringify(real));
+    if (realConsole.length) throw new Error(JSON.stringify(realConsole));
+    result.expectedProbeReports = { violations: productViolations.length - real.length, console: consoleCsp.length - realConsole.length };
+    return { violations: 0, console: 0 };
+  });
+  await check("controlled injections are blocked", async () => {
+    const r = await exp(async () => {
+      const before = window.__cogicCspViolations.length;
+      const res = {};
+      const inline = document.createElement("script");
+      inline.textContent = "window.__p16eInline = 1";
+      document.head.append(inline);
+      res.inlineRan = window.__p16eInline === 1;
+      // eval/new Function from page script (fault.ts eval-probe); DevTools evaluation is exempt from CSP.
+      res.pageEval = window.__cogicEvalProbe ?? null;
+      const load = (src, nonce) => new Promise((resolve) => {
+        const el = document.createElement("script");
+        el.src = src;
+        if (nonce) el.nonce = nonce;
+        el.onload = () => resolve("loaded");
+        el.onerror = () => resolve("blocked");
+        document.head.append(el);
+        setTimeout(() => resolve("timeout"), 3000);
+      });
+      const entry = [...document.querySelectorAll("script[src]")].find((x) => x.src.includes("/assets/index-"));
+      res.remote = await load("https://example.invalid/p16e.js");
+      res.localWithoutNonce = await load(entry.src + "?p16e=1");
+      res.fetchRemote = await fetch("https://example.com/").then(() => "fetched", () => "blocked");
+      await new Promise((r) => setTimeout(r, 300));
+      res.reported = window.__cogicCspViolations.slice(before).map((v) => v.directive);
+      return res;
+    });
+    if (!r.pageEval || !r.pageEval.eval.startsWith("blocked") || !r.pageEval.function.startsWith("blocked")) throw new Error(`eval not blocked: ${JSON.stringify(r)}`);
+    if (r.inlineRan || r.remote === "loaded" || r.localWithoutNonce === "loaded" || r.fetchRemote === "fetched") throw new Error(JSON.stringify(r));
+    return r;
+  });
+  result.consoleCsp = consoleCsp;
+}
+
+// P16-E: FAULT=<point> (passed to the webview through COGIC_WEBGL_FAULT). Recoverable points (warm-create,
+// compile, resize) must still draw WebGL; fatal ones (chunk, create, scene) must fall back to React Flow.
+// Either way no renderer may stay alive beyond the one drawing, and the analysis must not run again.
+async function verifyFault(depthChange) {
+  result.checks = {};
+  const point = process.env.FAULT;
+  const fatal = ["chunk", "create", "scene"].includes(point);
+  await generate(depthChange);
+  const requests = sentRequests().size;
+  const expect = fatal ? "reactflow" : "webgl";
+  try {
+    const s = await waitRenderer(expect, 20000);
+    await sleep(1500);
+    const info = await exp(() => ({ ledger: window.__cogicWebglLedger ?? null, warm: window.__cogicWarmRenderer ?? null,
+      webglAttached: Boolean(window.__cogicWebglStats), notice: document.querySelector(".canvasNotice--error")?.textContent ?? null }));
+    const alive = info.ledger ? info.ledger.created - info.ledger.destroyed : null;
+    const problems = [];
+    if (fatal && alive !== 0 && point !== "chunk") problems.push(`renderers alive after fallback: ${alive}`);
+    if (!fatal && alive !== 1) problems.push(`expected exactly one live renderer, got ${alive}`);
+    if (!fatal && info.warm?.adopted) problems.push("the faulted warm renderer was adopted");
+    if (sentRequests().size !== requests) problems.push("analysis ran again");
+    if (fatal && info.webglAttached) problems.push("WebGL scene still attached");
+    result.checks[`fault ${point}`] = problems.length ? { ok: false, error: problems.join("; "), info } : { ok: true, detail: { renderer: s.renderer, nodes: s.nodes, alive, ...info } };
+  } catch (error) {
+    result.checks[`fault ${point}`] = { ok: false, error: String(error) };
+  }
+  log(`fault ${point}`, JSON.stringify(result.checks[`fault ${point}`]).slice(0, 800));
+  save();
+}
+
 // P16-D: React Flow -> WebGL -> React Flow on one graph. The switch must not analyze again and must keep the
 // camera, the group state, the selection and the Inspector. Starts in React Flow (RENDERER=reactflow).
 async function verifySwitch(depthChange) {
@@ -1102,6 +1266,7 @@ async function verifyProduct(depthChange) {
     return { nodes: before.nodes };
   });
   await check("context restore and fallback", async () => {
+    const before = { ...(await canvasState()), selected: await frame.locator(".selectedNodeView .kvVal").allInnerTexts().catch(() => []), requests: sentRequests().size };
     await exp(() => {
       const gl = document.querySelector(".cgWebgl canvas").getContext("webgl2");
       window.__p16Context = gl.getExtension("WEBGL_lose_context");
@@ -1112,7 +1277,19 @@ async function verifyProduct(depthChange) {
     const frames = await exp(() => window.__cogicWebglStats.frames);
     await frame.waitForFunction((count) => window.__cogicWebglStats?.frames > count, frames);
     await exp(() => window.__p16Context.loseContext());
-    return await waitRenderer("reactflow", 12000);
+    const after = await waitRenderer("reactflow", 12000);
+    await sleep(800);
+    const settled = { ...(await settle()), selected: await frame.locator(".selectedNodeView .kvVal").allInnerTexts().catch(() => []), requests: sentRequests().size };
+    const ledger = await exp(() => window.__cogicWebglLedger ?? null);
+    const problems = [];
+    const d = Math.max(Math.abs(before.viewport.x - settled.viewport.x), Math.abs(before.viewport.y - settled.viewport.y));
+    if (d > 1 || Math.abs(before.viewport.zoom - settled.viewport.zoom) > 1e-3) problems.push(`viewport ${JSON.stringify(before.viewport)} -> ${JSON.stringify(settled.viewport)}`);
+    if (before.collapsed !== settled.collapsed) problems.push(`collapsed ${before.collapsed} -> ${settled.collapsed}`);
+    if (JSON.stringify(before.selected) !== JSON.stringify(settled.selected)) problems.push("selection/Inspector changed");
+    if (before.requests !== settled.requests) problems.push("analysis ran again");
+    if (!ledger || ledger.created !== ledger.destroyed) problems.push(`renderers alive after fallback: ${JSON.stringify(ledger)}`);
+    if (problems.length) throw new Error(problems.join("; "));
+    return { renderer: after.renderer, viewport: settled.viewport, collapsed: settled.collapsed, selected: settled.selected, ledger };
   });
 }
 
@@ -1127,6 +1304,10 @@ try {
     await verifyProduct(depthChange);
   } else if (MODE === "switch") {
     await verifySwitch(depthChange);
+  } else if (MODE === "csp") {
+    await verifyCsp(depthChange);
+  } else if (MODE === "fault") {
+    await verifyFault(depthChange);
   } else if (MODE === "interaction") {
     await verifyInteractions(depthChange);
   } else if (MODE === "visual") {

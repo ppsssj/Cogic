@@ -1,6 +1,8 @@
 // P16-D: the WebGL renderer (PixiJS and the scene code) is a separate chunk. React Flow sessions never fetch
 // it; a WebGL session starts the fetch as soon as the renderer setting arrives, so it overlaps the analysis.
 // One promise is shared by every caller. A failed load clears it so a later switch can retry.
+import { injectFault } from "./fault";
+
 export type WebglModule = typeof import("./webglChunk");
 
 declare global {
@@ -29,7 +31,10 @@ export function loadWebglRenderer(): Promise<WebglModule> {
     const t0 = performance.now();
     webglChunkTiming.requestedAt = t0;
     window.__cogicWebglChunk = webglChunkTiming;
-    pending = import("./webglChunk").then(
+    pending = (async () => {
+      injectFault("chunk");
+      return import("./webglChunk");
+    })().then(
       (mod) => {
         loaded = mod;
         webglChunkTiming.loadedAt = performance.now();

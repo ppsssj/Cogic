@@ -14,11 +14,14 @@ import {
   type Renderer,
 } from "pixi.js";
 import { EdgeMeshes, tessellateEdge } from "./edgeMeshes";
+import { injectFault } from "./fault";
 
 declare global {
   interface Window {
     /** P16-D diagnostics: warm renderer creation, program compile time and whether a scene adopted it. */
     __cogicWarmRenderer?: typeof warmRendererTiming;
+    /** P16-E diagnostics: Pixi renderers (WebGL contexts) created and destroyed in this webview. */
+    __cogicWebglLedger?: typeof rendererLedger;
   }
 }
 
@@ -36,6 +39,33 @@ function options(size: RendererSize) {
     powerPreference: "high-performance" as const,
     preserveDrawingBuffer: true, // screenshots of the webview must see the last frame
   };
+}
+
+/** Every renderer this module hands out or creates is counted here; created - destroyed is what is alive. */
+export const rendererLedger = { created: 0, destroyed: 0, warmCreated: 0, warmDiscarded: 0, adopted: 0, failures: [] as string[] };
+window.__cogicWebglLedger = rendererLedger;
+
+async function createRenderer(size: RendererSize) {
+  const renderer = await autoDetectRenderer(options(size));
+  rendererLedger.created++;
+  return renderer;
+}
+
+/** Destroys a renderer once (its canvas, context and GPU resources); later calls do nothing. */
+export function destroyRenderer(renderer: Renderer) {
+  const r = renderer as Renderer & { __cogicDestroyed?: boolean };
+  if (r.__cogicDestroyed) return;
+  r.__cogicDestroyed = true;
+  rendererLedger.destroyed++;
+  try {
+    renderer.destroy({ removeView: true });
+  } catch (error) {
+    rendererLedger.failures.push(`destroy: ${String(error)}`);
+  }
+}
+
+function note(stage: string, error: unknown) {
+  rendererLedger.failures.push(`${stage}: ${String(error)}`);
 }
 
 let liveScenes = 0;
@@ -58,6 +88,7 @@ function isUsable(renderer: Renderer) {
 
 /** Draws one throwaway item of each kind the first graph frame draws, so their programs are linked now. */
 function compilePrograms(renderer: Renderer) {
+  injectFault("compile");
   const root = new Container();
   const sprite = new Sprite(Texture.WHITE);
   const shape = new Graphics().rect(0, 0, 1, 1).fill(0xffffff);
@@ -87,20 +118,27 @@ export function prewarmRenderer() {
   warmRendererTiming.adopted = false;
   const entry: WarmEntry = {
     resolution,
-    promise: autoDetectRenderer(options({ width: 1, height: 1, resolution })).then((renderer) => {
+    promise: (async () => {
+      injectFault("warm-create");
+      const renderer = await createRenderer({ width: 1, height: 1, resolution });
+      rendererLedger.warmCreated++;
       const t1 = performance.now();
       warmRendererTiming.createMs = t1 - t0;
-      if (!isUsable(renderer)) {
-        renderer.destroy();
-        throw new Error("WebGL is unavailable");
+      try {
+        if (!isUsable(renderer)) throw new Error("WebGL is unavailable");
+        compilePrograms(renderer);
+      } catch (error) {
+        // The context and whatever the compile pass allocated go with the renderer.
+        destroyRenderer(renderer);
+        throw error;
       }
-      compilePrograms(renderer);
       warmRendererTiming.compileMs = performance.now() - t1;
       return renderer;
-    }),
+    })(),
   };
   warm = entry;
-  entry.promise.catch(() => {
+  entry.promise.catch((error: unknown) => {
+    note("prewarm", error);
     if (warm === entry) warm = null;
   });
 }
@@ -109,7 +147,12 @@ export function prewarmRenderer() {
 export function releaseWarmRenderer() {
   const entry = warm;
   warm = null;
-  entry?.promise.then((renderer) => renderer.destroy({ removeView: true }), () => undefined);
+  entry?.promise.then(discard, () => undefined);
+}
+
+function discard(renderer: Renderer) {
+  rendererLedger.warmDiscarded++;
+  destroyRenderer(renderer);
 }
 
 /** The warm renderer, sized for the scene (call release() when the scene is destroyed), or a new one when none is warm (or it is no longer usable). */
@@ -133,19 +176,23 @@ async function acquire(size: RendererSize): Promise<{ renderer: Renderer; warm: 
   const entry = warm;
   warm = null;
   if (entry && entry.resolution === size.resolution) {
+    let renderer: Renderer | null = null;
     try {
-      const renderer = await entry.promise;
-      if (isUsable(renderer)) {
-        renderer.resize(Math.max(1, size.width), Math.max(1, size.height));
-        warmRendererTiming.adopted = true;
-        return { renderer, warm: true };
-      }
-      renderer.destroy({ removeView: true });
-    } catch {
-      // Fall through to a new renderer; its failure is the one reported.
+      renderer = await entry.promise;
+      if (!isUsable(renderer)) throw new Error("warm renderer lost its context");
+      injectFault("resize");
+      renderer.resize(Math.max(1, size.width), Math.max(1, size.height));
+      warmRendererTiming.adopted = true;
+      rendererLedger.adopted++;
+      return { renderer, warm: true };
+    } catch (error) {
+      // Unusable, failed to resize, or failed to warm: release it and start a renderer the normal way.
+      if (renderer) discard(renderer);
+      note("adopt", error);
     }
   } else if (entry) {
-    entry.promise.then((renderer) => renderer.destroy({ removeView: true }), () => undefined);
+    entry.promise.then(discard, () => undefined);
   }
-  return { renderer: await autoDetectRenderer(options(size)), warm: false };
+  injectFault("create");
+  return { renderer: await createRenderer(size), warm: false };
 }

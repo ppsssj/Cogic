@@ -33,20 +33,35 @@ suite("P16-D webview bundle", () => {
     assert.ok(!entry.includes("/assets/"), "chunk URLs are relative to the importing module");
   });
 
-  // The built index.html has no CSP <meta>, so html.ts's nonce-only policy replacement has nothing to
-  // rewrite (pre-existing, also in P16-C). P16-D adds no policy and every script keeps its nonce; adding the
-  // meta is a separate hardening change (see P16_HANDOFF.md).
-  test("every script carries the nonce and no relaxed policy is introduced", () => {
+  // P16-E: html.ts always inserts the policy, before any script, and replaces whatever the page carries.
+  test("the served page carries the nonce-only CSP before any script", () => {
     const context = { extensionPath: root } as unknown as vscode.ExtensionContext;
     const webview = {
       cspSource: "https://example.vscode-cdn.net",
       asWebviewUri: (uri: vscode.Uri) => vscode.Uri.parse(`https://example.vscode-cdn.net${uri.path}`),
     } as unknown as vscode.Webview;
     const out = getWebviewHtml(context, webview);
+    const metas = out.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/g) ?? [];
+    assert.strictEqual(metas.length, 1, "exactly one policy");
+    assert.ok(out.indexOf("Content-Security-Policy") < out.indexOf("<script"), "policy precedes scripts");
+    const csp = /content="(default-src[^"]*)"/.exec(out)![1];
+    const directives = new Map(csp.split(";").map((d) => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
+    assert.deepStrictEqual(directives.get("default-src"), ["'none'"]);
+    const scriptSrc = directives.get("script-src") ?? [];
+    assert.strictEqual(scriptSrc.length, 1);
+    assert.match(scriptSrc[0], /^'nonce-[A-Za-z0-9]{32}'$/);
+    const nonce = /'nonce-([A-Za-z0-9]{32})'/.exec(scriptSrc[0])![1];
     const scripts = out.match(/<script [^>]*>/g) ?? [];
     assert.strictEqual(scripts.length, 1);
-    assert.match(scripts[0], /^<script nonce="[A-Za-z0-9]{32}" type="module"/);
-    assert.ok(!/unsafe-eval/.test(out));
-    assert.ok(!/src="https?:\/\/(?!example\.vscode-cdn\.net)/.test(out), "no external script source");
+    assert.ok(scripts[0].startsWith(`<script nonce="${nonce}" type="module"`));
+    assert.ok(!/unsafe-eval/.test(csp));
+    assert.ok(!/'unsafe-inline'/.test(directives.get("script-src")!.join(" ")));
+    for (const [name, values] of directives) {
+      for (const v of values) {
+        assert.ok(!/^(https?:|\*|wss?:)$/.test(v) && !/^https?:\/\/(?!example\.vscode-cdn\.net)/.test(v), `${name} allows ${v}`);
+      }
+    }
+    assert.deepStrictEqual(directives.get("base-uri"), ["'none'"]);
+    assert.ok(!/cogic-webgl-fault/.test(out), "no fault hook without COGIC_WEBGL_FAULT");
   });
 });
