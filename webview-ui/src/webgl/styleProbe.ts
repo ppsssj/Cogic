@@ -495,6 +495,9 @@ export class StyleProbe {
   edgeLabelStyle(): BadgeSlot {
     return this.memo("el", () => {
       const wrap = el("div", "");
+      // .cgEdgeLabel is absolutely positioned. In React Flow its containing block is the full-size label layer;
+      // a zero-width probe wrapper made the sample wrap onto three lines, and every WebGL label three lines tall.
+      wrap.style.width = "4096px";
       const b = el("div", "cgEdgeLabel", wrap, "a <- 1");
       const unmount = this.mount(wrap);
       const s = badgeSlot(b, wrap);

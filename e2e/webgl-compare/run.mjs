@@ -6,7 +6,7 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
+//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
@@ -131,6 +131,11 @@ async function setup() {
   await quick("Control+P", FILE, path.basename(FILE));
   await page.keyboard.press("Control+B");
   await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
+  if (MODE === "e6") {
+    // E6 screenshots: the Cogic group fills the editor area (this recreates the webview, so before the frame lookup).
+    await quick("Control+Shift+P", ">View: Toggle Maximize Editor Group", "Toggle Maximize Editor Group");
+    await quick("Control+Shift+P", ">Notifications: Clear All Notifications", "Clear All Notifications");
+  }
   for (let i = 0; i < 90 && !frame; i++) {
     for (const f of page.frames()) {
       if (!f.url().startsWith("vscode-webview://")) continue;
@@ -1845,6 +1850,194 @@ async function verifyRapid(depthChange) {
   result.ok = Object.values(result.checks).every((c) => c.ok);
 }
 
+// P16-E-F3 (MODE=e6, RENDERER=webgl): paired React Flow / WebGL screenshots of the same graph, group state,
+// selection and camera. The Cogic editor group is maximized and VS Code notifications cleared; the Cogic canvas
+// notice (a TypeScript diagnostic card) is hidden only while capturing, and recorded. For each pair WebGL is
+// captured, the renderer switched, and camera, groups and selection are asserted unchanged before React Flow.
+async function verifyE6(depthChange) {
+  result.checks = {};
+  result.e6 = [];
+  const check = async (name, fn) => {
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
+  };
+  const palette = async (text) => {
+    await page.keyboard.press("Control+Shift+P");
+    const input = page.locator(".quick-input-widget input.input");
+    await input.waitFor({ state: "visible" });
+    await input.fill(">" + text);
+    await page.locator(".quick-input-list .monaco-list-row", { hasText: text }).first().waitFor({ timeout: 15_000 });
+    await sleep(300);
+    await page.keyboard.press("Enter");
+    await sleep(1200);
+  };
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await palette("Notifications: Clear All Notifications");
+  await settle();
+  const snapshot = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const state = async () => {
+    const s = await snapshot();
+    const size = await exp(() => { const r = document.querySelector(".canvasFlow").getBoundingClientRect(); return { width: Math.round(r.width), height: Math.round(r.height), dpr: window.devicePixelRatio }; });
+    return { renderer: s.renderer, graph: s.graph, effective: s.effective, selectedNodeId: s.selectedNodeId, selectedNodeIds: s.selectedNodeIds,
+      inspector: await frame.locator(".selectedNodeView").getAttribute("data-node-id", { timeout: 500 }).catch(() => null),
+      viewport: (await canvasState()).viewport, canvas: size };
+  };
+  const hideNotice = (hide) => exp((hide) => {
+    let style = document.getElementById("e6-hide-notice");
+    if (hide && !style) { style = document.createElement("style"); style.id = "e6-hide-notice"; style.textContent = ".canvasNotice.canvasOverlay{visibility:hidden!important}"; document.head.append(style); }
+    if (!hide) style?.remove();
+    return Boolean(document.querySelector(".canvasNotice.canvasOverlay"));
+  }, hide);
+  let inspectorIntoView = false;
+  const capture = async (name, target) => {
+    const noticeHidden = await hideNotice(true);
+    if (inspectorIntoView) {
+      await exp(() => document.querySelector(".selectedNodeView")?.scrollIntoView({ block: "start" }));
+      await sleep(300);
+    }
+    const file = path.join(OUT, `${name}.png`);
+    await (target === "app" ? frame.locator("#root") : frame.locator(".canvasFlow")).screenshot({ path: file });
+    await hideNotice(false);
+    return { file, noticeHidden };
+  };
+  /** Captures WebGL, switches to React Flow (same camera, groups, selection) and captures again, then returns to WebGL. */
+  const pair = async (key, title, target = "canvas") => {
+    await settle();
+    const webgl = await state();
+    const wShot = await capture(`E6-${key}-webgl`, target);
+    writeRenderer("reactflow");
+    await waitRenderer("reactflow");
+    await settle();
+    const rf = await state();
+    const rShot = await capture(`E6-${key}-reactflow`, target);
+    const problems = [];
+    if (!sameViewport(webgl.viewport, rf.viewport)) problems.push("camera changed");
+    if (JSON.stringify(webgl.effective) !== JSON.stringify(rf.effective)) problems.push("group state changed");
+    if (webgl.selectedNodeId !== rf.selectedNodeId || JSON.stringify(webgl.selectedNodeIds) !== JSON.stringify(rf.selectedNodeIds)) problems.push("selection changed");
+    if (webgl.inspector !== rf.inspector) problems.push("Inspector ID changed");
+    if (webgl.graph !== rf.graph || JSON.stringify(webgl.canvas) !== JSON.stringify(rf.canvas)) problems.push("graph or canvas size changed");
+    const record = { key, title, webgl: { ...webgl, ...wShot }, reactflow: { ...rf, ...rShot }, problems };
+    result.e6.push(record);
+    writeRenderer("webgl");
+    await waitRenderer("webgl");
+    await settle();
+    if (problems.length) throw new Error(problems.join("; "));
+    return { viewport: webgl.viewport, selected: webgl.selectedNodeId, inspector: webgl.inspector, canvas: webgl.canvas, noticeHidden: wShot.noticeHidden };
+  };
+  const activate = () => frame.locator(".cgWebglKeyboard button").first().focus();
+  const button = (value) => frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`);
+  /** Clicks an empty canvas point at the current camera (no fit), which clears the selection. */
+  const clearSelectionHere = async () => {
+    const point = await exp(() => {
+      const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+      const nodes = window.__cogicWebglDebug.geometry().nodes.map((n) => n.rect);
+      for (const fy of [0.97, 0.9, 0.05, 0.5]) for (const fx of [0.01, 0.99, 0.5, 0.25, 0.75]) {
+        const x = r.x + r.width * fx, y = r.y + r.height * fy;
+        if (document.elementFromPoint(x, y)?.matches(".cgWebgl > canvas") && !nodes.some((n) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)) return { x, y };
+      }
+      return null;
+    });
+    if (!point) return false;
+    const o = await frameOffset();
+    await page.mouse.click(point.x + o.dx, point.y + o.dy, { delay: 55 });
+    await settle();
+    return (await snapshot()).selectedNodeId === null;
+  };
+
+  await check("A full graph", async () => {
+    await clickFit();
+    return pair("A-full-graph", "Full graph: file and folder groups, edges, aggregate badges (default groups, fit view)");
+  });
+
+  const contextFile = (await snapshot()).groups.find((g) => /\/src\/context\.ts(:\d+)?$/.test(g.id) && g.id.startsWith("file:"))?.id;
+  await check("B class detail", async () => {
+    if (!contextFile) throw new Error("context.ts file group not in graph");
+    await activate();
+    if ((await button("group:" + contextFile).getAttribute("aria-expanded")) === "false") {
+      await button("group:" + contextFile).focus();
+      await page.keyboard.press("Enter");
+      await frame.waitForFunction((v) => Array.from(document.querySelectorAll(".cgWebglKeyboard button")).some((b) => b.value === v && b.getAttribute("aria-expanded") === "true"), "group:" + contextFile, { timeout: 8000 });
+      await settle();
+    }
+    const s = await snapshot();
+    const cls = s.nodes.find((n) => n.id.startsWith("class:") && n.id.includes("/src/context.ts"))?.id;
+    if (!cls) throw new Error("no class node in context.ts: " + s.nodes.filter((n) => n.id.includes("context.ts")).map((n) => n.id).slice(0, 8).join(", "));
+    await activate();
+    await button("node:" + cls).focus();
+    await page.keyboard.press("Enter");
+    await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, cls, { timeout: 8000 });
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(1200);
+    const cleared = await clearSelectionHere();
+    const detail = await pair("B-class-detail", `Class detail: ${cls} (camera from Focus Selection; selection ${cleared ? "cleared" : "kept"})`);
+    result.e6Class = cls;
+    return { cls, cleared, ...detail };
+  });
+
+  await check("B2 whole class card", async () => {
+    const cls = result.e6Class;
+    if (!cls) throw new Error("no class from B");
+    const fits = () => exp((id) => {
+      const n = window.__cogicWebglDebug.geometry().nodes.find((x) => x.id === id);
+      const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+      return n ? { h: n.rect.h, w: n.rect.w, canvasH: r.height, fits: n.rect.h <= r.height * 0.92 && n.rect.w <= r.width * 0.92 } : null;
+    }, cls);
+    let f = await fits();
+    for (let i = 0; i < 12 && f && !f.fits; i++) {
+      await frame.locator('button[title="Zoom out"]').press("Enter");
+      await sleep(500);
+      f = await fits();
+    }
+    if (!f?.fits) throw new Error("class card does not fit: " + JSON.stringify(f));
+    // Zooming out is centred on the view, which Focus Selection centred on the card; focusing the card's keyboard
+    // control only moves the camera if the card is outside the view.
+    await activate();
+    await button("node:" + cls).focus();
+    await sleep(800);
+    const detail = await pair("B2-class-card-whole", `Whole class card ${cls} (zoomed out from Focus Selection until it fits)`);
+    return { cls, card: f, ...detail };
+  });
+
+  await check("C selection and Inspector", async () => {
+    const show = frame.locator('button[title="Show Inspector (I)"]');
+    if (await show.count()) await show.first().press("Enter");
+    await activate();
+    const member = frame.locator('.cgWebglKeyboard button[value^="member:method:"]').first();
+    const value = await member.getAttribute("value", { timeout: 8000 });
+    const id = value.slice("member:".length);
+    await member.focus();
+    await page.keyboard.press("Enter");
+    await frame.waitForFunction((id) => document.querySelector(".selectedNodeView")?.getAttribute("data-node-id") === id, id, { timeout: 8000 });
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(1200);
+    // Focus Selection centres the method's visible owner (the class card); returning keyboard focus to the
+    // method's control reveals the selected row itself when it is outside the narrower canvas.
+    await member.focus();
+    await sleep(1200);
+    const row = await exp((id) => {
+      const c = window.__cogicWebglDebug.geometry().nodes.flatMap((x) => x.children ?? []).find((x) => x.id === id);
+      const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+      return c ? { rect: c.rect, inView: c.rect.y >= r.top && c.rect.y + c.rect.h <= r.bottom && c.rect.x + c.rect.w > r.left && c.rect.x < r.right } : null;
+    }, id);
+    if (!row?.inView) throw new Error("selected method row not in view: " + JSON.stringify(row));
+    inspectorIntoView = true;
+    const detail = await pair("C-method-selection", `Class method selection and Inspector: ${id} (camera from Focus Selection)`, "app");
+    if (detail.selected !== id || detail.inspector !== id) throw new Error(`selected ${detail.selected}, Inspector ${detail.inspector}, expected ${id}`);
+    const rfSelected = result.e6.at(-1).reactflow;
+    return { id, ...detail, reactflowSelected: rfSelected.selectedNodeId };
+  });
+  // Copy the pairs and their records to the comparison folder.
+  const dest = process.env.E6_DEST;
+  if (dest) {
+    fs.mkdirSync(dest, { recursive: true });
+    for (const r of result.e6) for (const side of ["webgl", "reactflow"]) fs.copyFileSync(r[side].file, path.join(dest, path.basename(r[side].file)));
+    fs.writeFileSync(path.join(dest, "E6-record.json"), JSON.stringify({ run: OUT, workspace, file: FILE, depth: DEPTH, pairs: result.e6 }, null, 2));
+  }
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
 try {
   await setup();
   const depthSelect = frame.locator('select[aria-label="Graph depth"]');
@@ -1856,6 +2049,8 @@ try {
     await verifyProduct(depthChange);
   } else if (MODE === "switch") {
     await verifySwitch(depthChange);
+  } else if (MODE === "e6") {
+    await verifyE6(depthChange);
   } else if (MODE === "rapid") {
     await verifyRapid(depthChange);
   } else if (MODE === "parity") {
