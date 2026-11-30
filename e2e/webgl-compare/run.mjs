@@ -6,7 +6,7 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf|interaction|product|runtime   visual: one session, both renderers on the same graph and views; perf: one renderer
+//   MODE=visual|perf|interaction|product|runtime|switch   visual: one session, both renderers on the same graph and views; perf: one renderer
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
@@ -894,6 +894,74 @@ async function verifyRuntime(depthChange) {
   result.runtime = { paused, stepped, nodes: after.nodes };
 }
 
+// P16-D: React Flow -> WebGL -> React Flow on one graph. The switch must not analyze again and must keep the
+// camera, the group state, the selection and the Inspector. Starts in React Flow (RENDERER=reactflow).
+async function verifySwitch(depthChange) {
+  result.checks = {};
+  const check = async (name, verify) => {
+    try {
+      result.checks[name] = { ok: true, detail: await verify() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error) };
+    }
+    log(name, JSON.stringify(result.checks[name]));
+    save();
+  };
+  await generate(depthChange);
+  await waitRenderer("reactflow");
+  const show = frame.locator('button[title="Show Inspector (I)"]');
+  if (await show.count()) await show.first().press("Enter");
+  const title = process.env.SELECT ?? "getCookie()";
+  await frame.locator(".react-flow__node .cgNodeTitle", { hasText: title }).first().click();
+  await frame.locator(".selectedNodeView .kvVal", { hasText: title.replace(/\(\)$/, "") }).first().waitFor({ timeout: 5000 });
+  for (let i = 0; i < 2; i++) {
+    await frame.locator('button[title="Zoom in"]').click();
+    await sleep(200);
+  }
+  await sleep(900); // the camera is recorded when the move ends
+  const snapshot = async () => {
+    const s = await settle();
+    return {
+      renderer: s.renderer, viewport: s.viewport, collapsed: s.collapsed, badges: s.badges,
+      selected: await frame.locator(".selectedNodeView .kvVal").first().innerText().catch(() => null),
+      requests: sentRequests().size,
+    };
+  };
+  const same = (a, b) => {
+    const d = Math.max(Math.abs(a.viewport.x - b.viewport.x), Math.abs(a.viewport.y - b.viewport.y));
+    const problems = [];
+    if (d > 1 || Math.abs(a.viewport.zoom - b.viewport.zoom) > 1e-4) problems.push(`viewport ${JSON.stringify(a.viewport)} -> ${JSON.stringify(b.viewport)}`);
+    if (a.collapsed !== b.collapsed) problems.push(`collapsed ${a.collapsed} -> ${b.collapsed}`);
+    if (a.selected !== b.selected) problems.push(`selection ${a.selected} -> ${b.selected}`);
+    if (a.requests !== b.requests) problems.push(`analysis requests ${a.requests} -> ${b.requests}`);
+    if (problems.length) throw new Error(problems.join("; "));
+    return { from: a, to: b };
+  };
+  const rf = await snapshot();
+  result.switch = { rf };
+  await shot("switch-reactflow");
+  const t0 = Date.now();
+  writeRenderer("webgl");
+  await waitRenderer("webgl");
+  const webgl = await snapshot();
+  result.switch.webgl = { ...webgl, wallMs: Date.now() - t0, init: (await canvasState()).stats?.init ?? null,
+    chunk: await exp(() => window.__cogicWebglChunk ?? null), warm: await exp(() => window.__cogicWarmRenderer ?? null) };
+  await shot("switch-webgl");
+  await check("React Flow -> WebGL keeps camera, groups, selection, no analysis", async () => same(rf, webgl));
+  const t1 = Date.now();
+  writeRenderer("reactflow");
+  await waitRenderer("reactflow");
+  const back = await snapshot();
+  result.switch.back = { ...back, wallMs: Date.now() - t1, sceneReleased: await exp(() => !window.__cogicWebglStats) };
+  await shot("switch-reactflow-back");
+  await check("WebGL -> React Flow keeps camera, groups, selection, no analysis", async () => same(webgl, back));
+  await check("WebGL scene released after switching back", async () => {
+    if (!result.switch.back.sceneReleased) throw new Error("window.__cogicWebglStats still attached");
+    return true;
+  });
+  log("switch", JSON.stringify(result.switch));
+}
+
 async function verifyProduct(depthChange) {
   await generate(depthChange);
   await waitRenderer("webgl");
@@ -1057,6 +1125,8 @@ try {
     await verifyRuntime(depthChange);
   } else if (MODE === "product") {
     await verifyProduct(depthChange);
+  } else if (MODE === "switch") {
+    await verifySwitch(depthChange);
   } else if (MODE === "interaction") {
     await verifyInteractions(depthChange);
   } else if (MODE === "visual") {

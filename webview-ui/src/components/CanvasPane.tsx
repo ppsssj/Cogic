@@ -2319,10 +2319,16 @@ export const CanvasPane = memo(function CanvasPane({
   // P16-D: a renderer switch on the same graph keeps the camera instead of framing the graph again. A layout
   // effect marks the switch before the incoming renderer's onInit (React Flow calls it from a passive effect;
   // the WebGL scene after its asynchronous start).
+  // The outgoing camera is read from its instance: React Flow's store and the WebGL scene stay readable after
+  // unmount, and programmatic moves (the zoom buttons) do not always report a move end.
   const previousRendererRef = useRef<boolean | null>(null);
-  const rendererSwitchedRef = useRef(false);
+  const switchViewportRef = useRef<{ signature: string; viewport: Viewport } | null>(null);
+  const switchSignatureRef = useRef("empty");
   useLayoutEffect(() => {
-    if (previousRendererRef.current !== null && previousRendererRef.current !== activeWebgl) rendererSwitchedRef.current = true;
+    if (previousRendererRef.current !== null && previousRendererRef.current !== activeWebgl) {
+      const viewport = rfRef.current?.getViewport() ?? null;
+      switchViewportRef.current = viewport ? { signature: switchSignatureRef.current, viewport } : null;
+    }
     previousRendererRef.current = activeWebgl;
   }, [activeWebgl]);
   const wasTraceVisibleRef = useRef(traceVisible);
@@ -3080,11 +3086,13 @@ export const CanvasPane = memo(function CanvasPane({
   );
   /** The camera of the outgoing renderer, once, when a renderer switch shows the same graph. */
   const takeSwitchViewport = (): Viewport | null => {
-    if (!rendererSwitchedRef.current) return null;
-    rendererSwitchedRef.current = false;
-    const kept = normalViewportRef.current;
+    const kept = switchViewportRef.current;
+    switchViewportRef.current = null;
     return !traceVisible && kept?.signature === filteredGraphSignature ? kept.viewport : null;
   };
+  useLayoutEffect(() => {
+    switchSignatureRef.current = filteredGraphSignature;
+  }, [filteredGraphSignature]);
   const selectedVisibleNode = useMemo(
     () => (selectedNodeId ? nodes.find((node) => node.id === selectedNodeId) ?? null : null),
     [nodes, selectedNodeId],
