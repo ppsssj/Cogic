@@ -93,8 +93,9 @@
     "copy:webview": "node ./scripts/copy-webview.mjs",
     "build:all": "npm run build:webview && npm run copy:webview && npm run compile",
     "benchmark:cache": "npm run compile && node ./scripts/benchmark-analysis-cache.mjs",
-    "package:vsix": "npx @vscode/vsce package",
-    "publish:marketplace": "npx @vscode/vsce publish"
+    "package:vsix": "node scripts/package-vsix.mjs",
+    "publish:marketplace": "node scripts/package-vsix.mjs --publish",
+    "test:vsix": "node scripts/verify-vsix.mjs"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",

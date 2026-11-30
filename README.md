@@ -330,3 +330,6 @@ Measurements use 3 independent runs per condition and a fixed decision rule; the
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
+
+Packaging uses `npm run package:vsix` (optional `COGIC_VSIX_OUT` selects the output path). It runs lint and build, installs locked production dependencies in an isolated staging directory, and verifies dependency resolution from the extracted VSIX. `npm run test:vsix -- <path>` repeats the package check. Marketplace publishing uses the same verified VSIX via `npm run publish:marketplace`.
+
