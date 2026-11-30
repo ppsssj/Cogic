@@ -790,7 +790,15 @@ async function verifyInteractions(depthChange) {
       if (!await findVisible([target]).catch(() => null)) continue;
       await click(target.rect);
       if (!await list.waitFor({ timeout: 1200 }).then(() => true, () => false)) continue;
-      const count = await list.locator("li").count();
+      let count = await list.locator("li").count();
+      while (count < target.count) {
+        const more = frame.locator('.panel--aggregate button').filter({ hasText: /^Show \d+ more/ });
+        if (!(await more.count())) break;
+        await more.click();
+        const next = await list.locator('li').count();
+        if (next <= count) throw new Error('aggregate pagination did not advance');
+        count = next;
+      }
       if (count !== target.count) throw new Error(`expected ${target.count} relations, got ${count}`);
       return { kind: target.kind, count };
     }
