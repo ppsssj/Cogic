@@ -26,7 +26,9 @@ suite("P16-E-F1 group toggle transitions", () => {
     for (const startCollapsed of [false, true]) {
       for (let presses = 1; presses <= 5; presses++) {
         let lists: GroupToggleLists = startCollapsed ? { collapsed: ["a"], collapsing: [], expanding: [] } : empty;
-        for (let i = 0; i < presses; i++) lists = toggle(lists, "a");
+        for (let i = 0; i < presses; i++) {
+          lists = toggle(lists, "a");
+        }
         const final = settle(lists);
         const expected = presses % 2 ? !startCollapsed : startCollapsed;
         assert.strictEqual(final.collapsed.includes("a"), expected, `start ${startCollapsed}, ${presses} presses`);
