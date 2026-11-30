@@ -1,3 +1,8 @@
+# P16-E effective collapse follow-up
+
+Hono `p16e\effective-hono-5` passed the previous semantic checks and added actual file group `file:c:/dev/p11/projects/hono/src/context.ts:0` expand, WebGL -> React Flow -> WebGL, and recollapse. Folder toggled was the `@types/node` folder. The file-control focus moved the camera from approximately (-32, 238) to (-1339, -6066), but this alone does not establish an explicit offscreen-before/after assertion. Context-loss fallback passed. Minimum free memory 1573 MiB. Parent-collapsed hidden child restoration and explicit offscreen state checks remain unverified; selection is still checked via first Inspector value, not node ID. Full requested verification remains BLOCKED.
+
+---
 # P16-E effective collapse diagnostics — partial, BLOCKED
 
 Adds an on-demand read-only semantic snapshot gated by pipeline profiling, with effective collapse and transition state, normalized sets, display node/group and edge inputs, renderer and graph identity, and renderer getNodes group state. The harness compares semantic snapshots rather than incompatible DOM/geometry counts and records DOM IDs and WebGL geometry IDs separately. No React Fiber inspection. Build and lint passed.

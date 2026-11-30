@@ -1272,6 +1272,29 @@ async function verifySwitch(depthChange) {
     result.changedSwitch = { value, changed, middle, returned, afterToggle: await snapshot() };
     return { value };
   });
+  await check("file group toggle and reverse switch", async () => {
+    if ((await canvasState()).renderer !== 'webgl') throw new Error('WebGL unavailable');
+    const control = frame.locator('.cgWebglKeyboard button[value^="group:file:"][aria-expanded="false"]').first();
+    const value = await control.getAttribute('value', { timeout: 5000 });
+    await control.focus();
+    await control.press('Enter');
+    await frame.waitForFunction((v) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some((b) => b.value === v && b.getAttribute('aria-expanded') === 'true'), value);
+    await sleep(1000);
+    const changed = await snapshot();
+    writeRenderer('reactflow');
+    await waitRenderer('reactflow');
+    const middle = await snapshot();
+    same(changed, middle);
+    writeRenderer('webgl');
+    await waitRenderer('webgl');
+    const returned = await snapshot();
+    same(middle, returned);
+    await frame.locator('.cgWebglKeyboard button').first().focus();
+    await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`).press('Enter');
+    await frame.waitForFunction((v) => Array.from(document.querySelectorAll('.cgWebglKeyboard button')).some((b) => b.value === v && b.getAttribute('aria-expanded') === 'false'), value);
+    result.fileSwitch = { value, changed, middle, returned, afterToggle: await snapshot() };
+    return { value };
+  });
   await check("context loss preserves effective groups", async () => {
     const before = await snapshot();
     if (before.renderer !== 'webgl') throw new Error('WebGL unavailable for fallback');
