@@ -11,6 +11,7 @@ export class GraphKeyboard {
   private layer = document.createElement("div");
   private controls = new Map<string, KeyboardControl>();
   private buttons = new Map<string, HTMLButtonElement>();
+  private entry = document.createElement("button");
   private reveal: (x: number, y: number) => void;
   active = false;
 
@@ -19,17 +20,12 @@ export class GraphKeyboard {
     this.layer.className = "cgWebglKeyboard";
     this.layer.setAttribute("role", "group");
     this.layer.setAttribute("aria-label", "Graph");
-    const entry = document.createElement("button");
+    const entry = this.entry;
     entry.type = "button";
     entry.textContent = "Graph";
     entry.addEventListener("focus", () => {
       this.active = true;
       activate();
-      const first = this.buttons.values().next().value;
-      if (first) {
-        first.focus({ preventScroll: true });
-        entry.remove();
-      }
     });
     this.layer.append(entry);
     host.append(this.layer);
@@ -61,7 +57,12 @@ export class GraphKeyboard {
       button.remove();
       this.buttons.delete(id);
     }
-    if (focused instanceof HTMLButtonElement && this.layer.contains(focused)) focused.focus({ preventScroll: true });
+    if (controls.length && this.entry.isConnected) {
+      if (focused === this.entry) this.buttons.get(controls[0].id)?.focus({ preventScroll: true });
+      this.entry.remove();
+    } else if (focused instanceof HTMLButtonElement && this.layer.contains(focused)) {
+      focused.focus({ preventScroll: true });
+    }
   }
 
   positionFocus(reveal = false) {
