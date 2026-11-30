@@ -59,7 +59,9 @@ const baseSettings = {
   "debug.openDebug": "neverOpen", "debug.internalConsoleOptions": "neverOpen",
   "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
 };
-const writeRenderer = (r) => fs.writeFileSync(settingsFile, JSON.stringify({ ...baseSettings, "cogic.experimental.renderer": r }, null, 2));
+const writeRenderer = (r, policy = baseSettings["cogic.experimental.dataflowMotion"]) => fs.writeFileSync(settingsFile, JSON.stringify({
+  ...baseSettings, "cogic.experimental.renderer": r, "cogic.experimental.dataflowMotion": policy,
+}, null, 2));
 writeRenderer(MODE === "visual" ? "reactflow" : RENDERER);
 
 // ---- memory guard (8 GB machine): preflight and abort
@@ -920,6 +922,31 @@ async function verifyProduct(depthChange) {
     if (JSON.stringify(start.work) !== JSON.stringify(end.work)) throw new Error("idle motion changed edge geometry or culling");
     return end.motion;
   });
+  if (selectedChecks?.includes("selected Dataflow policies")) {
+    await check("selected Dataflow policies", async () => {
+      await frame.locator(".cgWebglKeyboard button").first().focus();
+      const node = frame.getByRole("button", { name: process.env.MOTION_NODE ?? "compute()", exact: true });
+      await node.focus();
+      await page.keyboard.press("Enter");
+      const row = frame.locator(".inspectorFlowRow").first();
+      await row.waitFor({ timeout: 8000 });
+      const seen = [];
+      for (const policy of ["legacy", "focused", "safe-marker", "safe"]) {
+        writeRenderer("webgl", policy);
+        await sleep(1500);
+        if (!(await row.getAttribute("class")).includes("inspectorFlowRow--active")) await row.click();
+        const markers = policy === "safe-marker";
+        const dashes = policy === "legacy" || policy === "focused";
+        await frame.waitForFunction(({ markers, dashes }) => {
+          const motion = window.__cogicWebglStats?.motion;
+          return motion && Boolean(motion.markers) === markers && motion.dash === dashes;
+        }, { markers, dashes }, { timeout: 8000 });
+        seen.push({ policy, ...await exp(() => window.__cogicWebglStats.motion) });
+        await shot("webgl-motion-" + policy);
+      }
+      return seen;
+    });
+  }
   await check("pan culling retains mesh geometry", async () => {
     const before = await settle();
     const { mesh } = before.stats.edgeWork;
