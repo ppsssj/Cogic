@@ -5,6 +5,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -2315,6 +2316,15 @@ export const CanvasPane = memo(function CanvasPane({
   // The view of the normal graph (not of a trace step), by graph signature.
   const normalViewportRef = useRef<{ signature: string; viewport: Viewport } | null>(null);
   const traceExitViewportRef = useRef<{ signature: string; viewport: Viewport } | null>(null);
+  // P16-D: a renderer switch on the same graph keeps the camera instead of framing the graph again. A layout
+  // effect marks the switch before the incoming renderer's onInit (React Flow calls it from a passive effect;
+  // the WebGL scene after its asynchronous start).
+  const previousRendererRef = useRef<boolean | null>(null);
+  const rendererSwitchedRef = useRef(false);
+  useLayoutEffect(() => {
+    if (previousRendererRef.current !== null && previousRendererRef.current !== activeWebgl) rendererSwitchedRef.current = true;
+    previousRendererRef.current = activeWebgl;
+  }, [activeWebgl]);
   const wasTraceVisibleRef = useRef(traceVisible);
   // Focus + Context is a style over the graph: nothing is added, removed or moved.
   const [focusMode, setFocusMode] = useState(false);
@@ -3068,6 +3078,13 @@ export const CanvasPane = memo(function CanvasPane({
         : "empty",
     [filteredGraph],
   );
+  /** The camera of the outgoing renderer, once, when a renderer switch shows the same graph. */
+  const takeSwitchViewport = (): Viewport | null => {
+    if (!rendererSwitchedRef.current) return null;
+    rendererSwitchedRef.current = false;
+    const kept = normalViewportRef.current;
+    return !traceVisible && kept?.signature === filteredGraphSignature ? kept.viewport : null;
+  };
   const selectedVisibleNode = useMemo(
     () => (selectedNodeId ? nodes.find((node) => node.id === selectedNodeId) ?? null : null),
     [nodes, selectedNodeId],
@@ -4006,7 +4023,9 @@ export const CanvasPane = memo(function CanvasPane({
                   renderedEdges: edges.length,
                   visibleHasData,
                 });
-                if (ENABLE_AUTO_VIEWPORT_EFFECTS) fitGraphView(inst, 0);
+                const kept = takeSwitchViewport();
+                if (kept) void inst.setViewport(kept);
+                else if (ENABLE_AUTO_VIEWPORT_EFFECTS) fitGraphView(inst, 0);
               }}
             >
               {canvasOverlays}
@@ -4049,8 +4068,11 @@ export const CanvasPane = memo(function CanvasPane({
                 scheduleCanvasSnapshots("reactflow-init");
                 const fallbackViewport = fallbackViewportRef.current;
                 fallbackViewportRef.current = null;
+                const kept = takeSwitchViewport();
                 if (fallbackViewport) {
                   void inst.setViewport(fallbackViewport);
+                } else if (kept) {
+                  void inst.setViewport(kept);
                 } else if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
                   // Initial mount frames the whole graph, same role as Fit Graph.
                   fitGraphView(inst, 250);
