@@ -1,7 +1,6 @@
 // import "./../App.css";
 import "reactflow/dist/style.css";
 import "./CanvasPane.css";
-import { toJpeg, toSvg } from "html-to-image";
 import {
   memo,
   useCallback,
@@ -78,7 +77,8 @@ import {
 } from "../lib/debugLog";
 import type { ChipKey } from "./FiltersBar";
 import { pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
-import { PixiGraphCanvas, type WebglSnapshot } from "../webgl/PixiGraphCanvas";
+import type { WebglSnapshot } from "../webgl/PixiGraphCanvas";
+import { loadedWebglRenderer, loadWebglRenderer, type WebglModule } from "../webgl/loadRenderer";
 import type { CanvasRenderer } from "../../../src/shared/protocol";
 
 type InterfaceSubkind = "interface" | "type" | "enum";
@@ -2284,6 +2284,27 @@ export const CanvasPane = memo(function CanvasPane({
   useEffect(() => {
     if (renderer !== "webgl") setWebglFailed(false);
   }, [renderer]);
+  // P16-D: the WebGL chunk loads on demand. Until it arrives the canvas area stays empty (the graph and its
+  // React state live here, not in the renderer); a failed load uses the existing fallback to React Flow.
+  const [webglModule, setWebglModule] = useState<WebglModule | null>(() => loadedWebglRenderer());
+  useEffect(() => {
+    if (!activeWebgl || webglModule) return;
+    let cancelled = false;
+    loadWebglRenderer().then(
+      (mod) => {
+        if (!cancelled) setWebglModule(mod);
+      },
+      (error: unknown) => {
+        if (cancelled) return;
+        pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error), stage: "chunk" });
+        setWebglFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [activeWebgl, webglModule]);
+  const PixiGraphCanvas = webglModule?.PixiGraphCanvas ?? null;
   const profileTimes = useRef({ nodesMs: 0, drawnEdgesMs: 0, edgesMs: 0 });
   const explorationViewportRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
   const canvasFlowRef = useRef<HTMLDivElement | null>(null);
@@ -3362,6 +3383,8 @@ export const CanvasPane = memo(function CanvasPane({
             exportViewport.style.transform = `translate(${Math.round(EXPORT_PADDING - bounds.x)}px, ${Math.round(EXPORT_PADDING - bounds.y)}px) scale(1)`;
             await waitForAnimationFrames(2);
 
+            // P16-D: the export library loads on the first export only.
+            const { toJpeg, toSvg } = await import("html-to-image");
             if (format === "svg") {
               return await toSvg(reactFlowRoot, {
                 cacheBust: true,
@@ -3953,7 +3976,11 @@ export const CanvasPane = memo(function CanvasPane({
       ) : (
         <div className="canvasFlow" ref={canvasFlowRef}>
           {loadingState?.active ? renderLoadingState("inline") : null}
-          {activeWebgl ? (
+          {activeWebgl && !PixiGraphCanvas ? (
+            <div className="cgWebgl" data-renderer="webgl" data-loading="true">
+              {canvasOverlays}
+            </div>
+          ) : activeWebgl && PixiGraphCanvas ? (
             <PixiGraphCanvas
               onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
               onError={(error) => {

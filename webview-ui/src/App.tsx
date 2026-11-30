@@ -15,6 +15,7 @@ import type { AggregateSelection } from "./components/AggregateEdge";
 import type { AggregateMemberEnd } from "./components/AggregatePanel";
 import type { EdgeMember } from "../../src/shared/edgeAggregation";
 import { ScaffoldLab } from "./components/ScaffoldLab";
+import { loadedWebglRenderer, loadWebglRenderer } from "./webgl/loadRenderer";
 import {
   getVSCodeApi,
   isExtToWebviewMessage,
@@ -1201,7 +1202,15 @@ export default function App() {
       }
 
       if (msg.type === "canvasRenderer") {
-        setCanvasRenderer(msg.payload.renderer === "webgl" ? "webgl" : "reactflow");
+        const next = msg.payload.renderer === "webgl" ? "webgl" : "reactflow";
+        // P16-D: fetch the WebGL chunk while the analysis runs; CanvasPane waits on the same promise.
+        // The renderer itself is created and its programs compiled then too, so the first frame only draws.
+        if (next === "webgl") {
+          loadWebglRenderer().then((mod) => mod.prewarmRenderer(), () => undefined);
+        } else {
+          loadedWebglRenderer()?.releaseWarmRenderer();
+        }
+        setCanvasRenderer(next);
         return;
       }
 

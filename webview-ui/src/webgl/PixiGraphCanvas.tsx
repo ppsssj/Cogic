@@ -119,8 +119,12 @@ export function PixiGraphCanvas(props: Props) {
     }
     if (!fittedRef.current && props.nodes.length) {
       fittedRef.current = true;
-      scene.fitView({ padding: 0.1 });
+      // P16-D: CanvasPane's onInit frames the graph itself; fit here only when it did not move the camera,
+      // so the first frame is not laid out (labels, detail level, atlas resolution) for two viewports.
+      const before = scene.getViewport();
       propsRef.current.onInit?.(makeInstance(scene));
+      const after = scene.getViewport();
+      if (after.x === before.x && after.y === before.y && after.zoom === before.zoom) scene.fitView({ padding: 0.1 });
     }
   }, [ready, props.nodes, props.edges]);
 

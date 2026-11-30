@@ -3,7 +3,6 @@
 // above them, then edge labels and aggregate badges on top. Renders on demand only.
 import "pixi.js/unsafe-eval";
 import {
-  autoDetectRenderer,
   Container,
   FillGradient,
   Graphics,
@@ -20,6 +19,7 @@ import {
 import { getViewportForBounds } from "reactflow";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { Atlas, resolutionBucket } from "./atlas";
+import { acquireRenderer } from "./warmRenderer";
 import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
 import { edgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
@@ -118,6 +118,17 @@ export type SceneStats = {
   buildMs: { vnodes: number; nodes: number; edges: number; labels: number; total: number };
   firstFrameAt: number | null;
   setDataAt: number | null;
+  /** P16-D: one-time initialization costs, in ms (performance.now() for the *At fields). */
+  init: {
+    createdAt: number;
+    rendererMs: number | null; // autoDetectRenderer: WebGL context and Pixi systems (near 0 with a warm renderer)
+    warmRenderer: boolean | null; // the renderer was created and its programs compiled before the graph arrived
+    setupMs: number | null; // the rest of init(): listeners, dot tile, layers
+    readyAt: number | null;
+    firstSetData: { at: number; vnodesMs: number; nodesMs: number; edgesMs: number; totalMs: number } | null;
+    firstFrame: { at: number; prepMs: number; renderMs: number; totalMs: number; atlasPaints: number; atlasPaintMs: number; atlasUploads: number; atlasResolution: number } | null;
+    firstFramePresentedAt: number | null; // the following animation frame: the canvas has been composited
+  };
   nodes: number;
   edges: number;
   visibleNodes: number;
@@ -212,6 +223,7 @@ export class GraphScene {
   private keyboardDirty = false;
   private keyboardSelectedEdge: string | null = null;
   private drawCalls = 0;
+  private releaseRenderer: (() => void) | null = null;
   private edgeRebuildPending = false;
   private nodesRebuildPending = false;
   stats: SceneStats;
@@ -226,6 +238,7 @@ export class GraphScene {
     this.stats = {
       renderer: "pending", rendererType: 0, webglVersion: null, gpu: null, frames: 0, lastFrameMs: 0, lastDrawCalls: 0,
       buildMs: { vnodes: 0, nodes: 0, edges: 0, labels: 0, total: 0 }, firstFrameAt: null, setDataAt: null,
+      init: { createdAt: performance.now(), rendererMs: null, warmRenderer: null, setupMs: null, readyAt: null, firstSetData: null, firstFrame: null, firstFramePresentedAt: null },
       nodes: 0, edges: 0, visibleNodes: 0,
       atlas: { resolution: 0, pages: 0, bytes: 0, entries: 0, paints: 0, paintMs: 0, uploads: 0 },
       uiAtlas: { resolution: 0, pages: 0, bytes: 0, entries: 0 },
@@ -250,22 +263,20 @@ export class GraphScene {
 
   private async init() {
     const rect = this.host.getBoundingClientRect();
-    this.renderer = await autoDetectRenderer({
-      preference: "webgl",
-      width: Math.max(1, rect.width),
-      height: Math.max(1, rect.height),
-      resolution: this.dpr,
-      autoDensity: true,
-      antialias: true,
-      backgroundAlpha: 0,
-      powerPreference: "high-performance",
-      preserveDrawingBuffer: true, // screenshots of the webview must see the last frame
-    });
+    const tInit = performance.now();
+    const acquired = await acquireRenderer({ width: rect.width, height: rect.height, resolution: this.dpr });
+    this.renderer = acquired.renderer;
+    this.releaseRenderer = acquired.release;
+    this.stats.init.warmRenderer = acquired.warm;
     if (this.destroyed) {
-      this.renderer.destroy();
+      this.renderer.destroy({ removeView: true });
+      this.releaseRenderer();
+      this.releaseRenderer = null;
       return;
     }
     if (this.renderer.type !== RendererType.WEBGL) throw new Error("WebGL is unavailable");
+    const tRenderer = performance.now();
+    this.stats.init.rendererMs = tRenderer - tInit;
     this.canvas = this.renderer.canvas as HTMLCanvasElement;
     this.host.appendChild(this.canvas);
     this.keyboard = new GraphKeyboard(this.host, () => this.syncKeyboardControls(), (x, y) => {
@@ -326,6 +337,8 @@ export class GraphScene {
     c.addEventListener("dblclick", this.onDblClick);
     c.addEventListener("contextmenu", this.onContextMenu);
     this.resizeObserver.observe(this.host);
+    this.stats.init.readyAt = performance.now();
+    this.stats.init.setupMs = this.stats.init.readyAt - tRenderer;
     this.requestRender();
   }
 
@@ -355,6 +368,10 @@ export class GraphScene {
     this.stats.buildMs.total = t2 - t0;
     this.stats.nodes = nodes.length;
     this.stats.edges = edges.length;
+    if (!this.stats.init.firstSetData && nodes.length) {
+      const b = this.stats.buildMs;
+      this.stats.init.firstSetData = { at: t0, vnodesMs: b.vnodes, nodesMs: b.nodes, edgesMs: b.edges, totalMs: b.total };
+    }
     this.requestRender();
   }
 
@@ -973,12 +990,24 @@ export class GraphScene {
     this.atlas.flush();
     this.uiAtlas.flush();
     this.drawCalls = 0;
+    const tRender = performance.now();
     if (snapshot) this.renderer.render({ container: this.root, target: snapshot.target, clearColor: snapshot.background });
     else this.renderer.render(this.root);
     this.stats.lastDrawCalls = this.drawCalls;
     this.stats.frames++;
-    this.stats.lastFrameMs = performance.now() - t0;
-    if (this.stats.firstFrameAt === null && this.nodes.length) this.stats.firstFrameAt = performance.now();
+    const tEnd = performance.now();
+    this.stats.lastFrameMs = tEnd - t0;
+    if (this.stats.firstFrameAt === null && this.nodes.length && !snapshot) {
+      this.stats.firstFrameAt = tEnd;
+      const a = this.atlas;
+      this.stats.init.firstFrame = {
+        at: tEnd, prepMs: tRender - t0, renderMs: tEnd - tRender, totalMs: tEnd - t0,
+        atlasPaints: a.paints + this.uiAtlas.paints, atlasPaintMs: Math.round(a.paintMs + this.uiAtlas.paintMs), atlasUploads: a.uploads + this.uiAtlas.uploads, atlasResolution: a.resolution,
+      };
+      requestAnimationFrame(() => {
+        if (!this.destroyed) this.stats.init.firstFramePresentedAt = performance.now();
+      });
+    }
     this.syncStats();
     if (again) this.requestRender();
   }
@@ -1029,6 +1058,9 @@ export class GraphScene {
         else this.edgeRebuildPending = true;
       }
     }
+    // P16-D: before anything is painted (the first fit), pick the settled resolution now. Otherwise the
+    // first frame paints every card at zoom 1 and the settle 180 ms later repaints them for the fit zoom.
+    if (zoomChanged && !this.atlas.entryCount && !this.uiAtlas.entryCount) this.syncAtlasResolution();
     if (settle) this.scheduleSettle();
     this.requestRender();
   }
@@ -1085,6 +1117,14 @@ export class GraphScene {
   /** After zoom/pan stops: pick the texture resolution for the new zoom and declutter badges. */
   private onViewportSettled() {
     if (this.destroyed) return;
+    this.syncAtlasResolution();
+    this.declutter();
+    this.cb.onMoveEnd?.(this.getViewport());
+    this.requestRender();
+  }
+
+  /** Picks the texture resolution for the current zoom; replaced atlases repaint visible items next frame. */
+  private syncAtlasResolution() {
     // Oversample text at fractional zoom. Fit and high-zoom allocations keep their normal buckets.
     const zoom = this.vp.zoom;
     const res = resolutionBucket(zoom >= 0.2 && zoom < 0.8 ? zoom * 1.3 : zoom, this.dpr);
@@ -1102,9 +1142,6 @@ export class GraphScene {
       for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
       this.retireAtlas(old);
     }
-    this.declutter();
-    this.cb.onMoveEnd?.(this.getViewport());
-    this.requestRender();
   }
 
   private retireAtlas(atlas: Atlas) {
@@ -1581,6 +1618,8 @@ export class GraphScene {
     if (this.renderer) {
       this.renderer.destroy({ removeView: true });
     }
+    this.releaseRenderer?.();
+    this.releaseRenderer = null;
   }
 }
 

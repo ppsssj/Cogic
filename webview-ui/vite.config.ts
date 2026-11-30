@@ -7,10 +7,13 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     sourcemap: true,
-    rollupOptions: {
-      // One bundle, as before P16: PixiJS loads its renderer with dynamic import(), and chunk URLs and
-      // modulepreload links do not resolve under the webview's base href and nonce-only CSP.
-      output: { inlineDynamicImports: true },
-    },
+    // P16-D: the WebGL renderer (PixiJS) and the export library are separate chunks that load with import().
+    // A dynamic import from the nonce-carrying entry module inherits its nonce, so the webview CSP stays
+    // `script-src 'nonce-…'`. Chunk specifiers are relative to the importing chunk (import.meta.url), so
+    // they resolve to the webview resource URI without a <base> element. Vite's <link rel="modulepreload">
+    // tags and preload helper would carry no nonce and an absolute "/assets" URL, so they are disabled, and
+    // CSS stays in the one stylesheet the extension already rewrites.
+    modulePreload: false,
+    cssCodeSplit: false,
   },
 });

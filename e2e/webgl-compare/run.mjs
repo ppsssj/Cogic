@@ -1163,6 +1163,20 @@ try {
     run.memStart = await memory();
     const cold = await generate(depthChange);
     run.cold = { wallMs: cold.wallMs, timings: requestTimings(cold.requestId), state: await settle(), mem: await memory() };
+    // P16-D: entry evaluation, WebGL chunk timing and the scripts/styles this webview actually fetched.
+    run.boot = await exp(() => {
+      const nav = performance.getEntriesByType("navigation")[0];
+      return {
+        boot: window.__cogicBoot ?? null,
+        chunk: window.__cogicWebglChunk ?? null,
+        warm: window.__cogicWarmRenderer ?? null,
+        navigation: nav ? { responseEnd: nav.responseEnd, domInteractive: nav.domInteractive, domContentLoaded: nav.domContentLoadedEventEnd } : null,
+        resources: performance.getEntriesByType("resource")
+          .filter((r) => /\.(js|css)(\?|$)/.test(r.name))
+          .map((r) => ({ name: r.name.split("/").pop(), startTime: r.startTime, responseEnd: r.responseEnd, decodedBodySize: r.decodedBodySize, encodedBodySize: r.encodedBodySize })),
+      };
+    });
+    log("boot", JSON.stringify({ boot: run.boot.boot, chunk: run.boot.chunk, warm: run.boot.warm, scripts: run.boot.resources.length, init: run.cold.state.stats?.init ?? null }));
     log("cold", JSON.stringify(run.cold.timings));
     result.runs.push(run);
     save();
