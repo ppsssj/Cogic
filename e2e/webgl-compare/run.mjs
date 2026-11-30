@@ -107,11 +107,13 @@ let frame;
 const exp = (fn, arg) => frame.evaluate(fn, arg);
 
 const consoleCsp = [];
+const exportConsole = [];
 async function setup() {
   page = await app.firstWindow();
   page.on("console", (m) => {
     const text = m.text();
     if (/Content Security Policy|Refused to/i.test(text)) consoleCsp.push(text.slice(0, 400));
+    if (text.startsWith("[cogic-export]")) exportConsole.push({ at: Date.now(), ...JSON.parse(text.slice(15)) });
   });
   await page.waitForSelector(".monaco-workbench", { timeout: 90_000 });
   await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; if (w.isMaximized()) w.unmaximize(); w.setBounds({ x: 0, y: 0, width: 1600, height: 1000 }); });
@@ -1023,6 +1025,49 @@ async function verifyLifecycle(depthChange) {
   });
 }
 
+// EXPORT_MEMORY=1: per-process VS Code memory (Electron app.getAppMetrics, sampled in the main process so the
+// probe adds no processes) and host free memory around one export, with the product's profile-only stage trace,
+// camera/group/selection before and after, and 6 s of reclamation after the file is written.
+async function exportMemoryProbe(label) {
+  const metrics = () => app.evaluate(({ app }) => app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type, name: m.name ?? null, wsKiB: m.memory.workingSetSize, privKiB: m.memory.privateBytes ?? null })));
+  const state = async () => ({
+    viewport: (await canvasState()).viewport,
+    semantic: await exp(() => { const s = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.(); return s ? { effective: s.effective, selectedNodeId: s.selectedNodeId, selectedNodeIds: s.selectedNodeIds } : null; }),
+  });
+  const before = await state();
+  const traceCount = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.exportTraces?.length ?? 0);
+  const t0 = Date.now();
+  const samples = [];
+  const sample = async () => {
+    const procs = await metrics().catch(() => []);
+    const byType = {};
+    for (const p of procs) byType[p.type] = Math.round(((byType[p.type] ?? 0) * 1024 + p.wsKiB) / 1024);
+    const top = procs.sort((a, b) => b.wsKiB - a.wsKiB)[0];
+    samples.push({ ms: Date.now() - t0, freeMiB: freeMiB(), totalWsMiB: Math.round(procs.reduce((n, p) => n + p.wsKiB, 0) / 1024), byTypeMiB: byType, top: top ? { pid: top.pid, type: top.type, name: top.name, wsMiB: Math.round(top.wsKiB / 1024), privMiB: top.privKiB === null ? null : Math.round(top.privKiB / 1024) } : null });
+  };
+  await sample();
+  let running = true;
+  const loop = (async () => { while (running) { await sample(); await sleep(250); } })();
+  return {
+    async finish(written) {
+      const doneMs = Date.now() - t0;
+      if (written && !aborted) await sleep(6000);
+      running = false;
+      await loop;
+      await sample();
+      const after = await state().catch((e) => ({ error: String(e) }));
+      const trace = await exp((n) => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.exportTraces ?? []).slice(n), traceCount).catch(() => null);
+      const stages = exportConsole.filter((e) => e.at >= t0).map(({ at, ...e }) => ({ ms: at - t0, ...e }));
+      const peak = samples.reduce((a, b) => (b.totalWsMiB > a.totalWsMiB ? b : a), samples[0]);
+      const record = { label, written, doneMs, baseline: samples[0], peak, final: samples.at(-1), minFreeMiB: Math.min(...samples.map((x) => x.freeMiB)), stages, trace, before, after,
+        unchanged: JSON.stringify(before) === JSON.stringify(after), samples };
+      fs.writeFileSync(path.join(OUT, `export-memory-${label}.json`), JSON.stringify(record, null, 2));
+      const { samples: _omit, ...summary } = record;
+      return summary;
+    },
+  };
+}
+
 // P16-E: the served CSP in a real webview. Both renderers load, the WebGL chunk and shaders start, JPG/SVG
 // exports work, nothing in the product is reported, and controlled script injections are blocked.
 async function verifyCsp(depthChange) {
@@ -1040,16 +1085,24 @@ async function verifyCsp(depthChange) {
   const exportBoth = async (renderer) => {
     const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
     const out = {};
-    for (const format of ["jpg", "svg"]) {
+    // EXPORT_REPEAT=n: n JPG exports in a row, so growth per export (a leak) is told apart from one-time retention.
+    const repeat = Math.max(1, Number(process.env.EXPORT_REPEAT ?? 1));
+    const runs = [...Array.from({ length: repeat }, (_, i) => ({ format: "jpg", n: i + 1 })), { format: "svg", n: 1 }];
+    for (const { format, n } of runs) {
       if (process.env.CSP_FORMAT && process.env.CSP_FORMAT !== format) continue;
-      const file = path.join(OUT, `${renderer}.${format}`);
+      const file = path.join(OUT, n > 1 ? `${renderer}-${n}.${format}` : `${renderer}.${format}`);
+      const key = n > 1 ? `${format}${n}` : format;
       await app.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
       }, file);
+      const memory = process.env.EXPORT_MEMORY === "1" ? await exportMemoryProbe(`${renderer}-${key}`) : null;
       await exportButton.click();
       await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
-      for (let i = 0; !fs.existsSync(file) && i < 100; i++) await sleep(100);
-      if (!fs.existsSync(file)) throw new Error(`${format}: no file`);
+      // EXPORT_MEMORY waits for the real completion of a large export (up to 3 min); the memory guard still aborts.
+      const waitSteps = memory ? 1800 : 100;
+      for (let i = 0; !fs.existsSync(file) && !aborted && i < waitSteps; i++) await sleep(100);
+      if (memory) out[`${key}Memory`] = await memory.finish(fs.existsSync(file));
+      if (!fs.existsSync(file)) throw new Error(`${format}: no file${aborted ? " (memory guard)" : ""}`);
       await sleep(300);
       const data = fs.readFileSync(file);
       if (format === "jpg") {
@@ -1061,7 +1114,7 @@ async function verifyCsp(depthChange) {
           if (marker === 0xc0 || marker === 0xc2) { size = { height: data.readUInt16BE(i + 5), width: data.readUInt16BE(i + 7) }; break; }
           i += 2 + len;
         }
-        out.jpg = { bytes: data.length, ...size };
+        out[key] = { bytes: data.length, ...size };
       } else {
         const text = data.toString("utf8");
         if (!text.startsWith("<svg") && !text.includes("<svg")) throw new Error("svg: no root");

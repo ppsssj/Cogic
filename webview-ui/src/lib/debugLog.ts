@@ -15,6 +15,15 @@ type WebviewDebugStore = {
   canvasSnapshot?: () => unknown;
   /** Profile-only record of every group toggle callback and the state it acted on. */
   groupToggles?: GroupToggleTrace[];
+  /** Profile-only stages of graph snapshot exports (sizes, times, JS heap). */
+  exportTraces?: ExportTraceStage[][];
+};
+
+export type ExportTraceStage = {
+  stage: string;
+  t: number;
+  heapMiB?: number;
+  [key: string]: unknown;
 };
 
 export type GroupToggleTrace = {

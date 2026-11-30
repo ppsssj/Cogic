@@ -78,7 +78,34 @@ import {
 } from "../lib/debugLog";
 import type { ChipKey } from "./FiltersBar";
 import { pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
-import type { GroupToggleTrace } from "../lib/debugLog";
+import type { ExportTraceStage, GroupToggleTrace } from "../lib/debugLog";
+import { renderJpeg } from "../lib/snapshotJpeg";
+
+/**
+ * 2D context settings for the JPEG snapshot canvas. A CPU-backed canvas: with the default GPU canvas, encoding a
+ * full-graph snapshot rasterized the SVG image in the GPU process (Hono depth 2, 5260x5324 px: about 1.5 GB of GPU
+ * process private memory). The image is read back once, which is what this setting is for.
+ */
+const SNAPSHOT_CANVAS_SETTINGS: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+
+/** Profiling harness only: records the stages of one snapshot export. Returns a no-op otherwise. */
+function startExportTrace(detail: Record<string, unknown>) {
+  const store = pipelineEnabled ? window.__CODEGRAPH_WEBVIEW_DEBUG__ : undefined;
+  if (!store) return () => {};
+  const stages: ExportTraceStage[] = [];
+  const traces = (store.exportTraces ??= []);
+  traces.push(stages);
+  if (traces.length > 20) traces.shift();
+  const mark = (stage: string, extra: Record<string, unknown> = {}) => {
+    const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
+    const entry = { stage, t: performance.now(), ...(heap ? { heapMiB: Math.round(heap / 1048576) } : {}), ...extra };
+    stages.push(entry);
+    // Also on the console, so the harness sees each stage while the page is still busy.
+    console.debug("[cogic-export]", JSON.stringify(entry));
+  };
+  mark("start", detail);
+  return mark;
+}
 import { applyGroupToggle, toggleExpands, type GroupToggleView } from "../../../src/shared/groupToggle";
 
 /** The view a toggle leaves behind until React commits it: the key is collapsing, or neither collapsed nor collapsing. */
@@ -3380,6 +3407,7 @@ export const CanvasPane = memo(function CanvasPane({
 
   const exportFullGraphSnapshot = useCallback(async (format: SnapshotFormat) => {
     if (!visibleHasData) throw new Error("Graph canvas is not ready");
+    const mark = startExportTrace({ format, renderer: activeWebgl ? "webgl" : "reactflow" });
     if (activeWebgl && format === "jpg") {
       const snapshot = webglSnapshotRef.current;
       if (!snapshot) throw new Error("Graph canvas is not ready");
@@ -3408,6 +3436,7 @@ export const CanvasPane = memo(function CanvasPane({
         throw new Error("Graph canvas is not ready");
       }
 
+      mark("mounted", { nodes: renderedNodes.length, edges: inst.getEdges().length, domElements: reactFlowRoot.querySelectorAll("*").length });
       const bounds = getNodesBounds(renderedNodes);
       if (
         !Number.isFinite(bounds.x) ||
@@ -3450,22 +3479,31 @@ export const CanvasPane = memo(function CanvasPane({
 
             exportViewport.style.transform = `translate(${Math.round(EXPORT_PADDING - bounds.x)}px, ${Math.round(EXPORT_PADDING - bounds.y)}px) scale(1)`;
             await waitForAnimationFrames(2);
+            const pixelRatio = format === "jpg" ? 2 : 1;
+            mark("sized", {
+              bounds: { x: Math.round(bounds.x), y: Math.round(bounds.y), width: Math.round(bounds.width), height: Math.round(bounds.height) },
+              cssPx: [exportWidth, exportHeight], pixelRatio, outputPx: [exportWidth * pixelRatio, exportHeight * pixelRatio],
+              rgbaMiB: Math.round((exportWidth * pixelRatio * exportHeight * pixelRatio * 4) / 1048576),
+            });
 
             // P16-D: the export library loads on the first export only.
-            const { toJpeg, toSvg } = await import("html-to-image");
+            const { toSvg } = await import("html-to-image");
+            mark("library");
             if (format === "svg") {
-              return await toSvg(reactFlowRoot, {
+              const svg = await toSvg(reactFlowRoot, {
                 cacheBust: true,
                 backgroundColor: EXPORT_BACKGROUND,
                 width: exportWidth,
                 height: exportHeight,
                 filter: exportNodeFilter,
               });
+              mark("encoded", { length: svg.length });
+              return svg;
             }
 
-            return await toJpeg(reactFlowRoot, {
+            const jpg = await renderJpeg(toSvg, reactFlowRoot, {
               cacheBust: true,
-              pixelRatio: 2,
+              pixelRatio,
               quality: 0.94,
               backgroundColor: EXPORT_BACKGROUND,
               width: exportWidth,
@@ -3473,7 +3511,9 @@ export const CanvasPane = memo(function CanvasPane({
               canvasWidth: exportWidth,
               canvasHeight: exportHeight,
               filter: exportNodeFilter,
-            });
+            }, mark, SNAPSHOT_CANVAS_SETTINGS);
+            mark("encoded", { length: jpg.length });
+            return jpg;
           },
         );
       } finally {
@@ -3485,6 +3525,7 @@ export const CanvasPane = memo(function CanvasPane({
     } finally {
       setExportFlow(null);
       setRenderAllForExport(false);
+      mark("restored");
     }
   }, [activeWebgl, visibleHasData]);
 
