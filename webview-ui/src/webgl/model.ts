@@ -106,12 +106,13 @@ type CodeData = {
   childItems?: ChildItem[];
 };
 
-function codeBadges(d: CodeData): Array<{ k: "e" | "w" | "k"; text: string }> {
+/** `kindHidden`: the design hides the kind badge (the secondary line already names the kind). */
+function codeBadges(d: CodeData, kindHidden = false): Array<{ k: "e" | "w" | "k"; text: string }> {
   const out: Array<{ k: "e" | "w" | "k"; text: string }> = [];
   if ((d.diagnosticCount ?? 0) > 0) out.push({ k: "e", text: `ERROR ${d.diagnosticCount}` });
   if ((d.warningCount ?? 0) > 0) out.push({ k: "w", text: `WARN ${d.warningCount}` });
   const badge = d.kind === "interface" ? d.subkind : d.kind === "external" ? "external" : undefined;
-  if (badge) out.push({ k: "k", text: badge.toUpperCase() });
+  if (badge && !kindHidden) out.push({ k: "k", text: badge.toUpperCase() });
   return out;
 }
 
@@ -168,8 +169,9 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     const d = n.data as CodeData;
     const tone = toneOf(d);
     const states = codeStates(n, d);
-    const badges = codeBadges(d);
-    const badgeSig = badges.map((b) => b.k).join("");
+    // Geometry from every badge (a hidden badge still sets the top row's height); width and paint from the visible ones.
+    const badges = codeBadges(d, probe.codeStyle(tone, states).kindBadge.hidden);
+    const badgeSig = codeBadges(d).map((b) => b.k).join("");
     const geo = probe.codeGeometry(badgeSig);
     const style = probe.codeStyle(tone, states);
     const children = d.childItems ?? [];
@@ -267,10 +269,10 @@ function paintHandle(ctx: CanvasRenderingContext2D, hb: HandleBox, ox: number, o
 }
 
 /** `hideSecondary` (P17-A Semantic Zoom Overview) leaves out the secondary text of the card and its rows. */
-export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false) {
+export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, hoverCard = false) {
   const d = v.flow.data as CodeData;
   const geo = probe.codeGeometry(v.badgeSig ?? "");
-  const st = probe.codeStyle(v.tone ?? "cgNode--default", v.states ?? "");
+  const st = probe.codeStyle(v.tone ?? "cgNode--default", `${v.states ?? ""}${hoverCard ? " cgNode--hover" : ""}`);
   const { w: W, h: H } = v.card ?? v;
   paintBox(ctx, 0, 0, W, H, st.box);
   // ::before accent bar
@@ -290,7 +292,7 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   const innerLeft = geo.borderL + geo.padL;
   const innerRight = W - geo.borderR - geo.padR;
   // badges, right-aligned
-  const badges = codeBadges(d);
+  const badges = codeBadges(d, st.kindBadge.hidden);
   const slots = { e: st.errorBadge, w: st.warnBadge, k: st.kindBadge };
   const widths = badges.map((b) => badgeWidth(slots[b.k], b.text));
   const total = widths.reduce((s, w, i) => s + w + (i ? geo.badgeGap : 0), 0);
@@ -339,7 +341,7 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
     const badges: Array<{ slot: BadgeSlot; text: string }> = [];
     if ((item.diagnosticCount ?? 0) > 0) badges.push({ slot: cs.errorBadge, text: `ERROR ${item.diagnosticCount}` });
     if ((item.warningCount ?? 0) > 0) badges.push({ slot: cs.warnBadge, text: `WARN ${item.warningCount}` });
-    badges.push({ slot: cs.kindBadge, text: item.kind.toUpperCase() });
+    if (!cs.kindBadge.hidden) badges.push({ slot: cs.kindBadge, text: item.kind.toUpperCase() });
     const widths = badges.map((b) => badgeWidth(b.slot, b.text));
     const total = widths.reduce((s, w, i) => s + w + (i ? cg.badgeGap : 0), 0);
     const right = box.x + box.w - cs.box.right.width - cg.padR;

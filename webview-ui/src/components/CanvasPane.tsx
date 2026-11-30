@@ -67,6 +67,7 @@ import {
   isFocusPaused,
   type FocusNeighborhood,
 } from "../../../src/shared/focusNeighborhood";
+import { classCardHeight, CODE_CARD, codeRowHeight } from "../../../src/shared/graphSizeSpec";
 import type { DrawnEdge } from "../../../src/shared/edgeAggregation";
 import {
   absolutePosition,
@@ -1734,7 +1735,7 @@ function toReactFlowNodes(
   }
 
   // Layout parameters
-  const childColW = 340;
+  const childColW = CODE_CARD.columnWidth;
   const pad = 28;
   const headerH = 96;
   const folderPad = 34;
@@ -1748,12 +1749,10 @@ function toReactFlowNodes(
       : expandingFiles.has(fileKey)
         ? "expanding"
         : undefined;
+    // P17-C: row and class card heights from the shared size spec (what the cards actually draw).
     const childRowH = Math.max(
-      190,
-      ...children.map((n) => {
-        const childItems = childItemsByParentId.get(n.id) ?? [];
-        return childItems.length > 0 ? 126 + childItems.length * 62 : 190;
-      }),
+      CODE_CARD.minRowHeight,
+      ...children.map((n) => codeRowHeight((childItemsByParentId.get(n.id) ?? []).length)),
     );
     const layout = collapsed
       ? {
@@ -2050,7 +2049,7 @@ function toReactFlowNodes(
         }),
         file: n.file,
       };
-      const nodeHeight = childItems.length > 0 ? 94 + childItems.length * 62 : undefined;
+      const nodeHeight = childItems.length > 0 ? classCardHeight(childItems.length) : undefined;
 
       reactFlowNodes.push({
         id: n.id,
@@ -2061,7 +2060,7 @@ function toReactFlowNodes(
         extent: "parent",
         style: {
           zIndex: 2,
-          width: childItems.length > 0 ? 272 : undefined,
+          width: childItems.length > 0 ? CODE_CARD.classWidth : undefined,
           height: nodeHeight,
         },
       });
@@ -4335,6 +4334,8 @@ export const CanvasPane = memo(function CanvasPane({
           {exportFlow && (
             <div
               ref={exportFlowRef}
+              // WebGL's SVG export is drawn by this temporary React Flow canvas: give it the WebGL design (P17-C).
+              className="cgDesign"
               inert
               aria-hidden="true"
               style={{ position: "fixed", left: -100000, top: 0, width: 320, height: 240, pointerEvents: "none" }}

@@ -7,7 +7,11 @@ export type Rect = { x: number; y: number; w: number; h: number };
 export type TextSlot = { style: TextStyle; top: number; height: number; left: number };
 /** A handle box: left = xa*W + xb, top = ya*H + yb (W, H: the owner's border box). */
 export type HandleBox = { xa: number; xb: number; ya: number; yb: number; w: number; h: number; box: BoxStyle };
-export type BadgeSlot = { box: BoxStyle; text: TextStyle; padX: number; borderX: number; padY: number; borderY: number; top: number; height: number };
+/**
+ * `hidden`: the design hides this badge (visibility: hidden, so the row keeps its height); WebGL then neither paints
+ * it nor counts its width (P17-C).
+ */
+export type BadgeSlot = { box: BoxStyle; text: TextStyle; padX: number; borderX: number; padY: number; borderY: number; top: number; height: number; hidden: boolean };
 
 export type CodeGeometry = {
   height: number;
@@ -145,6 +149,7 @@ function badgeSlot(e: Element, owner: Element): BadgeSlot {
     borderY: px(cs.borderTopWidth),
     top: r.y,
     height: r.h,
+    hidden: cs.display === "none" || cs.visibility === "hidden",
   };
 }
 
@@ -160,7 +165,8 @@ export class StyleProbe {
   private cache = new Map<string, unknown>();
 
   constructor(host: HTMLElement) {
-    this.root = el("div", "cgProbeRoot", host);
+    // cgDesign: the WebGL graph design (webgl.css) applies to the templates measured here, not to React Flow (P17-C).
+    this.root = el("div", "cgProbeRoot cgDesign", host);
     this.root.setAttribute("aria-hidden", "true");
   }
 
@@ -409,14 +415,24 @@ export class StyleProbe {
       const title = q(`.${p}Title`);
       const meta = q(`.${p}Meta`);
       const mr = rel(meta, node);
-      // max-width is `min(f%, Npx)`: read it at two template widths.
+      // The header's width cap, as laid out (P17-C): a very long title fills the header to its max-width, read as
+      // the border-box width at two template widths (percentage cap at 100 px, pixel cap at 4000 px). Parsing the
+      // computed max-width failed for `min(f%, Npx)` (an unparsed string, read as 0).
+      const titleText = title.textContent;
+      title.textContent = "M".repeat(400);
       const maxAt = (w: number) => {
         node.style.width = `${w}px`;
-        return px(getComputedStyle(header).maxWidth);
+        return header.getBoundingClientRect().width;
       };
       const big = maxAt(4000);
       const small = maxAt(100);
+      title.textContent = titleText;
+      // Where the header sits: measured at two widths. If it moves with the width it is centred (left 50%,
+      // translate -50%); otherwise it is anchored at a fixed offset from the left edge (P17-C design).
+      node.style.width = `${T * 2}px`;
+      const xWide = rel(header, node).x;
       node.style.width = `${T}px`;
+      const centred = Math.abs(xWide - hr.x) > 1;
       header.classList.add("cgProbeHover");
       const headerHover = readBoxStyle(getComputedStyle(header));
       header.classList.remove("cgProbeHover");
@@ -447,9 +463,9 @@ export class StyleProbe {
           minWidth: px(hcs.minWidth),
           maxFrac: small / 100,
           maxPx: big,
-          leftFrac: kind === "file" ? 0.5 : 0,
-          leftPx: kind === "file" ? 0 : px(hcs.left),
-          widthFrac: kind === "file" ? 0.5 : 0,
+          leftFrac: centred ? 0.5 : 0,
+          leftPx: centred ? 0 : hr.x,
+          widthFrac: centred ? 0.5 : 0,
           topFrac: -hr.y / hr.h,
           align,
         },

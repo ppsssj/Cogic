@@ -3253,6 +3253,24 @@ async function verifyDesign(depthChange) {
     return { renderer: s.renderer, gpu: s.stats?.gpu, firstFrame: s.stats?.init?.firstFrame ?? null };
   });
   await settle();
+  // DESIGN_PROBE=1: what the design CSS computes for a group header template (debugging aid), then stop.
+  if (process.env.DESIGN_PROBE === "1") {
+    result.design.probe = await exp(() => {
+      const host = document.querySelector(".cgWebgl");
+      const root = document.createElement("div");
+      root.className = "cgProbeRoot cgDesign";
+      root.innerHTML = '<div class="cgGroup" style="width:400px;height:300px"><button class="cgGroupHeader"><div class="cgGroupTitle">index.ts</div><div class="cgGroupMeta"><span class="cgGroupPath">src</span><span class="cgGroupCount">9 nodes</span></div></button></div>';
+      host.append(root);
+      const g = root.firstElementChild, h = g.querySelector(".cgGroupHeader"), t = g.querySelector(".cgGroupTitle");
+      const cs = getComputedStyle(h), ts = getComputedStyle(t);
+      const r = h.getBoundingClientRect(), gr = g.getBoundingClientRect();
+      const out = { rel: { x: r.left - gr.left, y: r.top - gr.top, w: r.width, h: r.height }, position: cs.position, left: cs.left, top: cs.top, transform: cs.transform, display: cs.display, visibility: cs.visibility, opacity: cs.opacity, titleColor: ts.color, titleVisibility: ts.visibility, titleFont: ts.font, bg: cs.backgroundColor };
+      root.remove();
+      return out;
+    });
+    result.ok = true;
+    return;
+  }
   const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
   const controls = () => exp(() => [...document.querySelectorAll(".cgWebglKeyboard button")].map((b) => ({ value: b.value, expanded: b.getAttribute("aria-expanded") })));
   const activate = () => frame.locator(".cgWebglKeyboard button").first().focus();
@@ -3315,6 +3333,37 @@ async function verifyDesign(depthChange) {
     return rec;
   };
 
+  // Geometry contract: drawn sizes agree with the layout (world coordinates at the fit camera).
+  await check("geometry contract", async () => {
+    await clickFit();
+    await settle();
+    const w = await exp(() => {
+      const g = window.__cogicWebglDebug.geometry();
+      const host = document.querySelector(".cgWebgl").getBoundingClientRect();
+      const v = g.viewport;
+      const W = (r) => r && { x: +((r.x - host.x - v.x) / v.zoom).toFixed(2), y: +((r.y - host.y - v.y) / v.zoom).toFixed(2), w: +(r.w / v.zoom).toFixed(2), h: +(r.h / v.zoom).toFixed(2) };
+      const flow = new Map((window.__cogicWebglDebug.flowNodes?.() ?? []).map((n) => [n.id, n]));
+      return g.nodes.map((n) => ({ id: n.id, kind: n.kind, rect: W(n.rect), drawn: W(n.drawn ?? null), header: W(n.header), children: (n.children ?? []).map((c) => ({ id: c.id, rect: W(c.rect) })) }));
+    });
+    const byId = new Map(w.map((n) => [n.id, n]));
+    const snap = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+    const parent = new Map(snap.nodes.map((n) => [n.id, n.parent]));
+    const problems = [];
+    const inside = (a, b, tol = 0.6) => a.x >= b.x - tol && a.y >= b.y - tol && a.x + a.w <= b.x + b.w + tol && a.y + a.h <= b.y + b.h + tol;
+    for (const n of w) {
+      const p = parent.get(n.id) ? byId.get(parent.get(n.id)) : null;
+      if (p && !inside(n.rect, p.rect)) problems.push(`${n.id} outside ${p.id}`);
+      if (n.header && !inside(n.header, n.rect)) problems.push(`${n.id} header outside its border`);
+      if (n.header && (n.header.w < 20 || n.header.h < 10)) problems.push(`${n.id} header ${n.header.w}x${n.header.h} (not drawn)`);
+      for (const c of n.children) if (!inside(c.rect, n.rect)) problems.push(`${c.id} outside its card`);
+      if (n.drawn && (Math.abs(n.drawn.h - n.rect.h) > 1 || Math.abs(n.drawn.w - n.rect.w) > 1)) problems.push(`${n.id} drawn ${n.drawn.w}x${n.drawn.h}, layout ${n.rect.w}x${n.rect.h}`);
+    }
+    result.design.geometry = w;
+    fs.writeFileSync(path.join(OUT, "geometry.json"), JSON.stringify(w));
+    if (problems.length) throw new Error(problems.slice(0, 6).join("; ") + (problems.length > 6 ? ` (+${problems.length - 6})` : ""));
+    return { nodes: w.length, headersInside: w.filter((n) => n.header).length, rows: w.reduce((s, n) => s + n.children.length, 0) };
+  });
+
   // Scene targets from the graph: a plain function card, a class card, a nested file group.
   const g0 = await geometry();
   const codeNodes = g0.nodes.filter((n) => n.kind === "code");
@@ -3329,9 +3378,21 @@ async function verifyDesign(depthChange) {
     await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify("node:" + id)}]`).focus();
     await page.keyboard.press("Enter");
     await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8000 });
+    const probeStep = async (step) => {
+      const st = await exp((id) => {
+        const g = window.__cogicWebglDebug.geometry();
+        const n = g.nodes.find((x) => x.id === id);
+        const s = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.();
+        return { selected: s?.selectedNodeId ?? null, viewport: g.viewport, rect: n?.rect ?? null, focused: document.activeElement?.getAttribute("title") ?? document.activeElement?.value ?? null };
+      }, id);
+      (result.design.focusLog ??= []).push({ id, step, ...st });
+    };
+    await probeStep("selected");
     await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await probeStep("pressed");
     await sleep(900);
     await settle();
+    await probeStep("settled");
   };
   /** Wheel `ticks` at the pane centre (deterministic for a given camera). */
   const wheelCentre = async (ticks) => {
@@ -3361,9 +3422,11 @@ async function verifyDesign(depthChange) {
 
   const scenes = async (theme) => {
     await check(`${theme}: full graph`, async () => { await clickFit(); await settle(); return shot(`${theme}-1-full-graph`, "Fit Graph"); });
-    if (fn) await check(`${theme}: function card`, async () => { await focusOn(fn.id); const c = await clearHere(); return shot(`${theme}-2-function`, `function ${fn.id} (Focus Selection, selection cleared)`, { cleared: c }); });
-    if (cls) await check(`${theme}: class and methods`, async () => { await focusOn(cls.id); await wheelCentre(3); const c = await clearHere(); return shot(`${theme}-3-class-methods`, `class ${cls.id} (Focus Selection, 3 ticks out)`, { cleared: c }); });
-    if (fn) await check(`${theme}: nested groups`, async () => { await focusOn(fn.id); await wheelCentre(7); const c = await clearHere(); return shot(`${theme}-4-nested-groups`, `groups around ${fn.id} (Focus Selection, 7 ticks out)`, { cleared: c }); });
+    // Close-ups keep their target selected (the WebGL canvas has no keyboard path to clear a selection, and a click
+    // inside a group selects the group): the same selection in both builds keeps the comparison fair.
+    if (fn) await check(`${theme}: function card`, async () => { await focusOn(fn.id); return shot(`${theme}-2-function`, `function ${fn.id} selected (Focus Selection)`); });
+    if (cls) await check(`${theme}: class and methods`, async () => { await focusOn(cls.id); await wheelCentre(3); return shot(`${theme}-3-class-methods`, `class ${cls.id} selected (Focus Selection, 3 ticks out)`); });
+    if (fn) await check(`${theme}: nested groups`, async () => { await focusOn(fn.id); await wheelCentre(4); return shot(`${theme}-4-nested-groups`, `folder and file groups around ${fn.id} (Focus Selection, 4 ticks out)`); });
     if (fn) await check(`${theme}: selection, relations and hover`, async () => {
       await focusOn(fn.id);
       await wheelCentre(2);
@@ -3375,12 +3438,10 @@ async function verifyDesign(depthChange) {
       if (other) { await page.mouse.move(other.rect.x + other.rect.w / 2 + o.dx, other.rect.y + other.rect.h / 2 + o.dy); await sleep(400); }
       const rec = await shot(`${theme}-5-selection-hover`, `selected ${fn.id}, hover ${other?.id ?? "none"}`, { hovered: other?.id ?? null });
       await page.mouse.move(5 + o.dx, 5 + o.dy);
-      await clearHere();
       return rec;
     });
     if (fn) await check(`${theme}: search result`, async () => {
       await focusOn(fn.id);
-      await clearHere();
       const search = frame.locator('input[placeholder^="Search"]').first();
       await search.fill(fn.title.replace(/\(\)$/, ""));
       await sleep(700);
