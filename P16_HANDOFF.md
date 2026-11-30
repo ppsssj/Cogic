@@ -3,16 +3,151 @@
 Living checkpoint for Claude Code / Codex. **Do not mark unfinished work as done. Do not merge into main.**
 Last update: 2026-11-30 (Asia/Seoul).
 
-## P16-B checkpoint
+## P16-B results
 
-The P16-A reference is 7c45fc83fb18cde41abd49d86a0d26121e713bf7. The historical results below remain the baseline. This checkpoint contains the renderer changes and an initial real-VS-Code measurement. The full verification batch and visual review are running separately.
+The reference renderer is P16-A at 7c45fc83fb18cde41abd49d86a0d26121e713bf7. The historical P16-A report follows this section. P16-B completes the optimized 650-node expanded, Vite D2, and Vite D2 expanded scenarios in three guarded runs each. React Flow stays the default.
 
-- Baseline reproduction on Vite D2 recorded 3,854 SVG path commands and 2,235,377 explicit dash segments in the current edge rebuild. The legacy edgeVertices field counted commands. Two rebuilds created 18 Graphics and nine detached Graphics remained undestroyed at the cold snapshot. The GL probe accounted for 3,658,800 vertex-buffer bytes and 1,362,628 index-buffer bytes at that snapshot across the webview, with no observed deletes yet. These allocations alone cannot account for the renderer working set. The legacy path built dash splits and Graphics instruction data on the CPU, even when a low-detail frame showed only its solid variant.
-- The installed PixiJS 8.23.0 Container.destroy defaults to detaching children. A direct destroy on a Graphics with its own context destroys that context, whose unload clears its GPU-side data. Shared gradient/texture ownership is independent. The Graphics comparison/fallback path now explicitly destroys its owned Graphics before destroying the layer.
-- WebGL 2 now uses batched, indexed meshes. A stable edge ID caches the route and tessellation until its handle positions, lane or path type change. The vertex data carries cumulative distance and the shader applies the existing two-length dash patterns. Low-detail mode updates a uniform and label state. Color and opacity changes upload style data independently. Visibility uses a viewport margin and curve/arrow bounds. Panning may update index visibility without rebuilding paths or creating GPU objects. All displayed relations and payloads keep the same source data.
-- The first optimized 650-node smoke opened 64 groups and rendered all 659 scene nodes and 1,266 edges before input sampling. Pipeline tracing caught the harness clicking the selected-file root overlay instead of blank canvas. The affected input samples are excluded. The harness now requires the same request ID and graph counts before and after the input sequence. Vite D2 smoke reached all three gestures with ~627 MiB renderer working set at Fit, ~92 ms edge build and ~853 ms to first Pixi draw. The E smoke stopped at a header click, without a memory-guard abort. The verification harness now checks the actual WebGL header hit and pans toward clipped headers.
-- The targeted visual changes use CSS-measured class card dimensions for painting and handles, pixel-align the badge sprites, and oversample card text selectively at fractional zoom. The underlying layout and graph arrays remain shared.
-- Artifacts are in C:/dev/p13/p16-data. The instrumented P16-A runs are under p16b-baseline. Initial optimized outputs are under p16b-smoke. Follow p16b-batch.log for the remaining repeat runs and p16b-test.log for the test suite. The final visual destination is Desktop/Cogic-WebGL-Comparison/P16-B.
+### Measured cause and changes
+
+A replay of P16-A's Vite D2 workload recorded **3,854 SVG commands and 2,235,377 explicit dash segments** in the active edge rebuild. The legacy field named edgeVertices counted commands. Two builds created 18 Graphics/owned GraphicsContext pairs. Removing the layer container without recursive destruction left nine detached Graphics undestroyed. PixiJS 8.23.0's Container.destroy defaults to detaching children. Direct destroy on an owned Graphics releases its context, whose unload disposes the GPU-side data. The corrected fallback recorded nine destroyed owned contexts and zero missed destroys. Shared gradients and textures remain independently owned.
+
+The cleanup-only Graphics control still built 2,235,633 dash segments, reached **685 MiB JS heap and 1,540 MiB renderer working set**, and hit the unchanged 500 MiB guard at 490 MiB free. The A replay's WebGL buffer probe accounted for about 5.02 MB of live vertex and index allocations at cold Fit (entire webview, decimal bytes), while its initial card atlas accounted for 4 MiB. These observations isolate CPU-side path splitting, Graphics instruction and tessellation work as the dominant measured allocation pressure. The old teardown was also incorrect. The probe does not attribute every retained JS byte or measure driver VRAM.
+
+P16-B caches tessellated paths by edge ID, path type, lane and handle geometry. An adaptive curve sampler retains the original React Flow routes. Z-ordered indexed chunks use one geometry for solid and dashed rendering. The shader applies the existing dash/gap lengths to cumulative path distance and estimates pixel coverage. Style writes update their own buffers. The rounded arrow uses one fill so alpha does not stack between its fill and outline. Chunks and stroke/curve/arrow bounds filter visible indices with a viewport margin, including crossing edges with both endpoints outside the view. Pan and zoom reuse routes and GPU objects; zoom's low-detail transition updates a uniform and label textures. Deleting edges discards their path records and destroys obsolete chunk buffers. The WebGL 1/Graphics comparison path keeps explicit owned-resource teardown.
+
+A full 650-node example recorded 130 setData calls across the 64 header clicks and settled states, 53,238 route builds and 102,254 cache hits. The first click added two meshes and rebuilt 280 routes as the layout moved. At sampled Fit the scene held 28 meshes, 120,906 vertices and 347,526 index slots, with zero CPU dash segments. Chunk repacking still occurs when membership or geometry changes. The visible edge count comes from submission bounds and their margin, so it can include a curve whose bounding box intersects the view although its stroke does not. Wheel and Pan do not change payload or edge semantics.
+
+Visual renderer switches removed the old scene and took tracked vertex/index allocations back to zero. The first expanded 650 switch accounted for 10,184,308 bytes before teardown and observed 218 buffer deletes. The WebGL probe records bufferData sizes and observed deleteBuffer calls. The per-mesh byte figures use typed buffer capacity, including slots that may be outside the submitted range.
+
+### Performance
+
+Frame rates and percentiles are medians of the recorded runs. Each accepted P16-B input phase moved the viewport, retained its GraphPayload counts and request ID, and preserved the intended path. Static analysis uses the extension's depth timer. React Flow's first-frame estimate is the two-rAF checkpoint. Pixi's first draw is measured separately from that checkpoint and from graph receipt. The shared layout column is nodes / drawn edges / edge objects. The build columns are the latest setData snapshot at cold settle and include label work in the edge pass. All three release D runs had one setData and built 831 routes. In release C, two runs had a second setData with 260 route cache hits each. The 2.8 ms C median includes those cached passes. The single C first-build snapshot was 38.6 ms. A dash indicates unavailable data. B and E first-render columns describe their collapsed preload.
+
+| Case | Renderer | Cold samples | Static analysis (ms) | Receive -> 2 rAF (ms) | First Pixi draw (ms) | Shared layout (ms) | Scene / edge build (ms) |
+|---|---|---|---|---|---|---|---|
+| B | React Flow | 3 | 1347.2 | 100 | - | 2.2/10.4/0.8 | -/- |
+| B | P16-A | 1 | 1986.6 | 135.4 | 380.1 | 2/10.9/0.8 | 87.7/46.8 |
+| B | P16-B | 3 | 1370.5 | 124.1 | 478.3 | 2.2/11.4/1 | 52.4/20.1 |
+| D | React Flow | 3 | 10498.5 | 285.1 | - | 6.3/37.2/2.2 | -/- |
+| D | P16-A | 3 | 10440.6 | 168.2 | 1459.3 | 8.5/35.3/1.7 | 663.3/479.2 |
+| D | P16-B | 3 | 10371.3 | 160.1 | 697.8 | 5.2/30.6/1.7 | 141.7/82.9 |
+| E | P16-B | 3 | 10930.8 | 172.1 | 733 | 5.5/36.5/2.1 | 145.6/82.2 |
+| C | React Flow | 3 | 6341.7 | 189.2 | - | 3/6.6/0.7 | -/- |
+| C | P16-A | 3 | 6348.6 | 141.7 | 623.2 | 3.5/9.5/0.8 | 82/81.4 |
+| C | P16-B | 3 | 5395.2 | 135.9 | 660.1 | 3.2/5.8/0.7 | 3.2/2.8 |
+| A | React Flow | 3 | 3736.5 | 87.4 | - | 2.5/2.4/0.5 | -/- |
+| A | P16-A | 3 | 3676.2 | 130.7 | 353.2 | 2.3/2.1/0.5 | 69.2/27.5 |
+| A | P16-B | 3 | 2953.4 | 118 | 512.1 | 1.9/2.2/0.5 | 53.1/15.9 |
+
+On Vite D2, edge build was **82.9 ms**, 83% below P16-A, and first Pixi draw was **697.8 ms**, 52% earlier. The Fit renderer working set was **775 MiB**, 43% below the midpoint of the two P16-A Fit snapshots (1,313 and 1,429 MiB). React Flow is measured with the same pane workload. The read-only GPU probe reported WebGL 2 through ANGLE/D3D11 on the GeForce GT 710.
+
+| Case | Renderer | Input runs | Idle FPS | Fit Pan / Wheel / zoomed Pan FPS | Fit nodes / edges |
+|---|---|---|---|---|---|
+| B | React Flow | 3 | 102.1 | 87.9/25.7/67.7 | 95/886 |
+| B | P16-A | 0 | - | -/-/- | -/- |
+| B | P16-B | 3 | 101.8 | 104.4/102.3/104.9 | 114/910 |
+| D | React Flow | 3 | 102.8 | 93.7/11.8/39.9 | 24/519 |
+| D | P16-A | 0 | - | -/-/- | -/- |
+| D | P16-B | 3 | 102 | 102.9/102.7/102.8 | 26/514 |
+| E | React Flow | 0 | - | -/-/- | -/- |
+| E | P16-A | 0 | - | -/-/- | -/- |
+| E | P16-B | 3 | 101.7 | 103.4/103/99.7 | 91/1715 |
+| C | React Flow | 3 | 120 | 110/21.3/92.4 | 27/260 |
+| C | P16-A | 3 | 120 | 118/105/82.1 | 30/260 |
+| C | P16-B | 3 | 103 | 102.4/102.7/104.1 | 30/260 |
+| A | React Flow | 3 | 120.1 | 117.6/36.7/117.4 | 20/56 |
+| A | P16-A | 3 | 120 | 119.8/120/118.5 | 20/56 |
+| A | P16-B | 3 | 102.3 | 104.9/102.5/101.9 | 20/56 |
+
+P16-A and archived React Flow Hono/Vite D1 ran near 120 idle rAF/s. The first P16-B Hono/Vite D1 batch ran near 101–102 idle rAF/s, so raw FPS across those cadences does not isolate a renderer regression. The idle column gives the cadence for the selected comparison set. P16-B Wheel stays near its session cadence. Input statistics are rAF samples rather than GPU presentation timing.
+
+| Case | Baseline | Matching cameras for Fit Pan / Wheel / zoomed Pan |
+|---|---|---|
+| B | React Flow | 3/3/3 |
+| D | React Flow | 3/3/3 |
+| C | React Flow | 3/3/3 |
+| C | P16-A | 3/3/3 |
+| A | React Flow | 3/3/3 |
+| A | P16-A | 3/3/3 |
+
+| Case | Renderer | Gesture | P50 / P95 / P99 (ms) | Long task count / total ms |
+|---|---|---|---|---|
+| B | React Flow | pan | 9.3/24.9/37.7 | 0/0 |
+| B | React Flow | wheel | 10/266/277.2 | 0/0 |
+| B | React Flow | panZoomed | 9.5/19.4/177.2 | 0/0 |
+| B | P16-B | pan | 9.3/10.3/10.5 | 0/0 |
+| B | P16-B | wheel | 9.6/10.4/10.5 | 0/0 |
+| B | P16-B | panZoomed | 9.3/10.3/10.5 | 0/0 |
+| D | React Flow | pan | 9.8/19.3/30.4 | 0/0 |
+| D | React Flow | wheel | 10.2/493.1/581.2 | 0/0 |
+| D | React Flow | panZoomed | 10/83.9/464.2 | 0/0 |
+| D | P16-B | pan | 9.5/10.4/10.6 | 0/0 |
+| D | P16-B | wheel | 9.7/10.4/10.5 | 0/0 |
+| D | P16-B | panZoomed | 9.4/10.5/10.7 | 0/0 |
+| E | P16-B | pan | 9.3/10.3/10.5 | 0/0 |
+| E | P16-B | wheel | 9.5/10.4/10.4 | 0/0 |
+| E | P16-B | panZoomed | 9.3/10.4/10.5 | 0/0 |
+| C | React Flow | pan | 8.3/16.6/25 | 0/0 |
+| C | React Flow | wheel | 8.4/200/650 | 0/0 |
+| C | React Flow | panZoomed | 8.3/24.9/75 | 0/0 |
+| C | P16-A | pan | 8.3/8.5/16.7 | 0/0 |
+| C | P16-A | wheel | 8.3/8.5/8.6 | 2/283 |
+| C | P16-A | panZoomed | 8.4/25.1/33.3 | 0/0 |
+| C | P16-B | pan | 9.9/10.4/10.5 | 0/0 |
+| C | P16-B | wheel | 9.8/10.4/10.6 | 0/0 |
+| C | P16-B | panZoomed | 9.3/10.3/10.4 | 0/0 |
+| A | React Flow | pan | 8.3/8.5/16.5 | 0/0 |
+| A | React Flow | wheel | 8.4/149.9/150.1 | 0/0 |
+| A | React Flow | panZoomed | 8.3/8.5/16.7 | 0/0 |
+| A | P16-A | pan | 8.3/8.5/8.6 | 0/0 |
+| A | P16-A | wheel | 8.3/8.5/8.5 | 0/0 |
+| A | P16-A | panZoomed | 8.3/8.5/16.5 | 0/0 |
+| A | P16-B | pan | 9.3/10.3/10.5 | 0/0 |
+| A | P16-B | wheel | 9.6/10.4/10.6 | 0/0 |
+| A | P16-B | panZoomed | 9.6/10.5/10.6 | 0/0 |
+
+### Expansions, working sets and limits
+
+| Case | Renderer | Clicks per completed expand | Sum click-to-frame (ms) | Harness wall (ms) | Expansion Long Task total (ms) |
+|---|---|---|---|---|---|
+| B | React Flow | 64 | 10643 | 163259 | 10341 |
+| B | P16-B | 64 | 4549 | 43421 | 3980 |
+| E | P16-B | 181 | 19347 | 155647 | 16810 |
+
+The expansion wall clock also includes camera navigation and harness waits. The direct 650-node P16-A runs hit the memory guard during expansion, including the instrumented replay at 399 MiB free, so their expanded FPS is unavailable. All three P16-A Vite D2 runs hit the memory guard at 285–494 MiB free around zoomed input and never reached E. The historical React Flow E attempts did not finish. The longest opened at least 100 groups and timed out on a header interaction. That is a harness/UI interaction limit rather than an observed memory-guard abort. The short smoke measurements that accidentally changed the 650 root file were excluded.
+
+| Case | Renderer | Fit heap / renderer / GPU / total (MiB) | Post-input heap / renderer / GPU / total (MiB) | Last regenerate heap / renderer / GPU / total (MiB) | Mesh capacity V/I (bytes) |
+|---|---|---|---|---|---|
+| B | React Flow | 58/937/318/1906 | 75/929/335/1909 | 85/936/287/1883 | -/- |
+| B | P16-B | 68/690/303/1647 | 50/611/219/1494 | 67/648/237/1549 | 6287112/1390104 |
+| D | React Flow | 42/777/158/2099 | 28/768/463/2102 | -/-/-/- | -/- |
+| D | P16-B | 36/775/183/2138 | 33/590/164/1633 | -/-/-/- | 5104372/1138044 |
+| E | P16-B | 278/1046/347/2209 | 161/815/309/1982 | -/-/-/- | 23420904/5195832 |
+| C | React Flow | 24/730/162/1997 | 18/713/740/2320 | 18/716.5/257.5/1846 | -/- |
+| C | P16-A | 85/795/174/2044 | 343/1009/373/2251 | 524/1222/268/2371 | -/- |
+| C | P16-B | 22/676/173/1930 | 24/593/161/1621 | 20/585/176/1653 | 1498848/333408 |
+| A | React Flow | 14/788/167/1914 | 12/611/343/1727 | 15/587/238/1614 | -/- |
+| A | P16-A | 20/808/170/1965 | 20/570/161/1503 | 22/617/170/1559 | -/- |
+| A | P16-B | 15/639/161/1781 | 19/573/152/1491 | 16/595/156/1521 | 283192/62664 |
+
+The 8 GB harness still requires 1,400 MiB free before launch and stops at 500 MiB free. The expanded E scene contained 1,263 display nodes and 4,354 edges from the unchanged 1,305-node / 4,581-edge graph. The optimized E recordings included a minimum of 939 MiB free. One expanded E fit allocated about 24 MiB card atlas and 4 MiB UI atlas. Its mesh capacity was 23,420,904 vertex and 5,195,832 index bytes. The probe accounted for 30,940,664 vertex and 4,834,872 index bytes across the webview at that point. This includes non-edge allocations; CPU backing arrays and driver working set are distinct. Regeneration figures use natural garbage collection. D/E have no repeat Generate series in the batch.
+
+### Visual and interaction evidence
+
+| Canvas | Views | P16-A pixels over threshold | P16-B pixels over threshold |
+|---|---|---|---|
+| 650 expanded | fit / in4 / in8 | 6.47% / 9.82% / 17.32% | 3.35% / 4.19% / 13.92% |
+| Nested class | fit / in4 | 1.45% / 2.17% | 0.92% / 1.70% |
+| Hono | fit / in3 / in6 | 1.18% / 2.13% / 2.70% | 0.94% / 1.86% / 2.57% |
+| Hono Focus | fit / in3 / in6 | 0.23% / 0.26% / 0.59% | 0.24% / 0.26% / 0.60% |
+
+The screenshots use the same graph, viewport and DPR within each pair and are in Desktop/Cogic-WebGL-Comparison/P16-B. In the 650 view the formerly fragmented vertical strokes are continuous at Fit. Zoomed density, stroke brightness, dash alignment and small arrow silhouettes still differ. Nested card borders and the lower handle align more closely. Badge borders, small text, and selected glows retain minor differences from browser-rendered CSS. The multiply and middle-dot glyphs match the original UI after the encoding correction. Real VS Code checks passed for Hono selection, Inspector, Aggregate Badge, Focus, file/folder toggles, Pan/Zoom/Fit, node drag and source navigation, and for nested member selection/source navigation. Drag is outside the renderer timing comparison.
+
+### Status
+
+Keep P16-B as a substantially improved opt-in experiment. Defer the default switch while dense-view parity remains incomplete and export, keyboard accessibility, Dataflow animations and group transitions are unavailable in WebGL. Hono first Pixi draw rose from 353.2 ms in P16-A to 512.1 ms in the release repeat. Chunk repacks also remain a cost during expansion. The release build passed build:all, lint:all through pretest, and npm test (202 tests). The release webview bundle was 1,156.05 kB minified and 347.51 kB gzip. The renderer changes preserve the existing analysis, relation data, and React Flow default.
+
+Raw data and logs are under C:/dev/p13/p16-data. Major outputs are p16b-baseline, p16b-graphics-control, p16b-final, p16b-b-final, p16b-rf, p16b-d-rf, p16b-d-release, p16b-expanded and p16b-light-release. p16b-final-tables.txt contains a text aggregation. The retained Graphics path can be profiled with EDGE_MODE=graphics, the buffer probe with EDGE_PROFILE=1, and the D-only baseline with P16_SKIP_EXPAND=1.
 
 ## Repository state
 
