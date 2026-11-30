@@ -49,6 +49,7 @@ import type {
   UINotice,
 } from "../lib/vscode";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
+import { createSemanticZoom, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
   shouldShowFlowMarker,
@@ -1117,6 +1118,25 @@ function LowDetailEdges({
     };
   }, [containerRef, store, suspended]);
 
+  return null;
+}
+
+/**
+ * P17-A: reports React Flow's zoom to the shared Semantic Zoom controller. Like LowDetailEdges it subscribes to
+ * the store directly, so zooming never sets React state. The controller ignores reports until CanvasPane has
+ * attached React Flow after its first real camera.
+ */
+function SemanticZoomReporter({ semanticZoom }: { semanticZoom: SemanticZoom }) {
+  const store = useStoreApi();
+  useEffect(() => {
+    let last = store.getState().transform[2];
+    return store.subscribe((state) => {
+      const zoom = state.transform[2];
+      if (zoom === last) return;
+      last = zoom;
+      semanticZoom.updateZoom("reactflow", zoom);
+    });
+  }, [semanticZoom, store]);
   return null;
 }
 
@@ -2323,8 +2343,18 @@ export const CanvasPane = memo(function CanvasPane({
   onClearAggregate,
   dataflowMotion = DEFAULT_DATAFLOW_MOTION_POLICY,
   renderer = "reactflow",
+  semanticZoomEnabled = false,
 }: Props) {
   const rfRef = useRef<ReactFlowInstance | null>(null);
+  // P17-A: one Semantic Zoom controller per canvas, kept across renderer switches and WebGL fallback.
+  const semanticZoomRef = useRef<SemanticZoom | null>(null);
+  semanticZoomRef.current ??= createSemanticZoom();
+  const semanticZoom = semanticZoomRef.current;
+  // Profile-only: counts CanvasPane renders so a harness can show zooming does not render React.
+  if (pipelineEnabled) {
+    const debugStore = window.__CODEGRAPH_WEBVIEW_DEBUG__;
+    if (debugStore) debugStore.canvasRenders = (debugStore.canvasRenders ?? 0) + 1;
+  }
   const webglSnapshotRef = useRef<WebglSnapshot | null>(null);
   const fallbackViewportRef = useRef<Viewport | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
@@ -2373,6 +2403,23 @@ export const CanvasPane = memo(function CanvasPane({
   const lastRecoveryAtRef = useRef(0);
   const snapshotTimersRef = useRef<number[]>([]);
   const [renderAllForExport, setRenderAllForExport] = useState(false);
+  // P17-A: export draws the complete representation; trace and runtime debug never hide information.
+  const semanticSuspension = renderAllForExport ? "export" : traceVisible ? "trace" : runtimeSessionActive ? "runtime" : null;
+  useLayoutEffect(() => {
+    semanticZoom.setEnabled(semanticZoomEnabled);
+    semanticZoom.setSuspended(semanticSuspension);
+  }, [semanticZoom, semanticZoomEnabled, semanticSuspension]);
+  // The applied level is a container attribute (CSS for React Flow cards; read by diagnostics), never React state.
+  useLayoutEffect(() => {
+    const apply = (lod: string | null) => {
+      const container = canvasFlowRef.current;
+      if (!container) return;
+      if (lod) container.dataset.semanticLod = lod;
+      else delete container.dataset.semanticLod;
+    };
+    apply(semanticZoom.applied);
+    return semanticZoom.subscribe(apply);
+  });
   // The view of the normal graph (not of a trace step), by graph signature.
   const normalViewportRef = useRef<{ signature: string; viewport: Viewport } | null>(null);
   const traceExitViewportRef = useRef<{ signature: string; viewport: Viewport } | null>(null);
@@ -3135,6 +3182,8 @@ export const CanvasPane = memo(function CanvasPane({
     if (!store) return;
     const snapshot = () => ({
       renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
+      semanticZoom: { ...semanticZoom.state, attribute: canvasFlowRef.current?.dataset.semanticLod ?? null },
+      canvasRenders: store.canvasRenders ?? 0,
       graph: filteredGraphSignature,
       selectedNodeId, selectedNodeIds: [...selectedNodeIds].sort(),
       rendererSelection: (rfRef.current?.getNodes() ?? []).filter((n) => n.selected).map((n) => n.id).sort(),
@@ -4099,6 +4148,7 @@ export const CanvasPane = memo(function CanvasPane({
               }}
               nodes={displayNodes}
               edges={edges}
+              semanticZoom={semanticZoom}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onNodeDoubleClick={(event, node) => handleNodeDoubleClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onNodeContextMenu={(event, node) => handleNodeContextMenu(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
@@ -4118,6 +4168,7 @@ export const CanvasPane = memo(function CanvasPane({
                 const kept = takeSwitchViewport();
                 if (kept) void inst.setViewport(kept);
                 else if (ENABLE_AUTO_VIEWPORT_EFFECTS) fitGraphView(inst, 0);
+                semanticZoom.attach("webgl", inst.getZoom());
               }}
             >
               {canvasOverlays}
@@ -4169,9 +4220,11 @@ export const CanvasPane = memo(function CanvasPane({
                   // Initial mount frames the whole graph, same role as Fit Graph.
                   fitGraphView(inst, 250);
                 }
+                semanticZoom.attach("reactflow", inst.getZoom());
               }}
             >
               <LowDetailEdges containerRef={canvasFlowRef} suspended={renderAllForExport} />
+              <SemanticZoomReporter semanticZoom={semanticZoom} />
               <AggregateBadgeScale containerRef={canvasFlowRef} suspended={renderAllForExport} />
               <Background gap={24} size={1} />
               {canvasOverlays}
@@ -4270,5 +4323,7 @@ type Props = {
   dataflowMotion?: DataflowMotionPolicy;
   /** Experimental renderer (P16): React Flow by default; "webgl" draws the same nodes and edges with PixiJS. */
   renderer?: CanvasRenderer;
+  /** Hidden setting cogic.experimental.semanticZoom (P17-A); off by default. */
+  semanticZoomEnabled?: boolean;
   onRegisterSnapshotExporter?: (exporter: ((format: SnapshotFormat) => Promise<string>) | null) => void;
 };

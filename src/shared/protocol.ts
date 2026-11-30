@@ -370,6 +370,8 @@ export type ExtToWebviewMessage =
   | { type: "canvasRenderer"; payload: { renderer: CanvasRenderer } }
   /** The hidden setting cogic.experimental.dataflowMotion (P15-R1); safe when unset (P15-RC). */
   | { type: "dataflowMotion"; payload: { policy: DataflowMotionPolicy } }
+  /** The hidden setting cogic.experimental.semanticZoom (P17-A); off unless set to true. */
+  | { type: "semanticZoom"; payload: { enabled: boolean } }
   | { type: "analysisLifecycle"; requestId: string; state: "running" | "completed" | "cancelled" | "failed" | "superseded"; sequence?: number }
   /** Sent after a setTraceState is applied, with the graph generation the extension is at then. */
   | { type: "traceStateApplied"; payload: { traceMode: boolean; generation: number; requestId?: string } }

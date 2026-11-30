@@ -13,6 +13,8 @@ type WebviewDebugStore = {
   entries: WebviewDebugEntry[];
   nextSeq: number;
   canvasSnapshot?: () => unknown;
+  /** Profile-only count of CanvasPane renders (P17-A). */
+  canvasRenders?: number;
   /** Profile-only record of every group toggle callback and the state it acted on. */
   groupToggles?: GroupToggleTrace[];
   /** Profile-only stages of graph snapshot exports (sizes, times, JS heap). */
