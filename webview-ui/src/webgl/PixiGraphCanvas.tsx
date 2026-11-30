@@ -111,7 +111,12 @@ export function PixiGraphCanvas(props: Props) {
   useEffect(() => {
     const scene = sceneRef.current;
     if (!ready || !scene) return;
-    scene.setData(props.nodes as unknown as FlowNode[], props.edges as unknown as FlowEdge[]);
+    try {
+      scene.setData(props.nodes as unknown as FlowNode[], props.edges as unknown as FlowEdge[]);
+    } catch (error) {
+      propsRef.current.onError?.(error);
+      return;
+    }
     if (!fittedRef.current && props.nodes.length) {
       fittedRef.current = true;
       scene.fitView({ padding: 0.1 });

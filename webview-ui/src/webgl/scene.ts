@@ -1169,8 +1169,8 @@ export class GraphScene {
       this.uiAtlas = uiAtlas;
       this.vp = viewport;
       this.placeLabels();
-      this.renderer.resize(screenWidth, screenHeight, this.dpr);
       this.exporting = false;
+      this.renderer.resize(screenWidth, screenHeight, this.dpr);
       this.requestRender();
     }
   }
@@ -1520,17 +1520,21 @@ export class GraphScene {
   private onContextRestored = () => {
     window.clearTimeout(this.contextTimer);
     this.contextUnavailable = false;
-    // Pixi re-creates GL objects on restore; our CPU-side atlases re-upload when marked dirty.
-    for (const d of this.displays.values()) d.texKey = undefined;
-    const oldA = this.atlas;
-    const oldU = this.uiAtlas;
-    this.atlas = new Atlas(oldA.resolution);
-    this.uiAtlas = new Atlas(oldU.resolution);
-    oldA.destroy();
-    oldU.destroy();
-    for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
-    if (!this.edgeMeshes) this.rebuildEdges();
-    this.requestRender();
+    try {
+      // Pixi re-creates GL objects on restore; our CPU-side atlases re-upload when marked dirty.
+      for (const d of this.displays.values()) d.texKey = undefined;
+      const oldA = this.atlas;
+      const oldU = this.uiAtlas;
+      this.atlas = new Atlas(oldA.resolution);
+      this.uiAtlas = new Atlas(oldU.resolution);
+      oldA.destroy();
+      oldU.destroy();
+      for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
+      if (!this.edgeMeshes) this.rebuildEdges();
+      this.requestRender();
+    } catch (error) {
+      this.cb.onError?.(error);
+    }
   };
 
   destroy() {
