@@ -1,3 +1,12 @@
+# P16-E packaging continuation — BLOCKED
+
+Source commit `52c8940`: automated isolated production dependency staging, prepublish lint/build, archive extraction and runtime resolution check. `npm run package:vsix` passed on the junction worktree; `npm test` passed 205 tests. Marketplace script uses the verified package but was not published. Normal non-junction and CI environments have not been exercised. Windows shell argument handling and archive inspection coverage deserve review before release.
+
+Official VSIX `C:\dev\p13\p16-data\p16e\cogic-p16e-official.vsix` (22,622,448 bytes), SHA-256 `95fd29c329fa80c1aa3a1cf6f24a9c18047848bf4d28d5f1367d8a09d18fdf72`, built from same product source as `52c8940` before its documentation commit. Installed isolated small CSP test `p16e\official-vsix-small-1` passed activation, React Flow, WebGL, chunk, CSP, blocked probes and both exports. Bidirectional switch is not fully established by this test.
+
+Hono `p16e\official-switch-hono-1`: FAILED collapsed count check 3 -> 7 -> 3, cause uninvestigated; camera, selection, request count and scene release held. Do not classify this as product or harness defect without investigation. Keyboard Inspector, class method, remaining Hono interaction/product/lifecycle/installed VSIX, E6, complete switch coverage remain unverified. Previous runtime small passed; no new perf results. PR remains draft and BLOCKED.
+
+---
 # P16-E continuation — BLOCKED (Codex)
 
 Inherited HEAD `fa38b18d612a826d4ba5be52f220f77048a56bb6`, clean and matched GitHub. Existing queue stopped; no queue or Code processes remained. Previous Hono attempts hit the 500 MiB guard; retain original data. React Flow stays default; PR #66 remains draft.
