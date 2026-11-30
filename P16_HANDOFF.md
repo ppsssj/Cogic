@@ -1,3 +1,85 @@
+# P16-C checkpoint ? WebGL functional parity
+
+Continue on `proto/p16-webgl-renderer` in `C:\dev\p13\p16-webgl`. Draft PR [#66](https://github.com/ppsssj/Cogic/pull/66) stays open. P16-B at `e8b8ad5497bcf13da7b6fa1571944189d97239f8` is the comparison reference. React Flow is the default.
+
+## Implementation
+
+- `edgeMeshes.ts` uses the existing stroke buffer's signed dash period to identify animated strokes. The shader receives the React Flow 500 ms, 10 px dash-offset cycle through a uniform. Mesh topology and indices are reused during animation. `scene.ts` samples the cached tessellated centerline for the marker and uses the existing duration formula `clamp(length ? 2.5, 1200, 6000)` in milliseconds. The shared CanvasPane policy authorizes each effect. `safe` is static, `legacy` animates eligible dashes, `focused` animates explicitly highlighted eligible dashes, and `safe-marker` puts a marker on explicitly highlighted eligible relations. The existing zoom hysteresis suppresses dashes in the low-detail range. Visible moving effects schedule frames. Hidden documents and disposed scenes stop the loop.
+- `scene.ts` applies per-node alpha and transforms over the existing 180 ms collapse and 220 ms expand states. The shared layout and timing determine when the topology and Aggregate edges switch. The transition owns no additional graph or mesh. Per-frame interpolation covers node and group opacity and transforms. Aggregate edge crossfades and interpolated path endpoints remain open.
+- `CanvasPane.tsx` temporarily mounts an inert React Flow canvas for SVG export using the existing DOM/vector snapshot pipeline. It removes the temporary tree in `finally`. JPG renders the entire graph using WebGL, flattens it over the existing background, and scales output to the GL texture/renderbuffer limit, an 8,192 px side, and a 16 MP pixel budget. The temporary export atlases are destroyed and the original viewport and atlases are restored. JPG uses quality 0.94 and up to the existing 2? export scale.
+- `keyboard.ts` adds semantic controls on entry to the graph. Controls reuse selection and group callbacks and expose focused node, class member, group header, edge and Aggregate Badge targets. The canvas continues to draw the graph.
+- Initialization, draw, data, and restoration errors take the existing graph view back to React Flow. After context loss, Pixi can restore the scene. After five seconds without recovery the UI falls back and restores the last camera when available. Theme attribute changes invalidate the existing probes and atlases. The graph and selection state stay in CanvasPane/App.
+- `e2e/webgl-compare/run.mjs` has guarded `product` and `runtime` modes. Product checks cover idle/moving frames, geometry reuse on pan, keyboard navigation, export to real files, Trace, and context loss. Runtime starts the existing P15 JavaScript debugger fixture. The benchmark can enable a named `MOTION_POLICY`, reports at least one topology check per Generate cycle, and disables group transitions for the matched P16-B controls.
+
+## Verification state
+
+`build:all`, `lint:all`, and `npm test` passed during implementation. The test runner reported 202 passing. See the latest verification notes below for the final checkpoint.
+
+| Feature | P16-C status | Evidence and remaining coverage |
+|---|---|---|
+| Graph display | PARTIAL | Real VS Code rendered the 650 fixture and opened all 64 groups once. The expanded settled sample hit the memory guard. |
+| Node/edge selection, Inspector, source navigation | NOT VERIFIED | P16-B interactions are the reference. P16-C keyboard and Inspector/source checks require a valid rerun. |
+| File/folder collapse, Aggregate Badge | PARTIAL | The 650 E2E run observed the 64 file group toggles. Folder interactions and keyboard badges require verification. |
+| Zoom/Pan/Fit, Focus | NOT VERIFIED | Guarded comparison and selected/Focus captures are pending. |
+| Trace, Runtime Debug | NOT VERIFIED | Guarded VS Code checks are prepared. |
+| Dataflow Motion (all policies) | NOT VERIFIED | Shared policy wiring is implemented. Visual, timing and setting-change checks are pending. |
+| Group transition | PARTIAL | GPU node and group transitions are implemented. Aggregate edges change at the shared layout commit. Interruptions and normal enabled transitions need visual testing. The aligned benchmark disabled transitions. |
+| JPG/SVG export | NOT VERIFIED | Capture and save integration are implemented. Inspect actual saved files and large-graph release. |
+| Keyboard accessibility | NOT VERIFIED | Tab, Shift+Tab, activation, group/edge/badge state and Inspector access need real webview coverage. |
+| Renderer fallback | NOT VERIFIED | Verify context recovery, unrecovered loss, camera/state continuity and renderer re-entry. |
+
+## Guarded samples
+
+The Windows host still uses the existing 1,400 MiB launch / 500 MiB abort rules. Only one VS Code session runs at a time. The 650-node sample used hardware WebGL 2 on ANGLE, NVIDIA GeForce GT 710, D3D11. Two B attempts failed preflight at 1,025 and 1,263 MiB. The third opened all 64 groups and stopped at 491 MiB during the expanded settle. Three E attempts stopped during Generate at 494, 497 and 493 MiB. Earlier Hono and fixture product attempts also stopped at 493 and 488 MiB. The first D smoke stopped during Generate at 474 MiB. These attempts cannot support a P16-B/C regression conclusion.
+
+Raw attempts are in `C:\dev\p13\p16-data\p16c-safe-expanded`, `p16c-safe-default`, `p16c-smoke`, and `p16c-product-*`. Inspect each `result.json` and corresponding `.log`. Admission failures only produce logs. Keep closed sessions and failed samples in the report.
+
+## Resume commands
+
+Run in PowerShell from the worktree. Use fresh output directories. Leave the memory guard thresholds at their existing defaults.
+
+```powershell
+npm.cmd run build:all
+npm.cmd run lint:all
+npm.cmd test
+
+$env:VSCODE_EXE = "$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe"
+$env:PLAYWRIGHT_CORE = "C:\dev\p13\review-workbench\node_modules\playwright-core"
+$env:MODE = "product"
+$env:RENDERER = "webgl"
+$env:WORKSPACE = "C:\dev\p11\projects\hono"
+$env:FILE = "src/helper/cookie/index.ts"
+$env:DEPTH = "2"
+node e2e/webgl-compare/run.mjs C:/dev/p13/p16-data/p16c-product-hono-next
+
+$env:MODE = "runtime"
+$env:WORKSPACE = "C:\dev\p13\p15rc-data\default-runtime1\workspace"
+$env:FILE = "src/server.js"
+$env:DEPTH = "0"
+node e2e/webgl-compare/run.mjs C:/dev/p13/p16-data/p16c-runtime-next
+
+$env:P16_RENDERERS = "webgl"
+$env:P16_REPS = "1,2,3"
+$env:P16_CYCLES = "3"
+$env:P16_WARM = "0"
+$env:P16_SETS = "B-650-d3,DE-vite-d2"
+$env:P16_PERF_ROOT = "C:\dev\p13\p16-data\p16c-safe-expanded-next"
+& .\e2e\webgl-compare\perf-batch.ps1
+
+$env:P16_SKIP_EXPAND = "1"
+$env:P16_SETS = "DE-vite-d2,C-vite-d1,A-hono-d2"
+$env:P16_PERF_ROOT = "C:\dev\p13\p16-data\p16c-safe-default-next"
+& .\e2e\webgl-compare\perf-batch.ps1
+```
+
+Repeat the matching benchmark with `MOTION_POLICY=legacy` and a fresh output directory. For a matched active-motion P16-B result, note that its WebGL intentionally renders the static geometry, and record the cost of enabling animation separately from the safe regression comparison. Capture focused and safe-marker with a real highlighted Inspector relation. Inspect comparison images at identical graph, camera and DPR. Place actual captures and exported files in Desktop `Cogic-WebGL-Comparison/P16-C`. The shader/coverage and visual-polish review is pending.
+
+Follow-up prompt for the next checkpoint
+
+> Resume P16-C from this branch and Draft PR #66. Read the P16-C checkpoint first. Preserve the P16-B mesh architecture, existing analysis, test guard and React Flow default. Verify the implemented product features using guarded VS Code sessions, fix failed checks, then run the large safe/active benchmark and regeneration series. Put actual screenshots and exports on the Desktop, record only verified features as PASS, update the handoff and PR, and push without merging.
+
+---
+
 # P16 GPU Renderer Prototype — handoff
 
 Living checkpoint for Claude Code / Codex. **Do not mark unfinished work as done. Do not merge into main.**
