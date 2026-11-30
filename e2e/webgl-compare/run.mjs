@@ -874,6 +874,8 @@ async function verifyRuntime(depthChange) {
   await waitState("paused");
   await frame.waitForFunction(() => window.__cogicWebglDebug?.geometry().nodes.some((n) => n.selected));
   const paused = await pause();
+  result.runtime = { paused };
+  save();
   await shot("webgl-runtime-paused");
   await page.keyboard.press("F10");
   await frame.waitForFunction((line) => {
@@ -881,6 +883,8 @@ async function verifyRuntime(depthChange) {
     return state?.state === "paused" && state.frame?.line !== line;
   }, paused.frame.line, { timeout: 12000 });
   const stepped = await pause();
+  result.runtime.stepped = stepped;
+  save();
   await page.keyboard.press("Shift+F5");
   await waitState("inactive");
   const after = await waitRenderer("webgl");
@@ -892,7 +896,10 @@ async function verifyProduct(depthChange) {
   await generate(depthChange);
   await waitRenderer("webgl");
   result.checks = {};
+  const selectedChecks = process.env.PRODUCT_CHECKS?.split(",");
   const check = async (name, verify) => {
+    if (selectedChecks && !selectedChecks.includes(name)) return;
+    if (aborted) throw new Error("memory guard stopped the product run");
     try {
       result.checks[name] = { ok: true, detail: await verify() };
     } catch (error) {
@@ -954,7 +961,7 @@ async function verifyProduct(depthChange) {
     const title = await node.getAttribute("aria-label");
     await node.focus();
     await page.keyboard.press("Enter");
-    await frame.locator(".selectedNodeView .kvVal", { hasText: title }).first().waitFor({ timeout: 8000 });
+    await frame.locator(".selectedNodeView .kvVal", { hasText: title.replace(/\(\)$/, "") }).first().waitFor({ timeout: 8000 });
     const edge = frame.locator(".cgWebglKeyboard button[value^='edge:']").first();
     await edge.focus();
     await page.keyboard.press("Space");

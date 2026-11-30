@@ -9,6 +9,7 @@ import {
   Graphics,
   NineSliceSprite,
   RendererType,
+  RenderTexture,
   Sprite,
   CanvasSource,
   Texture,
@@ -859,7 +860,7 @@ export class GraphScene {
     }
   };
 
-  private drawFrame(now: number) {
+  private drawFrame(now: number, snapshot?: { target: RenderTexture; background: string }) {
     if (this.destroyed || !this.renderer) return;
     const t0 = performance.now();
     let again = false;
@@ -889,16 +890,19 @@ export class GraphScene {
     }
     this.world.position.set(this.vp.x, this.vp.y);
     this.world.scale.set(this.vp.zoom);
-    this.updateDots();
-    // cull and make sure visible items have textures
-    const view = this.viewRectWorld(64 / this.vp.zoom);
+    const width = snapshot?.target.width ?? this.renderer.width;
+    const height = snapshot?.target.height ?? this.renderer.height;
+    const resolution = snapshot?.target.source.resolution ?? this.renderer.resolution;
+    this.updateDots(width, height);
+    // Cull and make sure visible items have textures.
+    const view = this.viewRectWorld(64 / this.vp.zoom, width, height);
     const lowDetail = !this.exporting && this.lowDetail.low;
     const motion = this.stats.motion;
     motion.dash = false;
     motion.markers = 0;
     if (this.edgeMeshes && this.stats.edgeWork.mesh) {
       this.stats.edgeWork.mesh.visible = this.edgeMeshes.render(
-        view, 1 / (this.vp.zoom * this.renderer.resolution), lowDetail, this.exporting ? 0 : 10 * (1 - (now % 500) / 500),
+        view, 1 / (this.vp.zoom * resolution), lowDetail, this.exporting ? 0 : 10 * (1 - (now % 500) / 500),
       );
       motion.dash = !this.exporting && !lowDetail && this.edgeMeshes.hasVisibleMotion;
       if (motion.dash) again = true;
@@ -938,7 +942,7 @@ export class GraphScene {
     for (const l of this.labels) {
       if (l.covered && !this.exporting) continue;
       const r = this.labelScreenRect(l);
-      const on = r.right > 0 && r.left < this.renderer.width && r.bottom > 0 && r.top < this.renderer.height;
+      const on = r.right > 0 && r.left < width && r.bottom > 0 && r.top < height;
       l.sprite.visible = on;
       if (!on) continue;
       const hover = Boolean(this.hover?.kind === "badge" && l.badge && this.hover.id === l.badge.info.id);
@@ -969,7 +973,8 @@ export class GraphScene {
     this.atlas.flush();
     this.uiAtlas.flush();
     this.drawCalls = 0;
-    this.renderer.render(this.root);
+    if (snapshot) this.renderer.render({ container: this.root, target: snapshot.target, clearColor: snapshot.background });
+    else this.renderer.render(this.root);
     this.stats.lastDrawCalls = this.drawCalls;
     this.stats.frames++;
     this.stats.lastFrameMs = performance.now() - t0;
@@ -986,11 +991,9 @@ export class GraphScene {
     this.stats.lowDetail = this.lowDetail.low;
   }
 
-  private updateDots() {
-    const w = this.renderer.width;
-    const h = this.renderer.height;
-    this.dots.width = w;
-    this.dots.height = h;
+  private updateDots(width: number, height: number) {
+    this.dots.width = width;
+    this.dots.height = height;
     this.dots.tileScale.set(this.vp.zoom);
     this.dots.tilePosition.set(this.vp.x, this.vp.y);
   }
@@ -1111,10 +1114,8 @@ export class GraphScene {
     });
   }
 
-  private viewRectWorld(pad: number) {
+  private viewRectWorld(pad: number, w = this.renderer?.width ?? 0, h = this.renderer?.height ?? 0) {
     const z = this.vp.zoom;
-    const w = this.renderer?.width ?? 0;
-    const h = this.renderer?.height ?? 0;
     return { x0: -this.vp.x / z - pad, y0: -this.vp.y / z - pad, x1: (w - this.vp.x) / z + pad, y1: (h - this.vp.y) / z + pad };
   }
 
@@ -1145,10 +1146,10 @@ export class GraphScene {
     if (!Number.isFinite(width) || !Number.isFinite(height)) throw new Error("Graph bounds are invalid");
     const gl = (this.renderer as unknown as { gl: WebGLRenderingContext }).gl;
     const maxSide = Math.min(8192, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
-    const pixelRatio = Math.min(2, maxSide / width, maxSide / height, Math.sqrt(16_000_000 / (width * height)));
-    const output = document.createElement("canvas");
+    const resolution = Math.min(2, maxSide / width, maxSide / height, Math.sqrt(8_000_000 / (width * height)));
+    const target = RenderTexture.create({ width, height, resolution, antialias: false });
+    let output: HTMLCanvasElement | undefined;
     const viewport = this.vp;
-    const { width: screenWidth, height: screenHeight } = this.renderer.screen;
     const atlas = this.atlas;
     const uiAtlas = this.uiAtlas;
     this.exporting = true;
@@ -1156,20 +1157,14 @@ export class GraphScene {
     this.uiAtlas = new Atlas(1);
     this.invalidateSpriteTextures();
     try {
-      this.renderer.resize(width, height, pixelRatio);
       this.vp = { x: Math.round(padding - bounds.left), y: Math.round(padding - bounds.top), zoom: 1 };
       this.placeLabels();
-      this.drawFrame(performance.now());
-      output.width = this.canvas.width;
-      output.height = this.canvas.height;
-      const ctx = output.getContext("2d", { alpha: false });
-      if (!ctx) throw new Error("Could not allocate JPG export canvas");
-      ctx.fillStyle = background;
-      ctx.fillRect(0, 0, output.width, output.height);
-      ctx.drawImage(this.canvas, 0, 0);
+      this.drawFrame(performance.now(), { target, background });
+      output = this.renderer.extract.canvas(target) as HTMLCanvasElement;
       return output.toDataURL("image/jpeg", 0.94);
     } finally {
-      output.width = output.height = 0;
+      if (output) output.width = output.height = 0;
+      target.destroy(true);
       this.invalidateSpriteTextures();
       this.atlas.destroy();
       this.uiAtlas.destroy();
@@ -1178,7 +1173,6 @@ export class GraphScene {
       this.vp = viewport;
       this.placeLabels();
       this.exporting = false;
-      this.renderer.resize(screenWidth, screenHeight, this.dpr);
       this.requestRender();
     }
   }
