@@ -78,7 +78,7 @@ import {
 } from "../lib/debugLog";
 import type { ChipKey } from "./FiltersBar";
 import { pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
-import { PixiGraphCanvas } from "../webgl/PixiGraphCanvas";
+import { PixiGraphCanvas, type WebglSnapshot } from "../webgl/PixiGraphCanvas";
 import type { CanvasRenderer } from "../../../src/shared/protocol";
 
 type InterfaceSubkind = "interface" | "type" | "enum";
@@ -2274,6 +2274,16 @@ export const CanvasPane = memo(function CanvasPane({
   renderer = "reactflow",
 }: Props) {
   const rfRef = useRef<ReactFlowInstance | null>(null);
+  const webglSnapshotRef = useRef<WebglSnapshot | null>(null);
+  const fallbackViewportRef = useRef<Viewport | null>(null);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const activeWebgl = renderer === "webgl" && !webglFailed;
+  const exportFlowRef = useRef<HTMLDivElement | null>(null);
+  const [exportFlow, setExportFlow] = useState<{ onInit: (instance: ReactFlowInstance) => void } | null>(null);
+
+  useEffect(() => {
+    if (renderer !== "webgl") setWebglFailed(false);
+  }, [renderer]);
   const profileTimes = useRef({ nodesMs: 0, drawnEdgesMs: 0, edgesMs: 0 });
   const explorationViewportRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
   const canvasFlowRef = useRef<HTMLDivElement | null>(null);
@@ -3280,19 +3290,26 @@ export const CanvasPane = memo(function CanvasPane({
   };
 
   const exportFullGraphSnapshot = useCallback(async (format: SnapshotFormat) => {
-    const inst = rfRef.current;
-    const container = canvasFlowRef.current;
-    if (renderer === "webgl") {
-      // P16 prototype: export captures React Flow's DOM; the WebGL canvas has none. Not ported yet.
-      throw new Error("Export is not available in the experimental WebGL renderer yet");
-    }
-    if (!inst || !container || !visibleHasData) {
-      throw new Error("Graph canvas is not ready");
+    if (!visibleHasData) throw new Error("Graph canvas is not ready");
+    if (activeWebgl && format === "jpg") {
+      const snapshot = webglSnapshotRef.current;
+      if (!snapshot) throw new Error("Graph canvas is not ready");
+      return snapshot(EXPORT_PADDING, EXPORT_BACKGROUND);
     }
 
     setRenderAllForExport(true);
-
     try {
+      const inst = activeWebgl
+        ? await new Promise<ReactFlowInstance>((resolve, reject) => {
+            const timeout = window.setTimeout(() => reject(new Error("SVG export canvas did not initialize")), 5000);
+            setExportFlow({ onInit: (instance) => {
+              window.clearTimeout(timeout);
+              resolve(instance);
+            } });
+          })
+        : rfRef.current;
+      const container = activeWebgl ? exportFlowRef.current : canvasFlowRef.current;
+      if (!inst || !container) throw new Error("Graph canvas is not ready");
       await waitForAnimationFrames(2);
 
       const reactFlowRoot = container.querySelector(".react-flow") as HTMLElement | null;
@@ -3375,9 +3392,10 @@ export const CanvasPane = memo(function CanvasPane({
         exportViewport.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
       }
     } finally {
+      setExportFlow(null);
       setRenderAllForExport(false);
     }
-  }, [renderer, visibleHasData]);
+  }, [activeWebgl, visibleHasData]);
 
   useEffect(() => {
     onRegisterSnapshotExporter?.(exportFullGraphSnapshot);
@@ -3935,8 +3953,14 @@ export const CanvasPane = memo(function CanvasPane({
       ) : (
         <div className="canvasFlow" ref={canvasFlowRef}>
           {loadingState?.active ? renderLoadingState("inline") : null}
-          {renderer === "webgl" ? (
+          {activeWebgl ? (
             <PixiGraphCanvas
+              onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
+              onError={(error) => {
+                fallbackViewportRef.current = rfRef.current?.getViewport() ?? null;
+                pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error) });
+                setWebglFailed(true);
+              }}
               nodes={displayNodes}
               edges={edges}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
@@ -3996,7 +4020,11 @@ export const CanvasPane = memo(function CanvasPane({
                   autoViewportEffects: ENABLE_AUTO_VIEWPORT_EFFECTS,
                 });
                 scheduleCanvasSnapshots("reactflow-init");
-                if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
+                const fallbackViewport = fallbackViewportRef.current;
+                fallbackViewportRef.current = null;
+                if (fallbackViewport) {
+                  void inst.setViewport(fallbackViewport);
+                } else if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
                   // Initial mount frames the whole graph, same role as Fit Graph.
                   fitGraphView(inst, 250);
                 }
@@ -4008,6 +4036,26 @@ export const CanvasPane = memo(function CanvasPane({
               {canvasOverlays}
             </ReactFlow>
           </ReactFlowProvider>
+          )}
+          {exportFlow && (
+            <div
+              ref={exportFlowRef}
+              aria-hidden="true"
+              style={{ position: "fixed", left: -100000, top: 0, width: 320, height: 240, pointerEvents: "none" }}
+            >
+              <ReactFlowProvider>
+                <ReactFlow
+                  nodes={displayNodes}
+                  edges={edges}
+                  nodeTypes={nodeTypes}
+                  edgeTypes={edgeTypes}
+                  onInit={exportFlow.onInit}
+                  proOptions={{ hideAttribution: true }}
+                >
+                  <Background gap={24} size={1} />
+                </ReactFlow>
+              </ReactFlowProvider>
+            </div>
           )}
           {!visibleHasData ? renderEmptyState("no-visible") : null}
         </div>

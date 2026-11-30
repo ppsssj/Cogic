@@ -7,6 +7,8 @@ import { GraphScene, type Viewport } from "./scene";
 import type { FlowEdge, FlowNode } from "./model";
 import "./webgl.css";
 
+export type WebglSnapshot = (padding: number, background: string) => string;
+
 type Props = {
   nodes: Node[];
   edges: Edge[];
@@ -16,6 +18,7 @@ type Props = {
   onPaneClick: () => void;
   onMoveEnd?: (viewport: Viewport) => void;
   onInit?: (instance: ReactFlowInstance) => void;
+  onSnapshotReady?: (snapshot: WebglSnapshot | null) => void;
   onError?: (error: unknown) => void;
   children?: ReactNode;
 };
@@ -70,6 +73,9 @@ export function PixiGraphCanvas(props: Props) {
       onNodeContextMenu: (e, n) => propsRef.current.onNodeContextMenu(e, n as unknown as Node),
       onPaneClick: () => propsRef.current.onPaneClick(),
       onMoveEnd: (vp) => propsRef.current.onMoveEnd?.(vp),
+      onError: (error) => {
+        if (!disposed) propsRef.current.onError?.(error);
+      },
     })
       .then((s) => {
         if (disposed) {
@@ -78,17 +84,20 @@ export function PixiGraphCanvas(props: Props) {
         }
         scene = s;
         sceneRef.current = s;
+        propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
         window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), headerAt: (x, y) => s.debugHeaderAt(x, y) };
         setReady(true);
       })
       .catch((error) => {
+        if (disposed) return;
         setFailure(String(error));
         propsRef.current.onError?.(error);
       });
     return () => {
       disposed = true;
       sceneRef.current = null;
+      propsRef.current.onSnapshotReady?.(null);
       scene?.destroy();
       if (window.__cogicWebglStats === scene?.stats) {
         delete window.__cogicWebglStats;

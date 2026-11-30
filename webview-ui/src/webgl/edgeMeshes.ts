@@ -11,6 +11,7 @@ export type EdgeMeshEntry = {
   color: number;
   alpha: number;
   dash: number[] | null;
+  animated: boolean;
   markerColor: number;
   markerAlpha: number;
 };
@@ -49,6 +50,7 @@ flat in vec3 vStroke;
 flat in vec4 vColor;
 uniform float uPixel;
 uniform float uSolid;
+uniform float uDashOffset;
 out vec4 finalColor;
 float dashIntegral(float x, float period, float onLength) {
   return floor(x / period) * onLength + min(mod(x, period), onLength);
@@ -60,11 +62,12 @@ void main() {
     float d = vPath.y;
     float overlap = min(d + pixel * 0.5, vStroke.x) - max(d - pixel * 0.5, -vStroke.x);
     coverage = clamp(overlap / pixel, 0.0, 1.0);
-    if (vStroke.z > 0.0 && uSolid < 0.5) {
+    float period = abs(vStroke.z);
+    if (period > 0.0 && uSolid < 0.5) {
       float span = max(0.001, fwidth(vPath.x));
-      float start = vPath.x - span * 0.5;
-      coverage *= clamp((dashIntegral(start + span, vStroke.z, vStroke.y) -
-        dashIntegral(start, vStroke.z, vStroke.y)) / span, 0.0, 1.0);
+      float start = vPath.x - span * 0.5 + (vStroke.z < 0.0 ? uDashOffset : 0.0);
+      coverage *= clamp((dashIntegral(start + span, period, vStroke.y) -
+        dashIntegral(start, period, vStroke.y)) / span, 0.0, 1.0);
     }
   }
   float alpha = vColor.a * coverage;
@@ -157,7 +160,26 @@ export function tessellateEdge(commands: Cmd[]) {
   return {
     part: { vertices, indices, bounds: boundsOf(points) },
     end,
+    length: along,
     angle: end && before ? Math.atan2(end.y - before.y, end.x - before.x) : 0,
+  };
+}
+
+/** Sample the same centerline used by the stroke without retaining a second copy. */
+export function sampleEdge(path: Part, distance: number): Pt {
+  const stride = 2 * SHAPE;
+  let lo = 0, hi = path.vertices.length / stride - 1;
+  while (hi - lo > 1) {
+    const mid = (hi + lo) >>> 1;
+    if (path.vertices[mid * stride + 4] < distance) lo = mid;
+    else hi = mid;
+  }
+  const a = lo * stride, b = hi * stride;
+  const start = path.vertices[a + 4], end = path.vertices[b + 4];
+  const t = end > start ? Math.max(0, Math.min(1, (distance - start) / (end - start))) : 0;
+  return {
+    x: path.vertices[a] + (path.vertices[b] - path.vertices[a]) * t,
+    y: path.vertices[a + 1] + (path.vertices[b + 1] - path.vertices[a + 1]) * t,
   };
 }
 
@@ -184,14 +206,14 @@ export function tessellateArrow(end: Pt, angle: number, scale: number): Part {
   return { vertices, indices, bounds: boundsOf(points) };
 }
 
-function intersects(a: Bounds, b: Bounds, margin: number) {
+export function intersectsEdge(a: Bounds, b: Bounds, margin: number) {
   return a.x1 + margin >= b.x0 && a.x0 - margin <= b.x1 && a.y1 + margin >= b.y0 && a.y0 - margin <= b.y1;
 }
 
 function styleEquals(a: EdgeMeshEntry, b: EdgeMeshEntry) {
   return a.width === b.width && a.color === b.color && a.alpha === b.alpha &&
     a.markerColor === b.markerColor && a.markerAlpha === b.markerAlpha &&
-    a.dash?.[0] === b.dash?.[0] && a.dash?.[1] === b.dash?.[1];
+    a.animated === b.animated && a.dash?.[0] === b.dash?.[0] && a.dash?.[1] === b.dash?.[1];
 }
 
 type Slice = { base: number; bounds: Bounds; visible: boolean };
@@ -206,6 +228,7 @@ class EdgeChunk {
   private bounds = { ...EMPTY };
   private widest = 0;
   private visible = 0;
+  hasVisibleMotion = false;
   private indicesDirty = true;
 
   constructor(layer: Container, shader: Shader, z: number) {
@@ -262,7 +285,7 @@ class EdgeChunk {
       const bodyEnd = from + e.path.vertices.length / SHAPE * STYLE;
       const end = bodyEnd + (e.arrow?.vertices.length ?? 0) / SHAPE * STYLE;
       const on = e.dash?.[0] ?? 0, off = e.dash?.[1] ?? 0;
-      this.writeStyle(styles, from, bodyEnd, e.width / 2, on, on + off, e.color, e.alpha);
+      this.writeStyle(styles, from, bodyEnd, e.width / 2, on, e.animated ? -(on + off) : on + off, e.color, e.alpha);
       this.writeStyle(styles, bodyEnd, end, -1, 0, 0, e.markerColor, e.markerAlpha);
       firstStyle = Math.min(firstStyle, from);
       endStyle = Math.max(endStyle, end);
@@ -279,13 +302,16 @@ class EdgeChunk {
 
   cull(view: Bounds, margin: number) {
     const padded = margin + this.widest * 2;
-    if (!intersects(this.bounds, view, padded)) {
+    this.hasVisibleMotion = false;
+    if (!intersectsEdge(this.bounds, view, padded)) {
       this.mesh.visible = false;
       return 0;
     }
     let dirty = this.indicesDirty;
-    for (const slice of this.slices) {
-      const visible = intersects(slice.bounds, view, padded);
+    for (let i = 0; i < this.slices.length; i++) {
+      const slice = this.slices[i];
+      const visible = intersectsEdge(slice.bounds, view, padded);
+      if (visible && this.entries[i].animated) this.hasVisibleMotion = true;
       if (visible !== slice.visible) dirty = true;
       slice.visible = visible;
     }
@@ -326,6 +352,7 @@ export class EdgeMeshes {
   private uniforms = new UniformGroup({
     uPixel: { value: 1, type: "f32" },
     uSolid: { value: 0, type: "f32" },
+    uDashOffset: { value: 0, type: "f32" },
   });
   private shader = new Shader({
     glProgram: GlProgram.from({ vertex, fragment, name: "cogic-edge" }),
@@ -370,11 +397,18 @@ export class EdgeMeshes {
     }
   }
 
-  render(view: Bounds, pixel: number, solid: boolean) {
+  hasVisibleMotion = false;
+
+  render(view: Bounds, pixel: number, solid: boolean, dashOffset: number) {
     this.uniforms.uniforms.uPixel = pixel;
     this.uniforms.uniforms.uSolid = solid ? 1 : 0;
+    this.uniforms.uniforms.uDashOffset = dashOffset;
+    this.hasVisibleMotion = false;
     let visible = 0;
-    for (const chunks of this.layers.values()) for (const chunk of chunks) visible += chunk.cull(view, 4 * pixel);
+    for (const chunks of this.layers.values()) for (const chunk of chunks) {
+      visible += chunk.cull(view, 4 * pixel);
+      if (chunk.hasVisibleMotion) this.hasVisibleMotion = true;
+    }
     return visible;
   }
 

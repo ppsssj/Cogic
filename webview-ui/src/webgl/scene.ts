@@ -19,7 +19,7 @@ import {
 import { getViewportForBounds } from "reactflow";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { Atlas, resolutionBucket } from "./atlas";
-import { EdgeMeshes, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
+import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
 import { edgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
@@ -48,6 +48,7 @@ export type SceneCallbacks = {
   onNodeContextMenu: (event: MouseEvent, node: FlowNode) => void;
   onPaneClick: (event: MouseEvent) => void;
   onMoveEnd?: (viewport: Viewport) => void;
+  onError?: (error: unknown) => void;
   onLowDetailChange?: (low: boolean) => void;
 };
 
@@ -157,6 +158,7 @@ export class GraphScene {
     key: string; geometry: EdgeGeometry; commandCount: number; path: ReturnType<typeof tessellateEdge>;
     arrow?: ReturnType<typeof tessellateArrow>; arrowScale?: number;
   }>();
+  private flowMarkers = new Map<string, { display: Graphics; path: ReturnType<typeof tessellateEdge>; start: number }>();
   private labelEdges: FlowEdge[] = [];
   private labelsRefreshPending = false;
   private retiringAtlases = new Set<Atlas>();
@@ -189,6 +191,9 @@ export class GraphScene {
   private pulseTokens = new Map<string, number>();
   private resizeObserver: ResizeObserver;
   private destroyed = false;
+  private contextTimer = 0;
+  private contextUnavailable = false;
+  private exporting = false;
   private drawCalls = 0;
   private edgeRebuildPending = false;
   private nodesRebuildPending = false;
@@ -216,8 +221,13 @@ export class GraphScene {
 
   static async create(host: HTMLElement, cb: SceneCallbacks): Promise<GraphScene> {
     const scene = new GraphScene(host, cb);
-    await scene.init();
-    return scene;
+    try {
+      await scene.init();
+      return scene;
+    } catch (error) {
+      scene.destroy();
+      throw error;
+    }
   }
 
   private async init() {
@@ -237,6 +247,7 @@ export class GraphScene {
       this.renderer.destroy();
       return;
     }
+    if (this.renderer.type !== RendererType.WEBGL) throw new Error("WebGL is unavailable");
     this.canvas = this.renderer.canvas as HTMLCanvasElement;
     this.host.appendChild(this.canvas);
     this.stats.rendererType = this.renderer.type;
@@ -251,6 +262,10 @@ export class GraphScene {
         this.edgeMeshes = new EdgeMeshes(this.edgeLayer);
       }
     }
+    if (!this.edgeMeshes && document.documentElement.dataset.cogicEdgeMode !== "graphics") {
+      throw new Error("WebGL 2 is required");
+    }
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
     this.canvas.addEventListener("webglcontextlost", this.onContextLost);
     this.canvas.addEventListener("webglcontextrestored", this.onContextRestored);
 
@@ -542,6 +557,7 @@ export class GraphScene {
     let vertices = 0;
     const meshEntries: EdgeMeshEntry[] = [];
     const seenRoutes = new Set<string>();
+    const marked = new Set<string>();
     if (!labelsOnly) this.labelEdges = [];
     for (const e of labelsOnly ? this.labelEdges : this.edges) {
       const s = this.vnodes.get(e.source);
@@ -551,7 +567,7 @@ export class GraphScene {
       const sa = handleAnchor(s, e.sourceHandle ?? (isDataflow ? "out-dataflow" : "out-control"), this.probe);
       const ta = handleAnchor(t, e.targetHandle ?? (isDataflow ? "in-dataflow" : "in-control"), this.probe);
       if (!sa || !ta) continue;
-      const data = (e.data ?? {}) as { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; aggregate?: AggregateData };
+      const data = (e.data ?? {}) as { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; marker?: boolean; aggregate?: AggregateData };
       const lane = data.lane ?? 0;
       let route = mesh ? this.routes.get(e.id) : undefined;
       if (mesh && !labelsOnly) {
@@ -582,9 +598,20 @@ export class GraphScene {
             route.arrow = tessellateArrow(route.path.end, route.path.angle, markerScale);
             route.arrowScale = markerScale;
           }
+          if (data.marker && route.path.length > 0) {
+            marked.add(e.id);
+            const existing = this.flowMarkers.get(e.id);
+            if (!existing || existing.path !== route.path) {
+              const display = existing?.display ?? new Graphics()
+                .circle(0, 0, 6.5).fill({ color: 0x0f172a, alpha: 0.85 })
+                .circle(0, 0, 4.5).fill(0x38bdf8);
+              if (!existing) this.labelLayer.addChild(display);
+              this.flowMarkers.set(e.id, { display, path: route.path, start: performance.now() });
+            }
+          }
           meshEntries.push({
             z: e.zIndex ?? 0, path: route.path.part, arrow: marker ? route.arrow : undefined,
-            width, color: stroke.color, alpha, dash, markerColor: markerStyle.color,
+            width, color: stroke.color, alpha, dash, animated: Boolean(e.animated && dash), markerColor: markerStyle.color,
             markerAlpha: (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * markerStyle.alpha,
           });
           vertices += route.commandCount;
@@ -681,6 +708,11 @@ export class GraphScene {
         mesh.update(meshEntries);
         work.mesh = { ...mesh.stats(), visible: work.mesh?.visible ?? 0 };
       }
+      for (const [id, marker] of this.flowMarkers) {
+        if (marked.has(id)) continue;
+        marker.display.destroy();
+        this.flowMarkers.delete(id);
+      }
       this.stats.edgeVertices = vertices;
       work.graphics = work.contexts = layers.size * 3;
     }
@@ -751,17 +783,32 @@ export class GraphScene {
 
   // ---------- frame ----------
 
+  private onVisibilityChange = () => {
+    if (document.hidden) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    } else this.requestRender();
+  };
+
   requestRender() {
-    if (this.raf || this.destroyed) return;
+    if (this.raf || this.destroyed || this.contextUnavailable || this.exporting || document.hidden) return;
     this.raf = requestAnimationFrame(this.frame);
   }
 
   private frame = (now: number) => {
     this.raf = 0;
+    try {
+      this.drawFrame(now);
+    } catch (error) {
+      this.cb.onError?.(error);
+    }
+  };
+
+  private drawFrame(now: number) {
     if (this.destroyed || !this.renderer) return;
     const t0 = performance.now();
     let again = false;
-    if (this.anim) {
+    if (!this.exporting && this.anim) {
       const t = Math.min(1, (now - this.anim.start) / this.anim.dur);
       const k = ease(t);
       const { from, to } = this.anim;
@@ -790,8 +837,21 @@ export class GraphScene {
     this.updateDots();
     // cull and make sure visible items have textures
     const view = this.viewRectWorld(64 / this.vp.zoom);
+    const lowDetail = !this.exporting && this.lowDetail.low;
     if (this.edgeMeshes && this.stats.edgeWork.mesh) {
-      this.stats.edgeWork.mesh.visible = this.edgeMeshes.render(view, 1 / (this.vp.zoom * this.dpr), this.lowDetail.low);
+      this.stats.edgeWork.mesh.visible = this.edgeMeshes.render(
+        view, 1 / (this.vp.zoom * this.dpr), lowDetail, this.exporting ? 0 : 10 * (1 - (now % 500) / 500),
+      );
+      if (!lowDetail && this.edgeMeshes.hasVisibleMotion) again = true;
+    }
+    for (const { display, path, start } of this.flowMarkers.values()) {
+      display.visible = !this.exporting && intersectsEdge(path.part.bounds, view, 7);
+      if (!display.visible) continue;
+      const duration = Math.min(6000, Math.max(1200, path.length * 2.5));
+      const distance = path.length * (Math.max(0, now - start) % duration) / duration;
+      const point = sampleEdge(path.part, distance);
+      display.position.set(point.x, point.y);
+      again = true;
     }
     let visible = 0;
     for (const v of this.drawOrder) {
@@ -842,7 +902,7 @@ export class GraphScene {
     if (this.stats.firstFrameAt === null && this.nodes.length) this.stats.firstFrameAt = performance.now();
     this.syncStats();
     if (again) this.requestRender();
-  };
+  }
 
   private syncStats() {
     const a = this.atlas;
@@ -990,6 +1050,41 @@ export class GraphScene {
     if (r.width < 1 || r.height < 1) return;
     this.renderer.resize(r.width, r.height);
     this.requestRender();
+  }
+
+  exportJpeg(padding: number, background: string): string {
+    if (this.contextUnavailable || this.destroyed || !this.nodes.length) throw new Error("Graph canvas is not ready");
+    const nodes = this.getNodes();
+    const x = Math.min(...nodes.map((n) => n.positionAbsolute.x));
+    const y = Math.min(...nodes.map((n) => n.positionAbsolute.y));
+    const width = Math.max(320, Math.ceil(Math.max(...nodes.map((n) => n.positionAbsolute.x + n.width)) - x + 2 * padding));
+    const height = Math.max(240, Math.ceil(Math.max(...nodes.map((n) => n.positionAbsolute.y + n.height)) - y + 2 * padding));
+    const gl = (this.renderer as unknown as { gl: WebGLRenderingContext }).gl;
+    const maxSide = Math.min(8192, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
+    const pixelRatio = Math.min(2, maxSide / width, maxSide / height, Math.sqrt(16_000_000 / (width * height)));
+    const output = document.createElement("canvas");
+    const viewport = this.vp;
+    const { width: screenWidth, height: screenHeight } = this.renderer.screen;
+    this.exporting = true;
+    try {
+      this.renderer.resize(width, height, pixelRatio);
+      this.vp = { x: Math.round(padding - x), y: Math.round(padding - y), zoom: 1 };
+      this.drawFrame(performance.now());
+      output.width = this.canvas.width;
+      output.height = this.canvas.height;
+      const ctx = output.getContext("2d", { alpha: false });
+      if (!ctx) throw new Error("Could not allocate JPG export canvas");
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, output.width, output.height);
+      ctx.drawImage(this.canvas, 0, 0);
+      return output.toDataURL("image/jpeg", 0.94);
+    } finally {
+      output.width = output.height = 0;
+      this.vp = viewport;
+      this.renderer.resize(screenWidth, screenHeight, this.dpr);
+      this.exporting = false;
+      this.requestRender();
+    }
   }
 
   // ---------- node lookup for the React Flow instance adapter ----------
@@ -1243,11 +1338,16 @@ export class GraphScene {
   private onContextLost = (e: Event) => {
     e.preventDefault();
     this.stats.contextLost++;
+    this.contextUnavailable = true;
+    window.clearTimeout(this.contextTimer);
+    this.contextTimer = window.setTimeout(() => this.cb.onError?.(new Error("WebGL context did not recover")), 5000);
     cancelAnimationFrame(this.raf);
     this.raf = 0;
   };
 
   private onContextRestored = () => {
+    window.clearTimeout(this.contextTimer);
+    this.contextUnavailable = false;
     // Pixi re-creates GL objects on restore; our CPU-side atlases re-upload when marked dirty.
     for (const d of this.displays.values()) d.texKey = undefined;
     const oldA = this.atlas;
@@ -1264,9 +1364,11 @@ export class GraphScene {
   destroy() {
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
+    window.clearTimeout(this.contextTimer);
     window.clearTimeout(this.settleTimer);
     window.clearTimeout(this.declutterTimer);
     this.resizeObserver.disconnect();
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.anim = null;
     if (this.canvas) {
       const c = this.canvas;
