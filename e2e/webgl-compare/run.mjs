@@ -1022,7 +1022,7 @@ async function verifyProduct(depthChange) {
   await check("trace", async () => {
     const before = await canvasState();
     const toggle = frame.locator("button[title^='Trace mode']");
-    const next = frame.getByRole("button", { name: "->", exact: true });
+    const next = frame.getByRole("button", { name: "->", exact: true }).first();
     await toggle.click();
     await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 12000 });
     for (let step = 0; step < 4; step++) await next.click({ timeout: 8000 });
