@@ -467,8 +467,8 @@ export class StyleProbe {
       const wrap = el("div", lowDetail ? "canvasFlow--lowDetailEdges" : "");
       const b = el("button", `cgAggregateBadge cgAggregateBadge--${kind} ${states.replace("lowDetail", "")}`, wrap);
       const k = el("span", "cgAggregateBadgeKind", b, `${kind} `);
-      b.appendChild(document.createTextNode("횞2"));
-      const f = el("span", "cgAggregateBadgeFocus", b, " 쨌 1 in focus");
+      b.appendChild(document.createTextNode("×2"));
+      const f = el("span", "cgAggregateBadgeFocus", b, " · 1 in focus");
       const unmount = this.mount(wrap);
       const cs = getComputedStyle(b);
       b.classList.add("cgProbeHover");

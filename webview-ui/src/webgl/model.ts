@@ -407,9 +407,9 @@ export function badgeStates(b: BadgeInfo, lowDetail: boolean) {
 
 export function badgeParts(b: BadgeInfo, probe: StyleProbe, lowDetail: boolean) {
   const st = probe.badgeStyle(b.kind, badgeStates(b, lowDetail));
-  const kindText = st.kindHidden ? "" : `${b.focusedLabel ? `${b.focusedLabel} 쨌 ` : ""}${b.kind} `;
-  const countText = `횞${b.count}`;
-  const focusText = b.focusRelated && !st.focusHidden ? ` 쨌 ${b.focusRelated} in focus` : "";
+  const kindText = st.kindHidden ? "" : `${b.focusedLabel ? `${b.focusedLabel} · ` : ""}${b.kind} `;
+  const countText = `×${b.count}`;
+  const focusText = b.focusRelated && !st.focusHidden ? ` · ${b.focusRelated} in focus` : "";
   const w = measureText(kindText, st.kind) + measureText(countText, st.text) + measureText(focusText, st.focus) + 2 * st.padX + 2 * st.borderX;
   return { st, kindText, countText, focusText, w, h: st.height };
 }

@@ -861,8 +861,13 @@ try {
     log(`generated in ${gen.wallMs} ms`);
     let s = await waitRenderer("reactflow");
     if (process.env.EXPAND_ALL === "1") {
-      result.expand = await expandAll("reactflow");
-      await clearGraphSelection("reactflow");
+      const expandRenderer = process.env.VISUAL_EXPAND_RENDERER === "webgl" ? "webgl" : "reactflow";
+      if (expandRenderer !== "reactflow") {
+        writeRenderer(expandRenderer);
+        await waitRenderer(expandRenderer);
+      }
+      result.expand = await expandAll(expandRenderer);
+      await clearGraphSelection(expandRenderer);
     }
     if (process.env.SELECT) {
       await clickFit();
@@ -876,6 +881,7 @@ try {
       }
     }
     const views = (process.env.VIEWS ?? "fit,in3").split(",");
+    if (views.some((view) => !/^(fit|in[1-9]\d*)$/.test(view))) throw new Error("VIEWS must contain fit or comma-separated zoom counts");
     for (const view of views) {
       for (const r of ["reactflow", "webgl"]) {
         const beforeRelease = r === "reactflow" && process.env.EDGE_PROFILE === "1" ? await exp(() => window.__cogicWebglStats ? window.__p16Buffers : null) : null;
