@@ -46,6 +46,7 @@ export const rendererLedger = { created: 0, destroyed: 0, warmCreated: 0, warmDi
 window.__cogicWebglLedger = rendererLedger;
 
 async function createRenderer(size: RendererSize) {
+  injectFault("create"); // every renderer creation (warm and cold) fails
   const renderer = await autoDetectRenderer(options(size));
   rendererLedger.created++;
   return renderer;
@@ -193,6 +194,5 @@ async function acquire(size: RendererSize): Promise<{ renderer: Renderer; warm: 
   } else if (entry) {
     entry.promise.then(discard, () => undefined);
   }
-  injectFault("create");
   return { renderer: await createRenderer(size), warm: false };
 }

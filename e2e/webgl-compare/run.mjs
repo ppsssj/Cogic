@@ -907,6 +907,114 @@ async function verifyRuntime(depthChange) {
   result.runtime = { paused, stepped, nodes: after.nodes };
 }
 
+// P16-E lifecycle (RENDERER=webgl): rapid renderer toggles, an analysis superseded by a depth change, and the
+// panel closed before its graph arrives. After each, at most the drawing renderer may be alive.
+async function verifyLifecycle(depthChange) {
+  result.checks = {};
+  const check = async (name, verify) => {
+    try {
+      result.checks[name] = { ok: true, detail: await verify() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error) };
+    }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 600));
+    save();
+  };
+  const ledger = () => exp(() => window.__cogicWebglLedger ?? null);
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await check("rapid renderer toggles", async () => {
+    const requests = sentRequests().size;
+    for (const [r, wait] of [["reactflow", 120], ["webgl", 60], ["reactflow", 250], ["webgl", 30], ["reactflow", 400], ["webgl", 0]]) {
+      writeRenderer(r);
+      await sleep(wait);
+    }
+    await waitRenderer("webgl", 30000);
+    await sleep(2500);
+    const l1 = await ledger();
+    const s = await settle();
+    if (l1.created - l1.destroyed !== 1) throw new Error(`after toggles ending on WebGL: ${JSON.stringify(l1)}`);
+    if (!(s.frames > 0)) throw new Error("WebGL not drawing");
+    writeRenderer("reactflow");
+    await waitRenderer("reactflow");
+    await sleep(1500);
+    const l2 = await ledger();
+    if (l2.created !== l2.destroyed) throw new Error(`after switching to React Flow: ${JSON.stringify(l2)}`);
+    if (sentRequests().size !== requests) throw new Error("a renderer switch sent an analysis request");
+    writeRenderer("webgl");
+    await waitRenderer("webgl");
+    return { webgl: l1, reactflow: l2 };
+  });
+  await check("superseded analysis", async () => {
+    const depth = frame.locator('select[aria-label="Graph depth"]');
+    const current = await depth.inputValue();
+    const other = current === "0" ? "1" : "0";
+    const prior = sentRequests();
+    await frame.getByRole("button", { name: "Generate", exact: true }).click();
+    await sleep(150);
+    await depth.selectOption(other); // supersedes the running request
+    await generate({ prior, at: Date.now() });
+    await sleep(1500);
+    const s = await settle();
+    const l = await ledger();
+    if (s.renderer !== "webgl" || !(s.nodes > 0)) throw new Error(`no WebGL graph: ${JSON.stringify(s).slice(0, 200)}`);
+    if (l.created - l.destroyed !== 1) throw new Error(JSON.stringify(l));
+    const restorePrior = sentRequests();
+    await depth.selectOption(current);
+    await generate({ prior: restorePrior, at: Date.now() });
+    return { nodes: s.nodes, setData: s.stats?.edgeWork?.setData, ledger: l };
+  });
+  await check("panel closed before the graph arrives, then reopened", async () => {
+    await frame.getByRole("button", { name: "Generate", exact: true }).click();
+    await sleep(200);
+    const command = async (name) => {
+      await page.locator(".monaco-workbench").first().click({ position: { x: 5, y: 5 } }).catch(() => {});
+      await page.keyboard.press("Control+Shift+P");
+      const input = page.locator(".quick-input-widget input.input");
+      await input.waitFor({ state: "visible" });
+      await input.fill(">" + name);
+      await page.locator(".quick-input-list .monaco-list-row", { hasText: name }).first().waitFor({ timeout: 30000 });
+      await sleep(300);
+      await page.keyboard.press("Enter");
+    };
+    const oldFrame = frame;
+    const sentBefore = sentRequests().size;
+    // Close the Cogic editor while its analysis runs: focus its tab, then View: Close Editor.
+    await page.locator(".tab", { hasText: "Cogic" }).first().click();
+    await command("View: Close Editor");
+    for (let i = 0; i < 40 && !oldFrame.isDetached(); i++) await sleep(250);
+    if (!oldFrame.isDetached()) throw new Error("the Cogic panel did not close");
+    const lastSent = pipeline().filter((r) => r.event === "pipeline.request.sent").at(-1)?.requestId;
+    const closedDuring = !pipeline().some((r) => r.event === "pipeline.canvas.twoAnimationFrames" && r.requestId === lastSent) ? "closed before its graph rendered" : "graph had rendered";
+    await sleep(2000);
+    frame = null;
+    // The reopened panel analyzes the active editor: bring the source file back first.
+    await page.keyboard.press("Control+P");
+    const quickOpen = page.locator(".quick-input-widget input.input");
+    await quickOpen.waitFor({ state: "visible" });
+    await quickOpen.fill(FILE);
+    await page.locator(".quick-input-list .monaco-list-row", { hasText: path.basename(FILE) }).first().waitFor({ timeout: 30000 });
+    await sleep(400);
+    await page.keyboard.press("Enter");
+    await sleep(1200);
+    await command("Cogic: Open Editor Panel");
+    for (let i = 0; i < 90 && !frame; i++) {
+      for (const f of page.frames()) {
+        if (f === oldFrame || !f.url().startsWith("vscode-webview://")) continue;
+        if (await f.locator('select[aria-label="Graph depth"]').count().catch(() => 0)) frame = f;
+      }
+      await sleep(500);
+    }
+    if (!frame) throw new Error("reopened webview not found");
+    await generate();
+    const s = await waitRenderer("webgl");
+    await sleep(1500);
+    const l = await ledger();
+    if (l.created - l.destroyed !== 1) throw new Error(JSON.stringify(l));
+    return { nodes: s.nodes, ledger: l, oldFrameDetached: oldFrame.isDetached(), requestsBeforeClose: sentBefore, framesWhenClosed: closedDuring };
+  });
+}
+
 // P16-E: the served CSP in a real webview. Both renderers load, the WebGL chunk and shaders start, JPG/SVG
 // exports work, nothing in the product is reported, and controlled script injections are blocked.
 async function verifyCsp(depthChange) {
@@ -1308,6 +1416,8 @@ try {
     await verifyCsp(depthChange);
   } else if (MODE === "fault") {
     await verifyFault(depthChange);
+  } else if (MODE === "lifecycle") {
+    await verifyLifecycle(depthChange);
   } else if (MODE === "interaction") {
     await verifyInteractions(depthChange);
   } else if (MODE === "visual") {
