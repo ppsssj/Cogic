@@ -1041,6 +1041,7 @@ async function verifyCsp(depthChange) {
     const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
     const out = {};
     for (const format of ["jpg", "svg"]) {
+      if (process.env.CSP_FORMAT && process.env.CSP_FORMAT !== format) continue;
       const file = path.join(OUT, `${renderer}.${format}`);
       await app.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
@@ -1084,7 +1085,7 @@ async function verifyCsp(depthChange) {
     return policy[0].replace(/'nonce-[^']+'/, "'nonce-…'");
   });
   await check("React Flow loads under the policy", async () => ({ state: (await canvasState()).renderer, violations: await violations() }));
-  await check("React Flow JPG/SVG export", async () => exportBoth("reactflow"));
+  if (!process.env.CSP_TARGET || process.env.CSP_TARGET === 'reactflow') await check("React Flow JPG/SVG export", async () => exportBoth("reactflow"));
   writeRenderer("webgl");
   await waitRenderer("webgl");
   await settle();
@@ -1096,7 +1097,7 @@ async function verifyCsp(depthChange) {
     if (!info.scripts.some((n) => n.startsWith("webglChunk-"))) throw new Error("WebGL chunk not fetched");
     return { frames: s.frames, meshes: s.stats.edgeWork.mesh.meshes, gpu: s.stats.gpu, ...info };
   });
-  await check("WebGL JPG/SVG export", async () => exportBoth("webgl"));
+  if (!process.env.CSP_TARGET || process.env.CSP_TARGET === 'webgl') await check("WebGL JPG/SVG export", async () => exportBoth("webgl"));
   const productViolations = await violations();
   result.productViolations = productViolations;
   await check("no CSP reports from the product", async () => {
@@ -1508,6 +1509,7 @@ async function verifyProduct(depthChange) {
     return { first, second, expanded };
   });
   await check("keyboard selection and Inspector", async () => {
+    await frame.locator('.cgWebglKeyboard button').first().focus();
     const node = frame.locator(".cgWebglKeyboard button[value^='node:']").first();
     const title = await node.getAttribute("aria-label");
     const id = (await node.getAttribute('value')).slice('node:'.length);
