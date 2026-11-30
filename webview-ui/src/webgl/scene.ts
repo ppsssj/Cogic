@@ -205,6 +205,7 @@ export class GraphScene {
   private destroyed = false;
   private contextTimer = 0;
   private contextUnavailable = false;
+  private hostVisible = true;
   private exporting = false;
   private keyboard?: GraphKeyboard;
   private keyboardDirty = false;
@@ -845,7 +846,7 @@ export class GraphScene {
   };
 
   requestRender() {
-    if (this.raf || this.destroyed || this.contextUnavailable || this.exporting || document.hidden) return;
+    if (this.raf || this.destroyed || this.contextUnavailable || !this.hostVisible || this.exporting || document.hidden) return;
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -1120,7 +1121,12 @@ export class GraphScene {
   private resize() {
     if (!this.renderer || this.destroyed) return;
     const r = this.host.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return;
+    this.hostVisible = r.width >= 1 && r.height >= 1;
+    if (!this.hostVisible) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+      return;
+    }
     this.renderer.resize(r.width, r.height);
     this.requestRender();
   }
