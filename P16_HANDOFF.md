@@ -1,3 +1,16 @@
+# P16-E continuation — BLOCKED (Codex)
+
+Inherited HEAD `fa38b18d612a826d4ba5be52f220f77048a56bb6`, clean and matched GitHub. Existing queue stopped; no queue or Code processes remained. Previous Hono attempts hit the 500 MiB guard; retain original data. React Flow stays default; PR #66 remains draft.
+
+The original isolated VSIX installed `ppsssj.cogic-0.0.6`, but `onCommand:codegraph.open` activation failed with `Cannot find module 'typescript'` in the extension host, before a panel could be created. The worktree `node_modules` is a junction; the original package contains no node_modules. This was a packaging failure, not evidence of a CSP or webview lookup defect. The harness disables only VS Code's built-in TypeScript language feature, not Cogic.
+
+A temporary staging directory with physical production dependencies produced `C:\dev\p13\p16-data\p16e\cogic-p16e-codex.vsix`, SHA-256 `07100a98796035254890e9d58832c8ba0adf0659f6499e3f772e38d67ba2f3bf`. This is an experimental package, not a reproducible repository packaging fix: staging removed the prepublish script from its package manifest and used the existing built output. Do not release it as the final package. Add and verify a reproducible packaging fix and rebuild from final source.
+
+Isolated VSIX test `p16e\codex-vsix-small-2` PASSED: activation, both renderers, dynamic chunks, actual CSP, renderer switch, JPG/SVG on both, zero product CSP reports and blocked injection/eval/fetch. `codex-vsix-small-1` passed product checks but failed the injection check because eval-probe was omitted. Original failure logs: `p16e\queue\vsix-csp-small-a1`.
+
+Development build Runtime Debug `p16e\codex-runtime-small-1` PASSED: compute line 5 pause, step to line 6, six-node graph restored; minimum free memory 1725 MiB. No new Hono or performance samples. Existing small fixture keyboard Inspector timeout remains unresolved; E6 comparison absent. The Hono core checks, final-package repeat, keyboard/Inspector, and final build/lint/test remain mandatory. Existing build/lint/205 tests and small fixture lifecycle/fault results are documented below. Performance sample count for this continuation: 0. Screenshots for E6 not yet captured.
+
+---
 # P16-E checkpoint — IN PROGRESS (handoff to Codex)
 
 Branch `proto/p16-webgl-renderer`, Draft PR #66 (do not merge). P16-D HEAD `bf25ead`. Code under test was frozen at `12f8da0`; later commits are harness/handoff only. Raw data: `C:\dev\p13\p16-data\p16e` (queue sessions in `p16e\queue\<name>-a<attempt>` + `.log`, summary in `p16e\queue.log`). VSIX: `C:\dev\p13\p16-data\p16e\cogic-p16e.vsix` (18,134,257 B, 65 files). A background queue (`e2e\webgl-compare\p16e-queue.ps1`) may still be running when you read this. Check `Get-Process Code` and `queue.log` before you start another session.
