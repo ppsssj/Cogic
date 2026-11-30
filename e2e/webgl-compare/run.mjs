@@ -890,7 +890,7 @@ async function verifyInteractions(depthChange) {
 
 async function verifyRuntime(depthChange) {
   await generate(depthChange);
-  const before = await waitRenderer("webgl");
+  let before = await waitRenderer("webgl");
   await exp(() => {
     window.__p16Runtime = [];
     window.addEventListener("message", (event) => {
@@ -915,6 +915,8 @@ async function verifyRuntime(depthChange) {
     for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 120); await sleep(90); }
     await settle();
     semanticBefore = await pause();
+    // P17-B: Overview draws fewer nodes; compare the graph after debugging with the same level before it.
+    before = await waitRenderer("webgl");
     if (semanticBefore.semantic?.applied !== "overview" || semanticBefore.projection?.level !== "overview" || semanticBefore.projection.codeNodes !== 0) throw new Error("Overview not applied before debugging: " + JSON.stringify([semanticBefore.semantic, semanticBefore.projection]));
   }
   await page.locator(".monaco-editor .view-lines").first().click();

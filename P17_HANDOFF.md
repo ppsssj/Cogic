@@ -1,3 +1,126 @@
+# P17-B — Hierarchical Semantic Zoom (handoff)
+
+Branch `feat/p17b-hierarchical-semantic-zoom`, stacked on P17-A (`feat/p17a-semantic-zoom-foundation`, PR #67). Draft;
+do not merge either PR. Semantic Zoom stays **off by default** (`cogic.experimental.semanticZoom`). Raw data:
+`C:\dev\p13\p17-data\p17b-final\` (final runs), earlier iterations `C:\dev\p13\p17-data\hsz-*`.
+
+**Direction change (received during the final verification):** WebGL (PixiJS) is now Cogic's primary renderer; React
+Flow is kept as legacy/fallback only. React Flow-only work and renderer-parity verification beyond what had already run
+are not continued. The shared projection is kept (it is what WebGL draws), and the React Flow fallback path was
+verified (context-loss fallback, P16 switch suite). Future Semantic Zoom, UI, automatic relayout and transition
+animation work is planned WebGL-first.
+
+## What was built
+
+```
+Analyzed graph -> user group state -> Semantic Projection -> display graph (nodes + drawn edges) -> WebGL / React Flow
+```
+
+- `src/shared/semanticProjection.ts` (new, renderer-free, unit-tested):
+  - `projectEdges`: the canvas relation projection, **moved unchanged** from CanvasPane's `buildDrawnEdges` (drawn result
+    identical; P16 suites pass), now also returning `internal` relations (both ends inside one collapsed group) and
+    `excluded` relations with the existing policy's reason (`missing-endpoint`, `self-loop`, `file-endpoint`,
+    `hidden-member-endpoint`). Aggregation is `edgeAggregation.aggregateEdges` (same kind, direction, endpoints and
+    handles only; members keep original IDs and endpoints; counts are distinct analyzed relation IDs).
+  - `checkEdgePartition`: every analyzed relation ID is in exactly one of drawn members / internal / excluded.
+    `checkDrawnEdgeKinds`: no aggregate mixes kinds; members keep their real endpoints.
+  - `projectNodes` / `semanticallyHidden`: each analyzed node's representative and why it is hidden; what the level
+    (not the user) hides.
+  - `overviewCollapsedFiles`, `summarizeFile`, `summarizeFolder`, `groupCountText` (shared by both renderers),
+    `formatSignature` (moved from Inspector, so Detail and Inspector show the same text), `anchorToLayout`,
+    `absolutePosition`.
+- `CanvasPane`: the applied level is React state that changes only at level boundaries.
+  - **Overview:** every file of the current graph is drawn as its collapsed file group (user's collapsed set never
+    written; folders keep the user state), **anchored to the Structure layout** (no relayout; group positions and folder
+    sizes unchanged), headers show summaries (`2 fn · 1 class · 5 methods`, `4 files · 23 elements`), relations
+    aggregated per kind and direction.
+  - **Structure:** exactly the user state (unchanged P16 representation).
+  - **Detail:** each function's and method's signature (params, types, return type; Inspector's format) in the card's
+    secondary line; cards keep their size (ellipsis), nothing moves.
+  - Overview file-group activation = **drill-down**: opens the file in the user state if the user had it collapsed
+    (explicit command) and follows it with the camera (leaves Overview); it never collapses user state from a group that
+    only looks collapsed. Folder toggles are unchanged.
+  - Selection keeps its semantic ID; the representative group is highlighted in Overview; Focus Selection targets the
+    hidden element's Structure position; focus effects ignore level-only changes (no camera jump).
+  - Trace and runtime debug suspend the projection; export suspends it (WebGL JPG included), waits for finite CSS
+    animations, and WebGL export never draws focus pulses; level and selection return after export.
+  - Profile-only diagnostics: projection snapshot (display/drawn IDs, aggregates with members, partition and kind
+    problems, hidden counts, selected representative, user state, projection times), level-change timing.
+- Aggregate badge tooltip/aria-label: "N distinct analyzed relations (not runtime call counts)".
+
+## Completed and verified
+
+Unit: build 0, lint 0, `npm test` exit 0, **235 passing** (P17-A 224 + 11 projection tests: nested file/folder
+representatives, hidden-by-level vs user, Overview never writes user state, partition in five group states, kind and
+direction separation, real endpoints, internal classification, deterministic and order-independent IDs, exact Structure
+restore, anchoring, summaries, signatures).
+
+Real VS Code (`MODE=hsz`, dev build of the final source; each check reads the projection snapshot and what the renderer
+holds — WebGL scene node IDs / React Flow instance nodes):
+
+| run | result |
+|---|---|
+| small fixture `hsz-small-final` | 23/23 (aggregate and drill-down skipped: single-file graph) |
+| Hono depth 2 `hsz-hono-final` | **22/22** |
+| Hono exports `hsz-hono-export-final` (own session, RAM guard) | 3/3: WebGL JPG byte-identical, SVG equal; React Flow SVG equal, JPG PSNR 83 dB (sub-pixel edge noise, as P17-A) |
+| 650-node fixture, depth 3, all groups opened `hsz-650-final-2` | 22/22 (aggregate and drill-down skipped, see limits) |
+| runtime debug, Semantic Zoom on `runtime-small-on-2` | pass: Overview before; paused (line 5) and stepped (line 6) suspended with code nodes; Overview after |
+| P16 suites, Semantic Zoom off | CSP + exports + injection 7/7, product 8/8, rapid group toggles 35/35, Hono switch parity incl. context-loss fallback 6/6 |
+
+Covered in every `hsz` run: off = existing representation at every zoom; live enable; real wheel Overview→Structure→
+Detail→Structure in both renderers; relation partition and kind checks at every level; Structure restored exactly
+(node IDs, edge IDs, selection highlight); Detail = Inspector signature; cursor anchor at level-crossing ticks (extra
+movement 0 px WebGL, ≤0.023 px React Flow); WebGL group anchors unchanged across the boundary (11 groups Hono, 66 on
+650); same-level zooming: 0 CanvasPane renders, 0 WebGL rebuilds; rapid crossings and rapid toggles consistent (no
+stale branch); renderer switches both ways at all three levels (0 transitions, same display graph and aggregate
+members); context-loss fallback at Overview; trace suspension; hidden selection → group → Focus Selection restores the
+element; Overview drill-down (Hono); aggregate badge (Hono: `references ×31`, Inspector lists exactly the 31 analyzed
+member IDs); user state and requests unchanged throughout.
+
+## Measurements (records, not performance claims)
+
+| graph | analyzed | Off/Structure drawn | Overview drawn | aggregates / internal | to first stable frame (median / max) |
+|---|---|---|---|---|---|
+| small | 5 n / 12 r | 6 n / 12 e | 2 n / 0 e | 0 / 12 | 16.5 / 16.9 ms |
+| Hono d2 (+context.ts) | 107 n / 277 r | 49 n / 183 e | **11 n / 20 e** | 14 / 159 | 20.9 / 33.9 ms |
+| 650, all open | 650 n / 1266 r | 659 n / 1266 e | 66 n / 1264 e | 0 / 2 | 79.5 / 103.4 ms |
+
+Projection time per level change: Overview pass ≤1 ms, edge projection 0.1–11.5 ms. Each boundary costs one WebGL
+`setData` (node + edge rebuild); none within a level. Same camera Off vs On at an Overview zoom (WebGL): Hono draw calls
+23→18, edge mesh vertex bytes 1.10 MB→0.14 MB; 650: draw calls 33→33, vertex bytes 6.29→5.50 MB. Memory over 10
+Overview↔Structure round trips: small and Hono flat (Hono heap 39→39 MiB, renderer WS 639→636 MB); **650: heap
+103→138 MiB, WS 953→1010 MB — not resolved** (no forced GC; growth vs uncollected garbage not separated).
+
+Screenshots: `C:\Users\SCH\Desktop\Cogic-Semantic-Zoom\P17-B\{small,hono}\` (1 off, 2 overview, 3 structure, 4 detail,
+5 Overview aggregate selected (Hono), 6 hidden selection restored; React Flow and WebGL each; `P17B-record-*.json` with
+zoom, viewport, drawn counts, selection, analyzed graph).
+
+## Not completed / limitations
+
+- **Edge density on uniform graphs:** file-level Overview reduces nodes 10× on the 650 fixture but not edges (1266→1264):
+  nearly every file pair has at most one relation per kind, so nothing aggregates. Hono reduces 183→20. A folder-level
+  tier is the next step (WebGL plan).
+- **650 memory over round trips** unresolved (above). Transition to first stable frame ~80 ms at 650 nodes.
+- **Hono screenshots** are at the fit camera of a tall graph (Context class opened); Overview cards are small and
+  partly out of view. They document the state but should be retaken WebGL-first.
+- Returning from Overview replays the selected card's focus pulse (cards remount); harmless, not changed.
+- Leaving trace resets the user's group layout to the default (existing P16 behaviour, unchanged).
+- React Flow wheel anchors about 5 px off the cursor per tick in some sessions (constant, independent of Semantic Zoom).
+- One full 650 run showed a WebGL switch at Detail landing on the fit camera (kept switch camera missing); it did not
+  recur in isolation or in the final runs. Not root-caused.
+- Not done (deprioritised by the direction change): further React Flow-specific work, renderer visual-parity review,
+  installed-VSIX run, transition animations, automatic relayout. Thresholds remain P17-A's provisional values.
+
+## Next (WebGL-first)
+
+1. Folder-level Overview tier (or adaptive: collapse folders when file-level drawn edges stay dense), WebGL only.
+2. Animated level transitions and anchor-preserving relayout in the WebGL scene.
+3. Resolve the 650 round-trip memory question (forced-GC harness run) and cut boundary cost (incremental scene
+   update instead of full `setData`).
+4. Retake screenshots at a deliberate camera.
+
+---
+
 # P17-A — Semantic Zoom & LOD foundation (handoff)
 
 Branch `feat/p17a-semantic-zoom-foundation` (worktree `C:\dev\p13\p17-semantic-zoom`), from `main` at the PR #66 merge
