@@ -6,7 +6,7 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|semantic|hsz|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
+//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|semantic|hsz|design|csp|fault (FAULT=<point>)  VSIX=<file>   visual: one session, both renderers on the same graph and views; perf: one renderer
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
@@ -61,9 +61,13 @@ const baseSettings = {
 };
 // P17-A: the hidden Semantic Zoom setting; SEMANTIC_ZOOM=1 starts with it on, MODE=semantic toggles it live.
 let semanticSetting = process.env.SEMANTIC_ZOOM === "1";
+// P17-C: RENDERER=default (or r null) writes no renderer key, so the extension's own default applies; THEME sets
+// workbench.colorTheme (MODE=design switches it live).
+let themeSetting = process.env.THEME ?? null;
 const writeRenderer = (r, policy = baseSettings["cogic.experimental.dataflowMotion"]) => fs.writeFileSync(settingsFile, JSON.stringify({
-  ...baseSettings, "cogic.experimental.renderer": r, "cogic.experimental.dataflowMotion": policy,
+  ...baseSettings, ...(r && r !== "default" ? { "cogic.experimental.renderer": r } : {}), "cogic.experimental.dataflowMotion": policy,
   ...(semanticSetting ? { "cogic.experimental.semanticZoom": true } : {}),
+  ...(themeSetting ? { "workbench.colorTheme": themeSetting } : {}),
 }, null, 2));
 writeRenderer(MODE === "visual" ? "reactflow" : RENDERER);
 
@@ -134,7 +138,7 @@ async function setup() {
   await quick("Control+P", FILE, path.basename(FILE));
   await page.keyboard.press("Control+B");
   await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
-  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz") {
+  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design") {
     // E6 screenshots: the Cogic group fills the editor area (this recreates the webview, so before the frame lookup).
     await quick("Control+Shift+P", ">View: Toggle Maximize Editor Group", "Toggle Maximize Editor Group");
     await quick("Control+Shift+P", ">Notifications: Clear All Notifications", "Clear All Notifications");
@@ -3227,6 +3231,208 @@ async function verifyHierarchical(depthChange) {
   result.ok = Object.values(result.checks).every((c) => c.ok);
 }
 
+// P17-C (MODE=design, RENDERER=default): WebGL as the default renderer (no renderer key in settings) and paired
+// before/after design screenshots. Each scene starts from Fit Graph and wheels at a point anchored to the layout
+// (a group's or card's top-left, which design changes do not move), so the same camera is reproduced on another
+// build. Scenes run in the dark and the light VS Code theme. DESIGN_TAG names the build (before/after); DESIGN_DEST
+// copies the screenshots and the record. Render cost: first frame, atlas totals and a fixed pan/zoom sample.
+async function verifyDesign(depthChange) {
+  result.checks = {};
+  result.design = { scenes: [], cost: {} };
+  const tag = process.env.DESIGN_TAG ?? "build";
+  const check = async (name, fn) => {
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
+  };
+  await generate(depthChange);
+  await check("WebGL is the default renderer", async () => {
+    const s = await waitRenderer("webgl", 60_000);
+    const settings = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
+    if ("cogic.experimental.renderer" in settings) throw new Error("renderer key present in settings");
+    return { renderer: s.renderer, gpu: s.stats?.gpu, firstFrame: s.stats?.init?.firstFrame ?? null };
+  });
+  await settle();
+  const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
+  const controls = () => exp(() => [...document.querySelectorAll(".cgWebglKeyboard button")].map((b) => ({ value: b.value, expanded: b.getAttribute("aria-expanded") })));
+  const activate = () => frame.locator(".cgWebglKeyboard button").first().focus();
+  const blur = () => exp(() => document.activeElement?.blur?.());
+  const hideInspector = async () => {
+    const b = frame.locator('button[title="Hide Inspector (I)"]');
+    if (await b.count()) { await b.first().press("Enter"); await sleep(500); }
+  };
+  await hideInspector();
+
+  // Fixed group state: open the file that holds a class with methods (Hono: context.ts), if it is collapsed.
+  const classFile = process.env.DESIGN_OPEN ?? null;
+  await check("group state", async () => {
+    await activate();
+    const list = await controls();
+    let opened = null;
+    if (classFile) {
+      const c = list.find((x) => x.value.startsWith("group:file:") && x.value.includes(classFile) && x.expanded === "false");
+      if (c) {
+        await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(c.value)}]`).focus();
+        await page.keyboard.press("Enter");
+        await frame.waitForFunction((v) => [...document.querySelectorAll(".cgWebglKeyboard button")].some((b) => b.value === v && b.getAttribute("aria-expanded") === "true"), c.value, { timeout: 8000 });
+        opened = c.value;
+      }
+    }
+    await clearGraphSelection("webgl");
+    await blur();
+    await settle();
+    return { opened };
+  });
+
+  /** Fit, then wheel `ticks` times at the screen position of a layout point of node `id` (fx, fy inside its rect). */
+  const cameraAt = async (id, ticks, fx = 0.5, fy = 0.15) => {
+    await clickFit();
+    await settle();
+    if (!id) return (await canvasState()).viewport;
+    const g = await geometry();
+    const n = g.nodes.find((x) => x.id === id);
+    if (!n) throw new Error(`no node ${id}`);
+    const o = await frameOffset();
+    await page.mouse.move(n.rect.x + n.rect.w * fx + o.dx, n.rect.y + Math.min(n.rect.h * fy, 60) + o.dy);
+    for (let i = 0; i < ticks; i++) { await page.mouse.wheel(0, -120); await sleep(90); }
+    await page.mouse.move(5 + o.dx, 5 + o.dy); // park the pointer (no hover)
+    await settle();
+    return (await canvasState()).viewport;
+  };
+  const shot = async (key, note, extra = {}) => {
+    await blur();
+    await sleep(250);
+    const file = path.join(OUT, `P17C-${key}-${tag}.png`);
+    await exp(() => { const st = document.createElement("style"); st.id = "d-hide"; st.textContent = ".canvasNotice.canvasOverlay{visibility:hidden!important}"; document.head.append(st); });
+    await frame.locator(".canvasFlow").screenshot({ path: file });
+    await exp(() => document.getElementById("d-hide")?.remove());
+    const dest = process.env.DESIGN_DEST;
+    if (dest) { fs.mkdirSync(dest, { recursive: true }); fs.copyFileSync(file, path.join(dest, path.basename(file))); }
+    const s = await canvasState();
+    const snap = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+    const rec = { key, note, tag, file: path.basename(file), viewport: s.viewport, renderer: s.renderer, selected: snap?.selectedNodeId ?? null, graph: snap?.graph ?? null, ...extra };
+    result.design.scenes.push(rec);
+    return rec;
+  };
+
+  // Scene targets from the graph: a plain function card, a class card, a nested file group.
+  const g0 = await geometry();
+  const codeNodes = g0.nodes.filter((n) => n.kind === "code");
+  const fn = codeNodes.find((n) => !n.children?.length && /\(\)$/.test(n.title)) ?? codeNodes[0];
+  const cls = codeNodes.find((n) => (n.children?.length ?? 0) > 2) ?? null;
+  const nestedFile = g0.nodes.filter((n) => n.kind === "file" && n.header).sort((a, b) => b.rect.w * b.rect.h - a.rect.w * a.rect.h)[0] ?? null;
+  result.design.targets = { fn: fn?.id ?? null, cls: cls?.id ?? null, nestedFile: nestedFile?.id ?? null };
+
+  /** Select `id` through the keyboard layer and press Focus Selection: the product's own camera (zoom 1.2, centred). */
+  const focusOn = async (id) => {
+    await activate();
+    await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify("node:" + id)}]`).focus();
+    await page.keyboard.press("Enter");
+    await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8000 });
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(900);
+    await settle();
+  };
+  /** Wheel `ticks` at the pane centre (deterministic for a given camera). */
+  const wheelCentre = async (ticks) => {
+    const box = await paneBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < Math.abs(ticks); i++) { await page.mouse.wheel(0, ticks > 0 ? 120 : -120); await sleep(90); }
+    await settle();
+  };
+  /** Clears the selection with a click on an empty canvas point at the current camera (no fit), parks the pointer. */
+  const clearHere = async () => {
+    const point = await exp(() => {
+      const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+      const nodes = window.__cogicWebglDebug.geometry().nodes.map((n) => n.header ?? n.rect);
+      const all = window.__cogicWebglDebug.geometry().nodes.filter((n) => n.kind === "code").map((n) => n.rect);
+      for (const fy of [0.97, 0.9, 0.5, 0.1]) for (const fx of [0.03, 0.97, 0.5, 0.25, 0.75]) {
+        const x = r.x + r.width * fx, y = r.y + r.height * fy;
+        if (document.elementFromPoint(x, y)?.matches(".cgWebgl > canvas") && ![...nodes, ...all].some((n) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)) return { x, y };
+      }
+      return null;
+    });
+    const o = await frameOffset();
+    if (point) await page.mouse.click(point.x + o.dx, point.y + o.dy, { delay: 40 });
+    await page.mouse.move(5 + o.dx, 5 + o.dy);
+    await settle();
+    return Boolean(point);
+  };
+
+  const scenes = async (theme) => {
+    await check(`${theme}: full graph`, async () => { await clickFit(); await settle(); return shot(`${theme}-1-full-graph`, "Fit Graph"); });
+    if (fn) await check(`${theme}: function card`, async () => { await focusOn(fn.id); const c = await clearHere(); return shot(`${theme}-2-function`, `function ${fn.id} (Focus Selection, selection cleared)`, { cleared: c }); });
+    if (cls) await check(`${theme}: class and methods`, async () => { await focusOn(cls.id); await wheelCentre(3); const c = await clearHere(); return shot(`${theme}-3-class-methods`, `class ${cls.id} (Focus Selection, 3 ticks out)`, { cleared: c }); });
+    if (fn) await check(`${theme}: nested groups`, async () => { await focusOn(fn.id); await wheelCentre(7); const c = await clearHere(); return shot(`${theme}-4-nested-groups`, `groups around ${fn.id} (Focus Selection, 7 ticks out)`, { cleared: c }); });
+    if (fn) await check(`${theme}: selection, relations and hover`, async () => {
+      await focusOn(fn.id);
+      await wheelCentre(2);
+      const g = await geometry();
+      const r = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+      const other = g.nodes.find((n) => n.kind === "code" && n.id !== fn.id && n.rect.x > r.left + 10 && n.rect.x + n.rect.w < r.right - 60 && n.rect.y > r.top + 90 && n.rect.y + n.rect.h < r.bottom - 10);
+      const o = await frameOffset();
+      await blur();
+      if (other) { await page.mouse.move(other.rect.x + other.rect.w / 2 + o.dx, other.rect.y + other.rect.h / 2 + o.dy); await sleep(400); }
+      const rec = await shot(`${theme}-5-selection-hover`, `selected ${fn.id}, hover ${other?.id ?? "none"}`, { hovered: other?.id ?? null });
+      await page.mouse.move(5 + o.dx, 5 + o.dy);
+      await clearHere();
+      return rec;
+    });
+    if (fn) await check(`${theme}: search result`, async () => {
+      await focusOn(fn.id);
+      await clearHere();
+      const search = frame.locator('input[placeholder^="Search"]').first();
+      await search.fill(fn.title.replace(/\(\)$/, ""));
+      await sleep(700);
+      await blur();
+      const rec = await shot(`${theme}-6-search`, `search "${fn.title}"`);
+      await search.fill("");
+      await sleep(400);
+      return rec;
+    });
+  };
+
+  await scenes("dark");
+  await check("switch to the light theme", async () => {
+    themeSetting = "Default Light Modern";
+    writeRenderer(null);
+    await sleep(2500);
+    await settle();
+    return { theme: themeSetting };
+  });
+  await scenes("light");
+  themeSetting = null;
+  writeRenderer(null);
+  await sleep(2000);
+
+  await check("render cost", async () => {
+    await clickFit();
+    await settle();
+    const stats = () => exp(() => { const s = window.__cogicWebglStats; return { atlas: { ...s.atlas }, uiAtlas: { ...s.uiAtlas }, drawCalls: s.lastDrawCalls, frames: s.frames, firstFrame: s.init.firstFrame }; });
+    const a = await stats();
+    const box = await paneBox();
+    const sample = await measure(async () => {
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+      for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, -120); await sleep(60); }
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.3, { steps: 30 });
+      await page.mouse.up();
+      for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 120); await sleep(60); }
+      return { wheel: 16, panSteps: 30 };
+    });
+    const b = await stats();
+    result.design.cost = { firstFrame: a.firstFrame, atlasAfterFit: a.atlas, sample, atlasAfterSample: b.atlas, drawCallsAtFit: a.drawCalls };
+    return { firstFrame: a.firstFrame, sample: { frames: sample.frames, p50: sample.p50, p95: sample.p95, max: sample.max, longTasks: sample.longTasks }, atlasPaintMs: b.atlas.paintMs, atlasPaints: b.atlas.paints, drawCallsAtFit: a.drawCalls };
+  });
+
+  const dest = process.env.DESIGN_DEST;
+  if (dest) {
+    fs.mkdirSync(dest, { recursive: true });
+    fs.writeFileSync(path.join(dest, `P17C-record-${tag}.json`), JSON.stringify({ run: OUT, workspace, file: FILE, depth: DEPTH, tag, targets: result.design.targets, scenes: result.design.scenes, cost: result.design.cost }, null, 2));
+  }
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
 try {
   await setup();
   const depthSelect = frame.locator('select[aria-label="Graph depth"]');
@@ -3238,6 +3444,8 @@ try {
     await verifyProduct(depthChange);
   } else if (MODE === "switch") {
     await verifySwitch(depthChange);
+  } else if (MODE === "design") {
+    await verifyDesign(depthChange);
   } else if (MODE === "hsz") {
     await verifyHierarchical(depthChange);
   } else if (MODE === "semantic") {

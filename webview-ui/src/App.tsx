@@ -34,6 +34,7 @@ import {
   pushWebviewDebugEvent,
 } from "./lib/debugLog";
 import { configurePipelineProfile, newProfileRequestId, pipelineEnabled, profileWebview } from "./lib/pipelineProfile";
+import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../../src/shared/canvasRenderer";
 import { ownsLoading } from "../../src/shared/requestOwnership";
 import { buildGraphFromTrace } from "../../src/shared/traceSteps";
 import {
@@ -689,8 +690,8 @@ export default function App() {
   const [analysis, setAnalysis] = useState<AnalysisPayload>(null);
   // Hidden setting cogic.experimental.dataflowMotion; safe (static dashes) until told otherwise (P15-RC).
   const [dataflowMotion, setDataflowMotion] = useState<DataflowMotionPolicy>(DEFAULT_DATAFLOW_MOTION_POLICY);
-  // Hidden setting cogic.experimental.renderer (P16 prototype); React Flow until told otherwise.
-  const [canvasRenderer, setCanvasRenderer] = useState<"reactflow" | "webgl">("reactflow");
+  // Hidden setting cogic.experimental.renderer: WebGL is primary (P17-C); React Flow only when chosen explicitly.
+  const [canvasRenderer, setCanvasRenderer] = useState<"reactflow" | "webgl">(DEFAULT_CANVAS_RENDERER);
   // Hidden setting cogic.experimental.semanticZoom (P17-A); off until told otherwise.
   const [semanticZoomEnabled, setSemanticZoomEnabled] = useState(false);
   const [profileRequestId, setProfileRequestId] = useState<string | null>(null);
@@ -1208,7 +1209,7 @@ export default function App() {
       }
 
       if (msg.type === "canvasRenderer") {
-        const next = msg.payload.renderer === "webgl" ? "webgl" : "reactflow";
+        const next = parseCanvasRenderer(msg.payload.renderer);
         setCanvasRenderer(next);
         return;
       }
