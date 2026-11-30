@@ -26,7 +26,8 @@ foreach ($s in $sets) {
       if ($s.ws -eq "650") { $env:FIXTURE = "650" } else { $env:WORKSPACE = $s.ws }
       $env:FILE = $s.file; $env:DEPTH = $s.depth; $env:RENDERER = $r
       if ($s.expand -eq "1" -and $env:P16_SKIP_EXPAND -ne "1") { $env:EXPAND_ALL = "1" }
-      $env:WARM = $s.warm; $env:CYCLES = $s.cycles
+      $env:WARM = if ($null -ne $env:P16_WARM) { $env:P16_WARM } else { $s.warm }
+      $env:CYCLES = if ($null -ne $env:P16_CYCLES) { $env:P16_CYCLES } else { $s.cycles }
       $out = Join-Path $perfRoot "$($s.name)-$r-$rep"
       if (Get-Process Code -ErrorAction SilentlyContinue) {
         throw "A VS Code session is already running before $out"

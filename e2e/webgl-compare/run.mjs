@@ -6,7 +6,7 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf|interaction   visual: one session, both renderers on the same graph and views; perf: one renderer
+//   MODE=visual|perf|interaction|product|runtime   visual: one session, both renderers on the same graph and views; perf: one renderer
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
@@ -54,8 +54,9 @@ fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
 const baseSettings = {
   "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none",
   "extensions.autoUpdate": false, "window.restoreWindows": "none", "git.enabled": false,
-  "cogic.experimental.dataflowMotion": "safe",
+  "cogic.experimental.dataflowMotion": process.env.MOTION_POLICY ?? "safe",
   "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "debug.openDebug": "neverOpen", "debug.internalConsoleOptions": "neverOpen",
   "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
 };
 const writeRenderer = (r) => fs.writeFileSync(settingsFile, JSON.stringify({ ...baseSettings, "cogic.experimental.renderer": r }, null, 2));
@@ -174,11 +175,16 @@ async function setup() {
     }, { profile: process.env.EDGE_PROFILE === "1", mode: process.env.EDGE_MODE });
   }
   if (MODE === "perf") {
-    await exp(() => {
+    await exp((active) => {
+      document.documentElement.dataset.cogicBenchmarkDataflow = active ? "active" : "safe";
       const style = new CSSStyleSheet();
-      style.replaceSync(".canvasFlow *, .canvasFlow *::before, .canvasFlow *::after { animation: none !important; transition: none !important; }");
+      const motion = document.documentElement.dataset.cogicBenchmarkDataflow === "active";
+      document.documentElement.dataset.cogicDisableGroupMotion = "true";
+      style.replaceSync(motion
+        ? ".canvasFlow * { transition: none !important; } .cgNode--expanding, .cgGroup--expanding, .cgFolder--expanding { animation: none !important; }"
+        : ".canvasFlow *, .canvasFlow *::before, .canvasFlow *::after { animation: none !important; transition: none !important; }");
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
-    });
+    }, Boolean(process.env.MOTION_POLICY && process.env.MOTION_POLICY !== "safe"));
   }
   await frame.locator(".projectPicker", { hasText: path.basename(FILE) }).waitFor({ timeout: 60_000 });
   await sleep(1500);
@@ -242,7 +248,7 @@ async function settle(timeout = 30_000) {
   let prev = "";
   while (Date.now() - t0 < timeout) {
     const s = await canvasState();
-    const sig = JSON.stringify([s.renderer, s.nodes, s.collapsed, s.badges, s.viewport, s.frames]);
+    const sig = JSON.stringify([s.renderer, s.nodes, s.collapsed, s.badges, s.viewport, s.stats?.motion?.dash || s.stats?.motion?.markers ? null : s.frames]);
     if (sig === prev) return s;
     prev = sig;
     await sleep(700);
@@ -849,12 +855,137 @@ async function verifyInteractions(depthChange) {
   });
 }
 
+async function verifyRuntime(depthChange) {
+  await generate(depthChange);
+  const before = await waitRenderer("webgl");
+  await exp(() => {
+    window.__p16Runtime = [];
+    window.addEventListener("message", (event) => {
+      if (event.data?.type === "runtimeDebug") window.__p16Runtime.push(event.data.payload);
+    });
+  });
+  const waitState = (state) => frame.waitForFunction((expected) => window.__p16Runtime.at(-1)?.state === expected, state, { timeout: 45000 });
+  const pause = () => exp(() => ({
+    frame: window.__p16Runtime.at(-1)?.frame,
+    selected: window.__cogicWebglDebug.geometry().nodes.filter((node) => node.selected).map((node) => node.title),
+  }));
+  await page.locator(".monaco-editor .view-lines").first().click();
+  await page.keyboard.press("F5");
+  await waitState("paused");
+  await frame.waitForFunction(() => window.__cogicWebglDebug?.geometry().nodes.some((n) => n.selected));
+  const paused = await pause();
+  await shot("webgl-runtime-paused");
+  await page.keyboard.press("F10");
+  await frame.waitForFunction((line) => {
+    const state = window.__p16Runtime.at(-1);
+    return state?.state === "paused" && state.frame?.line !== line;
+  }, paused.frame.line, { timeout: 12000 });
+  const stepped = await pause();
+  await page.keyboard.press("Shift+F5");
+  await waitState("inactive");
+  const after = await waitRenderer("webgl");
+  if (after.nodes !== before.nodes) throw new Error("runtime exit changed graph nodes");
+  result.runtime = { paused, stepped, nodes: after.nodes };
+}
+
+async function verifyProduct(depthChange) {
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  result.checks = {};
+  const check = async (name, verify) => {
+    try {
+      result.checks[name] = { ok: true, detail: await verify() };
+    } catch (error) {
+      result.checks[name] = { ok: false, error: String(error) };
+    }
+    log(name, JSON.stringify(result.checks[name]));
+    save();
+  };
+  await shot("webgl-fit");
+  await check("settled motion", async () => {
+    const policy = process.env.MOTION_POLICY ?? "safe";
+    const start = await exp(() => ({ frames: window.__cogicWebglStats.frames, motion: window.__cogicWebglStats.motion, work: window.__cogicWebglStats.edgeWork }));
+    await sleep(600);
+    const end = await exp(() => ({ frames: window.__cogicWebglStats.frames, motion: window.__cogicWebglStats.motion, work: window.__cogicWebglStats.edgeWork }));
+    if (policy === "safe" && end.frames !== start.frames) throw new Error("safe mode continued rendering while idle");
+    if (policy === "legacy" && (!end.motion.dash || end.frames === start.frames)) throw new Error("eligible legacy dashes did not progress");
+    if (JSON.stringify(start.work) !== JSON.stringify(end.work)) throw new Error("idle motion changed edge geometry or culling");
+    return end.motion;
+  });
+  await check("keyboard", async () => {
+    const tabEntry = frame.locator(".cgWebglKeyboard button").first();
+    await tabEntry.focus();
+    const focused = () => exp(() => document.activeElement?.getAttribute("aria-label"));
+    const first = await focused();
+    await page.keyboard.press("Tab");
+    const second = await focused();
+    await page.keyboard.press("Shift+Tab");
+    if (!first || !second || first === second || await focused() !== first) throw new Error("keyboard tab order failed");
+    const group = frame.locator(".cgWebglKeyboard button[aria-expanded]").first();
+    await group.focus();
+    const expanded = await group.getAttribute("aria-expanded");
+    await page.keyboard.press("Space");
+    await frame.waitForFunction((old) => document.querySelector(".cgWebglKeyboard button[aria-expanded]")?.getAttribute("aria-expanded") !== old, expanded);
+    await page.keyboard.press("Enter");
+    await frame.waitForFunction((old) => document.querySelector(".cgWebglKeyboard button[aria-expanded]")?.getAttribute("aria-expanded") === old, expanded);
+    return { first, second };
+  });
+  const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
+  for (const format of ["jpg", "svg"]) {
+    await check("export " + format, async () => {
+      const file = path.join(OUT, "webgl." + format);
+      await app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+      }, file);
+      await exportButton.click();
+      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      for (let i = 0; !fs.existsSync(file) && i < 80; i++) await sleep(100);
+      if (!fs.existsSync(file)) throw new Error("snapshot save did not produce a file");
+      const data = fs.readFileSync(file);
+      if (format === "svg" ? !data.toString().includes("react-flow__edge-path") : data[0] !== 255 || data[1] !== 216) throw new Error("snapshot structure is invalid");
+      if (await frame.locator(".cgWebgl ~ div .react-flow").count()) throw new Error("temporary export canvas remained mounted");
+      return { bytes: data.length };
+    });
+  }
+  await check("trace", async () => {
+    const before = await canvasState();
+    const toggle = frame.locator("button[title^='Trace mode']");
+    const next = frame.getByRole("button", { name: "->", exact: true });
+    await toggle.click();
+    await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 12000 });
+    for (let step = 0; step < 4; step++) await next.click({ timeout: 8000 });
+    await frame.locator(".mono").filter({ hasText: /^4 \/ \d+$/ }).first().waitFor({ timeout: 8000 });
+    await waitRenderer("webgl");
+    await shot("webgl-trace");
+    await toggle.click();
+    await frame.waitForFunction((nodes) => window.__cogicWebglStats?.nodes === nodes, before.nodes, { timeout: 12000 });
+    return { nodes: before.nodes };
+  });
+  await check("context restore and fallback", async () => {
+    await exp(() => {
+      const gl = document.querySelector(".cgWebgl canvas").getContext("webgl2");
+      window.__p16Context = gl.getExtension("WEBGL_lose_context");
+      window.__p16Context.loseContext();
+    });
+    await frame.waitForFunction(() => window.__cogicWebglStats?.contextLost === 1);
+    await exp(() => window.__p16Context.restoreContext());
+    const frames = await exp(() => window.__cogicWebglStats.frames);
+    await frame.waitForFunction((count) => window.__cogicWebglStats?.frames > count, frames);
+    await exp(() => window.__p16Context.loseContext());
+    return await waitRenderer("reactflow", 12000);
+  });
+}
+
 try {
   await setup();
   const depthSelect = frame.locator('select[aria-label="Graph depth"]');
   const depthChange = await depthSelect.inputValue() === DEPTH ? null : { prior: sentRequests(), at: Date.now() };
   if (depthChange) await depthSelect.selectOption(DEPTH);
-  if (MODE === "interaction") {
+  if (MODE === "runtime") {
+    await verifyRuntime(depthChange);
+  } else if (MODE === "product") {
+    await verifyProduct(depthChange);
+  } else if (MODE === "interaction") {
     await verifyInteractions(depthChange);
   } else if (MODE === "visual") {
     const gen = await generate(depthChange);
@@ -1000,12 +1131,15 @@ try {
     }
     const cycles = Number(process.env.CYCLES ?? 0);
     run.cycles = [];
+    const cycleTopology = canvasTopology();
     for (let i = 0; i < cycles; i++) {
       // A refresh from editor activation can supersede the explicit request after commit.
       // A committed regeneration followed by a frame is sufficient for the working-set sample.
       const regenerate = await generate(null, false);
       await sleep(3000);
-      run.cycles.push({ ...await memory(), timings: requestTimings(regenerate.requestId), state: await canvasState() });
+      const state = await canvasState();
+      const valid = JSON.stringify(cycleTopology) === JSON.stringify(canvasTopology());
+      run.cycles.push({ ...await memory(), timings: requestTimings(regenerate.requestId), state, topologyVerified: valid });
       save();
     }
     run.minFreeMiB = minFree;
