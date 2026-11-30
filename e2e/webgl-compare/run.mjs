@@ -904,6 +904,7 @@ async function verifyProduct(depthChange) {
   await shot("webgl-fit");
   await check("settled motion", async () => {
     const policy = process.env.MOTION_POLICY ?? "safe";
+    await settle();
     const start = await exp(() => ({ frames: window.__cogicWebglStats.frames, motion: window.__cogicWebglStats.motion, work: window.__cogicWebglStats.edgeWork }));
     await sleep(600);
     const end = await exp(() => ({ frames: window.__cogicWebglStats.frames, motion: window.__cogicWebglStats.motion, work: window.__cogicWebglStats.edgeWork }));
@@ -942,7 +943,30 @@ async function verifyProduct(depthChange) {
     await frame.waitForFunction((old) => document.querySelector(".cgWebglKeyboard button[aria-expanded]")?.getAttribute("aria-expanded") !== old, expanded);
     await page.keyboard.press("Enter");
     await frame.waitForFunction((old) => document.querySelector(".cgWebglKeyboard button[aria-expanded]")?.getAttribute("aria-expanded") === old, expanded);
-    return { first, second };
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Enter");
+    await sleep(260);
+    if (await group.getAttribute("aria-expanded") !== expanded) throw new Error("interrupted group toggle left a stale state");
+    return { first, second, expanded };
+  });
+  await check("keyboard selection and Inspector", async () => {
+    const node = frame.locator(".cgWebglKeyboard button[value^='node:']").first();
+    const title = await node.getAttribute("aria-label");
+    await node.focus();
+    await page.keyboard.press("Enter");
+    await frame.locator(".selectedNodeView .kvVal", { hasText: title }).first().waitFor({ timeout: 8000 });
+    const edge = frame.locator(".cgWebglKeyboard button[value^='edge:']").first();
+    await edge.focus();
+    await page.keyboard.press("Space");
+    await frame.waitForFunction(() => document.querySelector(".cgWebglKeyboard button[value^='edge:']")?.getAttribute("aria-pressed") === "true");
+    const badge = frame.locator(".cgWebglKeyboard button[value^='badge:']").first();
+    const hasBadge = await badge.count() > 0;
+    if (hasBadge) {
+      await badge.focus();
+      await page.keyboard.press("Enter");
+      await frame.locator(".panel--aggregate").first().waitFor({ timeout: 8000 });
+    }
+    return { title, aggregateBadge: hasBadge };
   });
   const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
   for (const format of ["jpg", "svg"]) {
