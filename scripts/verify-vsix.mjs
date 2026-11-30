@@ -7,7 +7,12 @@ import { createRequire } from 'node:module';
 const archive = path.resolve(process.argv[2] || 'cogic.vsix');
 const dir = mkdtempSync(path.join(tmpdir(), 'cogic-vsix-check-'));
 try {
-  const result = spawnSync('tar', ['-xf', archive, '-C', dir], { stdio: 'inherit' });
+  // A VSIX is a zip. bsdtar (Windows System32, macOS) reads zips; GNU tar (Git Bash, Linux) does not, and reads
+  // "C:\..." as host:path. So name the extractor explicitly instead of taking whichever tar is first on PATH.
+  const [command, args] = process.platform === 'win32'
+    ? [path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', archive, '-C', dir]]
+    : process.platform === 'darwin' ? ['tar', ['-xf', archive, '-C', dir]] : ['unzip', ['-q', archive, '-d', dir]];
+  const result = spawnSync(command, args, { stdio: 'inherit' });
   if (result.status !== 0) throw new Error('VSIX extraction failed');
   const ext = path.join(dir, 'extension');
   const manifest = JSON.parse(readFileSync(path.join(ext, 'package.json'), 'utf8'));
