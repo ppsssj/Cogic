@@ -1,3 +1,93 @@
+# P17-C — WebGL primary & graph UI refinement (handoff)
+
+Branch `feat/p17c-webgl-primary-ui` from P17-B `e4f3226` (stacked on PR #68 → #67). Draft; do not merge. PRs #67 and
+#68 were not modified. Raw data: `C:\dev\p13\p17-data\p17c-*`. Screenshots:
+`C:\Users\SCH\Desktop\Cogic-Semantic-Zoom\P17-C\hono\` (`P17C-<theme>-<scene>-<before|after>.png`,
+`P17C-record-<before|after>.json` with camera, selection, graph and render cost). Semantic Zoom stays off by default.
+
+## 1. WebGL is the default renderer
+
+- `src/shared/canvasRenderer.ts` (new, unit-tested): WebGL unless `cogic.experimental.renderer` is explicitly
+  `"reactflow"`. Used by the extension (`getCanvasRenderer`) and the webview (initial state and messages). Explicit
+  settings are kept; the user's own VS Code settings had no Cogic keys.
+- React Flow stays the fallback when WebGL cannot start or loses its context (CanvasPane, unchanged).
+- Verified: `MODE=design` with **no renderer key** in settings starts WebGL; WebGL init fault (`FAULT=create`) falls
+  back to React Flow; context loss falls back (product, switch and P17-B suites).
+
+## 2. Graph design (WebGL)
+
+Where WebGL takes its style: the style probe measures hidden templates with CanvasPane's class names, so WebGL design
+was coupled to React Flow's CSS. The new design lives in `webview-ui/src/webgl/webgl.css` under `.cgDesign` — the probe
+root and the temporary React Flow canvas WebGL uses for SVG export. React Flow (legacy) keeps `CanvasPane.css`.
+
+- Cards: neutral surface from the theme (`--bg` + `--fg`, so they stand off the canvas in light and dark), 1 px subtle
+  border, one kind accent (3 px left stripe), no drop shadow / gradient / glow, no duplicate top accent bar; name as
+  primary text (neutral, 700), kind · path muted.
+- Kind badges (`INTERFACE`, `TYPE`, `METHOD`…) hidden: the secondary line already names the kind. Diagnostic badges stay.
+- States, weakest to strongest: hover (new card hover state in the scene) < search hit (warning tint) < related
+  (accent border) < selected (accent border + crisp 2 px ring, no blur).
+- Class members: flat rows on a row surface, quiet count chip.
+- File and folder groups: flat container with a subtle border (folder keeps its amber identity); headers
+  **left-aligned inside the border** (title, then path and count), light hover; dashed when collapsed.
+- Connection points: 7–8 px, neutral; edge colours, direction, dash patterns and aggregate badges unchanged.
+- No blur or new effects; VS Code theme variables only.
+
+Probe changes needed by the design: header placement measured (centred vs left-anchored, at two widths) instead of
+hard-coded per kind; header width cap measured from layout (parsing `min(f%, Npx)` returned 0 — only `min-width`
+had hidden it); badge slots report `hidden`; card hover reads `cgNode--hover`.
+
+## 3. Size specification (display = layout = hit testing = edge anchors)
+
+`src/shared/graphSizeSpec.ts` (new, unit-tested) is used by the shared layout. Found: class cards were laid out with a
+62 px member pitch and 272 px width, but the CSS draws 64.5 px rows (56.5 + 8 gap), the first row 104 px down, an
+11 px bottom and 260 px width (`.cgNode` max-width) — a 16-member class was drawn **1139 px tall in a 1086 px box** and
+ran into what lay below. WebGL already painted, hit-tested and anchored edges at the drawn size; the layout now reserves
+it. This also corrects React Flow's legacy layout (its cards stopped overflowing) — intentional and recorded here.
+The WebGL design changes no metric (paddings, fonts, border widths, pitch), and hidden badges keep their box.
+
+Geometry contract (`MODE=design`, WebGL debug geometry in world coordinates): every card inside its group, every class
+row inside its card, every group header inside its border and non-empty, every card's drawn box equal to its layout
+box. Before → after on Hono: 49 nodes, **0 position changes** outside the class card fix, 0 card heights changed by the
+design; only auto-sized card widths change (no kind badge).
+
+## 4. Verification
+
+| item | result |
+|---|---|
+| build / lint / `npm test` | exit 0 / 0 / 0, **238 passing** (+3: renderer parser, size spec) |
+| `MODE=design` Hono, WebGL default, dark + light | before 16/17 (old headers straddle borders — the contract documents it), **after 17/17** |
+| small fixture product (keyboard, selection + Inspector, JPG/SVG, trace, context restore/fallback) | 8/8 |
+| small fixture rapid group toggles (WebGL + React Flow) | 35/35 |
+| small fixture CSP + both renderers' JPG/SVG + injection probes | 7/7 |
+| WebGL init failure → React Flow fallback | 1/1 |
+| Hono switch both directions + context-loss fallback | 6/6 |
+| Hono P17-B Semantic Zoom suite (off/on, Overview/Structure/Detail, projection, switches, fallback, trace) | 22/22 |
+
+Render cost, same graph and camera (Hono, `context.ts` open, GT 710): first WebGL frame render 126–137 ms → 49–51 ms
+(fewer shadow/gradient raster paths in the card textures); fixed pan/zoom sample p50 9.6 → 9.7 ms, p95 10.4 → 10.4 ms,
+0 long tasks both; atlas paint time over the sample 10 → 3 ms; draw calls at fit 12 → 12. One build each, so these are
+indications, not benchmarks.
+
+## 5. Screenshots (same graph, camera and selection before/after)
+
+Scenes per theme: 1 full graph (fit), 2 function card (Focus Selection, target selected), 3 class and methods,
+4 nested folder/file groups, 5 selection with related edges and a hovered card, 6 search. Close-ups keep their target
+selected: WebGL has no keyboard path to clear a selection and a click inside a group selects the group; the same
+selection in both builds keeps the comparison fair. Cameras match before/after except where the class card fix moved
+a focus centre.
+
+## Limitations
+
+- The search scene's hit is the selected card, so the search-hit style (warning tint) is not shown on an unselected
+  card in the screenshots; it is defined and in the state order.
+- WebGL SVG export uses the new design; React Flow's own exports keep the legacy design.
+- The size spec encodes CSS metrics as constants; a font with different line metrics could drift — the geometry
+  contract check catches it.
+- The class card height fix moves rows below large class cards (both renderers) — the intended correction.
+- No installed-VSIX run; no light-theme run on the small fixture (Hono covers both themes).
+
+---
+
 # P17-B — Hierarchical Semantic Zoom (handoff)
 
 Branch `feat/p17b-hierarchical-semantic-zoom`, stacked on P17-A (`feat/p17a-semantic-zoom-foundation`, PR #67). Draft;
