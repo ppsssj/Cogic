@@ -38,6 +38,8 @@ declare global {
       geometry: () => ReturnType<GraphScene["debugGeometry"]>;
       headerAt: (x: number, y: number) => string | null;
       hitAt?: (x: number, y: number) => { type: string; id: string | null };
+      /** P17-G.1c: draw a frame now (a harness arms a frame fault, then asks for a frame). */
+      requestRender?: () => void;
     };
   }
 }
@@ -53,6 +55,7 @@ function makeInstance(scene: GraphScene): ReactFlowInstance {
     getDisplayedBefore: () => scene.getDisplayedBefore(),
     finishTransition: () => scene.finishTransition(),
     getViewport: () => scene.getViewport(),
+    getTargetViewport: () => scene.getTargetViewport(),
     getZoom: () => scene.getViewport().zoom,
     zoomIn: (o?: { duration?: number }) => scene.zoomBy(1.2, o?.duration ?? 0),
     zoomOut: (o?: { duration?: number }) => scene.zoomBy(1 / 1.2, o?.duration ?? 0),
@@ -98,7 +101,7 @@ export function PixiGraphCanvas(props: Props) {
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
-        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y) };
+        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y), requestRender: () => s.requestRender() };
         setReady(true);
       })
       .catch((error) => {

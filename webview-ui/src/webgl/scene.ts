@@ -12,8 +12,6 @@ import {
   Sprite,
   CanvasSource,
   Texture,
-  type TextureSource,
-  TilingSprite,
   type Renderer,
 } from "pixi.js";
 import { getViewportForBounds } from "reactflow";
@@ -131,7 +129,7 @@ export type SceneStats = {
     createdAt: number;
     rendererMs: number | null; // autoDetectRenderer: WebGL context and Pixi systems (near 0 with a warm renderer)
     warmRenderer: boolean | null; // the renderer was created and its programs compiled before the graph arrived
-    setupMs: number | null; // the rest of init(): listeners, dot tile, layers
+    setupMs: number | null; // the rest of init(): listeners, layers
     readyAt: number | null;
     firstSetData: { at: number; vnodesMs: number; nodesMs: number; edgesMs: number; totalMs: number } | null;
     firstFrame: { at: number; prepMs: number; renderMs: number; totalMs: number; atlasPaints: number; atlasPaintMs: number; atlasUploads: number; atlasResolution: number } | null;
@@ -167,7 +165,6 @@ const SETTLE_MS = 180;
 // React Flow's default marker grey; WebGL draws an uncoloured arrowhead in the probed edge colour (P17-C.1), so the
 // head never outshines its edge. Kept for reference: React Flow still uses its own default.
 const DEFAULT_MARKER = "#b1b1b7";
-const DOT_COLOR = "#91919a";
 const AGGREGATE_LABEL_OFFSET = 26;
 
 function clamp(v: number, lo: number, hi: number) {
@@ -186,8 +183,6 @@ export class GraphScene {
   private probe: StyleProbe;
   private root = new Container();
   private world = new Container();
-  private dots!: TilingSprite;
-  private dotSource!: TextureSource;
   private edgeLayer = new Container();
   private edgeMeshes?: EdgeMeshes;
   private routes = new Map<string, {
@@ -322,27 +317,14 @@ export class GraphScene {
     this.canvas.addEventListener("webglcontextlost", this.onContextLost);
     this.canvas.addEventListener("webglcontextrestored", this.onContextRestored);
 
-    // background dots (React Flow <Background gap={24} size={1}/>): a world-aligned tile with mipmaps
-    const tile = document.createElement("canvas");
-    const tr = 128 / 24; // power-of-two tile for repeat + mipmaps (WebGL1-safe)
-    tile.width = 128;
-    tile.height = 128;
-    const tctx = tile.getContext("2d")!;
-    tctx.fillStyle = DOT_COLOR;
-    for (const [cx, cy] of [[0, 0], [128, 0], [0, 128], [128, 128]]) {
-      tctx.beginPath();
-      tctx.arc(cx, cy, 0.5 * tr, 0, Math.PI * 2);
-      tctx.fill();
-    }
-    this.dotSource = new CanvasSource({ resource: tile, resolution: tr, autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear", mipmapFilter: "linear" });
-    this.dots = new TilingSprite({ texture: new Texture({ source: this.dotSource }), width: 1, height: 1 });
+    // P17-G.1c: no background dots: the canvas shows the theme's solid editor background (CSS behind the canvas).
 
     this.nodeLayer.sortableChildren = true;
     this.edgeLayer.sortableChildren = true;
     // React Flow: .react-flow__nodes is one stacking context (z auto) while every edge z-level is its own
     // <svg class="react-flow__edges" style="z-index: N">, so all edges paint above all nodes; labels (7000) on top.
     this.world.addChild(this.nodeLayer, this.pulseLayer, this.edgeLayer, this.labelLayer, this.flowMarkerLayer);
-    this.root.addChild(this.dots, this.world);
+    this.root.addChild(this.world);
 
     const c = this.canvas;
     c.addEventListener("pointerdown", this.onPointerDown);
@@ -1114,6 +1096,7 @@ export class GraphScene {
   private frame = (now: number) => {
     this.raf = 0;
     try {
+      injectFault("frame"); // test hook only (COGIC_WEBGL_FAULT); a fatal error in the real frame path
       this.drawFrame(now);
     } catch (error) {
       this.cb.onError?.(error);
@@ -1166,7 +1149,6 @@ export class GraphScene {
     const width = snapshot?.target.width ?? this.renderer.width;
     const height = snapshot?.target.height ?? this.renderer.height;
     const resolution = snapshot?.target.source.resolution ?? this.renderer.resolution;
-    this.updateDots(width, height);
     // Cull and make sure visible items have textures.
     const view = this.viewRectWorld(64 / this.vp.zoom, width, height);
     const lowDetail = !this.exporting && this.lowDetail.low;
@@ -1284,13 +1266,6 @@ export class GraphScene {
     this.stats.lowDetail = this.lowDetail.low;
   }
 
-  private updateDots(width: number, height: number) {
-    this.dots.width = width;
-    this.dots.height = height;
-    this.dots.tileScale.set(this.vp.zoom);
-    this.dots.tilePosition.set(this.vp.x, this.vp.y);
-  }
-
   private countDrawCalls(gl: WebGL2RenderingContext | WebGLRenderingContext) {
     const wrap = (name: "drawElements" | "drawArrays") => {
       const orig = (gl[name] as (...a: unknown[]) => void).bind(gl);
@@ -1307,6 +1282,12 @@ export class GraphScene {
 
   getViewport(): Viewport {
     return { ...this.vp };
+  }
+
+  /** P17-G.1c: where the camera is going (a transition's anchor correction or an animated fit), else where it is. A
+   *  fallback hands this to React Flow, which draws the final layout at once. */
+  getTargetViewport(): Viewport {
+    return this.anim ? { ...this.anim.to } : { ...this.vp };
   }
 
   private applyViewport(vp: Viewport, settle = true) {
@@ -1938,7 +1919,6 @@ export class GraphScene {
     this.gradients.clear();
     this.shadowTextures.clear();
     this.root.destroy({ children: true, context: true });
-    this.dotSource?.destroy();
     this.probe.dispose();
     this.keyboard?.destroy();
     if (this.renderer) {

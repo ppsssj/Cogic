@@ -30,7 +30,13 @@ function toPath(tag, a) {
   if (tag === "circle") return `M${num(a.cx) - num(a.r)} ${a.cy}a${a.r} ${a.r} 0 1 0 ${2 * num(a.r)} 0a${a.r} ${a.r} 0 1 0 ${-2 * num(a.r)} 0Z`;
   if (tag === "ellipse") return `M${num(a.cx) - num(a.rx)} ${a.cy}a${a.rx} ${a.ry} 0 1 0 ${2 * num(a.rx)} 0a${a.rx} ${a.ry} 0 1 0 ${-2 * num(a.rx)} 0Z`;
   if (tag === "line") return `M${a.x1} ${a.y1}L${a.x2} ${a.y2}`;
-  if (tag === "polyline" || tag === "polygon") return `M${a.points.trim().split(/\s+/).join("L")}${tag === "polygon" ? "Z" : ""}`;
+  // Points are x,y pairs (space or comma separated): M x0 y0 L x1 y1 ... (P17-G.1c: pairs, not every number).
+  if (tag === "polyline" || tag === "polygon") {
+    const n = a.points.trim().split(/[\s,]+/);
+    const pairs = [];
+    for (let i = 0; i + 1 < n.length; i += 2) pairs.push(`${n[i]} ${n[i + 1]}`);
+    return `M${pairs.join("L")}${tag === "polygon" ? "Z" : ""}`;
+  }
   if (tag === "rect") {
     const x = num(a.x), y = num(a.y), w = num(a.width), h = num(a.height), r = Math.min(num(a.rx ?? 0), w / 2, h / 2);
     if (!r) return `M${x} ${y}h${w}v${h}h${-w}Z`;

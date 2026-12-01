@@ -739,7 +739,8 @@ export default function App() {
   });
   const [traceEvents, setTraceEvents] = useState<GraphTraceEvent[] | null>(null);
   const [traceCursor, setTraceCursor] = useState(0);
-  const [autoLayoutTick, setAutoLayoutTick] = useState(0);
+  // P17-G.1c: the canvas Root panel slot (file, depth and refresh controls are drawn there by the Topbar).
+  const [rootSlot, setRootSlot] = useState<HTMLElement | null>(null);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
@@ -2927,7 +2928,7 @@ export default function App() {
             },
           });
         }}
-        onAutoLayout={() => setAutoLayoutTick((v) => v + 1)}
+        rootSlot={rootSlot}
         traceMode={traceMode}
         traceScope={traceScope}
         onTraceScopeChange={(nextScope) => {
@@ -3034,7 +3035,7 @@ export default function App() {
           edgeFocus={edgeFocusEnabled ? edgeFocus : undefined}
           onEdgeFocusChange={requestEdgeFocus}
           loadingState={analysisLoading}
-          autoLayoutTick={autoLayoutTick}
+          onRootSlot={setRootSlot}
           workspaceRoot={workspaceRoot}
           onOpenScaffoldModal={openScaffoldPanelAt}
           onRegisterSnapshotExporter={(exporter) => {
