@@ -46,7 +46,6 @@ Cogic supports two host modes:
 - Trace mode for understanding how the graph was built
 - Runtime Debug mode that maps paused stack frames to graph nodes
 - JSON, JPG, and SVG export
-- Scaffold Lab for generating files, folders, functions, classes, interfaces, types, and service/repository pairs
 - In-memory analysis caching for repeated graph analysis and TypeScript `SourceFile` parsing
 - Polished icon-only controls with lightweight hover feedback
 
@@ -73,10 +72,6 @@ Cogic supports two host modes:
 ### Export
 
 ![Export Screenshot](assets/cogic_export.png)
-
-### Scaffold Lab
-
-![Scaffold Lab Walkthrough](assets/Cogic_ScaffoldLab.gif)
 
 ### Diagnostics
 
@@ -198,27 +193,6 @@ Cogic supports:
 - JSON export with graph, metadata, filters, search, selection, root, and Inspector state
 - JPG snapshot export of the rendered graph
 - SVG snapshot export of the rendered graph
-
----
-
-## Scaffold Lab
-
-Scaffold Lab can generate code from graph context.
-
-Folder targets:
-
-- File
-- Folder
-
-File targets:
-
-- Function
-- Class
-- Interface
-- Type
-- Service + Repository
-
-When a root is selected, Scaffold Lab prefers that root as the target context.
 
 ---
 

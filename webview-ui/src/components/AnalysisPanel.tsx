@@ -5,6 +5,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleX,
+  Info,
+  TriangleAlert,
   Network,
   Sigma,
 } from "lucide-react";
@@ -430,6 +433,7 @@ export function AnalysisPanel({
                     <div
                       className={[
                         "kvRow",
+                        "analysisDiagRow",
                         diag.filePath && diag.range ? "analysisInteractiveRow" : "",
                         targetNode?.id === selectedNodeId &&
                         selectedNodeOrigin === "analysis-diagnostic"
@@ -437,7 +441,7 @@ export function AnalysisPanel({
                           : "",
                       ].join(" ")}
                       key={`${diag.code}-${location}-${idx}`}
-                      style={{ display: "flex", flexDirection: "column", gap: 6 }}
+                      data-severity={diag.severity}
                       onClick={() => {
                         if (diag.filePath && diag.range) {
                           if (targetNode) activateNode(targetNode.id, "analysis-diagnostic");
@@ -458,31 +462,30 @@ export function AnalysisPanel({
                         }
                       }}
                     >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 12,
-                          width: "100%",
-                        }}
-                      >
-                        <span className="mono" style={{ opacity: 0.95 }}>
-                          TS{diag.code}
-                        </span>
-                        <span className="mono" style={{ opacity: 0.72 }}>
-                          {diag.severity.toUpperCase()}
-                        </span>
+                      {/* P17-G.1d: severity icon, code and severity; the message wraps; location with line:column */}
+                      <div className="analysisDiagHead">
+                        {diag.severity === "error" ? (
+                          <CircleX className="analysisDiagIcon analysisDiagIcon--error" aria-hidden="true" />
+                        ) : diag.severity === "warning" ? (
+                          <TriangleAlert className="analysisDiagIcon analysisDiagIcon--warning" aria-hidden="true" />
+                        ) : (
+                          <Info className="analysisDiagIcon" aria-hidden="true" />
+                        )}
+                        <span className="mono analysisDiagCode">TS{diag.code}</span>
+                        <span className="analysisDiagSeverity">{diag.severity}</span>
                       </div>
-                      <div className="mutedText" title={diag.message}>
+                      <div className="analysisDiagMessage" title={diag.message}>
                         {diag.message}
                       </div>
-                      <div className="mutedText mono" title={location}>
+                      <div className="mutedText mono analysisDiagLocation" title={diag.filePath ?? location}>
                         {location}
                       </div>
                     </div>
                   );
                 })}
+                {diagnostics.length > 12 ? (
+                  <div className="mutedText analysisDiagMore">+{diagnostics.length - 12} more (not listed)</div>
+                ) : null}
               </div>
             )}
           </Section>

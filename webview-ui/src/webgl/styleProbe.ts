@@ -123,6 +123,14 @@ function el(tag: string, className: string, parent?: HTMLElement, text?: string)
   return e;
 }
 
+/** P17-G.1d: a diagnostic badge as the cards draw it: an icon square and the count (the box sets row heights). */
+function diagBadge(parent: HTMLElement, className: string) {
+  const b = el("div", className, parent);
+  el("span", "cgDiagIcon", b);
+  b.appendChild(document.createTextNode("1"));
+  return b;
+}
+
 /** P17-C.1 caption parts inside a secondary line: kind, separator, location (WebGL-only template markup). */
 function caption(line: HTMLElement, prefix: "cgNode" | "cgChild") {
   el("span", `${prefix}Kind`, line, "Mg");
@@ -233,8 +241,8 @@ export class StyleProbe {
     const top = el("div", "cgNodeTop", node);
     el("div", "cgNodeTitle", top, "Mg");
     const badges = el("div", "cgNodeBadges", top);
-    if (badgeSig.includes("e")) el("div", "cgDiagBadge cgDiagBadge--error", badges, "ERROR 1");
-    if (badgeSig.includes("w")) el("div", "cgDiagBadge cgDiagBadge--warning", badges, "WARN 1");
+    if (badgeSig.includes("e")) diagBadge(badges, "cgDiagBadge cgDiagBadge--error");
+    if (badgeSig.includes("w")) diagBadge(badges, "cgDiagBadge cgDiagBadge--warning");
     if (badgeSig.includes("k")) el("div", "cgBadge", badges, "EXTERNAL");
     caption(el("div", "cgNodeSub", node), "cgNode");
     el("div", "cgNodeIcon", node);
@@ -331,8 +339,8 @@ export class StyleProbe {
       const ct = el("div", "cgChildTop", child);
       el("div", "cgChildTitle", ct, "Mg");
       const wrap = el("div", "cgChildBadgeWrap", ct);
-      el("div", "cgChildDiagBadge cgChildDiagBadge--error", wrap, "ERROR 1");
-      el("div", "cgChildDiagBadge cgChildDiagBadge--warning", wrap, "WARN 1");
+      diagBadge(wrap, "cgChildDiagBadge cgChildDiagBadge--error");
+      diagBadge(wrap, "cgChildDiagBadge cgChildDiagBadge--warning");
       el("div", "cgChildBadge", wrap, "METHOD");
       caption(el("div", "cgChildSub", child), "cgChild");
     }

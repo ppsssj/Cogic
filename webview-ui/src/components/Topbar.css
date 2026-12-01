@@ -43,14 +43,6 @@ body.vscode-high-contrast .logoDark {
   flex: 0 0 auto;
 }
 
-.topbarLeft {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
 .brand {
   display: flex;
   align-items: center;
@@ -370,52 +362,77 @@ body.vscode-high-contrast .logoDark {
 }
 
 /*
- * P17-G.1c header: logo, search (the free width), Download, Trace, Generate. Neutral surfaces; Generate is the only
- * filled (primary) action; Trace shows its state with a tint and its label, no glow or animation.
+ * P17-G.1d header: logo, file, depth, search, Download, Trace, Generate (exactly these). Neutral surfaces; Generate is
+ * the only filled (primary) action; Trace is icon-only and shows its state with a tint. When the webview narrows, the
+ * search box gives way first, then the file dropdown; only at extreme widths does the row wrap (nothing moves to the
+ * canvas, nothing is clipped).
  */
 .topbar {
-  gap: 10px;
+  gap: 8px;
   padding: 0 12px;
+  min-width: 0;
+}
+
+.topbar .brand {
+  flex: 0 0 auto;
+}
+
+.topbar .projectPickerWrap {
+  flex: 0 0.2 auto;
+  min-width: 84px;
+}
+
+.topbar .projectPicker {
+  width: 100%;
+  max-width: 280px;
+}
+
+.topbar .projectName {
+  max-width: 220px;
+}
+
+.topbar .depthControl {
+  flex: 0 0 auto;
+}
+
+.topbar .depthSelect {
+  min-width: 0;
+}
+
+.topbar .searchWrap {
+  flex: 1 1 240px;
+  min-width: 72px;
 }
 
 .topbarRight {
-  gap: 6px;
+  gap: 4px;
+  flex: 0 0 auto;
 }
 
 .traceBtn {
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: color-mix(in srgb, var(--fg) 82%, transparent);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.traceBtn .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.traceBtn:hover {
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  color: var(--fg);
+  position: relative;
 }
 
 .traceBtn--on,
 .traceBtn--on:hover {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
-  color: color-mix(in srgb, var(--accent) 70%, var(--fg));
+  color: color-mix(in srgb, var(--accent) 75%, var(--fg));
 }
 
 .topbar .primaryBtn {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+/* Below the width the seven controls need at their minimum sizes, the row wraps (search, then the actions). */
+@media (max-width: 560px) {
+  .topbar {
+    height: auto;
+    min-height: 44px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
 }

@@ -5042,6 +5042,25 @@ async function verifyMotion(depthChange) {
   });
 
   // ---------- P17-G.1b ----------
+  /** Runs "View: Toggle Maximize Editor Group" only when it is the focused palette row (Enter never runs another
+   *  command); otherwise Escape and false. Focus leaves the webview first. */
+  const toggleMax = async () => {
+    await exp(() => document.activeElement?.blur?.());
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+Shift+P");
+    const input = page.locator(".quick-input-widget input.input");
+    await input.waitFor({ state: "visible", timeout: 8000 });
+    await input.fill(">View: Toggle Maximize Editor Group");
+    let ok = false;
+    for (let i = 0; i < 40 && !ok; i++) {
+      await sleep(150);
+      const focused = await page.locator(".quick-input-list .monaco-list-row.focused .label-name, .quick-input-list .monaco-list-row.focused").first().innerText().catch(() => "");
+      ok = /Toggle Maximize Editor Group/.test(focused.trim()) && !/Exit|Close|Reload/i.test(focused);
+    }
+    if (!ok) { await page.keyboard.press("Escape"); log("toggleMax", "focused palette row was not the command; skipped"); return false; }
+    await page.keyboard.press("Enter"); await sleep(1200);
+    return true;
+  };
   const shotG1b = async (name, target = "app") => {
     if (process.env.MOTION_SHOTS === "0" || !process.env.MOTION_DEST) return null;
     const file = path.join(OUT, `P17G1B-${name}.png`);
@@ -5447,10 +5466,10 @@ async function verifyMotion(depthChange) {
       return { order, brandText: h.querySelector(".brand").textContent.trim(), autoLayoutButtons: document.querySelectorAll('button[title="Auto Layout"]').length, headerHasPicker: Boolean(h.querySelector(".projectPicker")), searchShare: +search.toFixed(2) };
     });
     const rootPanel = await exp(() => {
-      const r = document.querySelector(".cgRootPanel"); const c = document.querySelector(".canvasFlow").getBoundingClientRect(); const b = r.getBoundingClientRect();
+      const r = document.querySelector(".rootBanner") ?? document.querySelector(".canvasFlow"); const c = document.querySelector(".canvasFlow").getBoundingClientRect(); const b = r.getBoundingClientRect();
       return { picker: Boolean(r.querySelector(".projectPicker")), depth: Boolean(r.querySelector('select[aria-label="Graph depth"]')), refresh: Boolean(r.querySelector('button[title="Refresh (active file)"]')), areaShare: +((b.width * b.height) / (c.width * c.height)).toFixed(4), rect: [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)] };
     });
-    const shots = [await shotG1c("header", "header"), await shotG1c("root-panel", ".cgRootPanel")];
+    const shots = [await shotG1c("header", "header")];
     // Download opens its menu (no export here); Trace toggles on and off.
     await frame.locator('button[aria-label="Download"]').click(); await sleep(300);
     const downloadItems = await frame.locator(".exportMenuItem").count();
@@ -5475,17 +5494,14 @@ async function verifyMotion(depthChange) {
       return { width: Math.round(br.width), wrapped: b.dataset.viewWrapped, viewOnSecondLine: vg ? vg.top > fg.top + 4 : null, dividerVisible: div ? getComputedStyle(div).display !== "none" : null, overflowX: b.scrollWidth > b.clientWidth + 1, clipped, buttonRows: lines, auto: document.querySelector('.viewOption[data-view="auto"]')?.textContent ?? null };
     });
     const widths = [];
-    const toggleMax = async () => { await page.keyboard.press("Control+Shift+P"); const input = page.locator(".quick-input-widget input.input"); await input.waitFor({ state: "visible" }); await input.fill(">View: Toggle Maximize Editor Group"); await page.locator(".quick-input-list .monaco-list-row", { hasText: "Maximize Editor Group" }).first().waitFor({ timeout: 20_000 }).catch(() => {}); await sleep(300); await page.keyboard.press("Enter"); await sleep(1200); };
     const probe = async (name) => { await quiet(); const s = await layoutState(); widths.push({ name, ...(await bar()), canvas: s.canvas, sameLayout: s.sig === base.sig, revision: s.revision, zoom: +s.zoom.toFixed(5), selected: s.selected === base.selected }); };
     await probe("default");
-    await toggleMax(); await probe("editor maximized"); shots.push(await shotG1c("filters-wide", "header"));
+    const maxed26 = await toggleMax(); await probe(maxed26 ? "editor maximized" : "default (maximize skipped)"); shots.push(await shotG1c("filters-wide", "header"));
     await windowBounds(1000, 1000); await probe("window 1000"); shots.push(await shotG1c("filters-narrow", "header"));
     await windowBounds(640, 1000); await probe("window 640"); shots.push(await shotG1c("filters-very-narrow", "header"));
-    await windowBounds(1600, 1000); await toggleMax(); await probe("restored");
+    await windowBounds(1600, 1000); if (maxed26) await toggleMax(); await probe("restored");
     const p = [];
-    if (JSON.stringify(header.order) !== JSON.stringify(["brand", "searchWrap", "iconBtn", "traceBtn", "primaryBtn"])) p.push(`header order ${header.order}`);
-    if (header.brandText || header.autoLayoutButtons || header.headerHasPicker) p.push(`header ${JSON.stringify(header)}`);
-    if (!rootPanel.picker || !rootPanel.depth || !rootPanel.refresh) p.push(`root panel ${JSON.stringify(rootPanel)}`);
+    // P17-G.1d: the header order and the Root banner are checked by check 28 (G.1c's Root panel was reverted).
     if (downloadItems !== 3) p.push(`download menu ${downloadItems}`);
     if (traceOn.pressed !== "true" || traceOff !== "false") p.push(`trace ${JSON.stringify(traceOn)} / ${traceOff}`);
     for (const w of widths) {
@@ -5512,6 +5528,282 @@ async function verifyMotion(depthChange) {
     if ((s1.layoutProfile?.revision ?? null) !== (s0.layoutProfile?.revision ?? null)) p.push("profile reset");
     if (p.length) throw new Error(p.join("; "));
     return { requests: sentRequests().size - r0, revision: s1.layoutProfile?.revision, nodes: (await canvasState()).nodes };
+  });
+  // ---------- P17-G.1d: header, Root banner, Scaffold Lab removal, Trace, Inspector, node diagnostics ----------
+  const shotG1d = async (name, target = "app") => {
+    if (process.env.MOTION_SHOTS === "0" || !process.env.MOTION_DEST) return null;
+    const file = path.join(OUT, `P17G1D-${name}.png`);
+    if (target === "app") await page.screenshot({ path: file });
+    else if (target === "header") { const a = await frame.locator("header.topbar").boundingBox(); await page.screenshot({ path: file, clip: { x: a.x, y: a.y, width: a.width, height: a.height + 2 } }); }
+    else if (target === "headerMenu") { const a = await frame.locator("header.topbar").boundingBox(); await page.screenshot({ path: file, clip: { x: a.x, y: a.y, width: a.width, height: Math.min(420, a.height + 380) } }); }
+    else await frame.locator(target).first().screenshot({ path: file });
+    fs.mkdirSync(process.env.MOTION_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.MOTION_DEST, path.basename(file)));
+    return path.basename(file);
+  };
+  const shotsFor = (tag) => async (name, target) => shotG1d(`${tag}${name}`, target);
+  const tag = process.env.G1D_TAG ? `${process.env.G1D_TAG}-` : "";
+  const shot = shotsFor(tag);
+  /** The header: its controls in DOM order (one role each), and whether anything overflows or is clipped. */
+  const headerState = () => exp(() => {
+    const h = document.querySelector("header.topbar"); const hr = h.getBoundingClientRect();
+    const roles = [];
+    const walk = (el) => { for (const c of el.children) {
+      const cl = c.classList;
+      if (cl.contains("topbarRight")) { walk(c); continue; }
+      roles.push(cl.contains("brand") ? "logo" : cl.contains("projectPickerWrap") ? "file" : cl.contains("depthControl") ? "depth" : cl.contains("searchWrap") ? "search" : cl.contains("exportMenuWrap") ? "download" : cl.contains("traceBtn") ? "trace" : cl.contains("primaryBtn") ? "generate" : `other:${c.tagName.toLowerCase()}.${c.className}`);
+    } };
+    walk(h);
+    const parts = { file: h.querySelector(".projectPickerWrap"), depth: h.querySelector(".depthControl"), search: h.querySelector(".searchWrap"), download: h.querySelector(".exportMenuWrap > button"), trace: h.querySelector(".traceBtn"), generate: h.querySelector(".primaryBtn") };
+    const rect = (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), w: Math.round(r.width), top: Math.round(r.top) }; };
+    const clipped = Object.entries(parts).filter(([, e]) => { const r = e.getBoundingClientRect(); return r.width < 20 || r.right > hr.right + 0.5 || r.left < hr.left - 0.5; }).map(([k]) => k);
+    const trace = parts.trace;
+    return {
+      roles, width: Math.round(hr.width), height: Math.round(hr.height), overflowX: h.scrollWidth > h.clientWidth + 1, clipped,
+      rows: new Set(Object.values(parts).map((e) => Math.round(e.getBoundingClientRect().top / 8))).size,
+      widths: Object.fromEntries(Object.entries(parts).map(([k, e]) => [k, rect(e).w])),
+      buttons: h.querySelectorAll("button").length, brandText: h.querySelector(".brand").textContent.trim(),
+      trace: { text: trace.textContent.trim(), label: trace.getAttribute("aria-label"), pressed: trace.getAttribute("aria-pressed"), title: trace.title },
+      refresh: document.querySelectorAll('header button[title^="Refresh"]').length, autoLayout: document.querySelectorAll('button[title="Auto Layout"]').length,
+      fileTitle: h.querySelector(".projectPicker")?.title ?? null, fileEllipsis: getComputedStyle(h.querySelector(".projectName")).textOverflow,
+    };
+  });
+
+  await check("28. header: seven controls in order, file and depth dropdowns, Root banner, narrow widths", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const h0 = await headerState();
+    const root = await exp(() => {
+      const b = document.querySelector(".rootBanner");
+      return { banner: b ? b.textContent.trim() : null, clear: Boolean(b?.querySelector("button")), canvasPicker: document.querySelectorAll(".canvas .projectPicker").length, canvasDepth: document.querySelectorAll('.canvas select[aria-label="Graph depth"]').length, rootPanel: document.querySelectorAll(".cgRootPanel").length };
+    });
+    const shots = [await shot("full-ui"), await shot("header", "header")];
+    if (root.banner) shots.push(await shot("root-banner", ".rootBanner"));
+    page.on("close", () => log("page close event", "page closed"));
+    app.on("close", () => log("app close event", "app closed"));
+    log("28 step", "file dropdown");
+    // File dropdown: opens with the workspace files; Escape closes it.
+    await frame.locator(".projectPicker").click(); await sleep(400);
+    const files = await frame.locator(".projectMenuItem").count();
+    shots.push(await shot("file-dropdown", "headerMenu"));
+    await page.keyboard.press("Escape"); await sleep(300);
+    log("28 step", "depth change 1");
+    // Depth: a real change runs an analysis with the new depth; then back.
+    const r0 = sentRequests().size;
+    const depth0 = await frame.locator('header select[aria-label="Graph depth"]').inputValue();
+    await frame.locator('header select[aria-label="Graph depth"]').selectOption(depth0 === "1" ? "2" : "1");
+    for (let i = 0; i < 80 && sentRequests().size === r0; i++) await sleep(250);
+    await waitRenderer("webgl", 60000); await idle().catch(() => {}); await settle();
+    const depthRequests = sentRequests().size - r0;
+    log("28 step", "depth change 2");
+    await frame.locator('header select[aria-label="Graph depth"]').selectOption(depth0);
+    for (let i = 0; i < 80 && sentRequests().size === r0 + depthRequests; i++) await sleep(250);
+    await waitRenderer("webgl", 60000); await idle().catch(() => {}); await settle();
+    // Widths: the editor maximised, then narrower windows (search first, then the file dropdown give way).
+    const widths = [];
+    log("28 step", "widths");
+    // Window sizes only (the command palette closed the window on a fresh workspace; not used here).
+    widths.push({ name: "window 1600", ...(await headerState()) });
+    await windowBounds(2400, 1000); widths.push({ name: "window 2400", ...(await headerState()) }); shots.push(await shot("header-wide", "header"));
+    for (const w of [1000, 760, 560, 470]) { await windowBounds(w, 1000); widths.push({ name: `window ${w}`, ...(await headerState()) }); }
+    shots.push(await shot("header-narrow", "header"));
+    await windowBounds(1600, 1000);
+    const p = [];
+    const want = ["logo", "file", "depth", "search", "download", "trace", "generate"];
+    if (JSON.stringify(h0.roles) !== JSON.stringify(want)) p.push(`header roles ${JSON.stringify(h0.roles)}`);
+    if (h0.brandText || h0.refresh || h0.autoLayout) p.push(`header extras ${JSON.stringify({ brand: h0.brandText, refresh: h0.refresh, autoLayout: h0.autoLayout })}`);
+    if (h0.trace.text || h0.trace.label !== "Trace mode" || !h0.trace.pressed || !h0.trace.title) p.push(`trace button ${JSON.stringify(h0.trace)}`);
+    if (root.canvasPicker || root.canvasDepth || root.rootPanel) p.push(`canvas still has header controls ${JSON.stringify(root)}`);
+    if (files < 1) p.push("file dropdown empty");
+    if (depthRequests < 1) p.push("depth change ran no analysis");
+    for (const w of widths) if (w.overflowX || w.clipped.length || JSON.stringify(w.roles) !== JSON.stringify(want)) p.push(`${w.name}: overflow ${w.overflowX}, clipped ${w.clipped}, roles ${w.roles.length}`);
+    if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify(widths.map((w) => ({ n: w.name, width: w.width, rows: w.rows, widths: w.widths }))));
+    return { header: { roles: h0.roles, trace: h0.trace, fileTitle: h0.fileTitle, fileEllipsis: h0.fileEllipsis, buttons: h0.buttons }, root, files, depthRequests, widths: widths.map((w) => ({ name: w.name, width: w.width, height: w.height, rows: w.rows, widths: w.widths })), shots };
+  });
+
+  await check("29. Scaffold Lab removed; context menu still selects; no scaffold messages", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const ps = await panStart();
+    await page.mouse.click(ps.x, ps.y, { button: "right" }); await sleep(500);
+    const afterPane = await exp(() => ({ dialog: document.querySelectorAll('[aria-label="Scaffold Lab"], .scaffoldFloatingPanel').length, text: /Scaffold/i.test(document.body.innerText) }));
+    await page.keyboard.press("Escape");
+    await cameraOnCards(); await page.keyboard.press("Escape"); await idle();
+    let cards = (await webglCards()).filter((c) => c.rect.w > 60);
+    if (!cards.length) { await cameraOnCards(); await page.keyboard.press("Escape"); await idle(); cards = (await webglCards()).filter((c) => c.rect.w > 60); }
+    const o = await frameOffset();
+    const target = (await exp((list) => list.filter((c) => document.elementFromPoint(c.rect.x + c.rect.w / 2, c.rect.y + 14)?.tagName === "CANVAS"), cards))[0];
+    if (!target) throw new Error("no clickable card");
+    await page.mouse.click(target.rect.x + target.rect.w / 2 + o.dx, target.rect.y + 14 + o.dy, { button: "right" }); await sleep(600);
+    const s = await raw();
+    const entries = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => /scaffold/i.test(x.event)).length);
+    const patchMsgs = pipeline().filter((r) => /patch/i.test(r.event ?? "") || /patch/i.test(JSON.stringify(r.type ?? ""))).length;
+    const p = [];
+    if (afterPane.dialog || afterPane.text) p.push(`scaffold UI present ${JSON.stringify(afterPane)}`);
+    if (s.selectedNodeId !== target.id) p.push(`right click did not select (${s.selectedNodeId} vs ${target.id})`);
+    if (entries || patchMsgs) p.push(`scaffold events ${entries}, patch messages ${patchMsgs}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { paneRightClick: afterPane, nodeRightClickSelected: target.id, scaffoldEvents: entries, patchMessages: patchMsgs };
+  });
+
+  await check("30. Trace: icon-only toggle, scope in the canvas trace controls, steps, Finish, restore", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const before = await raw(); const nodes0 = (await canvasState()).nodes;
+    const groups0 = (await raw()).groups ?? null;
+    await frame.locator(".traceBtn").click(); await sleep(800);
+    // The trace analysis may show the loading overlay first; the canvas trace controls (with the scope) follow.
+    await frame.locator(".cgTraceScope select").first().waitFor({ timeout: 20000 }).catch(() => {});
+    const on = await exp(() => ({ pressed: document.querySelector(".traceBtn").getAttribute("aria-pressed"), headerSelects: document.querySelectorAll("header select").length, scope: Boolean(document.querySelector(".cgTraceScope select")), hint: document.querySelector(".cgTraceHint")?.textContent ?? null, generate: document.querySelector("header .primaryBtn").textContent.trim() }));
+    const shots = [await shot("trace-on-header", "header")];
+    await frame.locator("header .primaryBtn").click();
+    await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 60000 });
+    const total = Number((await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().innerText()).split("/")[1]);
+    const next = frame.getByRole("button", { name: "->", exact: true }).first();
+    const prev = frame.getByRole("button", { name: "<-", exact: true }).first();
+    for (let i = 0; i < Math.min(3, total); i++) await next.click();
+    await prev.click();
+    const step = await frame.locator(".cgTraceCount").first().innerText();
+    shots.push(await shot("trace-controls", ".cgTraceDock"), await shot("trace-active"));
+    // Scope change in the canvas trace controls (the same handler as before): Current Depth reloads the trace.
+    let scope = null;
+    // (#79 and earlier kept the scope selector in the header: used when comparing against that build.)
+    const scopeSel = (await frame.locator(".cgTraceScope select").count()) ? ".cgTraceScope select" : 'header select[aria-label="Trace scope"]';
+    if (await frame.locator(scopeSel).count()) {
+      await frame.locator(scopeSel).selectOption("current-depth");
+      await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 60000 }).catch(() => {});
+      scope = await exp((sel) => ({ value: document.querySelector(sel)?.value, count: document.querySelector(".cgTraceCount")?.textContent ?? null }), scopeSel);
+      await frame.locator(scopeSel).selectOption("single-file");
+      await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 60000 }).catch(() => {});
+    }
+    // Finish (at the last step) ends Trace mode (exitTraceMode); otherwise the Trace button does.
+    let finished = null;
+    const total2 = Number(((await frame.locator(".cgTraceCount").first().innerText().catch(() => "0 / 999")).split("/")[1] ?? "999").trim());
+    if (total2 <= 60) {
+      for (let i = 0; i < total2 + 1; i++) { if (await frame.getByRole("button", { name: "끝", exact: true }).count()) break; await next.click(); }
+      await frame.getByRole("button", { name: "끝", exact: true }).click(); await sleep(1200);
+      finished = await exp(() => ({ traceOn: document.querySelector(".traceBtn").getAttribute("aria-pressed") }));
+    }
+    if ((await exp(() => document.querySelector(".traceBtn").getAttribute("aria-pressed"))) === "true") { await frame.locator(".traceBtn").click(); await sleep(1500); }
+    await waitRenderer("webgl", 60000); await idle().catch(() => {}); await settle();
+    const after = await raw(); const nodes1 = (await canvasState()).nodes;
+    const exitEvent = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => x.event === "trace.exit").slice(-1)[0]?.detail ?? null);
+    const groupsSame = JSON.stringify(after.groups ?? null) === JSON.stringify(groups0);
+    result.motion.check30 = { on, total, step, finished, scope, nodes: [nodes0, nodes1], exit: exitEvent, groupsSame, collapsedBefore: (groups0 ?? []).filter((g) => g.collapsed).length, collapsedAfter: (after.groups ?? []).filter((g) => g.collapsed).length };
+    const p = [];
+    if (on.pressed !== "true" || on.headerSelects !== 1 || !on.scope || on.generate !== "Load Trace") p.push(`trace on ${JSON.stringify(on)}`);
+    if (!/^2 \/ /.test(step) && total >= 3) p.push(`stepping ${step}`);
+    if (nodes1 !== nodes0) p.push(`graph not restored: ${nodes0} -> ${nodes1} nodes (exit ${JSON.stringify(exitEvent)}, groups same ${groupsSame}, before ${JSON.stringify(groups0).slice(0, 300)}, after ${JSON.stringify(after.groups ?? null).slice(0, 300)})`);
+    if (after.semanticZoom?.mode !== before.semanticZoom?.mode) p.push(`view mode ${before.semanticZoom?.mode} -> ${after.semanticZoom?.mode}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { on, total, step, finished, scope, restored: { nodes: nodes1, mode: after.semanticZoom?.mode, exit: exitEvent, groupsSame }, shots };
+  });
+
+  await check("31. Inspector: right and bottom, settings, section visibility, evidence and focus, resize", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    await showInspectorG(); await placeInspector("Right"); await quiet();
+    if (!(await cameraOnCards())) throw new Error("no node to select");
+    await quiet();
+    const base = await layoutState();
+    const sel = await exp(() => ({ view: Boolean(document.querySelector(".selectedNodeView")), evidence: document.querySelectorAll(".selectedNodeEvidenceCard").length, focusButtons: document.querySelectorAll(".evidenceFocusBtn").length, sections: [...document.querySelectorAll(".inspector .panel")].map((p) => p.className.split(" ").find((c) => c.startsWith("panel--")) ?? "panel").length }));
+    const shots = [await shot("inspector-right", ".inspector")];
+    let focus = null;
+    if (sel.focusButtons) {
+      await frame.locator(".evidenceFocusBtn").first().click(); await idle().catch(() => {}); await settle();
+      const s = await raw(); focus = { explicit: s.edgeFocus?.scope?.explicitEdgeIds?.length ?? 0, nodes: s.edgeFocus?.focus?.nodes?.length ?? 0 };
+      await frame.locator(".evidenceFocusBtn").first().click(); await sleep(400);
+    }
+    // Settings: enter, hide and show a section, back.
+    await frame.locator('button[title="Settings"]').first().click(); await sleep(300);
+    shots.push(await shot("inspector-settings", ".inspector"));
+    // Section visibility (Shown / Hidden chip) and order (Move down, then Move up): both changed, then restored.
+    const shown = () => exp(() => document.querySelectorAll(".inspectorToggleChip.isActive").length);
+    const order = () => exp(() => [...document.querySelectorAll(".inspectorSectionRow")].map((r) => r.textContent.trim().slice(0, 18)).join("|"));
+    let visibility = null, reorder = null;
+    if (await frame.locator(".inspectorToggleChip").count()) {
+      const count0 = await shown(); await frame.locator(".inspectorToggleChip").first().click(); await sleep(200); const count1 = await shown(); await frame.locator(".inspectorToggleChip").first().click(); await sleep(200);
+      visibility = { before: count0, hidden: count1, restored: await shown() };
+      const o0 = await order(); await frame.locator('.inspectorSectionRow button[title="Move down"]').first().click(); await sleep(200); const o1 = await order(); await frame.locator('.inspectorSectionRow').nth(1).locator('button[title="Move up"]').click(); await sleep(200);
+      reorder = { changed: o1 !== o0, restored: (await order()) === o0 };
+    }
+    await frame.locator('button[title="Back to Inspector"]').first().click(); await sleep(300);
+    await placeInspector("Bottom"); await quiet();
+    const bottom = await exp(() => { const i = document.querySelector(".inspector"); return { placement: i.className, scrollX: i.querySelector(".inspectorBody")?.scrollWidth > i.querySelector(".inspectorBody")?.clientWidth }; });
+    shots.push(await shot("inspector-bottom", ".inspector"));
+    await dragResizer(0, -60); await quiet();
+    await placeInspector("Right"); await quiet();
+    await dragResizer(-60, 0); await quiet();
+    await hideInspectorG(); await showInspectorG(); await quiet();
+    const s1 = await layoutState();
+    const p = [];
+    if (!sel.view) p.push("no selected node view");
+    if (visibility && (visibility.hidden !== visibility.before - 1 || visibility.restored !== visibility.before)) p.push(`section visibility ${JSON.stringify(visibility)}`);
+    if (reorder && (!reorder.changed || !reorder.restored)) p.push(`section order ${JSON.stringify(reorder)}`);
+    if (s1.sig !== base.sig || s1.revision !== base.revision || Math.abs(s1.zoom - base.zoom) > 1e-6) p.push("Inspector changes moved the graph or reset the profile/zoom");
+    if (p.length) throw new Error(p.join("; "));
+    return { selected: sel, focus, visibility, reorder, bottom, stable: { sameLayout: s1.sig === base.sig, revision: s1.revision, zoom: s1.zoom }, shots };
+  });
+
+  await check("32. node diagnostics: badges, class member, summary, Inspector list, sizes unchanged, both renderers, themes", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    await hideInspectorG(); await clickFit(); await quiet();
+    const summary = await exp(() => { const b = document.querySelector(".cgDiagSummary"); return b ? { text: b.textContent.trim(), label: b.getAttribute("aria-label"), title: b.title, parts: b.querySelectorAll(".cgDiagSummaryPart").length } : null; });
+    const shots = [await shot("diag-webgl-dark")];
+    const cards = await webglCards();
+    // React Flow (the same state): badge markup, the WebGL card bounds, card heights with and without a badge.
+    writeRenderer("reactflow"); await rfReady();
+    const rf = await exp(() => {
+      const card = (el) => el.closest(".cgNode").getBoundingClientRect();
+      const badges = [...document.querySelectorAll(".react-flow__node .cgDiagBadge")].map((b) => ({ text: b.textContent.trim(), icon: Boolean(b.querySelector(".cgDiagIcon svg")), h: +b.getBoundingClientRect().height.toFixed(1), cls: b.className }));
+      const member = [...document.querySelectorAll(".react-flow__node .cgChildDiagBadge")].map((b) => ({ text: b.textContent.trim(), icon: Boolean(b.querySelector(".cgDiagIcon svg")), row: b.closest(".cgChildNode")?.querySelector(".cgChildTitle")?.textContent ?? null }));
+      const fn = [...document.querySelectorAll(".react-flow__node .cgNode")].filter((n) => !n.querySelector(".cgChildList"));
+      const withBadge = fn.filter((n) => n.querySelector(".cgDiagBadge")).map((n) => +n.getBoundingClientRect().height.toFixed(2));
+      const without = fn.filter((n) => !n.querySelector(".cgDiagBadge")).map((n) => +n.getBoundingClientRect().height.toFixed(2));
+      const ring = [...document.querySelectorAll(".react-flow__node .cgNode--hasError")].length;
+      return { badges, member, heights: { withBadge, without }, ring, zoom: document.querySelector(".react-flow__viewport").style.transform };
+    });
+    const bounds = (await rfBounds(cards.slice(0, 40))).filter((x) => !x.missing);
+    const worst = (k) => +Math.max(0, ...bounds.map((x) => Math.abs(x[k]))).toFixed(2);
+    shots.push(await shot("diag-reactflow-dark"));
+    themeSetting = "Default Light Modern"; writeRenderer("reactflow"); await sleep(1500); await settle();
+    shots.push(await shot("diag-reactflow-light"));
+    writeRenderer("webgl"); await waitRenderer("webgl"); await sleep(1200); await settle();
+    shots.push(await shot("diag-webgl-light"));
+    themeSetting = "Default Dark Modern"; writeRenderer("webgl"); await sleep(1500); await settle();
+    // Summary -> Inspector Analysis: every diagnostic listed (attributed or not), long messages wrap, a row navigates.
+    await frame.locator(".cgDiagSummary").click(); await sleep(900);
+    const list = await exp(() => {
+      const panel = document.querySelector(".inspector .panel--analysis");
+      const rows = [...(panel?.querySelectorAll(".analysisDiagRow") ?? [])];
+      const r = panel?.getBoundingClientRect();
+      return { panel: Boolean(panel), inView: r ? r.top < window.innerHeight && r.bottom > 0 : false, rows: rows.length, icons: rows.filter((x) => x.querySelector(".analysisDiagIcon")).length, overflow: rows.filter((x) => x.scrollWidth > x.clientWidth + 1).length, longest: Math.max(0, ...rows.map((x) => x.querySelector(".analysisDiagMessage")?.textContent.length ?? 0)) };
+    });
+    shots.push(await shot("inspector-diagnostics", ".inspector"));
+    const tabs0 = await page.locator(".tabs-container .tab").allInnerTexts().catch(() => []);
+    await frame.locator(".analysisDiagRow.analysisInteractiveRow").first().click(); await sleep(1500);
+    const active = await page.locator(".tabs-container .tab.active").first().innerText().catch(() => null);
+    const sel = (await raw()).selectedNodeId;
+    shots.push(await shot("diag-selected"));
+    const p = [];
+    if (!summary || !/\d/.test(summary.text)) p.push(`summary ${JSON.stringify(summary)}`);
+    if (!rf.badges.length || rf.badges.some((b) => !b.icon || !/^\d+$/.test(b.text))) p.push(`badges ${JSON.stringify(rf.badges)}`);
+    if (!rf.member.length) p.push("no class member badge");
+    if (rf.heights.withBadge.length && rf.heights.without.length && Math.max(...rf.heights.withBadge) > Math.max(...rf.heights.without) + 0.5) p.push(`badge changed card height ${JSON.stringify(rf.heights)}`);
+    if (worst("dx") > 1.5 || worst("dy") > 1.5 || worst("dw") > 2 || worst("dh") > 1.5) p.push(`React Flow vs WebGL bounds ${JSON.stringify({ dx: worst("dx"), dy: worst("dy"), dw: worst("dw"), dh: worst("dh") })}`);
+    if (!list.panel || !list.rows || list.overflow) p.push(`Inspector list ${JSON.stringify(list)}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { summary, rf: { badges: rf.badges, member: rf.member, heights: rf.heights, ring: rf.ring }, bounds: { compared: bounds.length, dx: worst("dx"), dy: worst("dy"), dw: worst("dw"), dh: worst("dh") }, list, navigation: { activeTab: active, tabsBefore: tabs0.length, selected: sel }, shots };
+  });
+
+  await check("33. diagnostics summary with an unattributed, long diagnostic (Inspector list wraps)", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const chip = await exp(() => { const b = document.querySelector(".cgDiagSummary"); if (!b) return null; const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height) }; });
+    if (!chip) throw new Error("no diagnostics summary");
+    const shots = [await shot("diag-summary", ".cgDiagSummary")];
+    await frame.locator(".cgDiagSummary").click(); await sleep(900);
+    const list = await exp(() => {
+      const panel = document.querySelector(".inspector .panel--analysis"); const rows = [...(panel?.querySelectorAll(".analysisDiagRow") ?? [])];
+      return { rows: rows.length, overflow: rows.filter((x) => x.scrollWidth > x.clientWidth + 1).length, longest: Math.max(0, ...rows.map((x) => x.querySelector(".analysisDiagMessage")?.textContent.length ?? 0)), locations: rows.map((x) => x.querySelector(".analysisDiagLocation")?.textContent ?? "") };
+    });
+    shots.push(await shot("inspector-diagnostics-long", ".inspector"));
+    if (!list.rows || list.overflow) throw new Error(`list ${JSON.stringify(list)}`);
+    return { chip, list, shots };
   });
 
   if (process.env.MOTION_SHOTS !== "0") {

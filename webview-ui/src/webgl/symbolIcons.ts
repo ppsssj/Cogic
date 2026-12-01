@@ -4,7 +4,7 @@
  * cached Path2D. Size, position and colour come from the style probe (`.cgNodeIcon` in webgl.css). No background,
  * shadow or glow: the icon is its strokes only.
  */
-import { SYMBOL_ICONS, type SymbolIconKind } from "./symbolIconSets";
+import { SYMBOL_ICONS, type SymbolIcon, type SymbolIconKind } from "./symbolIconSets";
 
 /** Stroke weight at 100 % zoom, in CSS pixels (medium weight for the 18 px icon). */
 export const ICON_STROKE_PX = 1.85;
@@ -35,7 +35,12 @@ function path2d(d: string): Path2D {
 
 /** Paints `kind` into the square (x, y, size): its optical view box fills the square. */
 export function paintSymbolIcon(ctx: CanvasRenderingContext2D, kind: SymbolIconKind, x: number, y: number, size: number, color: string) {
-  const icon = SYMBOL_ICONS[kind];
+  paintIcon(ctx, SYMBOL_ICONS[kind], x, y, size, color);
+}
+
+/** Paints an icon into the square (x, y, size). `stroke`: in CSS px (default: the symbol icons' weight), or, with
+ *  `gridStroke`, in the icon's own grid units (Lucide's 2). */
+export function paintIcon(ctx: CanvasRenderingContext2D, icon: SymbolIcon | undefined, x: number, y: number, size: number, color: string, gridStroke?: number) {
   if (!icon || size <= 0) return;
   const [vx, vy, vw, vh] = icon.viewBox;
   const s = size / Math.max(vw, vh);
@@ -44,7 +49,7 @@ export function paintSymbolIcon(ctx: CanvasRenderingContext2D, kind: SymbolIconK
   ctx.scale(s, s);
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
-  ctx.lineWidth = ICON_STROKE_PX / s;
+  ctx.lineWidth = gridStroke ?? ICON_STROKE_PX / s;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const base = ctx.globalAlpha;

@@ -573,3 +573,70 @@ body.vscode-light .cgDesign {
 .cgDesign .react-flow__node .cgNodeTop:not(:has(.cgDiagBadge)) {
   gap: 0;
 }
+
+/*
+ * P17-G.1d node diagnostics, both renderers (WebGL reads these through the style probe): a compact badge, severity
+ * icon and count, the same height as before or less, so card sizes and layout do not change; and a quiet severity
+ * ring on the card. Selected and search states keep their own rings; healthy cards show nothing.
+ */
+.cgDesign.cgDesign .cgDiagBadge,
+.cgDesign.cgDesign .cgChildDiagBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 4px;
+  letter-spacing: 0;
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cgDesign.cgDesign .cgDiagBadge {
+  height: 16px;
+  padding: 0 5px 0 4px;
+  font-size: 10px;
+}
+
+.cgDesign.cgDesign .cgChildDiagBadge {
+  height: 14px;
+  padding: 0 4px 0 3px;
+  font-size: 9px;
+}
+
+.cgDesign .cgDiagIcon {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+}
+
+.cgDesign .cgDiagIcon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cgDesign.cgDesign .cgDiagBadge--error,
+.cgDesign.cgDesign .cgChildDiagBadge--error {
+  color: color-mix(in srgb, var(--error) 78%, var(--fg));
+  background: color-mix(in srgb, var(--error) 12%, var(--cg-card-surface));
+  border-color: color-mix(in srgb, var(--error) 38%, transparent);
+}
+
+.cgDesign.cgDesign .cgDiagBadge--warning,
+.cgDesign.cgDesign .cgChildDiagBadge--warning {
+  color: color-mix(in srgb, var(--warning) 80%, var(--fg));
+  background: color-mix(in srgb, var(--warning) 12%, var(--cg-card-surface));
+  border-color: color-mix(in srgb, var(--warning) 38%, transparent);
+}
+
+.cgDesign.cgDesign .cgNode.cgNode--hasError:not(.cgNode--selected):not(.cgNode--searchHit) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--error) 52%, transparent), var(--cg-lift);
+}
+
+.cgDesign.cgDesign .cgNode.cgNode--hasWarning:not(.cgNode--selected):not(.cgNode--searchHit) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warning) 52%, transparent), var(--cg-lift);
+}

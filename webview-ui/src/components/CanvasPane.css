@@ -1323,109 +1323,79 @@ body.vscode-light .canvas {
   color: color-mix(in srgb, var(--accent) 72%, var(--vscode-editor-foreground, #ccc));
 }
 
-/* Root panel: root file, depth, refresh, and the current root */
-.cgRootPanel {
-  position: absolute;
+/* Root banner (G.1b composition: the current root and Clear root), P17-G.1d minimal surface */
+.rootBanner.canvasOverlay {
   left: 12px;
   top: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100% - 72px);
-  padding: 3px;
+  gap: 8px;
+  padding: 3px 3px 3px 10px;
+  border: 0;
   border-radius: 8px;
   background: var(--cg-ov-surface);
   box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
   color: var(--vscode-editor-foreground, #ccc);
-  font-size: 12px;
+  max-width: calc(100% - 72px);
 }
 
-.cgRootPanel:not(:has(.cgRootControls)):not(:has(.rootBanner)) {
-  display: none;
+.rootBanner .rootIcon {
+  flex: 0 0 auto;
+  color: var(--cg-ov-muted);
 }
 
-.cgRootPanelSlot,
-.cgRootControls {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+.rootBanner .rootText {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.cgRootPanel .projectPicker,
-.cgRootPanel .depthControl {
-  height: 28px;
+.rootBanner .rootText b {
+  font-weight: 600;
+}
+
+.rootBanner .btnGhost {
+  box-shadow: none;
+  background: transparent;
+  flex: 0 0 auto;
+}
+
+.rootBanner .btnGhost:hover {
+  background: var(--cg-ov-hover);
+}
+
+/* Trace scope (moved from the header, P17-G.1d) and the hint before a trace is loaded */
+.cgTraceScope select {
+  height: 26px;
+  padding: 0 6px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--vscode-editor-foreground, #ccc);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.cgRootPanel .projectPicker:hover,
-.cgRootPanel .projectPicker--open,
-.cgRootPanel .depthControl:hover {
-  filter: none;
+.cgTraceScope select:hover {
   background: var(--cg-ov-hover);
 }
 
-.cgRootPanel .projectPicker {
-  gap: 6px;
-  padding: 0 8px;
-  max-width: 280px;
-}
-
-.cgRootPanel .projectPickerIcon {
-  width: 14px;
-  height: 14px;
-  color: var(--cg-ov-muted);
-  flex: 0 0 auto;
-}
-
-.cgRootPanel .projectName {
-  max-width: 200px;
-}
-
-.cgRootPanel .depthControl {
-  gap: 6px;
-  padding: 0 4px 0 10px;
-  box-shadow: -1px 0 0 var(--cg-ov-ring);
-  border-radius: 0 6px 6px 0;
-}
-
-.cgRootPanel .depthSelect {
-  min-width: 0;
-  font-weight: 600;
+.cgTraceScope select option {
+  background: var(--vscode-editor-background, #1e1e1e);
   color: var(--vscode-editor-foreground, #ccc);
 }
 
-.depthCaption,
-.cgRootCaption {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.cgTraceControls .cgTraceScope {
+  padding-right: 4px;
+  margin-right: 2px;
+  box-shadow: 1px 0 0 var(--cg-ov-ring);
+}
+
+.cgTraceHint {
+  padding: 0 8px;
+  font-size: 12px;
   color: var(--cg-ov-muted);
-}
-
-.cgRootPanel .cgRootRefresh {
-  width: 28px;
-  height: 28px;
-  color: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 80%, transparent);
-}
-
-.cgRootPanel .cgRootRefresh:hover {
-  background: var(--cg-ov-hover);
-}
-
-.cgRootPanel .rootBanner {
-  position: static;
-  gap: 6px;
-  padding: 0 2px 0 10px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: -1px 0 0 var(--cg-ov-ring);
+  white-space: nowrap;
 }
 
 /* shared compact buttons on the canvas */
@@ -1448,15 +1418,6 @@ body.vscode-light .canvas {
 .canvas .btnGhost:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.cgRootPanel .btnGhost {
-  box-shadow: none;
-  background: transparent;
-}
-
-.cgRootPanel .btnGhost:hover {
-  background: var(--cg-ov-hover);
 }
 
 .selectionBanner {
@@ -1626,4 +1587,47 @@ body.vscode-light .canvas {
 .cgCompatRetry:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* P17-G.1d TypeScript diagnostics summary: severity icons and counts; the details are in the Inspector (Analysis) */
+.cgDiagSummary {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--cg-ov-surface);
+  box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
+  color: var(--vscode-editor-foreground, #ccc);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.cgDiagSummary:hover {
+  background: color-mix(in srgb, var(--cg-ov-surface) 88%, var(--vscode-editor-foreground, #ccc) 12%);
+}
+
+.rootBanner ~ .cgDiagSummary {
+  top: 50px;
+}
+
+.cgDiagSummaryPart {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cgDiagSummaryPart--error {
+  color: color-mix(in srgb, var(--error) 80%, var(--vscode-editor-foreground, #ccc));
+}
+
+.cgDiagSummaryPart--warning {
+  color: color-mix(in srgb, var(--warning) 82%, var(--vscode-editor-foreground, #ccc));
 }

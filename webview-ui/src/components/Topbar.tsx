@@ -6,11 +6,9 @@ import {
   GitBranch,
   Loader2,
   Play,
-  RefreshCw,
   Search,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import logoLightUrl from "../../../assets/logo.svg";
 import logoDarkUrl from "../../../assets/logo2.svg";
 import "./Topbar.css";
@@ -30,13 +28,9 @@ type Props = {
   graphDepth: number;
   onPickFile: (filePath: string) => void;
   onGraphDepthChange: (depth: number) => void;
-  onRefresh: () => void;
   onGenerate: () => void;
-  /** P17-G.1c: where the root controls (file, depth, refresh) are drawn: the canvas Root panel. */
-  rootSlot?: HTMLElement | null;
   traceMode: boolean;
   traceScope: TraceScope;
-  onTraceScopeChange: (scope: TraceScope) => void;
   onToggleTraceMode: () => void;
   onExportJson: () => void;
   onExportJpg: () => void;
@@ -56,12 +50,9 @@ export function Topbar({
   graphDepth,
   onPickFile,
   onGraphDepthChange,
-  onRefresh,
   onGenerate,
-  rootSlot,
   traceMode,
   traceScope,
-  onTraceScopeChange,
   onToggleTraceMode,
   onExportJson,
   onExportJpg,
@@ -153,10 +144,20 @@ export function Topbar({
     };
   }, [exportMenuOpen, pickerOpen]);
 
-  // P17-G.1c: the root controls (which file is analysed, how deep, refresh) live in the canvas Root panel, next to the
-  // root they set. Same elements and handlers as before, drawn through a portal; nothing is drawn until the slot exists.
-  const rootControls = (
-    <div className="cgRootControls">
+  return (
+    <header
+      className={[
+        "topbar",
+        traceMode ? "topbar--traceOn" : "",
+        traceMode ? `topbar--trace-${traceScope}` : "",
+      ].join(" ")}
+    >
+      {/* P17-G.1d header, exactly: logo, file, depth, search (the free width), Download, Trace, Generate. */}
+      <div className="brand" title="Cogic">
+        <img className="brandLogoIcon logoLight" src={logoLightUrl} alt="Cogic" />
+        <img className="brandLogoIcon logoDark" src={logoDarkUrl} alt="Cogic" />
+      </div>
+
       <div className="projectPickerWrap" ref={pickerRef}>
         <button
           className={[
@@ -166,7 +167,8 @@ export function Topbar({
           type="button"
           onClick={togglePicker}
           aria-expanded={pickerOpen}
-          title="Root file: the file the graph is built from"
+          title={activeWorkspaceFile?.path ?? activeFilePath ?? projectName}
+          aria-label="File"
         >
           <FileCode2 className="icon projectPickerIcon" />
           <span className="projectName">
@@ -226,7 +228,6 @@ export function Topbar({
       </div>
 
       <label className="depthControl" title="How many additional external hops to preload into the graph">
-        <span className="depthCaption">Depth</span>
         <select
           className="depthSelect"
           value={String(graphDepth)}
@@ -247,32 +248,6 @@ export function Topbar({
           <option value="3">3 · two more</option>
         </select>
       </label>
-
-      <button
-        className="iconBtn cgRootRefresh"
-        title="Refresh (active file)"
-        aria-label="Refresh (active file)"
-        type="button"
-        onClick={onRefresh}
-      >
-        <RefreshCw className="icon" />
-      </button>
-    </div>
-  );
-
-  return (
-    <header
-      className={[
-        "topbar",
-        traceMode ? "topbar--traceOn" : "",
-        traceMode ? `topbar--trace-${traceScope}` : "",
-      ].join(" ")}
-    >
-      {/* P17-G.1c header: logo, search (takes the free width), Download, Trace, Generate. */}
-      <div className="brand" title="Cogic">
-        <img className="brandLogoIcon logoLight" src={logoLightUrl} alt="Cogic" />
-        <img className="brandLogoIcon logoDark" src={logoDarkUrl} alt="Cogic" />
-      </div>
 
       <div className="searchWrap">
         <div className="searchBox">
@@ -360,39 +335,21 @@ export function Topbar({
         </div>
 
         <button
-          className={["traceBtn", traceMode ? "traceBtn--on" : ""].join(" ")}
+          className={["iconBtn", "traceBtn", traceMode ? "traceBtn--on" : ""].join(" ")}
           title={traceMode ? "Trace mode ON" : "Trace mode OFF"}
+          aria-label="Trace mode"
           type="button"
           onClick={onToggleTraceMode}
           aria-pressed={traceMode}
         >
           <GitBranch className="icon" />
-          <span>Trace</span>
         </button>
-
-        {traceMode ? (
-          <label
-            className="traceScopeControl depthControl"
-            title="Choose how far trace mode can expand"
-          >
-            <select
-              className="depthSelect"
-              value={traceScope}
-              onChange={(e) => onTraceScopeChange(e.target.value as TraceScope)}
-              aria-label="Trace scope"
-            >
-              <option value="single-file">Single File</option>
-              <option value="current-depth">Current Depth</option>
-            </select>
-          </label>
-        ) : null}
 
         <button className="primaryBtn" type="button" onClick={onGenerate}>
           <Play className="icon primaryBtnIcon" />
           {traceMode ? "Load Trace" : "Generate"}
         </button>
       </div>
-      {rootSlot ? createPortal(rootControls, rootSlot) : null}
     </header>
   );
 }

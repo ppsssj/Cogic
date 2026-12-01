@@ -1126,3 +1126,253 @@
   outline: 1px solid var(--vscode-focusBorder, #38bdf8);
   outline-offset: 1px;
 }
+
+/*
+ * P17-G.1d Inspector design, on the WebGL graph design: neutral solid surfaces from the theme (no white overlays,
+ * which were wrong on light themes), one hairline per level, small radii (4-8 px), weights 500-600, no hover
+ * translate, no gradient or decorative shadow. Information, layout and behaviour are unchanged (the bottom Inspector
+ * keeps its horizontal scrolling). Scoped to .inspector.
+ */
+.inspector {
+  --ins-surface: color-mix(in srgb, var(--vscode-editor-background, #1e1e1e) 94%, var(--vscode-editor-foreground, #ccc) 6%);
+  --ins-row: color-mix(in srgb, var(--vscode-editor-background, #1e1e1e) 97%, var(--vscode-editor-foreground, #ccc) 3%);
+  --ins-line: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 11%, transparent);
+  --ins-line-strong: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 18%, transparent);
+  --ins-hover: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 7%, transparent);
+  --ins-muted: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 62%, transparent);
+  --ins-accent: var(--vscode-focusBorder, var(--accent));
+}
+
+body.vscode-light .inspector {
+  --ins-line: color-mix(in srgb, var(--vscode-editor-foreground, #333) 14%, transparent);
+  --ins-line-strong: color-mix(in srgb, var(--vscode-editor-foreground, #333) 22%, transparent);
+}
+
+/* header */
+.inspector .inspectorHeader h1 {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.inspector .inspectorHeader p {
+  font-weight: 500;
+  color: var(--ins-muted);
+}
+
+/* top-level sections: one hairline box, header caption, no fill stacking */
+.inspector .panel {
+  border-radius: 6px;
+  border-color: var(--ins-line);
+  background: var(--ins-surface);
+  box-shadow: none;
+}
+
+.inspector .panelHeader {
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ins-muted);
+}
+
+.inspector .panelBody {
+  padding: 10px;
+  gap: 10px;
+}
+
+.inspector .panelToggleBtn:hover {
+  background: var(--ins-hover);
+}
+
+/* inner rows: flat, separated by a hairline instead of a box each */
+.inspector .kvList {
+  gap: 0;
+}
+
+.inspector .kvRow {
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--ins-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.inspector .kvList > .kvRow:last-child {
+  border-bottom: 0;
+}
+
+.inspector .kvKey {
+  color: var(--ins-muted);
+  opacity: 1;
+}
+
+.inspector .kvVal {
+  opacity: 0.92;
+}
+
+.inspector .sectionTitle,
+.inspector .tagKind {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.inspector .tagName {
+  font-weight: 600;
+}
+
+.inspector .tag {
+  border-radius: 4px;
+  border-color: var(--ins-line);
+  background: var(--ins-row);
+}
+
+/* compact buttons */
+.inspector .smallBtn,
+.inspector .btnGhost {
+  border-radius: 6px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.inspector .smallBtn:hover,
+.inspector .btnGhost:hover {
+  transform: none;
+  background: var(--ins-hover);
+}
+
+.inspector .smallBtn.isActive {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ins-accent) 45%, transparent);
+}
+
+/* evidence, runtime variables, flows, aggregate items: flat rows, small radius, no lift on hover */
+.inspector .selectedNodeEvidenceCard,
+.inspector .runtimeVarCard,
+.inspector .inspectorFlowRow,
+.inspector .aggregateItem {
+  border-radius: 6px;
+  border-color: var(--ins-line);
+  background: var(--ins-row);
+  box-shadow: none;
+}
+
+.inspector .runtimeVarCard:hover,
+.inspector .inspectorFlowRow:hover,
+.inspector .analysisInteractiveRow:hover {
+  transform: none;
+  background: var(--ins-hover);
+}
+
+.inspector .runtimeVarCard.isPinned,
+.inspector .runtimeVarCard.isExpanded,
+.inspector .inspectorFlowRow--active {
+  border-color: color-mix(in srgb, var(--ins-accent) 50%, transparent);
+  box-shadow: none;
+}
+
+.inspector .inspectorFlowActive {
+  border-radius: 6px;
+  background: var(--ins-row);
+  box-shadow: none;
+}
+
+.inspector .inspectorFlowActiveTitle,
+.inspector .inspectorFlowActiveBadge,
+.inspector .inspectorNoticeTitle,
+.inspector .inspectorSettingsCardHeader h2,
+.inspector .inspectorMenuHeader span:first-child {
+  font-weight: 600;
+}
+
+/* notices, settings, menus */
+.inspector .inspectorNotice,
+.inspector .inspectorSettingsCard,
+.inspector .inspectorSectionRow {
+  border-radius: 6px;
+  border-color: var(--ins-line);
+  background: var(--ins-row);
+  box-shadow: none;
+}
+
+.inspector .inspectorMenu {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--ins-line-strong), 0 4px 12px color-mix(in srgb, black 18%, transparent);
+}
+
+.inspector .inspectorMenuOption {
+  border-radius: 6px;
+}
+
+.inspector .inspectorMenuOption.isActive {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ins-accent) 45%, transparent);
+}
+
+.inspector .inspectorToggleChip {
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* P17-G.1d diagnostics list (Analysis): severity icon, code, severity; wrapped message; mono location */
+.inspector .analysisDiagRow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 4px;
+}
+
+.inspector .analysisDiagRow.isActive {
+  background: color-mix(in srgb, var(--ins-accent) 10%, transparent);
+}
+
+.analysisDiagHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.analysisDiagIcon {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  color: var(--ins-muted, currentColor);
+}
+
+.analysisDiagIcon--error {
+  color: color-mix(in srgb, var(--error) 80%, var(--fg));
+}
+
+.analysisDiagIcon--warning {
+  color: color-mix(in srgb, var(--warning) 82%, var(--fg));
+}
+
+.analysisDiagCode {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.analysisDiagSeverity {
+  margin-left: auto;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ins-muted, currentColor);
+}
+
+.analysisDiagMessage {
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.analysisDiagLocation {
+  font-size: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.analysisDiagMore {
+  padding: 6px 4px 0;
+  font-size: 11px;
+}

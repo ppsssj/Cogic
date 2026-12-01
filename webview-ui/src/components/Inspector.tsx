@@ -86,6 +86,8 @@ type Props = {
   } | null;
   notice?: UINotice | null;
   onOpenDiagnostic: (diagnostic: CodeDiagnostic) => void;
+  /** P17-G.1d: a new value opens and shows the Analysis section (the canvas diagnostics summary was clicked). */
+  diagnosticsRequest?: number;
   onSelectGraphNode: (
     nodeId: string,
     origin?:
@@ -540,6 +542,7 @@ export function Inspector({
   runtimeMatch = null,
   notice,
   onOpenDiagnostic,
+  diagnosticsRequest = 0,
   onSelectGraphNode,
   onActivateGraphNode,
   inspectorSelectionOrigin = "graph",
@@ -767,6 +770,23 @@ export function Inspector({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!diagnosticsRequest) return;
+    let scroll = 0;
+    const raf = requestAnimationFrame(() => {
+      setSettingsMode(false);
+      setSectionVisible((prev) => (prev.analysis ? prev : { ...prev, analysis: true }));
+      setSectionOpen((prev) => (prev.analysis ? prev : { ...prev, analysis: true }));
+      scroll = requestAnimationFrame(() => {
+        document.querySelector(".inspector .panel--analysis")?.scrollIntoView({ block: "nearest" });
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(scroll);
+    };
+  }, [diagnosticsRequest]);
 
   const toggleSection = (key: SectionKey) => {
     setSectionOpen((prev) => ({ ...prev, [key]: !prev[key] }));

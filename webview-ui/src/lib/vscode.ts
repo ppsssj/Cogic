@@ -9,10 +9,6 @@
 export type {
   AnalysisRequestMeta,
   CodeDiagnostic,
-  DesignGraph,
-  DesignNode,
-  DesignEdge,
-  PatchPreview,
   TraceScope,
   WebviewToExtMessage,
   ExtToWebviewMessage,
@@ -86,8 +82,6 @@ export function isExtToWebviewMessage(x: unknown): x is ExtToWebviewMessage {
     t === "edgeFocus" ||
     t === "uiNotice" ||
     t === "flowExportResult" ||
-    t === "runtimeDebug" ||
-    t === "patchPreviewResult" ||
-    t === "patchApplyResult"
+    t === "runtimeDebug"
   );
 }
