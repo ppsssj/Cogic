@@ -1,3 +1,115 @@
+# P17-F — Unified transition engine (handoff)
+
+Branch `feat/p17f-transition-engine` from P17-E `9c9f7e8` (stacked on PR #73 → … → #67). Draft; do not merge.
+Earlier PRs were not modified. WebGL only. Raw data: `C:\dev\p13\p17-data\p17f-*`.
+
+> **Open defect, not resolved:** in the only real VS Code run that got far, WebGL fell back to React Flow during the
+> Auto wheel check (check 2). The reason was not captured, and the instrumented rerun was stopped by the memory
+> guard. Until this is understood, **transitions run only when Semantic Zoom or Edge Focus is enabled** (both hidden
+> flags, off by default). Default WebGL users see no change from P17-E.
+
+## 1. Design
+
+- **One engine, one clock, inside the WebGL scene's existing frame loop** (`scene.ts`: `trans`, `stepTransition`); no
+  second animation loop. The scene keeps the **target** (the laid-out vnodes it was given) and writes the
+  **displayed** values into the vnodes every frame. Culling, hit testing, keyboard controls, edge endpoints, labels
+  and badges therefore always use what is on screen. The last frame writes the target exactly.
+- **Interpolated:** node position, size and opacity; group bounds; edge endpoints (routes follow the displayed
+  nodes); edge opacity; the camera correction; Focus dimming.
+  - A group body is redrawn at its displayed size; its header is a separate texture, so text never stretches.
+  - Code cards move as textures; no texture is repainted for motion.
+- **Plan of a change** (`src/shared/transitionMath.ts`, pure, unit-tested), keyed by stable node and group IDs, so
+  unrelated elements are never morphed:
+  - persisting elements move from where they are displayed to the target;
+  - entering elements appear in place, carried by their nearest ancestor already on screen, fading in;
+  - exiting elements become ghosts that leave with their nearest remaining ancestor, fading out. Ghosts have no hit
+    target, label or keyboard control.
+- **Edges:** leaving edges fade out in the first 45 % of the transition and arriving ones fade in over the last 55 %.
+  An analyzed relation and the aggregate that takes it over are therefore never drawn at the same time. Persisting
+  edges stay and follow their ends. A leaving edge loses its label, badge, hit target and keyboard control at once.
+- **Interruptible:** a new target mid-transition starts from the displayed state (ghosts included); nothing snaps to
+  the old start or end.
+  - There are no completion callbacks; each frame derives from the current clock, so a stale transition cannot
+    overwrite a newer one. P17-E's layout revisions still guard the anchor.
+  - Input is never blocked. A wheel or pan cancels only the camera part; nodes finish moving.
+- **Camera:** a layout's camera correction runs on the transition's own clock and curve (`setViewport(..., {
+  withTransition })`). Node and camera are linear in the same eased parameter, so the anchor stays exactly in place in
+  every frame (unit-tested).
+- **Anchor policy (P17-E adjusted):**
+  - a group the user toggled keeps its place;
+  - an Auto level change caused by the wheel keeps **the point under the cursor**. The point is mapped through the
+    same element (exact), its representative (approximate), or an enclosing group (approximate); the kind is
+    recorded as `cursorVia`, and without a match it falls back to the viewport anchor;
+  - a View-button level change keeps the selection's representative;
+  - Focus Selection is an explicit camera move, so no correction applies;
+  - otherwise the selection, then the viewport centre.
+- **Timing** (`TRANSITION_MS`), initial values within the proposed ranges, with no distance boost:
+  - Edge Focus fade: 160 ms;
+  - group expand / collapse: 220 ms;
+  - level change: 240 ms;
+  - curve: ease-out cubic (no overshoot or bounce).
+
+  Reasoning: a fade below ~200 ms does not read as a delay after a click; movement needs enough time to follow a
+  neighbour; a level change touches the most elements. Not yet tuned by eye on real hardware.
+- **Exceptions:**
+  - Reduced motion (`prefers-reduced-motion`): duration 0.
+  - A new graph, a trace, export and React Flow change at once.
+  - Export first settles any running transition and camera move, so it never captures an in-between frame.
+  - Destroying the scene (fallback, context loss) drops ghosts and the clock.
+- **Not done** (recorded): the very long moves of P17-E (up to 13,000 px when Hono's `context.ts` opens) use the same
+  short duration, which is fast rather than smooth. Off-screen elements are still interpolated, which is cheap: math
+  per box, culled when drawn. Edges are re-routed every frame while their ends move.
+- `__cogicMotionScale` is a recording aid for harness frame sequences (slower clock). It is not a product setting.
+
+## 2. Verification
+
+| item | result |
+|---|---|
+| build / lint | exit 0 / 0 |
+| unit, the 30 node-runnable files | **283 passing**; 11 new for transitions, listed below |
+| real VS Code `MODE=motion`, small fixture (`p17f-motion-small2`) | setup and **check 1 pass**, then **WebGL fell back during check 2** (see the defect above); checks 2–9 and performance did not run on WebGL |
+| real VS Code, small fixture rerun with diagnostics (`p17f-motion-small3`) | stopped by the 500 MiB memory guard at launch; not retried (one environment retry allowed) |
+| real VS Code, Hono; frame sequences; performance | **not run**: memory stayed at 1.6–1.8 GB, and the 30-min budget plus the retry limit were reached |
+| 650-node fixture, full regressions | P17-G |
+
+The 11 new transition tests cover:
+- exact start and end, with no overshoot;
+- durations and reduced motion;
+- entering, persisting and exiting, with children riding their group;
+- retargeting from the displayed state;
+- fading back from the current opacity;
+- edge fade phases never overlapping;
+- the camera keeping the anchor fixed in every frame;
+- stale revisions;
+- cursor mapping: same element, representative, ancestor, none.
+
+What check 1 established on the small fixture (real WebGL, View buttons Folder → File → Symbol → Detail → Symbol):
+- every level change animated;
+- the final drawn boxes equal the layout target (**0 px**);
+- the selection anchor's screen error was **0 px**;
+- the transition started 37–45 ms after the click (React commit plus scene).
+
+Plans ranged from 1 to 6 nodes, with 6 edges leaving at Folder and 6 arriving back at Symbol.
+
+## 3. Open items (P17-G)
+
+- **The WebGL fallback during an Auto wheel level change with transitions.** Reproduce with `MODE=motion` (the
+  harness now records the `canvas.webgl.fallback` reason and page errors), find the cause, fix it, then remove the
+  flag restriction above. Candidates:
+  - a code fault in the transition step during rapid wheel input;
+  - GPU memory pressure: the host had about 1.7 GB free, and edge meshes and labels are rebuilt every transition
+    frame.
+- Not yet run in VS Code:
+  - the cursor anchor (and its approximate cases), group transitions, the focus fades, rapid input, pan and select
+    during a transition, hit testing afterwards, export and trace during a transition;
+  - Hono and its frame sequences (`Desktop\Cogic-Semantic-Zoom\P17-F\` is empty);
+  - frame-time and memory measurements;
+  - the `MODE=motion` checks after check 1, written but not run past it.
+- Per-frame edge and label rebuilding during a transition is a performance risk to measure (frame times and long
+  tasks with and without transitions).
+
+---
+
 # P17-E — Focus-preserving layout (handoff)
 
 Branch `feat/p17e-incremental-layout` from P17-D.1 `46e33bc` (stacked on PR #72 → … → #67). Draft; do not merge.
