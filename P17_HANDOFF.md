@@ -1,3 +1,202 @@
+# P17-E — Focus-preserving layout (handoff)
+
+Branch `feat/p17e-incremental-layout` from P17-D.1 `46e33bc` (stacked on PR #72 → … → #67). Draft; do not merge.
+Earlier PRs were not modified. WebGL-first; no new React Flow features. Raw data: `C:\dev\p13\p17-data\p17e-*`.
+
+## 0. P17-D.1 decisions applied
+
+- Edge Focus is behind its own hidden flag `cogic.experimental.edgeFocus`, off by default and independent of Semantic
+  Zoom. It is plumbed like the Semantic Zoom flag; while off, clicks, Esc and the Inspector toggles do nothing to the
+  focus. The harness turns it on for `MODE=focus` and `MODE=layout` (or `EDGE_FOCUS=1`).
+- Kept: Ctrl/Cmd-click (multi-selection and focus), the 1-hop Focus button.
+- **Fixed:** the webview's message filter (`lib/vscode.ts`) did not accept the new `edgeFocus` message.
+- **P17-D.1 smoke test** (small fixture, real VS Code, flag on), first run of `MODE=focus`:
+  - The harness itself needed fixes:
+    - edge members were read wrongly;
+    - the Inspector was hidden;
+    - card positions were stale after the camera moved;
+    - keyboard edge controls are only listed once the layer is focused.
+  - Run 4 passed 11 of 13. Passing were:
+    - node click, replace and Ctrl union;
+    - Inspector node and relation focus, with selection, Inspector and camera kept;
+    - pan;
+    - all four levels;
+    - search;
+    - trace pause and restore;
+    - Clear, empty-canvas click and Esc;
+    - the performance sample.
+  - Open after run 4:
+    - Focus-bar removal of a chip hidden behind `+N`: a harness fix, re-run in §5.
+    - A second Ctrl-click on the same card did not remove it. Not reproduced or explained yet; re-run in §5.
+
+## 1. Layout model
+
+- **Analysis of the existing system:** CanvasPane already built positions from the graph state alone:
+  - code cards by a flow layout inside each file;
+  - files and sub-folders packed row by row inside each folder, sorted by path;
+  - folders packed row by row on the canvas.
+
+  It does not depend on history, so it cannot drift. P17-B then pinned the File level (Overview) to the Symbol
+  positions (`anchorToLayout`), which left the empty space.
+- **Moved, unchanged:** this geometry now lives in `src/shared/canvasLayout.ts` (`computeCanvasLayout`,
+  `layoutChildrenByFlow`, `canvasLayoutBoxes`), so it can be tested and reused. CanvasPane only adds node data and
+  states. The arithmetic and constants are the same (`CANVAS_LAYOUT`).
+- **Canonical layout per state:** every combination of user group state, level collapse and groups opened within a
+  level has one layout.
+  - The File and Folder levels now use their own layout: their collapsed groups are packed, and hidden symbols keep
+    no space. `anchorToLayout` stays in the shared module but the canvas no longer uses it.
+  - Symbol and Detail use the user's state, unchanged.
+  - Auto and Manual use the same layout.
+- **Incremental by construction:** the packing preserves order.
+  - A group that grows or shrinks moves only what follows it in its row and the rows below it, inside its own
+    ancestors. Everything placed before it keeps its exact position, and sibling order never changes (unit-tested).
+  - Recomputing the canonical layout of the new state (one pass, ~0.1–0.3 ms node pass on Hono in P17-D) was chosen
+    over mutating the previous positions. Mutating would accumulate moves (drift); a pure function returns exactly
+    the same positions for the same state.
+- **Focus anchor:** the camera, never the nodes, keeps the user's place (`src/shared/layoutTransition.ts`). After a
+  layout change, the camera is shifted so the anchor's world point stays at the same screen point (zoom unchanged).
+  Priority:
+  1. the group the user just toggled (header corner);
+  2. the primary selection's drawn representative, which may be a different box before and after a level change;
+  3. the persisting box nearest the viewport centre.
+
+  No Fit View is used.
+  - Skipped while a programmatic camera move runs (Focus Selection, the Auto drill-down follow), on a graph change
+    (the existing fit applies), during a trace, and on React Flow.
+  - On WebGL a normal group toggle now keeps the group in place instead of following it with the camera. The Auto
+    drill-down still follows, because that move is what leaves the level.
+- **Geometry:**
+  - The P17-C size spec and the geometry contract are unchanged (same builder).
+  - Overlap checks use the laid-out boxes: class cards at their spec height; plain cards 260 × 96, an upper bound of
+    the drawn card inside its 340 × 190 cell.
+  - A box never collides with its own ancestors.
+- **Edges:** routing is unchanged (no new router).
+  - New measurements: endpoints within 14 px of their nodes, and edges crossing an unrelated card (sampled WebGL
+    routes; group areas are not counted).
+  - Explicit-edge emphasis (P17-D.1) now keeps each relation kind's colour, dash and arrow, and differs by width only.
+    Blue had made explicit control edges look like dataflow.
+- **Focus independence:** the layout has no focus input. Focus changes never change positions (unit-tested and
+  checked in VS Code), and hidden edges stay in the relation data.
+- **P17-F transition contract:** recorded per layout change (`lastLayoutTransitionRef`; diagnostics `layout.last`):
+  - revision;
+  - previous and target boxes (position and size) per stable ID;
+  - entering, persisting and exiting IDs, moved IDs and shift statistics;
+  - the anchor;
+  - camera before and after;
+  - previous and next visible edges with their endpoint IDs.
+
+  Layout is computed once per state, not per frame. `createLayoutRevisions` lets only the newest result apply, and a
+  newer toggle replaces a pending anchor.
+
+## 2. Verification
+
+| item | result |
+|---|---|
+| build (`build:all`) / lint (`lint:all`) | exit 0 / 0 |
+| unit, the 29 node-runnable files | **272 passing**. See the list below. |
+| unit, the 2 VS Code-hosted files | not run (they need a VS Code test instance; deferred, as in P17-D) |
+| real VS Code, `MODE=focus`, small fixture (`p17e-final2-focus-small`) | **13/13**: P17-D.1 is now verified on the small fixture |
+| real VS Code, `MODE=layout`, Hono depth 2 (`p17e-final3-layout-hono`) | **8/8**, no check skipped |
+| real VS Code, `MODE=layout`, small fixture (`p17e-final3-layout-small`) | **8/8**, no check skipped |
+| Edge Focus on Hono, 650-node fixture, full regressions | not run (P17-G) |
+
+The 13 new unit tests cover:
+- deterministic and input-order independent layout;
+- Folder and File reclaiming space;
+- expand and collapse with nested boundaries and no overlap;
+- what comes before a change not moving;
+- sibling order;
+- no drift over toggle and level sequences;
+- manual collapse with relations unchanged;
+- no focus input;
+- anchor priority;
+- the camera keeping the anchor's screen point;
+- the transition sets;
+- stale revisions;
+- card crossings.
+
+The final E2E stayed within its limits: about 13 of the 30 minutes, no memory stop, one rerun after harness fixes.
+
+`MODE=layout` checks on the real WebGL scene:
+1. **Levels** Folder → File → Symbol → Detail → Symbol: own layout; the selection anchor's screen error is **0 px** at
+   every change; edges end on their nodes; no layout overlap or containment problem.
+2. **Expand / collapse:** Hono's `context.ts` and the small fixture's `server.js`. Toggled group screen error
+   **0 px**; room is made and reclaimed (Hono bounding box 6.0 M → 37.4 M → 6.0 M px²).
+3. **Nested folder** collapse and expand: boundaries hold, and the layout is restored exactly.
+4. **Manual collapse** is kept at every level.
+5. **Drift:** 10 Folder↔Symbol round trips plus 10 toggles give identical positions and **0 px** selection drift.
+   Every change in the history is anchored and corrected.
+6. **No layout change** from pan, in-level zoom or Edge Focus (layout revision unchanged).
+7. **Edge paths:** every endpoint on its node; card crossings are measured below.
+
+Harness fixes made during the final verification:
+- The anchor error first compared a group header with a card corner.
+- The toggle check treated the intended user-state change as a regression.
+- Checks 2 and 3 first passed by skipping. They were made to run, and the rerun is the one recorded here.
+- The P17-D.1 smoke failure "a second Ctrl-click does not remove the node" was the harness's own keyboard-layer
+  read. The focused invisible control sat over the card and took the click: no click event reached the canvas.
+  Without that read it passes (13/13).
+
+## 3. Measurements (one run each; records, not claims)
+
+| graph | level | layout boxes | bounding box (P17-E) | P17-D (pinned to Symbol) |
+|---|---|---|---|---|
+| Hono, default state | Folder | 10 | 2438 × 842 = **2.05 M px²** | 6.02 M (Symbol's box) |
+| Hono, default state | File | 11 | 2438 × 1000 = **2.44 M px²** | 6.02 M |
+| Hono, default state | Symbol / Detail | 20 | 2438 × 2470 = 6.02 M px² | 6.02 M |
+| small | Folder / File / Symbol | 1 / 2 / 6 | 0.06 / 0.14 / 0.79 M px² | 0.79 M |
+
+- **Layout computation per change** (transition, anchor, camera): 0.1–0.4 ms. The node pass itself is the existing
+  builder.
+- **Request to stable:** about 1.2 s measured by the harness, which includes its own 450 ms wait and settle loop, so
+  it is an upper bound and not the product latency.
+- **Affected boxes:**
+  - A level change moves 4–5 persisting boxes on Hono.
+  - Expanding `context.ts` moves 19 of 20 persisting boxes (maxShift 13,222 px; its class card is very tall), adds
+    29 boxes and removes 0. Collapsing reverses it.
+  - In a nested collapse, what lies before the change does not move (unit-tested).
+- **Overlaps and containment problems:** 0 in every state checked.
+- **Edges crossing an unrelated card** (sampled routes, group areas excluded):
+  - Hono at Symbol, Fit: 20–21 of 56 drawn edges cross a card, 29–31 crossings.
+  - With `context.ts` open: 33 crossings.
+  - Folder and File levels: 0.
+  - Small fixture: 3 of 12.
+
+  Routing was not changed: no router was built. A route that avoids cards (around the card rows, or orthogonal
+  routing with obstacle checks) is a separate candidate. Crossing a group's area is normal and is not counted.
+- **Edge Focus click:** one `setData` per focus change (2 for focus on and off), no layout revision.
+
+## 4. Screenshots
+
+`C:\Users\SCH\Desktop\Cogic-Semantic-Zoom\P17-E\hono\` (Hono, dark):
+- `P17E-folder-level`, `P17E-file-level`: own layout, camera on the selection;
+- `P17E-group-before`, `P17E-group-after`: expanding `context.ts`, which keeps its place;
+- `P17E-nested-collapsed`: `src/helper` collapsed;
+- `P17E-edge-paths-symbol`: Symbol at Fit, the crossings above.
+
+The "before" pictures of the levels are P17-D's (`...\P17-D\hono\P17D-dark-1-folder`, `-2-file`: the groups as a
+small cluster in the Symbol layout's space). There is no side-by-side with the same camera and no light theme set.
+
+## 5. Open items
+
+- **Edges cross unrelated cards** (about 21 of 56 at Symbol on Hono). Not addressed; router candidate recorded above.
+- **Large shifts on very tall groups:** expanding `context.ts` pushes everything below it by up to 13,000 px. The
+  anchor keeps the user's place, but the rest of the graph moves far. A shorter class card (member paging) or packing
+  tall files into their own column would help. Not done.
+- **Camera correction:**
+  - Not applied on React Flow (no new React Flow features), on a graph change (Fit applies), during a trace, or during
+    a programmatic camera move.
+  - In Auto mode the selection anchor wins over the point under the cursor at a wheel-driven level change, as
+    specified. Whether the cursor point should win for wheel zoom is a UX question.
+- **Keyboard layer:** after a keyboard-layer control has been focused, its invisible button can take a later mouse
+  click on the card under it (seen in the harness). This is existing P16 behaviour, recorded here; not changed.
+- The P17-B `hsz` check "group anchors do not move between Structure and Overview" no longer applies: File and Folder
+  have their own layout now. `hsz` was not re-run.
+- Not run: Edge Focus on Hono, the VS Code-hosted unit files, the 650-node fixture and full regressions (P17-G). Also
+  still open for P17-G: P17-C.1's React Flow fallback defect and the CSP check, and P17-D's open items.
+
+---
+
 # P17-D.1 — Edge Focus & Inspector multi-focus (handoff)
 
 Branch `feat/p17d1-edge-focus` from P17-D `64d73dd` (stacked on PR #71 → #70 → … → #67). Draft; do not merge.
