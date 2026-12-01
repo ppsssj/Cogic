@@ -1,3 +1,192 @@
+# P17-D — Four-level Semantic Zoom & manual View control (handoff)
+
+Branch `feat/p17d-four-level-semantic-zoom` from P17-C.1 `1c820da` (stacked on PR #70 → #69 → #68 → #67). Draft; do
+not merge. Earlier PRs were not modified. WebGL is the primary renderer; the P17-C.1 design and Lucide 18 px icons are
+unchanged. **Semantic Zoom stays off by default** (`cogic.experimental.semanticZoom`); with it off nothing in this
+section is visible (no View control, existing representation). Raw data: `C:\dev\p13\p17-data\p17d-*`.
+
+## 1. Levels
+
+| Level | Draws | P17-B name |
+|---|---|---|
+| Folder | each **leaf folder** as one collapsed group; a folder with sub-folders stays open as their container and the files directly in it are file groups; relations aggregated between them | new |
+| File | each file as its collapsed file group, relations aggregated between files | Overview |
+| Symbol | the analyzed symbols in the user's group state (class cards with method rows, every existing kind) | Structure |
+| Detail | Symbol plus each function's / method's signature from the analysis (Inspector format) | Detail |
+
+Folder-level rules (`src/shared/semanticProjection.ts`):
+- `folderTree` is the folder-group tree the layout already builds (each file's real folder chain under the workspace
+  root). No path is invented: a folder exists only if a file of the graph lies in it or below it.
+- Files directly in the workspace root belong to the root's own folder group (a real folder), collapsed like any leaf.
+  Without a workspace root every folder is its own top-level group, as in the existing layout.
+- A container folder's own files are drawn as file groups beside its collapsed sub-folders — not merged into a
+  synthetic "own files" node, which would need a path that does not exist.
+- External nodes keep the real declaration file the analyzer gives them (e.g. `node_modules/@types/...`) and are
+  aggregated with that folder like any other file. No special node kinds exist in the projection.
+- `levelGroupState(level, files, user, opened)` = the user's collapsed files/folders **plus** what the level collapses,
+  never less. Symbol/Detail return the user's sets themselves. The user's state is never written.
+
+The projection reuses P17-B unchanged: `projectEdges` / `projectNodes` / `aggregateEdges` / `anchorToLayout` (now
+also keeps a level-collapsed folder at its own small size). No new relation kinds, no analysis change, G1.2 material
+untouched.
+
+## 2. Auto / Manual (`src/shared/semanticZoom.ts`)
+
+- `SemanticLod = folder | file | symbol | detail`; `SemanticViewMode = auto | <level>`; one controller per canvas.
+- **Auto:** `nextSemanticLod` walks three hysteresis boundaries; large jumps cross several levels at once.
+- **Manual:** the chosen level is applied whatever the zoom. The Auto level is still tracked, so returning to Auto
+  applies the level of the current zoom. Zooming in a manual level does not call any listener.
+- Listeners hear only changes of the applied level; React state changes only then.
+
+Thresholds (zoom; enter / exit), provisional:
+
+| boundary | coarser at ≤ | finer at ≥ | basis |
+|---|---|---|---|
+| Folder ↔ File | 0.20 | 0.26 | **new.** Collapsed file card 320 px with 12 px name: 64 px / 2.4 px at 0.20, 83 px / 3.1 px at 0.26 — files can no longer be told apart by name. Hono depth 2 fits at ≈0.26 (File). |
+| File ↔ Symbol | 0.40 | 0.50 | P17-A: 13 px card name 5.2 px at 0.40, 6.5 px at 0.50 |
+| Symbol ↔ Detail | 1.40 | 1.60 | P17-A: 11 px signature line ≥ 15 px |
+
+## 3. View control (`FiltersBar`)
+
+`Filters: [chips…] | View: Auto | Folder | File | Symbol | Detail`
+- Filters keep their multi-select chips; View is a single-choice radio group (arrow keys move the choice).
+- Auto names the applied level (`Auto · File`), so the actual level is always visible.
+- Quiet segmented style from theme variables (1 px ring, 11 % fg fill for the choice); no shadow, glow or colour fill.
+- Wraps to a second line on a narrow webview (`flex-wrap`; one 40 px line otherwise).
+- Hidden while Semantic Zoom is off.
+- **WebGL only:** disabled (with the reason as tooltip) while React Flow draws — by setting or WebGL fallback — and
+  during trace, runtime debugging and export. The mode is kept, not reset. Because the projection is shared, a React
+  Flow fallback shows the same level (no React Flow-specific code or design was added).
+
+## 4. State kept apart
+
+| state | where | changed by a level? |
+|---|---|---|
+| user's collapsed files / folders | `layoutState` (unchanged) | never |
+| level-aggregated groups | `levelGroupState` (derived) | yes, derived only |
+| groups opened within a manual level | `levelOpened` (projection state) | discarded on any level or mode change |
+| selected analyzed node (+ Inspector) | App selection | never |
+| drawn representative | `resolveVisibleNodeId` with the level's sets | follows the level |
+| view mode / applied level | controller (`mode`, `applied`, `lod`) | — |
+
+- A group the user collapsed is never drawn open by a level (`userCollapsedKept` in the diagnostics; unit-tested).
+- **Auto**, activating a group the level collapsed: P17-B drill-down. The user's state is expanded only if the user had
+  collapsed it, and the camera follows the group, which leaves the level. Folder groups at the Folder level now get the
+  same treatment; before, a level-collapsed folder would have been collapsed in the user's state.
+- **Manual**, activating a level-collapsed group opens it inside the level (the level is kept); activating it again
+  closes it there. A user-collapsed group is also expanded in the user's state (explicit command).
+- A hidden selection keeps its ID and Inspector; its representative is highlighted. New: a selected file or folder
+  group inside a collapsed folder now highlights that folder (collapsed folders only; open folders unchanged).
+- **Focus Selection:** Auto at File/Folder moves to the element's Symbol position at zoom 1.2, which brings Symbol back
+  (P17-B). Manual keeps the level and centres the representative.
+- Trace, runtime debug and export keep P17-B's suspend/restore (no level drawn while suspended).
+
+Not built (later steps): Edge Focus / Inspector Multi-Focus (P17-D.1); relayout or space reclaim (P17-E); animation
+(P17-F). The structure already separates what those need: real selection IDs vs drawn representatives, user state vs
+projection state, and a current applied level vs a target level (the controller's `lod` / `applied`).
+
+## 5. Verification
+
+| item | result |
+|---|---|
+| build (`build:all`) / lint (`lint:all`) | exit 0 / 0 |
+| unit, the 27 node-runnable files (`mocha --ui tdd out/test`) | **245 passing**. The level-policy and controller tests were rewritten for four levels plus Manual mode; 7 new Folder-level and anchoring projection tests. |
+| unit, the 2 VS Code-hosted files (`extension`, `webviewBundle`) | **not run**: there was not enough free memory to launch a VS Code test instance |
+| real VS Code, WebGL, small fixture `p17d-small-4` (`MODE=sz4`) | **10/10** |
+| real VS Code, WebGL, Hono depth 2 `p17d-hono-3` (`MODE=sz4`, `context.ts` opened, `src/helper` collapsed by the user) | **all 10 functional checks pass**; screenshot scenes 7/10 (below) |
+| 650-node fixture | **not verified**: skipped twice by the memory gate (free memory stayed at 907–1,606 MiB, below the 2,100 MiB launch gate) |
+
+`MODE=sz4` checks, each on the real projection snapshot and the WebGL scene:
+- View control shown; Auto names the applied level.
+- Auto through Folder → File → Symbol → Detail and back. Symbol is exact after the round trip; Detail shows the
+  Inspector signature.
+- Hysteresis: small wheel steps across the Folder/File and File/Symbol bands. Every step equals the shared policy;
+  2 changes per pass.
+- Same level: pan and zoom cause 0 projection passes, 0 `setData`, 0 node rebuilds and 0 React renders.
+- Manual: each level is kept through 18 wheel steps across every boundary (0 rebuilds); Auto then applies the level
+  of the zoom.
+- Manual File: a file opens and closes within the level, the user state is untouched, and the opened state is
+  discarded on a level change.
+- Focus Selection: Manual keeps the level and frames the representative; Auto from Folder returns to Symbol.
+- React Flow: the View control is disabled and the mode is kept.
+- Memory over 10 manual level cycles.
+
+Every state also checks:
+- relation partition and aggregate kinds;
+- drawn members + internal + excluded = analyzed relations;
+- WebGL scene node IDs = display graph;
+- user-collapsed groups drawn collapsed;
+- selection ID and Inspector unchanged;
+- no analysis requests.
+
+Found and fixed during verification:
+- groups opened within a manual level came back after leaving and re-entering the level;
+- a selected file group inside a collapsed folder was not highlighted on that folder.
+
+`MODE=hsz` (P17-B) was updated to the new level names but **not re-run** (out of scope here).
+
+## 6. Measurements (one run each; records, not performance claims)
+
+| graph | level | display nodes / edges | aggregated edges | internal | drawn relations / analyzed | draw calls | edge mesh |
+|---|---|---|---|---|---|---|---|
+| small | Folder | 1 / 0 | 0 | 12 | 0 / 12 | – | – |
+| small | File | 2 / 0 | 0 | 12 | 0 / 12 | – | – |
+| small | Symbol / Detail | 6 / 12 | 0 | 0 | 12 / 12 | – | – |
+| Hono | Folder | 9 / 20 | 14 | 159 | 118 / 277 | 6 | 110 KB |
+| Hono | File | 9 / 20 | 14 | 159 | 118 / 277 | 6 | 110 KB |
+| Hono | Symbol / Detail | 38 / 145 | 21 | 53 | 214 / 277 | 10 / 9 | 784 KB |
+
+The remaining relations of each row are excluded by the existing drawing policy (with a reason); the counts add up in
+every state.
+
+- **Hono: Folder ≈ File.** In Hono's default state the leaf folders (`src/utils`, `@types/node`) are already
+  collapsed, and in this run so was `src/helper`. Most files lie directly in `src`, a container, so the Folder level
+  adds one collapsed folder (4 vs 3) and the counts are equal. The Folder level's main target is the 650 fixture's
+  eight leaf folders, which was **not measured**.
+- **Projection time per level change:** node pass 0.1–0.2 ms; edge projection 1.0–1.6 ms.
+- **Level change to first stable frame** (two animation frames after the commit; Hono, 11 changes): 8.9–39.3 ms,
+  mostly about 17 ms (one frame).
+- **Scene rebuilds within a level:** 0, both Auto and Manual.
+- **Repeated level changes** (Hono, 10 manual cycles of 4 levels, 61 s):
+  - JS heap 17 → 22 MiB, renderer working set 607 → 592 MB, GPU process 146 → 128 MB;
+  - atlas still 1 page / 4 MiB, 54 entries (no forced GC).
+  - No growth beyond the atlas entries for the new level textures.
+  - The 650-node round-trip question from P17-B stays open.
+
+## 7. Screenshots
+
+`C:\Users\SCH\Desktop\Cogic-Semantic-Zoom\P17-D\hono\` (from `p17d-hono-3`):
+- `P17D-<theme>-1..4-<level>`: the four levels at one camera.
+- `-5-auto-fit`: Auto at Fit.
+- `-6-view-control`, `-7-view-control-narrow`: the View control, wide and narrow.
+- `-9-symbol-close`, `-9-detail-close`: Symbol and Detail close up, signatures.
+
+Gaps:
+- The four-level set exists in **dark only**.
+- It was taken at the Fit camera. With `context.ts` open, Hono's Fit hits the minimum zoom of 0.1, so the Folder and
+  File groups are a small cluster and the cards are barely visible. The aggregated groups keep their Symbol positions,
+  so this is expected until P17-E's relayout.
+- A selection-centred camera was added to the harness. Its rerun, which would also give the light set and the
+  **manual-collapse screenshots**, was stopped twice by the memory guard and then skipped by the memory gate.
+- The manual-collapse preservation itself is verified (Hono functional checks, `userCollapsedKept` at every level).
+- With this webview width (≈730 px) the View group already sits on its own line.
+
+## 8. Open items
+
+- **650-node fixture not verified**, so the Folder level on a deep, uniform graph is not measured. P17-B's 650
+  round-trip memory question is still open.
+- The VS Code-hosted unit files and the P17-B `hsz` suite were not re-run.
+- Unchanged from P17-C.1, kept for P17-G:
+  - the React Flow fallback shows 0 nodes after context loss at Overview (now File) in the complete hsz suite;
+  - the CSP eval check.
+- The aggregated groups keep their Symbol-layout positions, so on tall graphs the Folder and File levels leave
+  large empty areas (P17-E).
+- Hono gains little from the Folder level (most files lie directly in a container folder). Whether a container's own
+  files should be grouped needs a design decision: a synthetic group would need a path that does not exist.
+- The narrow-bar divider stays at the end of the Filters line when the View group wraps.
+
+---
+
 # P17-C.1 — Stitch-aligned design refinement (handoff)
 
 Branch `feat/p17c1-stitch-design` from P17-C `534b18c` (stacked on PR #69). Draft; do not merge. PRs #67/#68/#69 were
