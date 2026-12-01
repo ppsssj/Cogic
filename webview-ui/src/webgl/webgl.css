@@ -448,6 +448,17 @@ body.vscode-light .cgDesign {
   margin-bottom: 4px;
 }
 
+/* the caption parts never grow the line: their own line boxes stay inside the line's strut (line-height 1), so the
+   secondary line keeps the height it had as plain text (mixed font sizes would add half a pixel per row) */
+.cgDesign.cgDesign .cgNodeKind,
+.cgDesign.cgDesign .cgNodeSep,
+.cgDesign.cgDesign .cgNodeLoc,
+.cgDesign.cgDesign .cgChildKind,
+.cgDesign.cgDesign .cgChildSep,
+.cgDesign.cgDesign .cgChildLoc {
+  line-height: 1;
+}
+
 .cgDesign.cgDesign .cgNodeKind,
 .cgDesign.cgDesign .cgChildKind {
   text-transform: uppercase;
