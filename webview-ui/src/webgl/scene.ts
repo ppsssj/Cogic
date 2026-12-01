@@ -1886,6 +1886,9 @@ export class GraphScene {
       const oldU = this.uiAtlas;
       this.atlas = new Atlas(oldA.resolution);
       this.uiAtlas = new Atlas(oldU.resolution);
+      // P17-G.1a: every texture holder leaves the destroyed atlases: live displays (above), labels and badges, and
+      // the ghosts of a running transition.
+      for (const g of this.trans?.ghosts.values() ?? []) g.display.texKey = undefined;
       oldA.destroy();
       oldU.destroy();
       for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
