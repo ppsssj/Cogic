@@ -60,7 +60,7 @@ const baseSettings = {
   "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
 };
 // P17-A: the hidden Semantic Zoom setting; SEMANTIC_ZOOM=1 starts with it on, MODE=semantic toggles it live.
-let semanticSetting = process.env.SEMANTIC_ZOOM === "1";
+let semanticSetting = process.env.SEMANTIC_ZOOM === "1" || MODE === "sz4";
 // P17-C: RENDERER=default (or r null) writes no renderer key, so the extension's own default applies; THEME sets
 // workbench.colorTheme (MODE=design switches it live).
 let themeSetting = process.env.THEME ?? null;
@@ -138,7 +138,7 @@ async function setup() {
   await quick("Control+P", FILE, path.basename(FILE));
   await page.keyboard.press("Control+B");
   await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
-  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design") {
+  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design" || MODE === "sz4") {
     // E6 screenshots: the Cogic group fills the editor area (this recreates the webview, so before the frame lookup).
     await quick("Control+Shift+P", ">View: Toggle Maximize Editor Group", "Toggle Maximize Editor Group");
     await quick("Control+Shift+P", ">Notifications: Clear All Notifications", "Clear All Notifications");
@@ -921,7 +921,7 @@ async function verifyRuntime(depthChange) {
     semanticBefore = await pause();
     // P17-B: Overview draws fewer nodes; compare the graph after debugging with the same level before it.
     before = await waitRenderer("webgl");
-    if (semanticBefore.semantic?.applied !== "overview" || semanticBefore.projection?.level !== "overview" || semanticBefore.projection.codeNodes !== 0) throw new Error("Overview not applied before debugging: " + JSON.stringify([semanticBefore.semantic, semanticBefore.projection]));
+    if (semanticBefore.semantic?.applied !== "file" || semanticBefore.projection?.level !== "file" || semanticBefore.projection.codeNodes !== 0) throw new Error("Overview not applied before debugging: " + JSON.stringify([semanticBefore.semantic, semanticBefore.projection]));
   }
   await page.locator(".monaco-editor .view-lines").first().click();
   await page.keyboard.press("F5");
@@ -2145,7 +2145,7 @@ async function verifySemantic(depthChange) {
     let d;
     for (let i = 0; i < 40; i++) {
       d = await drawn();
-      const want = applied === "overview" ? d.cards : 0;
+      const want = applied === "file" ? d.cards : 0;
       if (d.cards > 0 && d.hidden === want) return d;
       await sleep(50);
     }
@@ -2221,10 +2221,10 @@ async function verifySemantic(depthChange) {
       if (s.lod === target && (!band || (s.zoom > band[0] && s.zoom < band[1]))) return s.zoom;
       let dy;
       if (s.lod !== target) {
-        const order = ["overview", "structure", "detail"];
+        const order = ["folder", "file", "symbol", "detail"];
         dy = order.indexOf(target) > order.indexOf(s.lod) ? -120 : 120;
-        if (band) dy = s.lod === "structure" ? 120 : -120;
-      } else dy = target === "overview" ? -20 : 20; // in the level but outside the band: creep towards it
+        if (band) dy = s.lod === "symbol" ? 120 : -120;
+      } else dy = target === "file" ? -20 : 20; // in the level but outside the band: creep towards it
       await tick(dy);
     }
     throw new Error(`could not reach ${target}${band ? " inside " + band : ""}`);
@@ -2338,18 +2338,18 @@ async function verifySemantic(depthChange) {
       const zin = await sweep(`${r} zoom in to detail`, Array(22).fill(-120));
       const zout = await sweep(`${r} zoom out to overview`, Array(26).fill(120));
       const visited = new Set([...zin.visited, ...zout.visited]);
-      if (!["overview", "structure", "detail"].every((l) => visited.has(l))) throw new Error("not every level visited: " + [...visited]);
+      if (!["file", "symbol", "detail"].every((l) => visited.has(l))) throw new Error("not every level visited: " + [...visited]);
       return { in: zin, out: zout };
     });
     await check(`${r}: repeated input around the overview threshold`, async () => {
       await useRenderer(r);
-      await reach("overview");
+      await reach("file");
       return sweep(`${r} jitter around overview band`, [-40, -40, 40, -40, -40, 40, 40, -40, -40, -40, 40, 40, 40, -40, 40]);
     });
   }
 
   // Each level, a band case, and paired screenshots with the same camera.
-  for (const [target, band] of [["overview"], ["overview", [policy.SEMANTIC_ZOOM_THRESHOLDS.overviewEnter, policy.SEMANTIC_ZOOM_THRESHOLDS.overviewExit]], ["structure"], ["detail"]]) {
+  for (const [target, band] of [["file"], ["file", [policy.SEMANTIC_ZOOM_THRESHOLDS.fileEnter, policy.SEMANTIC_ZOOM_THRESHOLDS.fileExit]], ["symbol"], ["detail"]]) {
     const label = band ? `${target} held inside its hysteresis band` : target;
     for (const start of ["reactflow", "webgl"]) {
       await check(`${label}: ${start} -> other -> ${start}`, async () => {
@@ -2404,14 +2404,14 @@ async function verifySemantic(depthChange) {
     } finally {
       await toggleInspector(true);
     }
-    if (out.overview.applied !== "overview" || out.off.applied !== null || out.structure.applied !== "structure" || out.detail.applied !== "detail") throw new Error("levels at fixed zooms: " + JSON.stringify(out));
+    if (out.overview.applied !== "file" || out.off.applied !== null || out.structure.applied !== "symbol" || out.detail.applied !== "detail") throw new Error("levels at fixed zooms: " + JSON.stringify(out));
     if (out.overview.drawn.some((d) => d.hidden !== d.cards) || out.off.drawn.some((d) => d.hidden !== 0)) throw new Error("drawn representation: " + JSON.stringify(out));
     return out;
   });
 
   await check("Focus Selection keeps selection and decides the level from the new camera", async () => {
     await useRenderer("webgl");
-    await reach("overview");
+    await reach("file");
     const before = await snap();
     await frame.locator('button[title="Focus Selection"]').press("Enter");
     await sleep(1500);
@@ -2427,7 +2427,7 @@ async function verifySemantic(depthChange) {
 
   await check("trace suspends the level and restores it", async () => {
     await useRenderer("webgl");
-    await reach("overview");
+    await reach("file");
     const before = await snap();
     const toggle = frame.locator("button[title^='Trace mode']");
     await toggle.click();
@@ -2467,7 +2467,7 @@ async function verifySemantic(depthChange) {
     const out = {};
     for (const r of ["reactflow", "webgl"]) {
       await useRenderer(r);
-      await reach("overview");
+      await reach("file");
       const before = await snap();
       const onJpg = await exportOnce(`export-${r}-overview.jpg`, "jpg");
       const onSvg = await exportOnce(`export-${r}-overview.svg`, "svg");
@@ -2485,7 +2485,7 @@ async function verifySemantic(depthChange) {
       const svgHidden = (buf) => (buf.toString("utf8").match(/class="cg(?:Node|Child)Sub"[^>]*visibility:\s*hidden/g) ?? []).length;
       const p = [...sameState(before, mid), ...sameState(before, after)];
       if (svgHidden(onSvg) || svgHidden(offSvg)) p.push(`${r} SVG has hidden secondary text`);
-      if (mid.sz.applied !== "overview" || mid.sz.attribute !== "overview") p.push(`${r}: level not restored after export (${mid.sz.applied}/${mid.sz.attribute})`);
+      if (mid.sz.applied !== "file" || mid.sz.attribute !== "file") p.push(`${r}: level not restored after export (${mid.sz.applied}/${mid.sz.attribute})`);
       // html-to-image names pseudo-element classes randomly (<style>.u3ued13::before): number them in order.
       const normalizeSvg = (buf) => {
         let text = buf.toString("utf8");
@@ -2515,7 +2515,7 @@ async function verifySemantic(depthChange) {
 
   await check("context loss falls back to React Flow with the same level", async () => {
     await useRenderer("webgl");
-    await reach("overview", [policy.SEMANTIC_ZOOM_THRESHOLDS.overviewEnter, policy.SEMANTIC_ZOOM_THRESHOLDS.overviewExit]);
+    await reach("file", [policy.SEMANTIC_ZOOM_THRESHOLDS.fileEnter, policy.SEMANTIC_ZOOM_THRESHOLDS.fileExit]);
     const before = await snap();
     await exp(() => document.querySelector(".cgWebgl canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
     await waitRenderer("reactflow", 15000);
@@ -2614,11 +2614,11 @@ async function verifyHierarchical(depthChange) {
   const levelOf = async () => (await raw()).semanticZoom.lod;
   const reach = async (target) => {
     await center();
-    const order = ["overview", "structure", "detail"];
+    const order = ["folder", "file", "symbol", "detail"];
     for (let i = 0; i < 60; i++) {
       const lod = await levelOf();
       if (lod === target) { await settle(); return (await canvasState()).viewport.zoom; }
-      await tick(order.indexOf(target) > order.indexOf(lod ?? "structure") ? -120 : 120);
+      await tick(order.indexOf(target) > order.indexOf(lod ?? "symbol") ? -120 : 120);
     }
     throw new Error(`could not reach ${target}`);
   };
@@ -2763,7 +2763,7 @@ async function verifyHierarchical(depthChange) {
   for (const r of ["reactflow", "webgl"]) {
     await check(`${r}: Overview -> Structure -> Detail -> Structure`, async () => {
       await useRenderer(r);
-      await reach("structure");
+      await reach("symbol");
       const s0 = await snap();
       if (r === "reactflow") structureRef = s0;
       else if (!same(s0.p.displayNodeIds, structureRef.p.displayNodeIds) || !same(s0.p.drawnEdgeIds, structureRef.p.drawnEdgeIds)) throw new Error("WebGL Structure differs from React Flow Structure");
@@ -2780,17 +2780,17 @@ async function verifyHierarchical(depthChange) {
       };
       result.hsz.ticks ??= {};
       result.hsz.ticks[r] = tickLog;
-      for (let i = 0; i < 40 && (await levelOf()) !== "overview"; i++) drift.push((await logged(120)).anchorDrift);
+      for (let i = 0; i < 40 && (await levelOf()) !== "file"; i++) drift.push((await logged(120)).anchorDrift);
       await settle();
       const o = await snap();
       const p = [...keep(s0, o, { camera: false }), ...sound(o)];
-      if (o.p.level !== "overview") p.push(`level ${o.p.level}`);
+      if (o.p.level !== "file") p.push(`level ${o.p.level}`);
       if (o.p.display.nodes >= s0.p.display.nodes) p.push(`Overview draws ${o.p.display.nodes} nodes, Structure ${s0.p.display.nodes}`);
       if (o.p.display.codeNodes !== 0) p.push(`${o.p.display.codeNodes} code nodes left in Overview`);
       if (!o.p.selectedRepresentative?.projected || o.p.selectedRepresentative.projected.reason === "visible") p.push("selection not represented by a group");
       out.overview = levelRecord(o);
       // back to Structure
-      for (let i = 0; i < 40 && (await levelOf()) !== "structure"; i++) drift.push((await logged(-120)).anchorDrift);
+      for (let i = 0; i < 40 && (await levelOf()) !== "symbol"; i++) drift.push((await logged(-120)).anchorDrift);
       await settle();
       const s1 = await snap();
       p.push(...keep(s0, s1, { camera: false }), ...sound(s1));
@@ -2810,7 +2810,7 @@ async function verifyHierarchical(depthChange) {
         out.detailDom = dom;
       }
       out.detail = { ...levelRecord(d), selectedSubtitle: d.p.selectedSubtitle, selectedSignature: d.p.selectedSignature };
-      for (let i = 0; i < 40 && (await levelOf()) !== "structure"; i++) drift.push((await logged(120)).anchorDrift);
+      for (let i = 0; i < 40 && (await levelOf()) !== "symbol"; i++) drift.push((await logged(120)).anchorDrift);
       await settle();
       const s2 = await snap();
       if (!same(s2.p.displayNodeIds, s0.p.displayNodeIds)) p.push("Structure not restored after Detail");
@@ -2831,11 +2831,11 @@ async function verifyHierarchical(depthChange) {
 
   await check("WebGL: group anchors do not move between Structure and Overview", async () => {
     await useRenderer("webgl");
-    await reach("structure");
+    await reach("symbol");
     // Step to the Overview boundary without moving the camera between the two reads: the last tick crosses it.
     for (let i = 0; i < 40; i++) {
       const z = (await canvasState()).viewport.zoom;
-      if (z <= T.overviewEnter * 1.181 + 1e-6) break;
+      if (z <= T.fileEnter * 1.181 + 1e-6) break;
       await tick(120);
     }
     await settle();
@@ -2843,7 +2843,7 @@ async function verifyHierarchical(depthChange) {
     const vp = before.viewport;
     await tick(120);
     await settle();
-    if ((await levelOf()) !== "overview") throw new Error("did not cross into Overview");
+    if ((await levelOf()) !== "file") throw new Error("did not cross into Overview");
     const after = await exp(() => window.__cogicWebglDebug.geometry());
     // Compare in world coordinates (the tick zoomed): rect -> world.
     const world = (r, v) => ({ x: (r.x - v.x) / v.zoom, y: (r.y - v.y) / v.zoom, w: r.w / v.zoom, h: r.h / v.zoom });
@@ -2866,13 +2866,13 @@ async function verifyHierarchical(depthChange) {
 
   await check("same level: repeated zoom does not project again", async () => {
     await useRenderer("webgl");
-    await reach("overview");
-    // stay inside Overview (zoom <= overviewExit): zoom out further, then back, never crossing
+    await reach("file");
+    // stay inside Overview (zoom <= fileExit): zoom out further, then back, never crossing
     const a = await snap();
     const transitionsBefore = (await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.lodTransitions?.length ?? 0));
     for (const dy of [120, 120, 120, -120, -120, 120, -120, 120, 120, -120]) {
       const { zoom } = await tick(dy, 60);
-      if (zoom >= T.overviewExit) throw new Error("left Overview");
+      if (zoom >= T.fileExit) throw new Error("left Overview");
     }
     await settle();
     const b = await snap();
@@ -2887,9 +2887,9 @@ async function verifyHierarchical(depthChange) {
 
   await check("rapid level crossings stay consistent", async () => {
     await useRenderer("reactflow");
-    await reach("overview");
+    await reach("file");
     // up to just below the exit, then alternate quickly across both band edges without waiting
-    for (let i = 0; i < 40 && (await canvasState()).viewport.zoom < T.overviewEnter; i++) await tick(-40);
+    for (let i = 0; i < 40 && (await canvasState()).viewport.zoom < T.fileEnter; i++) await tick(-40);
     const a = await snap();
     for (const dy of [-120, 120, -120, 120, -120, -120, 120, 120, -120, 120, -120, 120]) await tick(dy, 0);
     await sleep(400);
@@ -2897,15 +2897,15 @@ async function verifyHierarchical(depthChange) {
     const b = await snap();
     const p = [...keep(a, b, { camera: false }), ...sound(b)];
     const expected = policy.nextSemanticLod(null, b.viewport.zoom);
-    if (b.p.level === "overview" && b.p.display.codeNodes !== 0) p.push("Overview with code nodes");
-    if (b.p.level !== "overview" && !same(b.p.displayNodeIds, structureRef.p.displayNodeIds)) p.push("Structure not exact after rapid crossings");
+    if (b.p.level === "file" && b.p.display.codeNodes !== 0) p.push("Overview with code nodes");
+    if (b.p.level !== "file" && !same(b.p.displayNodeIds, structureRef.p.displayNodeIds)) p.push("Structure not exact after rapid crossings");
     if (p.length) throw new Error(p.join("; "));
     return { finalZoom: +b.viewport.zoom.toFixed(3), level: b.p.level, freshDecisionWouldBe: expected, transitions: b.sz.transitions - a.sz.transitions };
   });
 
   await check("rapid group toggles across a level change", async () => {
     await useRenderer("webgl");
-    await reach("structure");
+    await reach("symbol");
     const a = await snap();
     const target = await exp(() => [...document.querySelectorAll(".cgWebglKeyboard button[aria-expanded]")].map((b) => b.value).find((v) => v.startsWith("group:file:")) ?? null)
       ?? (await (async () => { await frame.locator(".cgWebglKeyboard button").first().focus(); return exp(() => [...document.querySelectorAll(".cgWebglKeyboard button[aria-expanded]")].map((b) => b.value).find((v) => v.startsWith("group:file:")) ?? null); })());
@@ -2920,7 +2920,7 @@ async function verifyHierarchical(depthChange) {
     for (let i = 0; i < 8; i++) await tick(-120, 30);
     await sleep(500);
     await settle();
-    await reach("structure");
+    await reach("symbol");
     const b = await snap();
     const p = [...sound(b)];
     const traces = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.groupToggles ?? []).slice(-2));
@@ -2932,7 +2932,7 @@ async function verifyHierarchical(depthChange) {
   });
 
   // ---- renderer switches at each level
-  for (const level of ["overview", "structure", "detail"]) {
+  for (const level of ["file", "symbol", "detail"]) {
     for (const start of ["reactflow", "webgl"]) {
       await check(`${level}: ${start} -> other -> ${start}`, async () => {
         await useRenderer(start);
@@ -2961,15 +2961,15 @@ async function verifyHierarchical(depthChange) {
   // ---- measurements (Hono and the 650-node fixture): transition cost, memory over round trips, off vs on
   await check("measurements", async () => {
     await useRenderer("webgl");
-    await reach("structure");
+    await reach("symbol");
     const metrics = () => app.evaluate(({ app }) => app.getAppMetrics().reduce((m, p) => { m[p.type] = (m[p.type] ?? 0) + Math.round(p.memory.workingSetSize / 1024); return m; }, {}));
     const heap = () => exp(() => Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576));
     const transitionsFrom = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.lodTransitions?.length ?? 0);
     const rounds = [];
     for (let i = 0; i < 10; i++) {
       const a = await snap();
-      await reach("overview");
-      await reach("structure");
+      await reach("file");
+      await reach("symbol");
       const b = await snap();
       rounds.push({ i, heapMiB: await heap(), ws: await metrics(), setData: b.webgl.setData - a.webgl.setData, nodeRebuilds: b.webgl.nodeRebuilds - a.webgl.nodeRebuilds, edgeRebuilds: b.webgl.edgeRebuilds - a.webgl.edgeRebuilds });
     }
@@ -2979,7 +2979,7 @@ async function verifyHierarchical(depthChange) {
     result.hsz.memory = { rounds };
     result.hsz.transitions = toStable;
     // off vs on at the same camera (Overview zoom): what is drawn, not a frame-rate claim
-    await reach("overview");
+    await reach("file");
     await settle();
     const on = await snap();
     const domOn = null;
@@ -3011,12 +3011,12 @@ async function verifyHierarchical(depthChange) {
     try {
       await useRenderer("webgl");
       await clickFit(); // a camera over the graph (earlier checks may have left it over an empty area)
-      await reach("overview");
+      await reach("file");
       out.overview = await pair("2-overview", "Overview: files as summary groups, relations aggregated per kind and direction");
       await setEnabled(false);
       out.off = await pair("1-off", "Semantic Zoom off at the same camera (existing representation)");
       await setEnabled(true);
-      await reach("structure");
+      await reach("symbol");
       out.structure = await pair("3-structure", "Structure: existing representation, user group state");
       await reach("detail");
       out.detail = await pair("4-detail", "Detail: signatures in the card's secondary line (as in the Inspector)");
@@ -3028,7 +3028,7 @@ async function verifyHierarchical(depthChange) {
 
   await check("Overview: aggregate badge lists exactly its analyzed members", async () => {
     await useRenderer("webgl");
-    await reach("overview");
+    await reach("file");
     const s = await snap();
     const aggregates = [...s.p.aggregates].sort((a, b) => b.members.length - a.members.length);
     if (!aggregates.length) {
@@ -3069,7 +3069,7 @@ async function verifyHierarchical(depthChange) {
   await check("hidden selection: Overview group, Focus Selection restores the element", async () => {
     await useRenderer("webgl");
     // Earlier keyboard activations selected groups (a normal selection change); select the code element again.
-    await reach("structure");
+    await reach("symbol");
     const id = result.hsz.selected;
     if ((await raw()).selectedNodeId !== id) {
       await frame.locator(".cgWebglKeyboard button").first().focus();
@@ -3079,7 +3079,7 @@ async function verifyHierarchical(depthChange) {
       await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8000 });
       await settle();
     }
-    await reach("overview");
+    await reach("file");
     const o = await snap();
     const rep = o.p.selectedRepresentative?.projected?.visibleId;
     if (!rep || !o.p.selectedDisplayIds.includes(rep)) throw new Error(`representative ${rep} not selected in ${o.p.selectedDisplayIds}`);
@@ -3088,7 +3088,7 @@ async function verifyHierarchical(depthChange) {
     await settle();
     const s = await snap();
     const p = [...sound(s)];
-    if (s.p.level === "overview") p.push("still Overview after Focus Selection");
+    if (s.p.level === "file") p.push("still Overview after Focus Selection");
     if (s.selectedNodeId !== o.selectedNodeId || s.inspector !== o.inspector) p.push("selection or Inspector changed");
     const userRep = s.p.selectedRepresentative?.user?.visibleId;
     const onScreen = await exp((id) => {
@@ -3108,7 +3108,7 @@ async function verifyHierarchical(depthChange) {
 
   await check("Overview drill-down opens a file by explicit command", async () => {
     await useRenderer("webgl");
-    await reach("overview");
+    await reach("file");
     const a = await snap();
     await frame.locator(".cgWebglKeyboard button").first().focus();
     // a file the user has collapsed and that has a control (not inside a collapsed folder)
@@ -3129,14 +3129,14 @@ async function verifyHierarchical(depthChange) {
     const b = await snap();
     const p = [...sound(b)];
     if (b.p.userCollapsedFiles.includes(file)) p.push("file still collapsed in the user state");
-    if (b.p.level === "overview") p.push("camera did not leave Overview");
+    if (b.p.level === "file") p.push("camera did not leave Overview");
     if (p.length) throw new Error(p.join("; "));
     return { file, level: b.p.level, zoom: +b.viewport.zoom.toFixed(3) };
   });
 
   await check("trace suspends the projection", async () => {
     await useRenderer("webgl");
-    await reach("overview");
+    await reach("file");
     const toggle = frame.locator("button[title^='Trace mode']");
     await toggle.click();
     await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 12000 });
@@ -3158,7 +3158,7 @@ async function verifyHierarchical(depthChange) {
 
   await check("context loss at Overview falls back with the same projection", async () => {
     await useRenderer("webgl");
-    await reach("overview");
+    await reach("file");
     const a = await snap();
     await exp(() => document.querySelector(".cgWebgl canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
     await waitRenderer("reactflow", 15000);
@@ -3195,7 +3195,7 @@ async function verifyHierarchical(depthChange) {
     const out = {};
     for (const r of ["reactflow", "webgl"]) {
       await useRenderer(r);
-      await reach("overview");
+      await reach("file");
       const before = await snap();
       const onJpg = await exportOnce(`export-${r}-overview.jpg`, "jpg");
       const onSvg = await exportOnce(`export-${r}-overview.svg`, "svg");
@@ -3207,7 +3207,7 @@ async function verifyHierarchical(depthChange) {
       await setEnabled(true);
       const after = await snap();
       const p = [...keep(before, mid), ...keep(before, after)];
-      if (mid.p.level !== "overview") p.push(`${r}: level after export ${mid.p.level}`);
+      if (mid.p.level !== "file") p.push(`${r}: level after export ${mid.p.level}`);
       let jpgDiff = null;
       if (!onJpg.equals(offJpg)) {
         const { execFileSync } = await import("node:child_process");
@@ -3238,6 +3238,519 @@ async function verifyHierarchical(depthChange) {
 // (a group's or card's top-left, which design changes do not move), so the same camera is reproduced on another
 // build. Scenes run in the dark and the light VS Code theme. DESIGN_TAG names the build (before/after); DESIGN_DEST
 // copies the screenshots and the record. Render cost: first frame, atlas totals and a fixed pan/zoom sample.
+// P17-D: four-level Semantic Zoom and the View control, WebGL only (Semantic Zoom on from the start).
+// SZ4_OPEN opens a file the default layout keeps collapsed (a user expansion); SZ4_DEST copies screenshots;
+// SZ4_SHOTS=0 skips the screenshot scenes (small fixture).
+async function verifySz4(depthChange) {
+  const policy = require(path.join(REPO, "out", "shared", "semanticZoom.js"));
+  const T = policy.SEMANTIC_ZOOM_THRESHOLDS;
+  result.checks = {};
+  result.sz4 = { levels: {}, transitions: [], shots: [], memory: null, thresholds: T };
+  const check = async (name, fn) => {
+    if (aborted) return;
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
+  };
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await settle();
+
+  const raw = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const snap = async () => {
+    const s = await raw();
+    const webgl = await exp(() => {
+      const w = window.__cogicWebglStats;
+      return w && document.querySelector(".cgWebgl") ? { setData: w.edgeWork.setData, edgeRebuilds: w.edgeWork.rebuilds, nodeRebuilds: w.semantic.nodeRebuilds, drawCalls: w.lastDrawCalls, visibleNodes: w.visibleNodes, meshVertexBytes: w.edgeWork.mesh?.vertexBytes ?? null, atlas: { ...w.atlas } } : null;
+    });
+    const control = await exp(() => {
+      const c = document.querySelector(".viewControl");
+      return c ? { mode: c.getAttribute("data-view-mode"), applied: c.getAttribute("data-applied-level"), disabled: c.classList.contains("viewControl--disabled"), labels: [...c.querySelectorAll(".viewOption")].map((b) => b.textContent), checked: c.querySelector('[aria-checked="true"]')?.getAttribute("data-view") ?? null } : null;
+    });
+    return {
+      renderer: s.renderer, sz: s.semanticZoom, p: s.projection, viewport: (await canvasState()).viewport, effective: s.effective,
+      selectedNodeId: s.selectedNodeId, selectedNodeIds: s.selectedNodeIds, graph: s.graph, groups: s.groups,
+      inspector: await frame.locator(".selectedNodeView").getAttribute("data-node-id", { timeout: 300 }).catch(() => null),
+      requests: sentRequests().size, canvasRenders: s.canvasRenders, webgl, control,
+    };
+  };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const box = async () => paneBox();
+  const tick = async (dy, wait = 90) => {
+    const b = await box();
+    await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.45);
+    await page.mouse.wheel(0, dy);
+    if (wait) await sleep(wait);
+    return (await canvasState()).viewport.zoom;
+  };
+  const order = policy.SEMANTIC_LODS;
+  const tracked = async () => (await raw()).semanticZoom.lod;
+  /** Auto: wheel at the pane centre until the tracked level is `target`. */
+  const reach = async (target) => {
+    for (let i = 0; i < 80; i++) {
+      const lod = await tracked();
+      if (lod === target) { await settle(); return (await canvasState()).viewport.zoom; }
+      await tick(order.indexOf(target) > order.indexOf(lod ?? "symbol") ? -120 : 120);
+    }
+    throw new Error(`could not reach ${target}`);
+  };
+  const choose = async (mode) => {
+    await frame.locator(`.viewOption[data-view="${mode}"]`).click();
+    await frame.waitForFunction((m) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === m, mode, { timeout: 8000 });
+    await settle();
+  };
+  /** Semantic state no level change may alter. */
+  const keep = (a, b) => {
+    const p = [];
+    if (!same(a.effective, b.effective)) p.push("user group state changed");
+    if (a.selectedNodeId !== b.selectedNodeId || !same(a.selectedNodeIds, b.selectedNodeIds)) p.push("selection changed");
+    if (a.inspector !== b.inspector) p.push(`Inspector ${a.inspector} -> ${b.inspector}`);
+    if (a.graph !== b.graph) p.push("analyzed graph changed");
+    if (b.requests !== a.requests) p.push(`analysis requests ${a.requests} -> ${b.requests}`);
+    return p;
+  };
+  /** Invariants of every projected state, plus what each level must draw. */
+  const sound = (s) => {
+    const p = [];
+    if (s.p.partitionProblems.length) p.push("relation partition: " + s.p.partitionProblems.slice(0, 3).join("; "));
+    if (s.p.kindProblems.length) p.push("aggregate kinds: " + s.p.kindProblems.slice(0, 3).join("; "));
+    if (!same(s.p.rendererNodeIds, s.p.displayNodeIds)) p.push(`WebGL holds ${s.p.rendererNodeIds.length} nodes, display graph ${s.p.displayNodeIds.length}`);
+    if (s.p.level !== s.sz.applied) p.push(`projection level ${s.p.level}, applied ${s.sz.applied}`);
+    if (!s.p.userCollapsedKept) p.push("a group the user collapsed is drawn open");
+    const counted = s.p.drawnMembers + s.p.internal + Object.values(s.p.excluded).reduce((a, b) => a + b, 0);
+    if (counted !== s.p.analyzed.distinctEdges) p.push(`relations counted ${counted} != analyzed ${s.p.analyzed.distinctEdges}`);
+    const rep = s.p.selectedRepresentative?.projected?.visibleId;
+    if (rep && !s.p.selectedDisplayIds.includes(rep)) p.push(`selected representative ${rep} not highlighted`);
+    for (const f of s.p.userCollapsedFolders) {
+      const g = s.groups.find((x) => x.id === `folder:${f}`);
+      if (g && !g.collapsed) p.push(`user-collapsed folder ${f} drawn open`);
+    }
+    if ((s.p.level === "file" || s.p.level === "folder") && s.p.openedInLevel.files.length === 0 && s.p.display.codeNodes !== 0) p.push(`${s.p.level} with ${s.p.display.codeNodes} code nodes`);
+    if (s.p.level === "folder" && s.p.displayCollapsedFolders.length <= s.p.userCollapsedFolders.length && s.p.openedInLevel.folders.length === 0) p.push("Folder level collapsed no folder");
+    if (s.control && s.control.applied !== (s.sz.applied ?? "")) p.push(`View control shows ${s.control.applied}, applied ${s.sz.applied}`);
+    return p;
+  };
+  const record = (s) => ({
+    zoom: +s.viewport.zoom.toFixed(3), mode: s.sz.mode, level: s.p.level, display: s.p.display, drawnEdges: s.p.drawnEdges,
+    aggregated: s.p.aggregated, internal: s.p.internal, excluded: s.p.excluded, drawnMembers: s.p.drawnMembers,
+    analyzedRelations: s.p.analyzed.distinctEdges, displayCollapsedFolders: s.p.displayCollapsedFolders.length,
+    hiddenBySemanticLevel: s.p.hiddenBySemanticLevel, times: s.p.times, selectedRepresentative: s.p.selectedRepresentative?.projected?.visibleId ?? null,
+    webgl: s.webgl,
+  });
+  const lastTransition = async () => {
+    await sleep(300);
+    const t = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.lodTransitions ?? []).at(-1) ?? null);
+    if (t && t.stableAt && t.changedAt) { const e = { lod: t.lod, toStableMs: +(t.stableAt - t.changedAt).toFixed(1), toCommitMs: +(t.committedAt - t.changedAt).toFixed(1), nodes: t.displayNodes, edges: t.displayEdges }; result.sz4.transitions.push(e); return e; }
+    return null;
+  };
+  const toggleInspector = async (open) => {
+    const b = frame.locator(open ? 'button[title="Show Inspector (I)"]' : 'button[title="Hide Inspector (I)"]');
+    if (await b.count()) { await b.first().press("Enter"); await sleep(600); }
+  };
+  const controls = async () => { await frame.locator(".cgWebglKeyboard button").first().focus(); await sleep(150); return exp(() => [...document.querySelectorAll(".cgWebglKeyboard button")].map((b) => ({ value: b.value, expanded: b.getAttribute("aria-expanded") }))); };
+  const press = async (value, expanded) => {
+    await frame.locator(".cgWebglKeyboard button").first().focus();
+    await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`).focus();
+    await page.keyboard.press("Enter");
+    if (expanded) await frame.waitForFunction(([v, e]) => [...document.querySelectorAll(".cgWebglKeyboard button")].some((b) => b.value === v && b.getAttribute("aria-expanded") === e), [value, expanded], { timeout: 8000 });
+    await settle();
+  };
+
+  // ---- View control, default state
+  await check("View control: shown with Semantic Zoom on, Auto names the applied level", async () => {
+    await clickFit();
+    await settle();
+    const s = await snap();
+    if (!s.control) throw new Error("no View control");
+    if (s.control.mode !== "auto" || s.control.checked !== "auto" || s.control.disabled) throw new Error(JSON.stringify(s.control));
+    if (!same(s.control.labels.slice(1), ["Folder", "File", "Symbol", "Detail"])) throw new Error("options " + s.control.labels);
+    const want = `Auto · ${s.sz.applied[0].toUpperCase()}${s.sz.applied.slice(1)}`;
+    if (s.control.labels[0] !== want) throw new Error(`Auto label ${s.control.labels[0]}, want ${want}`);
+    const p = sound(s);
+    if (p.length) throw new Error(p.join("; "));
+    result.sz4.fit = record(s);
+    return { fitZoom: s.viewport.zoom, applied: s.sz.applied, label: s.control.labels[0] };
+  });
+
+  // ---- user state: a user-opened file, a user-collapsed container folder, a selected symbol
+  let selected = null, userFolder = null, openedControl = null;
+  await check("user state: opened file, collapsed folder, selection", async () => {
+    await choose("symbol");
+    await toggleInspector(true);
+    const open = process.env.SZ4_OPEN;
+    if (open) {
+      const c = (await controls()).find((x) => x.value.startsWith("group:file:") && x.value.includes(open) && x.expanded === "false");
+      if (c) { await press(c.value, "true"); openedControl = c.value; }
+    }
+    // SZ4_EXPAND_ALL=1: the user opens every folder and file first (650-node fixture: the whole graph at Symbol).
+    if (process.env.SZ4_EXPAND_ALL === "1") {
+      let opened = 0;
+      for (let round = 0; round < 400; round++) {
+        const next = (await controls()).find((c) => c.value.startsWith("group:") && c.expanded === "false");
+        if (!next) break;
+        await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(next.value)}]`).focus();
+        await page.keyboard.press("Enter");
+        await frame.waitForFunction((v) => [...document.querySelectorAll(".cgWebglKeyboard button")].some((b) => b.value === v && b.getAttribute("aria-expanded") === "true"), next.value, { timeout: 8000 });
+        opened++;
+      }
+      await settle();
+      result.sz4.expandedAll = opened;
+    }
+    const s0 = await snap();
+    // A function or method (it has a signature for Detail), in the opened file if there is one: the folders above the
+    // root file then stay free for the user's collapse.
+    const list = await controls();
+    const nodeControl = list.find((c) => /^node:(function|method):/.test(c.value) && (!open || c.value.includes(open)))
+      ?? list.find((c) => /^node:(function|method):/.test(c.value))
+      ?? list.find((c) => c.value.startsWith("node:"));
+    if (!nodeControl) throw new Error("no code node control");
+    selected = nodeControl.value.slice("node:".length);
+    await press(nodeControl.value);
+    await frame.waitForFunction((id) => document.querySelector(".selectedNodeView")?.getAttribute("data-node-id") === id, selected, { timeout: 8000 });
+    // A container folder (it has folder groups below it) that does not hold the selection: the user collapses it.
+    const s1 = await snap();
+    const all = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__.canvasSnapshot().nodes);
+    const parentOf = new Map(all.map((n) => [n.id, n.parent]));
+    const holding = new Set();
+    for (let id = s1.p.selectedRepresentative?.user?.visibleId; id; id = parentOf.get(id)) holding.add(id);
+    const folders = s1.groups.filter((g) => g.kind === "folder" && !g.collapsed && !holding.has(g.id));
+    const parents = new Set(s1.groups.map((g) => g.parent).filter(Boolean));
+    // A container (folder groups below it) if there is one, else a leaf; never one that holds the selection.
+    const pick = folders.find((g) => parents.has(g.id)) ?? folders[0];
+    if (pick) {
+      await press(`group:${pick.id}`, "false");
+      userFolder = pick.id.slice("folder:".length);
+      // Activating a group control also selects the group: select the symbol again.
+      await press(nodeControl.value);
+      await frame.waitForFunction((id) => document.querySelector(".selectedNodeView")?.getAttribute("data-node-id") === id, selected, { timeout: 8000 });
+    }
+    const s = await snap();
+    if (userFolder && !s.p.userCollapsedFolders.includes(userFolder)) throw new Error("folder collapse not in the user state");
+    if (s.inspector !== selected) throw new Error(`Inspector ${s.inspector}`);
+    result.sz4.user = { selected, userFolder, openedFile: open ?? null, userCollapsedFiles: s.p.userCollapsedFiles.length, userCollapsedFolders: s.p.userCollapsedFolders };
+    await choose("auto");
+    return result.sz4.user;
+  });
+
+  // ---- Auto: Folder -> File -> Symbol -> Detail and back, by camera zoom
+  await check("Auto: every level by zoom, out and back in", async () => {
+    await clickFit();
+    await settle();
+    const ref = await snap();
+    const seen = [];
+    const visit = async (level) => {
+      await reach(level);
+      const t = await lastTransition();
+      const s = await snap();
+      const p = [...keep(ref, s), ...sound(s)];
+      if (s.sz.applied !== level) p.push(`applied ${s.sz.applied}`);
+      if (p.length) throw new Error(`${level}: ${p.join("; ")}`);
+      seen.push({ level, zoom: +s.viewport.zoom.toFixed(3), transition: t });
+      result.sz4.levels[`auto-${level}`] = record(s);
+      return s;
+    };
+    const symbolA = await visit("symbol");
+    await visit("folder");
+    await visit("file");
+    await visit("symbol");
+    const detail = await visit("detail");
+    const symbolB = await visit("symbol");
+    await visit("folder");
+    if (!same(symbolA.p.displayNodeIds, symbolB.p.displayNodeIds) || !same(symbolA.p.drawnEdgeIds, symbolB.p.drawnEdgeIds)) throw new Error("Symbol not exact after a round trip");
+    if (detail.p.selectedSignature && detail.p.selectedSubtitle !== detail.p.selectedSignature) throw new Error(`Detail shows ${detail.p.selectedSubtitle}, signature ${detail.p.selectedSignature}`);
+    return seen;
+  });
+
+  // ---- hysteresis: small wheel steps across the Folder/File and File/Symbol bands follow the shared policy
+  await check("Auto: hysteresis at the Folder/File and File/Symbol bands", async () => {
+    const out = [];
+    for (const [low, mid] of [["folder", "file"], ["file", "symbol"]]) {
+      await reach(mid);
+      const steps = [];
+      let model = await tracked();
+      let changes = 0;
+      const step = async (dy) => {
+        const before = await tracked();
+        const zoom = await tick(dy, 60);
+        const lod = await tracked();
+        model = policy.nextSemanticLod(model, zoom, T);
+        if (lod !== before) changes++;
+        steps.push({ dy, zoom: +zoom.toFixed(4), lod, model });
+        if (lod !== model) throw new Error(`${low}/${mid}: zoom ${zoom} gave ${lod}, policy ${model}`);
+        return lod;
+      };
+      // Small steps out until the coarser level, 12 alternating steps around the boundary, then in to the finer one.
+      for (let i = 0; i < 80 && (await step(40)) !== low; i++);
+      for (const dy of [-40, 40, -40, 40, -40, -40, 40, 40, -40, 40, -40, 40]) await step(dy);
+      for (let i = 0; i < 80 && (await step(-40)) !== mid; i++);
+      const crossings = steps.filter((s, i) => i > 0 && s.lod !== steps[i - 1].lod).length;
+      out.push({ band: `${low}/${mid}`, steps: steps.length, changes, crossings, zoomRange: [Math.min(...steps.map((s) => s.zoom)), Math.max(...steps.map((s) => s.zoom))] });
+      if (changes > 6) throw new Error(`${low}/${mid}: ${changes} level changes in ${steps.length} steps`);
+    }
+    result.sz4.hysteresis = out;
+    return out;
+  });
+
+  // ---- same level: pan and zoom inside a level never project or rebuild
+  await check("same level: no projection pass, scene rebuild or React render while panning and zooming", async () => {
+    const out = {};
+    for (const level of ["folder", "symbol"]) {
+      await reach(level);
+      const a = await snap();
+      const b = await box();
+      // Small zoom steps that stay inside the level's band, then a pan.
+      const zoom0 = a.viewport.zoom;
+      for (const dy of [-20, 20, -20, 20]) await tick(dy, 80);
+      void b;
+      await pan();
+      await settle();
+      const c = await snap();
+      if (c.sz.applied !== level) throw new Error(`${level}: left the level (zoom ${zoom0} -> ${c.viewport.zoom})`);
+      const d = { canvasRenders: c.canvasRenders - a.canvasRenders, levelPasses: c.p.times.levelPasses - a.p.times.levelPasses, setData: c.webgl.setData - a.webgl.setData, nodeRebuilds: c.webgl.nodeRebuilds - a.webgl.nodeRebuilds, appliedChanges: c.sz.appliedChanges - a.sz.appliedChanges };
+      out[level] = d;
+      if (d.levelPasses || d.setData || d.nodeRebuilds || d.appliedChanges) throw new Error(`${level}: ${JSON.stringify(d)}`);
+    }
+    return out;
+  });
+
+  // ---- Manual: each View button keeps its level whatever the zoom; Auto returns to the zoom's level
+  await check("Manual: each level is kept while zooming; Auto returns to the zoom's level", async () => {
+    await clickFit();
+    await settle();
+    const ref = await snap();
+    const out = {};
+    for (const level of ["folder", "file", "symbol", "detail"]) {
+      await choose(level);
+      await lastTransition();
+      const s = await snap();
+      const p = [...keep(ref, s), ...sound(s)];
+      if (s.sz.applied !== level || s.control.mode !== level || s.control.checked !== level) p.push(`applied ${s.sz.applied}, control ${JSON.stringify(s.control)}`);
+      const before = { setData: s.webgl.setData, passes: s.p.times.levelPasses, applied: s.sz.appliedChanges, renders: s.canvasRenders };
+      for (let i = 0; i < 6; i++) await tick(-120, 80); // in, across every Auto boundary
+      for (let i = 0; i < 12; i++) await tick(120, 80); // out, across them again
+      await settle();
+      const z = await snap();
+      if (z.sz.applied !== level) p.push(`zoom changed the manual level to ${z.sz.applied}`);
+      const d = { setData: z.webgl.setData - before.setData, levelPasses: z.p.times.levelPasses - before.passes, appliedChanges: z.sz.appliedChanges - before.applied, canvasRenders: z.canvasRenders - before.renders, autoLevelMeanwhile: z.sz.lod };
+      if (d.setData || d.levelPasses || d.appliedChanges) p.push(`zooming rebuilt: ${JSON.stringify(d)}`);
+      if (p.length) throw new Error(`${level}: ${p.join("; ")}`);
+      result.sz4.levels[`manual-${level}`] = record(s);
+      out[level] = { nodes: s.p.display.nodes, edges: s.p.display.edges, whileZooming: d };
+      await clickFit();
+      await settle();
+    }
+    await tick(-120); await tick(-120); await tick(-120);
+    await settle();
+    await choose("auto");
+    const a = await snap();
+    const want = policy.nextSemanticLod(null, a.viewport.zoom, T);
+    if (a.sz.applied !== a.sz.lod) throw new Error(`Auto applied ${a.sz.applied}, tracked ${a.sz.lod}`);
+    out.auto = { zoom: a.viewport.zoom, applied: a.sz.applied, freshDecision: want };
+    if (a.sz.applied !== want && !(a.viewport.zoom > T.folderEnter && a.viewport.zoom < T.folderExit) && !(a.viewport.zoom > T.fileEnter && a.viewport.zoom < T.fileExit) && !(a.viewport.zoom > T.detailExit && a.viewport.zoom < T.detailEnter)) throw new Error(`Auto ${a.sz.applied} at zoom ${a.viewport.zoom}, want ${want}`);
+    return out;
+  });
+
+  // ---- Manual level: a collapsed group opens within the level, never in the user's state
+  await check("Manual File: a file opens and closes within the level; user state untouched", async () => {
+    await clickFit();
+    await choose("file");
+    const a = await snap();
+    const c = (await controls()).find((x) => x.value.startsWith("group:file:") && x.expanded === "false" && !a.p.userCollapsedFiles.some((f) => x.value.includes(f)));
+    if (!c) throw new Error("no file collapsed only by the level");
+    await press(c.value, "true");
+    const b = await snap();
+    // Activating a group control also selects the group (existing behaviour): only selection may change here.
+    const p = [...keep(a, b).filter((x) => !x.startsWith("selection") && !x.startsWith("Inspector")), ...sound(b)];
+    if (b.sz.applied !== "file") p.push(`level ${b.sz.applied}`);
+    if (b.p.openedInLevel.files.length !== 1) p.push(`opened in level ${JSON.stringify(b.p.openedInLevel)}`);
+    if (b.p.display.codeNodes === 0) p.push("opened file shows no symbols");
+    await press(c.value, "false");
+    const d = await snap();
+    if (d.p.openedInLevel.files.length !== 0 || !same(d.p.displayNodeIds, a.p.displayNodeIds)) p.push("closing did not restore the level");
+    // Opened again, then a level change: the level starts from its own representation.
+    await press(c.value, "true");
+    await choose("folder");
+    await choose("file");
+    const e = await snap();
+    if (e.p.openedInLevel.files.length !== 0) p.push("opened-in-level state survived a level change");
+    if (!same(e.p.displayNodeIds, a.p.displayNodeIds)) p.push("File level not its own representation after a level change");
+    // Select the symbol again for the next checks.
+    await choose("symbol");
+    await press(`node:${selected}`);
+    await frame.waitForFunction((id) => document.querySelector(".selectedNodeView")?.getAttribute("data-node-id") === id, selected, { timeout: 8000 });
+    await choose("auto");
+    if (p.length) throw new Error(p.join("; "));
+    return { file: c.value, codeNodesOpened: b.p.display.codeNodes, nodes: [a.p.display.nodes, b.p.display.nodes, d.p.display.nodes] };
+  });
+
+  // ---- Focus Selection: Manual keeps the level, Auto brings the element back
+  await check("Focus Selection: Manual Folder keeps the level; Auto Folder brings the symbol back", async () => {
+    await clickFit();
+    await choose("folder");
+    const a = await snap();
+    const rep = a.p.selectedRepresentative?.projected?.visibleId;
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(900);
+    await settle();
+    const b = await snap();
+    const p = [...keep(a, b), ...sound(b)];
+    if (b.sz.applied !== "folder") p.push(`manual level changed to ${b.sz.applied}`);
+    const g = await exp((id) => { const n = window.__cogicWebglDebug.geometry().nodes.find((x) => x.id === id); const r = document.querySelector(".canvasFlow").getBoundingClientRect(); return n ? { inView: n.rect.x < r.right && n.rect.x + n.rect.w > r.left && n.rect.y < r.bottom && n.rect.y + n.rect.h > r.top } : null; }, rep);
+    if (!g?.inView) p.push(`representative ${rep} not in view`);
+    await choose("auto");
+    await clickFit();
+    await reach("folder");
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(1200);
+    await settle();
+    const c = await snap();
+    if (c.sz.applied === "folder" || c.sz.applied === "file") p.push(`Auto stayed at ${c.sz.applied}`);
+    if (c.p.selectedRepresentative?.projected?.reason === "folder-collapsed" || c.p.selectedRepresentative?.projected?.reason === "file-collapsed") p.push("selection still hidden");
+    if (c.inspector !== selected) p.push(`Inspector ${c.inspector}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { manual: { level: b.sz.applied, representative: rep, zoom: +b.viewport.zoom.toFixed(3) }, auto: { level: c.sz.applied, zoom: +c.viewport.zoom.toFixed(3) } };
+  });
+
+  // ---- React Flow (setting): the View control is disabled, the mode is kept
+  await check("React Flow: View control disabled, mode kept", async () => {
+    await choose("file");
+    writeRenderer("reactflow");
+    await waitRenderer("reactflow");
+    await settle();
+    const a = await snap();
+    const p = [];
+    if (!a.control?.disabled || a.control.mode !== "file") p.push(`control ${JSON.stringify(a.control)}`);
+    if (a.sz.mode !== "file" || a.sz.applied !== "file") p.push(`mode ${a.sz.mode} applied ${a.sz.applied}`);
+    if (!same(a.p.rendererNodeIds, a.p.displayNodeIds)) p.push("React Flow nodes differ from the display graph");
+    writeRenderer("webgl");
+    await waitRenderer("webgl");
+    await settle();
+    const b = await snap();
+    if (b.control?.disabled || b.sz.applied !== "file") p.push(`back on WebGL: ${JSON.stringify(b.control)} ${b.sz.applied}`);
+    await choose("auto");
+    if (p.length) throw new Error(p.join("; "));
+    return { reactflow: a.control, webgl: b.control };
+  });
+
+  // ---- repeated level changes: memory
+  await check("memory over 10 manual Folder -> File -> Symbol -> Detail cycles", async () => {
+    await clickFit();
+    const m0 = await memory();
+    const atlas0 = (await snap()).webgl.atlas;
+    const t0 = Date.now();
+    for (let i = 0; i < 10; i++) for (const level of ["folder", "file", "symbol", "detail"]) await choose(level);
+    await choose("auto");
+    await settle();
+    const m1 = await memory();
+    const atlas1 = (await snap()).webgl.atlas;
+    result.sz4.memory = { before: { heapMB: m0.heapMB, renderersMB: m0.renderersMB, gpuMB: m0.gpuMB }, after: { heapMB: m1.heapMB, renderersMB: m1.renderersMB, gpuMB: m1.gpuMB }, atlasBefore: atlas0, atlasAfter: atlas1, seconds: (Date.now() - t0) / 1000, note: "no forced GC" };
+    return result.sz4.memory;
+  });
+
+  // ---- screenshots (Hono): four levels at one camera, Auto, the View control, a kept manual collapse; dark + light
+  if (process.env.SZ4_SHOTS !== "0") {
+    const shoot = async (key, note, target = "canvas") => {
+      const s = await snap();
+      const file = path.join(OUT, `P17D-${key}.png`);
+      await exp(() => { const st = document.createElement("style"); st.id = "sz4-hide-notice"; st.textContent = ".canvasNotice.canvasOverlay{visibility:hidden!important}"; document.head.append(st); });
+      await (target === "app" ? frame.locator("#root") : target === "bar" ? frame.locator(".filtersBar") : frame.locator(".canvasFlow")).screenshot({ path: file });
+      await exp(() => document.getElementById("sz4-hide-notice")?.remove());
+      if (process.env.SZ4_DEST) { fs.mkdirSync(process.env.SZ4_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.SZ4_DEST, path.basename(file))); }
+      const rec = { key, note, file: path.basename(file), mode: s.sz.mode, level: s.sz.applied, viewport: s.viewport, nodes: s.p.display.nodes, edges: s.p.display.edges, aggregated: s.p.aggregated, selected: s.selectedNodeId, userCollapsedFolders: s.p.userCollapsedFolders };
+      result.sz4.shots.push(rec);
+      return rec;
+    };
+    /** The user's folder collapse on or off (the default group state otherwise), then the symbol selected again. */
+    const setUserFolder = async (collapsed) => {
+      if (!userFolder) return;
+      await choose("symbol");
+      const c = (await controls()).find((x) => x.value === `group:folder:${userFolder}`);
+      if (c && c.expanded !== (collapsed ? "false" : "true")) await press(c.value, collapsed ? "false" : "true");
+      await press(`node:${selected}`);
+      await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, selected, { timeout: 8000 });
+    };
+    /** One camera for comparing levels: Focus Selection in Manual Folder (the selection's representative), then a few
+     * wheel steps out at the pane centre. The aggregated groups keep their Symbol-layout positions (no relayout in
+     * P17-D), so Fit Graph of a tall graph shows them as a small cluster; this frames them instead. */
+    const levelCamera = async (ticksOut = 5) => {
+      await choose("folder");
+      await frame.locator('button[title="Focus Selection"]').press("Enter");
+      await sleep(900);
+      await settle();
+      for (let i = 0; i < ticksOut; i++) await tick(120, 90);
+      await settle();
+      return (await canvasState()).viewport;
+    };
+    const scenes = async (theme) => {
+      await check(`${theme}: four levels at one camera`, async () => {
+        await setUserFolder(false);
+        await toggleInspector(false);
+        const vp = await levelCamera();
+        const out = [];
+        for (const [i, level] of ["folder", "file", "symbol", "detail"].entries()) {
+          await choose(level);
+          const s = await snap();
+          if (!sameViewport(s.viewport, vp)) throw new Error(`${level}: camera moved`);
+          out.push(await shoot(`${theme}-${i + 1}-${level}`, `Manual ${level}, one camera (Focus Selection at Folder, 5 steps out), default group state`, "app"));
+        }
+        return out.map((r) => ({ level: r.level, zoom: +r.viewport.zoom.toFixed(3), nodes: r.nodes, edges: r.edges, aggregated: r.aggregated }));
+      });
+      await check(`${theme}: Symbol and Detail close up`, async () => {
+        await choose("detail");
+        await frame.locator('button[title="Focus Selection"]').press("Enter");
+        await sleep(900);
+        await settle();
+        const d = await shoot(`${theme}-9-detail-close`, "Manual Detail, Focus Selection camera: signatures", "app");
+        await choose("symbol");
+        const s = await shoot(`${theme}-9-symbol-close`, "Manual Symbol, same camera", "app");
+        if (!sameViewport(d.viewport, s.viewport)) throw new Error("camera moved");
+        return { zoom: +d.viewport.zoom.toFixed(3) };
+      });
+      await check(`${theme}: Auto at fit and the View control`, async () => {
+        await choose("auto");
+        await clickFit();
+        await settle();
+        const a = await shoot(`${theme}-5-auto-fit`, "Auto at Fit Graph", "app");
+        const b = await shoot(`${theme}-6-view-control`, "Filters | View control", "bar");
+        // Narrow webview: the bar wraps (emulated by narrowing the bar itself).
+        await exp(() => { document.querySelector(".filtersBar").style.width = "460px"; });
+        const c = await shoot(`${theme}-7-view-control-narrow`, "Filters | View, 460 px wide (wraps)", "bar");
+        const h = await exp(() => document.querySelector(".filtersBar").getBoundingClientRect().height);
+        await exp(() => { document.querySelector(".filtersBar").style.width = ""; });
+        return { auto: a.level, narrowHeight: h, files: [a.file, b.file, c.file] };
+      });
+      if (userFolder) await check(`${theme}: manual collapse kept at every level`, async () => {
+        await setUserFolder(true);
+        await toggleInspector(false);
+        await levelCamera(7);
+        const out = [];
+        for (const level of ["detail", "symbol", "file", "folder"]) {
+          await choose(level);
+          const s = await snap();
+          const g = s.groups.find((x) => x.id === `folder:${userFolder}`);
+          if (g && !g.collapsed) throw new Error(`${level}: ${userFolder} drawn open`);
+          if (!s.p.userCollapsedKept) throw new Error(`${level}: a user-collapsed group drawn open`);
+          if (level === "symbol" || level === "file") out.push(await shoot(`${theme}-8-user-collapse-${level}`, `${userFolder} collapsed by the user, ${level} level`, "app"));
+        }
+        await choose("auto");
+        return out.map((r) => ({ level: r.level, file: r.file }));
+      });
+    };
+    await scenes("dark");
+    await check("switch to the light theme", async () => {
+      themeSetting = "Default Light Modern";
+      writeRenderer("webgl");
+      await sleep(2500);
+      await settle();
+      return { theme: themeSetting };
+    });
+    await scenes("light");
+    themeSetting = null;
+    writeRenderer("webgl");
+  }
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
 async function verifyDesign(depthChange) {
   result.checks = {};
   result.design = { scenes: [], cost: {} };
@@ -3537,6 +4050,8 @@ try {
     await verifyDesign(depthChange);
   } else if (MODE === "hsz") {
     await verifyHierarchical(depthChange);
+  } else if (MODE === "sz4") {
+    await verifySz4(depthChange);
   } else if (MODE === "semantic") {
     await verifySemantic(depthChange);
   } else if (MODE === "e6") {

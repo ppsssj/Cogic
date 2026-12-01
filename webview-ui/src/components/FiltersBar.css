@@ -1,15 +1,91 @@
 /* FiltersBar component styles */
 
 .filtersBar {
-  height: 40px;
+  /* P17-D: wraps on a narrow webview (Filters, then View on the next line); one 40 px line otherwise. */
+  min-height: 40px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 0 14px;
+  gap: 6px 8px;
+  padding: 8px 14px;
+  box-sizing: border-box;
   border-bottom: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.02);
   flex: 0 0 auto;
   min-width: 0;
+}
+
+.filtersGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+/* ---------- P17-D View control (single choice; Filters stay multi-select chips) ---------- */
+
+.filtersDivider {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: color-mix(in srgb, var(--fg) 16%, transparent);
+  flex: 0 0 auto;
+}
+
+.viewControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.viewControl .filtersLabel {
+  margin-right: 0;
+}
+
+.viewOptions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 13%, transparent);
+}
+
+.viewOption {
+  height: 20px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.viewOption:hover:not(:disabled) {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+.viewOption:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, var(--primary));
+  outline-offset: 1px;
+}
+
+.viewOption--active {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 11%, transparent);
+}
+
+.viewControl--disabled .viewOption {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .filtersLabel {

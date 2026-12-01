@@ -413,9 +413,9 @@ export class GraphScene {
     } else apply(null);
   }
 
-  /** Secondary card text is left out at Overview, never while exporting (export keeps the full representation). */
+  /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */
   private hideSecondaryText() {
-    return !this.exporting && this.semanticLod === "overview";
+    return !this.exporting && (this.semanticLod === "file" || this.semanticLod === "folder");
   }
 
   private rebuildNodes() {
@@ -607,7 +607,7 @@ export class GraphScene {
     const hoverChild = this.hover?.kind === "child" && v.children?.some((c) => c.item.id === this.hover!.id) ? this.hover.id : "";
     const hoverHeader = this.hover?.kind === "header" && this.hover.id === v.id ? "h" : "";
     // The semantic token comes before the hover parts, which ensureNodeTexture reads from the end of the key.
-    const semantic = v.kind === "code" && this.hideSecondaryText() ? "sz:overview" : "";
+    const semantic = v.kind === "code" && this.hideSecondaryText() ? "sz:compact" : "";
     const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
     return `${v.key}|${semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
   }
@@ -621,7 +621,7 @@ export class GraphScene {
       const hoverChild = key.split("|").at(-2) || null;
       d.sprite.texture = this.atlas.get(key, (v.card?.w ?? v.w) + 2 * m, (v.card?.h ?? v.h) + 2 * m, (ctx) => {
         ctx.translate(m, m);
-        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:overview|"), key.split("|").at(-3) === "card");
+        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card");
       });
     } else {
       const hb = v.header!;
@@ -1314,7 +1314,7 @@ export class GraphScene {
         // P17-C: the drawn card box (class cards: from the measured member rows), to compare with the layout box.
         drawn: v.card ? toScreen(v.x, v.y, v.card.w, v.card.h) : null,
         // P17-A: the texture this card is currently drawn with leaves out the secondary text (null: not painted yet).
-        secondaryHidden: v.kind === "code" ? (this.displays.get(v.id)?.texKey?.includes("|sz:overview|") ?? null) : null,
+        secondaryHidden: v.kind === "code" ? (this.displays.get(v.id)?.texKey?.includes("|sz:compact|") ?? null) : null,
       })),
       badges: this.labels.filter((l) => l.badge).map((l) => {
         const b = this.labelScreenRect(l);

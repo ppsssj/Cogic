@@ -39,7 +39,7 @@ export type GroupToggleTrace = {
   sawCollapsed: boolean;
   sawCollapsing: boolean;
   /** drill / drill-expand: a file activated in Overview (P17-B). */
-  branch: "expand" | "collapse" | "drill" | "drill-expand";
+  branch: "expand" | "collapse" | "drill" | "drill-expand" | "level-open" | "level-open-expand" | "level-close";
 };
 
 const MAX_DEBUG_ENTRIES = 80;
