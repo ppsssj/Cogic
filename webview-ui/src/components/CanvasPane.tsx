@@ -43,6 +43,7 @@ import {
   ZoomIn,
   ZoomOut,
   Spline,
+  LayoutGrid,
   X as XIcon,
 } from "lucide-react";
 import type {
@@ -70,7 +71,7 @@ import {
   type FocusNeighborhood,
 } from "../../../src/shared/focusNeighborhood";
 import { classCardHeight, CODE_CARD } from "../../../src/shared/graphSizeSpec";
-import { CANVAS_LAYOUT, computeCanvasLayout, type FolderLayout, type Positioned } from "../../../src/shared/canvasLayout";
+import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
@@ -1497,6 +1498,8 @@ function toReactFlowNodes(
   onSelectFolderGroup?: (nodeId: string) => void,
   onToggleFileGroup?: (filePath: string) => void,
   onToggleFolderGroup?: (folderPath: string) => void,
+  /** P17-G.1b: the session's layout profile (null: the earlier fixed-width layout). */
+  layoutProfile?: LayoutProfile | null,
 ): Array<Node<CanvasNodeData>> {
   if (!graph) return [];
   const folderChainCache = new Map<string, string[]>();
@@ -1541,7 +1544,7 @@ function toReactFlowNodes(
 
   // P17-E: the geometry comes from the shared canvas layout (moved unchanged from here, see canvasLayout.ts);
   // this function adds node data, selection and transition states.
-  const layout = computeCanvasLayout(graph, collapsedFiles, collapsedFolders, workspaceRoot);
+  const layout = computeCanvasLayout(graph, collapsedFiles, collapsedFolders, workspaceRoot, layoutProfile);
   const { pad, headerH, folderPad, folderHeaderH } = CANVAS_LAYOUT;
 
   const hasSelectedDescendant = (children: GraphNode[]) =>
@@ -1956,6 +1959,11 @@ export const CanvasPane = memo(function CanvasPane({
   const semanticZoomRef = useRef<SemanticZoom | null>(null);
   semanticZoomRef.current ??= createSemanticZoom();
   const semanticZoom = semanticZoomRef.current;
+  // P17-G.1b: the session's layout profile (target aspect), taken once from the canvas when a graph is first drawn
+  // and kept while exploring (Inspector, window and camera changes are viewport changes); only Re-layout replaces it.
+  const [layoutProfile, setLayoutProfile] = useState<LayoutProfile | null>(null);
+  // Harness only: draw the earlier fixed-width layout (comparison baseline) without the effect taking a new profile.
+  const layoutBaselineRef = useRef(false);
   // React Flow camera restore guard (see KeepRestoredCamera).
   const restoredCameraArmRef = useRef<((viewport: Viewport) => void) | null>(null);
   const restoringCameraRef = useRef<Viewport | null>(null);
@@ -2806,6 +2814,7 @@ export const CanvasPane = memo(function CanvasPane({
         },
         handleToggleFileGroup,
         handleToggleFolderGroup,
+        layoutProfile,
       ),
     [
       analysisDiagnostics,
@@ -2826,6 +2835,7 @@ export const CanvasPane = memo(function CanvasPane({
       focusPulseRequests,
       visibleHighlightedNodeIds,
       workspaceRoot,
+      layoutProfile,
     ],
   );
   const structureNodes = useMemo(
@@ -3063,6 +3073,32 @@ export const CanvasPane = memo(function CanvasPane({
       visibleEdges,
     ],
   );
+  // ---------- P17-G.1b layout profile ----------
+  const hasNodesForProfile = nodes.length > 0;
+  // Taken once, before paint, as soon as the canvas has a usable size; never replaced by a resize, an Inspector change
+  // or a new analysis of the same session. Only Re-layout (below) sets a new one.
+  useLayoutEffect(() => {
+    if (layoutProfile || layoutBaselineRef.current) return;
+    const el = canvasFlowRef.current;
+    if (!el) return;
+    const take = () => {
+      const r = el.getBoundingClientRect();
+      const p = layoutProfileFor(r.width, r.height, 1);
+      if (p) setLayoutProfile(p);
+      return Boolean(p);
+    };
+    if (take()) return;
+    const ro = new ResizeObserver(() => { if (take()) ro.disconnect(); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [layoutProfile, hasNodesForProfile]);
+  /** Re-layout: the current canvas shape becomes the profile (a new revision); selection, focus and groups are kept. */
+  const relayoutToCanvas = useCallback(() => {
+    const r = canvasFlowRef.current?.getBoundingClientRect();
+    const p = r ? layoutProfileFor(r.width, r.height, (layoutProfile?.revision ?? 0) + 1) : null;
+    if (p) setLayoutProfile(p);
+  }, [layoutProfile]);
+
   // ---------- P17-E focus-preserving layout ----------
   // Every graph state has one canonical layout (canvasLayout.ts), so a layout change never accumulates moves. The
   // user's place is kept by the camera: after a layout change the anchor's world point is put back where it was on
@@ -3286,6 +3322,8 @@ export const CanvasPane = memo(function CanvasPane({
         // The analyzed relations of the current (filtered) graph, so a harness can check the scope independently.
         relations: (filteredGraph?.edges ?? []).map((e) => [e.id, e.source, e.target, e.kind]),
       },
+      // P17-G.1b (profile-only): the current profile, and a comparison of layouts for the current state.
+      layoutProfile,
       // P17-E layout: canonical boxes of the current state, their consistency, and the last layout change (the
       // transition contract for P17-F: previous / target boxes, entering / persisting / exiting, anchor, camera).
       layout: (() => {
@@ -3329,6 +3367,40 @@ export const CanvasPane = memo(function CanvasPane({
         .map((n) => ({ id: n.id, collapsed: Boolean((n.data as FileGroupData | FolderGroupData).collapsed) })).sort((a, b) => a.id.localeCompare(b.id)),
     });
     store.canvasSnapshot = snapshot;
+    (store as unknown as Record<string, unknown>).setLayoutProfile = (p: LayoutProfile | null) => { layoutBaselineRef.current = p === null; setLayoutProfile(p); };
+    (store as unknown as Record<string, unknown>).layoutCompare = (opts: { aspects?: number[]; toggleFile?: string; canvas?: { w: number; h: number } } = {}) => {
+      if (!filteredGraph) return null;
+      const r = canvasFlowRef.current?.getBoundingClientRect();
+      const cw = opts.canvas?.w ?? r?.width ?? 1, ch = opts.canvas?.h ?? r?.height ?? 1;
+      const measure = (profile: LayoutProfile | null, files: ReadonlySet<string>) => {
+        const t0 = performance.now();
+        const lay = computeCanvasLayout(filteredGraph, files, displayCollapsedFolderPathSet, workspaceRoot, profile);
+        const boxes = canvasLayoutBoxes(filteredGraph, lay);
+        const ms = performance.now() - t0;
+        const bb = boundingBox(boxes);
+        const fit = Math.min(2.2, Math.max(0.1, Math.min((cw * 0.8) / Math.max(1, bb.w), (ch * 0.8) / Math.max(1, bb.h))));
+        return { boxes, metrics: { w: Math.round(bb.w), h: Math.round(bb.h), area: Math.round(bb.area), aspect: +(bb.w / Math.max(1, bb.h)).toFixed(3), fitZoom: +fit.toFixed(4), cardScreenW: +(CODE_CARD.classWidth * fit).toFixed(1), layoutMs: +ms.toFixed(2), overlaps: findOverlaps(boxes).length, containment: containmentProblems(boxes).length, boxes: boxes.size } };
+      };
+      const files = displayCollapsedFilePathSet;
+      const profiles: Array<[string, LayoutProfile | null]> = [["baseline", null], ["session", layoutProfile], ...(opts.aspects ?? []).map((a): [string, LayoutProfile] => ["aspect " + a, { aspect: a, revision: 0 }])];
+      const out: Record<string, unknown> = { canvas: { w: Math.round(cw), h: Math.round(ch) } };
+      for (const [name, p] of profiles) {
+        const a = measure(p, files);
+        let toggle: unknown = null;
+        if (opts.toggleFile) {
+          const suffix = opts.toggleFile;
+          const file = filteredGraph.nodes.find((n) => n.kind === "file" && normalizePath(n.file).endsWith(suffix))?.file ?? suffix;
+          const key = normalizePath(file);
+          const other = new Set(files);
+          if (other.has(key)) other.delete(key); else other.add(key);
+          const b = measure(p, other);
+          const tr = buildTransition(0, a.boxes, b.boxes, null);
+          toggle = { maxShift: Math.round(tr.maxShift), moved: tr.moved.length, persisting: tr.persisting.length, afterAspect: b.metrics.aspect, afterArea: b.metrics.area };
+        }
+        out[name] = { ...a.metrics, toggle };
+      }
+      return out;
+    };
     return () => { if (store.canvasSnapshot === snapshot) delete store.canvasSnapshot; };
   });
   /** The camera of the outgoing renderer, once, when a renderer switch shows the same graph. */
@@ -4240,6 +4312,18 @@ export const CanvasPane = memo(function CanvasPane({
                 >
                   <Network size={16} />
                 </button>
+                {/* P17-G.1b: Fit moves the camera only; Re-layout arranges the graph for the canvas as it is now. */}
+                {activeWebgl ? (
+                  <button
+                    className="iconBtn"
+                    onClick={relayoutToCanvas}
+                    title="Re-layout for this canvas shape"
+                    aria-label="Re-layout for this canvas shape"
+                    data-layout-revision={layoutProfile?.revision ?? 0}
+                  >
+                    <LayoutGrid size={16} />
+                  </button>
+                ) : null}
               </div>
 
               {/* Root bar (kept; currently not applied to layout in this file) */}

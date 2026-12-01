@@ -4696,14 +4696,22 @@ async function verifyMotion(depthChange) {
     const inView4 = (gg) => gg.nodes.filter((n) => n.kind === "code" && !n.children?.length && n.rect.w > 40 && n.rect.x > pane.left + 10 && n.rect.x + n.rect.w < pane.right - 10 && n.rect.y > pane.top + 60 && n.rect.y + n.rect.h < pane.bottom - 60);
     await hideInspector(); await settle();
     pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
-    let cards = inView4(await geometry());
-    if (cards.length < 2) { await cameraOnCards(); await page.keyboard.press("Escape"); await idle(); cards = inView4(await geometry()); }
+    // P17-G.1b: the click point must be on the canvas itself. An overlay (the analyzer notice "TypeScript reported 1
+    // error" at the top of the canvas) took the first click when a card lay under it: the G.1a intermittent failure.
+    const clickable = async (list) => { const ok = await exp((pts) => pts.map(([x, y]) => document.elementFromPoint(x, y)?.tagName === "CANVAS"), list.map((n) => [n.rect.x + n.rect.w / 2, n.rect.y + 14])); return list.filter((_, i) => ok[i]); };
+    let cards = await clickable(inView4(await geometry()));
+    if (cards.length < 2) { await cameraOnCards(); await page.keyboard.press("Escape"); await idle(); cards = await clickable(inView4(await geometry())); }
     if (cards.length < 2) throw new Error("need two cards in view");
     const o = await frameOffset();
     const click = async (n, ctrl = false) => { const now = (await geometry()).nodes.find((x) => x.id === n.id) ?? n; if (ctrl) await page.keyboard.down("Control"); await page.mouse.click(now.rect.x + now.rect.w / 2 + o.dx, now.rect.y + 14 + o.dy, { delay: 30 }); if (ctrl) await page.keyboard.up("Control"); };
     const s0 = await stats();
+    // Diagnostics for the G.1a observation: what is under the first click, and whether the canvas receives it.
+    const probe = async (n) => { const now = (await geometry()).nodes.find((x) => x.id === n.id) ?? n; return exp(([x, y]) => ({ at: [Math.round(x), Math.round(y)], under: document.elementsFromPoint(x, y).slice(0, 4).map((e) => `${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className ?? "").split(" ").slice(0, 2).join(".")}${e.getAttribute?.("title") ? `[${e.getAttribute("title")}]` : ""}`), active: document.activeElement ? `${document.activeElement.tagName.toLowerCase()}.${String(document.activeElement.className ?? "").split(" ")[0]}[${document.activeElement.getAttribute?.("title") ?? document.activeElement.getAttribute?.("value") ?? ""}]` : null, events: (window.__p17ev ?? []).length, hasFocus: document.hasFocus() }), [now.rect.x + now.rect.w / 2, now.rect.y + 14]); };
+    const before1 = await probe(cards[0]);
     await click(cards[0]);
     await sleep(60);
+    const after1 = { events: await exp(() => (window.__p17ev ?? []).length), hit: await exp(() => window.__p17hitDown ?? null) };
+    log("check 4 click 1", JSON.stringify({ before1, after1, card: cards[0].id, rect: cards[0].rect }));
     const mid = await stats();
     await idle(); await settle();
     const a = await raw();
@@ -5031,6 +5039,152 @@ async function verifyMotion(depthChange) {
       memory: { before: { heapMB: m0.heapMB, renderersMB: m0.renderersMB, gpuMB: m0.gpuMB }, after: { heapMB: m1.heapMB, renderersMB: m1.renderersMB, gpuMB: m1.gpuMB }, note: "no forced GC" },
     };
     return result.motion.perf;
+  });
+
+  // ---------- P17-G.1b ----------
+  const shotG1b = async (name, target = "app") => {
+    if (process.env.MOTION_SHOTS === "0" || !process.env.MOTION_DEST) return null;
+    const file = path.join(OUT, `P17G1B-${name}.png`);
+    if (target === "app") await page.screenshot({ path: file }); else await frame.locator(".canvasFlow").screenshot({ path: file });
+    fs.mkdirSync(process.env.MOTION_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.MOTION_DEST, path.basename(file)));
+    return path.basename(file);
+  };
+  const canvasSize = () => exp(() => { const r = document.querySelector(".cgWebgl canvas").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+  const layoutState = async () => {
+    const s = await raw(); const g = await geometry();
+    return { sig: JSON.stringify(Object.entries(s.layout.positions).sort((a, b) => (a[0] < b[0] ? -1 : 1))), revision: s.layoutProfile?.revision ?? null, aspect: s.layoutProfile?.aspect ?? null, selected: s.selectedNodeId ?? null, zoom: g.viewport.zoom, canvas: await canvasSize() };
+  };
+  const showInspectorG = async () => { const b = frame.locator('button[title="Show Inspector (I)"]'); if (await b.count()) { await b.first().click(); await sleep(700); } };
+  const hideInspectorG = async () => { const b = frame.locator('button[title="Hide Inspector (I)"]'); if (await b.count()) { await b.first().click(); await sleep(700); } };
+  const placeInspector = async (label) => {
+    // Settings is a mode of the Inspector (not a menu): open it, choose, and go back to the Inspector.
+    if (await frame.locator('button[title="Settings"]').count()) { await frame.locator('button[title="Settings"]').first().click(); await sleep(300); }
+    // Exact label: "Right" must not match the host option "Sidebar Right" (that moves Cogic and reloads its webview).
+    await frame.locator(".inspectorMenuOption").filter({ has: frame.locator("strong", { hasText: new RegExp(`^${label}$`) }) }).first().click(); await sleep(700);
+    if (await frame.locator('button[title="Back to Inspector"]').count()) { await frame.locator('button[title="Back to Inspector"]').first().click(); await sleep(300); }
+  };
+  const dragResizer = async (dx, dy) => {
+    const r = await frame.locator(".inspectorResizer").first().boundingBox();
+    if (!r) throw new Error("no Inspector resizer");
+    const x = r.x + r.width / 2, y = r.y + r.height / 2;
+    log("drag from", JSON.stringify({ x: Math.round(x), y: Math.round(y), w: Math.round(r.width), h: Math.round(r.height), dx, dy }));
+    await page.mouse.move(x, y); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) { await page.mouse.move(x + (dx * i) / 8, y + (dy * i) / 8); await sleep(30); }
+    await page.mouse.up(); await sleep(700);
+  };
+  const windowBounds = async (w, h) => { await app.evaluate(({ BrowserWindow }, b) => BrowserWindow.getAllWindows()[0].setBounds({ x: 0, y: 0, width: b.w, height: b.h }), { w, h }); await sleep(1200); };
+  const quiet = async () => { await idle().catch(() => {}); await settle(); };
+  const cardScreen = async () => {
+    const g = await geometry();
+    const ws = g.nodes.filter((n) => /^(function|method|class|variable|interface|type)/.test(n.id) && n.rect.w > 0).map((n) => n.rect.w).sort((a, b) => a - b);
+    return { zoom: +g.viewport.zoom.toFixed(4), cardMedianW: ws.length ? +ws[Math.floor(ws.length / 2)].toFixed(1) : null, cards: ws.length };
+  };
+
+  await check("17. stable exploration: Inspector and window changes keep layout, selection and zoom; Re-layout only on request", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    await showInspectorG();
+    if (!(await cameraOnCards())) throw new Error("no node to zoom on");
+    const b0 = await paneBox();
+    await page.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2);
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -120); await sleep(120); }
+    await quiet();
+    const base = await layoutState();
+    if (!base.selected) throw new Error("no selection to keep");
+    if (base.revision === null) throw new Error("no layout profile was taken");
+    const tr0 = (await stats()).tr;
+    const shots = [await shotG1b("zoomed-inspector-before")];
+    const steps = [
+      ["Inspector width", () => dragResizer(-240, 0)],
+      ["Inspector to bottom", () => placeInspector("Bottom")],
+      ["Inspector height", () => dragResizer(0, -160)],
+      ["Inspector to right", () => placeInspector("Right")],
+      ["Inspector closed", hideInspectorG],
+      // With the Inspector closed, a window resize reaches the canvas (an open Inspector absorbed it).
+      ["window smaller", () => windowBounds(1200, 820)],
+      ["window restored", () => windowBounds(1600, 1000)],
+      ["Inspector reopened", showInspectorG],
+    ];
+    const rows = [], problems = [];
+    page.on("framedetached", (f) => log("frame detached", f.url().slice(0, 120)));
+    page.on("frameattached", (f) => log("frame attached", f.url().slice(0, 120)));
+    for (const [name, act] of steps) {
+      log("step", name);
+      await act(); await quiet();
+      const s = await layoutState();
+      const row = { step: name, canvas: s.canvas, sameLayout: s.sig === base.sig, revision: s.revision, selected: s.selected === base.selected, zoom: +s.zoom.toFixed(5) };
+      rows.push(row);
+      if (!row.sameLayout) problems.push(`${name}: world coordinates changed`);
+      if (s.revision !== base.revision) problems.push(`${name}: profile replaced (${base.revision} -> ${s.revision})`);
+      if (!row.selected) problems.push(`${name}: selection lost (${s.selected})`);
+      if (Math.abs(s.zoom - base.zoom) > 1e-6) problems.push(`${name}: zoom ${base.zoom} -> ${s.zoom}`);
+      if (name === "Inspector width" || name === "Inspector to bottom") shots.push(await shotG1b(`zoomed-after-${name.replace(/\s+/g, "-").toLowerCase()}`));
+    }
+    const tr1 = (await stats()).tr;
+    const fallback = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => /webgl\.fallback/.test(x.event)).length);
+    // Re-layout (the real button): a new profile revision from the current canvas; selection kept.
+    await placeInspector("Bottom"); await quiet();
+    const beforeRe = await layoutState();
+    await frame.locator('button[title="Re-layout for this canvas shape"]').click();
+    await frame.waitForFunction((r) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.layoutProfile?.revision === r + 1, beforeRe.revision, { timeout: 8000 });
+    await quiet();
+    const afterRe = await layoutState();
+    const at = await atTarget();
+    if (afterRe.selected !== beforeRe.selected) problems.push("Re-layout lost the selection");
+    if (at.worstPx > 1) problems.push(`after Re-layout drawn != layout (${at.worstPx}px)`);
+    await placeInspector("Right"); await quiet();
+    if (problems.length) throw new Error(problems.join("; ") + " | " + JSON.stringify(rows));
+    return { base: { canvas: base.canvas, revision: base.revision, aspect: base.aspect, zoom: base.zoom }, rows, transitionsDuringSteps: (tr1.started ?? 0) - (tr0.started ?? 0), fallback,
+      relayout: { canvas: afterRe.canvas, revision: afterRe.revision, aspect: afterRe.aspect, layoutChanged: afterRe.sig !== beforeRe.sig, selectedKept: afterRe.selected === beforeRe.selected, zoomBefore: beforeRe.zoom, zoomAfter: afterRe.zoom, worstPx: at.worstPx }, shots };
+  });
+
+  await check("18. layout comparison: baseline vs adaptive on real canvas shapes, context.ts open/closed", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const out = { shapes: {}, shots: [] };
+    const relayout = async () => { const r = (await raw()).layoutProfile?.revision ?? 0; const btn = frame.locator('button[title="Re-layout for this canvas shape"]'); await btn.click({ timeout: 3000 }).catch(async () => { out.keyboardRelayout = (out.keyboardRelayout ?? 0) + 1; await btn.press("Enter"); }); await frame.waitForFunction((x) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.layoutProfile?.revision === x + 1, r, { timeout: 8000 }); await quiet(); };
+    const setBaseline = async (on) => { const s = await raw(); await exp((p) => window.__CODEGRAPH_WEBVIEW_DEBUG__.setLayoutProfile(p), on ? null : s.layoutProfile); await sleep(300); await quiet(); };
+    // The canvas is shaped through the real Inspector (placement and resizer) towards a target aspect.
+    const shapeCanvas = async (placement, aspect) => {
+      await showInspectorG(); await placeInspector(placement); await quiet();
+      for (let i = 0; i < 2; i++) {
+        const [w, h] = await canvasSize();
+        if (placement === "Right") { const want = Math.round(h * aspect); if (Math.abs(want - w) > 8) await dragResizer(want - w, 0); }
+        else { const want = Math.round(w / aspect); if (Math.abs(want - h) > 8) await dragResizer(0, want - h); }
+        await quiet();
+      }
+    };
+    const shapes = [
+      ["tall", () => shapeCanvas("Right", 0.6)],
+      ["balanced", () => shapeCanvas("Bottom", 1.4)],
+      ["wide", () => shapeCanvas("Bottom", 2.4)],
+    ];
+    for (const [name, prep] of shapes) {
+      await prep(); await quiet();
+      await relayout();
+      await clickFit(); await quiet();
+      const adaptive = { ...(await cardScreen()), canvas: await canvasSize(), at: await atTarget() };
+      out.shots.push(await shotG1b(`${name}-canvas-adaptive`));
+      const cmp = await exp((f) => window.__CODEGRAPH_WEBVIEW_DEBUG__.layoutCompare({ toggleFile: f }), "context.ts");
+      await setBaseline(true); await clickFit(); await quiet();
+      const baseline = await cardScreen();
+      out.shots.push(await shotG1b(`${name}-canvas-baseline`));
+      await setBaseline(false);
+      out.shapes[name] = { canvas: adaptive.canvas, fitAdaptive: adaptive, fitBaseline: baseline, metrics: { baseline: cmp.baseline, adaptive: cmp.session } };
+    }
+    // context.ts closed vs open (Hono): the same canvas (Inspector right), adaptive and baseline.
+    await shapeCanvas("Bottom", 1.4); await relayout();
+    const ctl = (await controls()).find((x) => x.value.includes("context.ts") && x.expanded !== null);
+    if (ctl) {
+      for (const mode of ["adaptive", "baseline"]) {
+        if (mode === "baseline") await setBaseline(true);
+        await clickFit(); await quiet(); out.shots.push(await shotG1b(`context-open-${mode}`));
+        await press(ctl.value); await quiet(); await clickFit(); await quiet(); out.shots.push(await shotG1b(`context-closed-${mode}`));
+        await press(ctl.value); await quiet();
+      }
+      await setBaseline(false);
+    }
+    out.compareNow = await exp((f) => window.__CODEGRAPH_WEBVIEW_DEBUG__.layoutCompare({ aspects: [0.6, 1.0, 1.6, 2.4], toggleFile: f }), "context.ts");
+    out.contextControl = ctl?.value ?? null;
+    return out;
   });
 
   if (process.env.MOTION_SHOTS !== "0") {

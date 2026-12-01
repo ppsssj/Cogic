@@ -1,3 +1,171 @@
+# P17-G.1b — Adaptive initial layout & stable exploration (handoff)
+
+Branch `feat/p17g1b-adaptive-layout` from #77 (Draft). Draft; do not merge. Flags stay off by default (enabled only in
+tests). No new analysis, no new renderer, no new edge router. Raw data: `C:\dev\p13\p17-data\p17g1b-*`.
+
+## Verdict: **PASS**
+
+Everything required was implemented and verified in real VS Code on the small fixture and Hono, except the items in
+"Not verified" below. The G.1a intermittent check-4 failure was diagnosed with evidence: a test-script defect.
+
+## 1. What changed
+
+**Layout profile** (`src/shared/canvasLayout.ts`): `LayoutProfile = { aspect, revision }`.
+- It fixes the layout's rules, not node positions. The same graph state and profile always give the same
+  coordinates (unit-tested, also with reversed input order).
+- **Taken once:** before paint, from the canvas's own width / height (not the Inspector's position), as soon as the
+  canvas has a usable size. While the size is 0 or invalid, no profile is fixed (`layoutProfileFor` returns null).
+- **Kept for the exploration session:** a new analysis of the same session doesn't reset it. Inspector open / close /
+  resize / move, window resize, pan, zoom, selection and focus are viewport changes only.
+- **Replaced only by Re-layout:** a new revision from the current canvas.
+- Without a profile, the earlier fixed-width layout is used. That is the comparison baseline; the harness can switch
+  to it.
+
+**Inside a file** (`layoutChildrenAdaptive`):
+- **No internal relations:** a grid whose column count (1–12) brings the file closest to its target aspect,
+  instead of at most 3 columns. Each row is as tall as **its own** tallest card, not the file's tallest class card.
+- **Internal relations:** the same depth levels and direction as before (callers left of callees, unit-tested). Each
+  level column stacks its cards by their **real heights**. A crowded level is split into adjacent sub-columns at a
+  common height cap (6 deterministic candidates), keeping the source order. Relations are never re-gridded.
+- **Sizes unchanged:** card sizes (class, plain, member rows) come from the existing size spec. Every slot is at
+  least the card height plus the existing slack, so there is no overlap (checked: 0 overlaps, 0 containment problems).
+
+**Folders and top level** (`chooseRowWidth`):
+- Replaces the fixed 1,800 / 2,500 px rows with order-preserving row packing at a width chosen from 16 deterministic
+  candidates, from the widest child to a single row.
+- Score: miss from the target aspect (log scale), with area as a tie-breaker.
+- Folder targets are milder than the canvas (0.8–2.2), so sub-folders are not forced into strips. The top level uses
+  the canvas aspect (clamped 0.45–3). Files aim for a balanced shape slightly towards the canvas.
+- Cost: no iteration beyond the candidates; layout takes **0.3–0.5 ms** on Hono.
+
+**Re-layout:** a small button in the canvas tool column (WebGL only, Lucide `LayoutGrid`, "Re-layout for this canvas
+shape"), separate from Fit Graph.
+- Fit moves the camera only; Re-layout replaces the profile.
+- Selection, Inspector, focus set and manual collapse are untouched (React state). It goes through the same layout-change
+  path as other layout changes (P17-E / F). It was verified to end exactly on the new layout (0 px); its animation
+  was not measured separately.
+
+**React Flow:** no new UX there. The shared layout change applies to it too, because both renderers use the same
+canonical layout. It was not E2E-verified on React Flow in this step.
+
+## 2. Unit tests (`src/test/adaptiveLayout.test.ts`, 9 new; 302 node-runnable tests pass)
+
+- tall / balanced / wide canvases, each closer to its target than the fixed widths;
+- per-row heights with a large class card and plain functions;
+- a file with internal calls (direction kept, less elongated);
+- many folders and files, and nested folders (contained when collapsed);
+- determinism;
+- a fixed profile keeps world coordinates whatever the canvas does later;
+- 4 rounds of level changes and group toggles: no drift, no overlap, containment;
+- opening the large file moves less;
+- candidate widths are deterministic and never narrower than the widest item.
+
+## 3. Real VS Code — stable exploration (check 17; Hono and small, both pass)
+
+Setup: zoomed in to 1.2 on a node, with that node selected and the Inspector open, then the real UI was used:
+1. drag the Inspector width (canvas 365 → 125 px);
+2. move it to the bottom, then drag its height;
+3. move it back to the right;
+4. close it;
+5. resize the window 1600×1000 → 1200×820 and back (canvas 703×784 → 503×604 → 703×784);
+6. reopen the Inspector.
+
+| after each of the 8 steps | Hono | small |
+|---|---|---|
+| world coordinates (all layout positions) | identical | identical |
+| profile revision | 1 (unchanged) | 1 |
+| selection | kept | kept |
+| camera zoom | 1.2 (unchanged; no Fit, no reset) | 1.2 |
+| transitions started / WebGL fallbacks | 0 / 0 | 0 / 0 |
+
+**Re-layout** with the Inspector at the bottom (canvas 731×338):
+- revision 1 → 2 and aspect 0.90 → 2.16;
+- the Hono layout changed; selection and zoom were kept;
+- drawn = layout within 0 px.
+
+(The window step was first run with the Inspector open, which absorbed the resize, so the canvas did not change. It
+is now run with the Inspector closed, so the resize reaches the canvas.)
+
+## 4. Quantitative comparison (Hono, `context.ts` open, Symbol level, same state, 49 boxes)
+
+| | old (fixed widths) | adaptive, tall canvas 465×784 | balanced 731×522 | wide 731×305 |
+|---|---|---|---|---|
+| bounding box (px) | 2,438 × 15,329 | 3,294 × 4,607 | 4,254 × 2,693 | 5,724 × 2,693 |
+| aspect (target) | 0.16 | 0.72 (0.59) | 1.58 (1.40) | 2.13 (2.40) |
+| area | 37.4 M | 15.2 M (−59 %) | 11.5 M (−69 %) | 15.4 M (−59 %) |
+| real Fit zoom | **0.100 (minimum: the graph does not fit)** | 0.126 | 0.153 | 0.101 |
+| median card on screen at Fit | 19 px | 24 px | **29 px (+54 %)** | 19 px |
+| max node move, `context.ts` open ↔ closed | **13,222 px** | 2,097 px | 3,399 px | 2,796 px |
+| overlaps / containment problems | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| layout time | 0.3–1.3 ms | 0.4 ms | 0.5 ms | 0.5 ms |
+
+- Fit zoom is measured from the camera after the real Fit Graph button.
+- **Wide canvas:** the height floor is `context.ts` itself (one tall file, with the large class and 2,693 px of
+  members). So Fit stays at the minimum zoom on a 305 px-tall canvas. Further gains need a shorter class card or
+  splitting a file, both out of scope here.
+- **Small fixture** (one file, 4 cards): identical layout either way. Nothing to measure there.
+
+## 5. Regression checks with the adaptive layout (Hono; small for 1, 3, 4)
+
+All pass, with 0 page errors and 0 fallbacks:
+- 1: levels, anchor 0 px, final exact;
+- 3: group toggle, group 0 px;
+- 4: single / multi focus fade;
+- 10: file-header anchors;
+- 11: badges at 100 / 75 / 50 / 25 %, ratio constant;
+- 12: containment, 49 boxes;
+- 14: Reduce Motion, including theme and media changes during animations.
+
+## 6. G.1a open observation — check 4 "focus not applied": diagnosed, test-script defect
+
+- **Reproduced:** in a run of checks 1, 3, 4, … (`p17g1b-hono-6`).
+- **Evidence (`p17g1b-hono-7`):**
+  - `elementsFromPoint` at the first click point was `div.canvasNoticeDetail` → `div.canvasNotice.canvasOverlay` →
+    canvas;
+  - the canvas received 0 events, and the scene's pointer-down hit was null.
+- The analyzer notice ("TypeScript reported 1 error") covers the top of the canvas. Whether a card lies under it
+  depends on the camera left by the previous check, hence the intermittent failure. The click was correctly
+  delivered to the notice.
+- **Fix (harness):** check 4 picks only cards whose click point has the canvas on top.
+- **Verified:** the same sequence (checks 3 then 4, `p17g1b-hono-8`) passes. 4 events reached the canvas, the hit
+  matched the card, and focus went 3 → 6 edges. No product change.
+
+## 7. Harness defects found and fixed here
+
+- "Right" matched the host option **"Sidebar Right"**: Cogic moved to the sidebar and its webview reloaded. Placement
+  options are now matched by exact label.
+- The Inspector's Settings is a mode, not a menu. The harness now returns with "Back to Inspector".
+- Diagnostics: step and frame lifecycle logging in check 17, and the click probe in check 4.
+
+## 8. Visual results — `Desktop\Cogic-Semantic-Zoom\P17-G1B\`
+
+- **Same graph and canvas, adaptive vs old:**
+  - `tall-canvas-*`, `balanced-canvas-*`, `wide-canvas-*`;
+  - `context-open-*` / `context-closed-*`.
+- **Zoomed in (1.2) on a selected node:** `zoomed-inspector-before`, `zoomed-after-inspector-width`,
+  `zoomed-after-inspector-to-bottom`. The graph stays put; only the viewport changes.
+
+## 9. Not verified / carried over to P17-G.2
+
+- **Not verified:**
+  - the adaptive layout on the React Flow renderer (shared layout; no E2E here);
+  - a profile surviving a webview reload (the profile is webview state, so a reload takes a new one);
+  - the 650-node fixture.
+- **Carried over:**
+  - Hono click scenarios not yet verified (G.1a check 13: 3 skipped);
+  - the 650-node fixture;
+  - CSP;
+  - the React Flow fallback after a forced context loss;
+  - the 2 VS Code-hosted unit files;
+  - full regression;
+  - edge and label rebuild cost on large graphs.
+- The analyzer notice covering the top of the canvas (and cards under it) is existing UI. It is recorded here, not
+  changed.
+
+E2E: about 17 of 30 minutes. Memory guard 500 MiB kept, no waits, no retries used; no user processes stopped.
+
+---
+
 # P17-G.1a — Input handling & Hono verification (handoff)
 
 Branch `verify/p17g1a-input-hono` from #76 (Draft PR #77). Draft; do not merge. No new features; flags stay off by
@@ -105,7 +273,7 @@ No edge-focus sequence (no card in view during that step).
 
 ## 7. Open
 
-- **Observation:** check 4 (multi-focus fade) failed once on Hono when run right after check 3 ("focus not
+- **Observation (resolved in P17-G.1b: the analyzer notice took the click; test-script defect):** check 4 (multi-focus fade) failed once on Hono when run right after check 3 ("focus not
   applied" after a card click). It passed in the focused run. The failing run predates the diagnostics now in the
   check, so the cause is not known; it was not reproduced.
 - **Performance risk:** a transition frame costs 5–23 ms on Hono for edge and label rebuilding.
