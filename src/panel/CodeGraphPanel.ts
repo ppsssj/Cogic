@@ -34,6 +34,7 @@ import { pipelineProfile, pipelineProfileEnabled } from "./pipelineProfile";
 import { SelectionOrder } from "./selectionOrder";
 import { DATAFLOW_MOTION_SETTING, parseDataflowMotionPolicy } from "../shared/dataflowMotion";
 import { parseSemanticZoomEnabled, SEMANTIC_ZOOM_SETTING } from "../shared/semanticZoom";
+import { EDGE_FOCUS_SETTING, parseEdgeFocusEnabled } from "../shared/edgeFocus";
 import { parseCanvasRenderer } from "../shared/canvasRenderer";
 
 type AnalysisCacheEntry = {
@@ -91,6 +92,11 @@ function getCanvasRenderer(): "reactflow" | "webgl" {
 /** Hidden experimental key (P17-A), like the renderer: Semantic Zoom stays off unless set to true. */
 function getSemanticZoomEnabled() {
   return parseSemanticZoomEnabled(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SEMANTIC_ZOOM_SETTING));
+}
+
+/** Hidden experimental key (P17-E): Edge Focus stays off unless set to true. */
+function getEdgeFocusEnabled() {
+  return parseEdgeFocusEnabled(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(EDGE_FOCUS_SETTING));
 }
 
 function clampGraphDepth(depth: number | undefined) {
@@ -371,6 +377,7 @@ export class CodeGraphPanel {
             this.postDataflowMotion();
             this.postCanvasRenderer();
             this.postSemanticZoom();
+            this.postEdgeFocus();
             return this.postAnalysisCacheState();
           }
           if (msg.type === "switchHost") {
@@ -525,6 +532,7 @@ export class CodeGraphPanel {
     this.postDataflowMotion();
     this.postCanvasRenderer();
     this.postSemanticZoom();
+    this.postEdgeFocus();
     const runtimePayload = this.runtimeDebugBridge?.getLastPayload();
     if (runtimePayload) {
       this.panel.webview.postMessage({
@@ -704,6 +712,9 @@ export class CodeGraphPanel {
       if (e.affectsConfiguration(`${CONFIG_SECTION}.${SEMANTIC_ZOOM_SETTING}`)) {
         this.postSemanticZoom();
       }
+      if (e.affectsConfiguration(`${CONFIG_SECTION}.${EDGE_FOCUS_SETTING}`)) {
+        this.postEdgeFocus();
+      }
       if (!e.affectsConfiguration("cogic.analysisCache.enabled")) {
         return;
       }
@@ -808,6 +819,13 @@ export class CodeGraphPanel {
     this.panel.webview.postMessage({
       type: "canvasRenderer",
       payload: { renderer: getCanvasRenderer() },
+    } satisfies ExtToWebviewMessage);
+  }
+
+  private postEdgeFocus() {
+    this.panel.webview.postMessage({
+      type: "edgeFocus",
+      payload: { enabled: getEdgeFocusEnabled() },
     } satisfies ExtToWebviewMessage);
   }
 

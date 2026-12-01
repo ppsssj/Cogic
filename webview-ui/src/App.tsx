@@ -703,12 +703,17 @@ export default function App() {
   const [semanticViewStatus, setSemanticViewStatus] = useState<SemanticViewStatus | null>(null);
   // P17-D.1 Edge Focus: which nodes and relations the canvas draws relations for; separate from the selection.
   const [edgeFocus, setEdgeFocus] = useState<EdgeFocus>(EMPTY_EDGE_FOCUS);
+  // P17-E: Edge Focus is behind cogic.experimental.edgeFocus (off by default) until verified in VS Code.
+  const [edgeFocusEnabled, setEdgeFocusEnabled] = useState(false);
+  const edgeFocusEnabledRef = useRef(edgeFocusEnabled);
+  edgeFocusEnabledRef.current = edgeFocusEnabled;
   // Every user change of the focus goes through here (the profile harness times it to the first stable frame).
   const requestEdgeFocus = useCallback((update: EdgeFocus | ((current: EdgeFocus) => EdgeFocus)) => {
     if (pipelineEnabled) {
       const store = window.__CODEGRAPH_WEBVIEW_DEBUG__;
       if (store) store.focusRequestedAt = performance.now();
     }
+    if (!edgeFocusEnabledRef.current) return;
     setEdgeFocus(update);
   }, []);
   const [profileRequestId, setProfileRequestId] = useState<string | null>(null);
@@ -1217,6 +1222,13 @@ export default function App() {
 
       if (msg.type === "dataflowMotion") {
         setDataflowMotion(parseDataflowMotionPolicy(msg.payload.policy));
+        return;
+      }
+
+      if (msg.type === "edgeFocus") {
+        const on = msg.payload.enabled === true;
+        setEdgeFocusEnabled(on);
+        if (!on) setEdgeFocus(EMPTY_EDGE_FOCUS);
         return;
       }
 
@@ -3019,7 +3031,7 @@ export default function App() {
           semanticZoomEnabled={semanticZoomEnabled}
           semanticViewMode={semanticViewMode}
           onSemanticViewStatus={setSemanticViewStatus}
-          edgeFocus={edgeFocus}
+          edgeFocus={edgeFocusEnabled ? edgeFocus : undefined}
           onEdgeFocusChange={requestEdgeFocus}
           loadingState={analysisLoading}
           autoLayoutTick={autoLayoutTick}
@@ -3091,7 +3103,7 @@ export default function App() {
           onOpenDiagnostic={openDiagnostic}
           onSelectGraphNode={selectGraphNodeFromInspector}
           edgeFocus={edgeFocus}
-          edgeFocusAvailable={semanticViewStatus?.webgl ?? false}
+          edgeFocusAvailable={edgeFocusEnabled && (semanticViewStatus?.webgl ?? false)}
           onToggleFocusNode={toggleInspectorFocusNode}
           onToggleFocusEdge={toggleInspectorFocusEdge}
           onActivateGraphNode={activateGraphNode}
