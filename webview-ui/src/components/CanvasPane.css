@@ -1631,3 +1631,15 @@ body.vscode-light .canvas {
 .cgDiagSummaryPart--warning {
   color: color-mix(in srgb, var(--warning) 82%, var(--vscode-editor-foreground, #ccc));
 }
+
+/* P17-G.2 toolbar alignment: the canvas tool buttons had no padding of their own, so the browser's default button
+   padding applied, and the Lucide SVG sat inline. A box with no padding and a block SVG centres the icon by the
+   grid alone (no pixel offsets). */
+.canvasControls .iconBtn {
+  padding: 0;
+}
+
+.canvasControls .iconBtn > svg {
+  display: block;
+  flex: 0 0 auto;
+}
