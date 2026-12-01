@@ -101,7 +101,8 @@ export function boundingBox(boxes: ReadonlyMap<string, LayoutBox>) {
 export type Viewport = { x: number; y: number; zoom: number };
 export type Point = { x: number; y: number };
 
-export type AnchorReason = "toggle" | "selection" | "viewport";
+/** P17-F adds "cursor": a wheel-driven level change keeps the point under the cursor. */
+export type AnchorReason = "toggle" | "selection" | "viewport" | "cursor";
 export type LayoutAnchor = { reason: AnchorReason; previousId: string; nextId: string; previous: Point; next: Point };
 
 /**
