@@ -1,6 +1,7 @@
 // Visual model for the WebGL renderer (P16): the same React Flow node and edge arrays CanvasPane passes to
 // <ReactFlow>, resolved to absolute boxes, z order, handle anchors and Canvas2D painters.
 import { groupCountText } from "../../../src/shared/semanticProjection";
+import { controlSpan, groupAnchor } from "../../../src/shared/edgeAnchors";
 import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
@@ -250,12 +251,17 @@ export function handleAnchor(v: VNode, handleId: string | null | undefined, prob
     const geo = probe.codeGeometry(v.badgeSig ?? "");
     const hb = geo.handles[id as keyof CodeGeometry["handles"]];
     if (!hb) return null;
-    return fromBox(hb, posOf(id), v.x, v.y, v.card?.w ?? v.w, v.card?.h ?? v.h);
+    // P17-F.1: the class's own relations attach at its header; members keep their row handles (above).
+    const H = v.card?.h ?? v.h;
+    return fromBox(hb, posOf(id), v.x, v.y, v.card?.w ?? v.w, id.endsWith("control") ? controlSpan({ h: H, members: v.children?.length ?? 0 }, geo.height) : H);
   }
+  // P17-F.1 semantic anchors on groups, from the drawn header:
+  //   - the file's top-level (module) code starts at its file header: control to the right of the header box, dataflow
+  //     below it, so the line never crosses the file name;
+  //   - a group's own control relations (collapsed file or folder) attach on its side borders at the header row.
   const gs = probe.groupStyle(v.kind, v.groupStates ?? "");
   const hb = gs.handles[id];
-  if (!hb) return null;
-  return fromBox(hb, posOf(id), v.x, v.y, v.w, v.h);
+  return groupAnchor(v, v.header, id, hb ? fromBox(hb, posOf(id), v.x, v.y, v.w, v.h) : null);
 }
 
 // ---- painters (origin = the node's border box; the caller adds the margin translate) ----
@@ -313,7 +319,8 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
     ctx.restore();
   }
   for (const id of ["in-control", "out-control", "in-dataflow", "out-dataflow"] as const) {
-    paintHandle(ctx, geo.handles[id], 0, 0, W, H, st.handleBox);
+    // P17-F.1: a class card's own control points sit at its header (where its relations attach), not mid-card.
+    paintHandle(ctx, geo.handles[id], 0, 0, W, id.endsWith("control") ? controlSpan({ h: H, members: v.children?.length ?? 0 }, geo.height) : H, st.handleBox);
   }
   if (geo.icon) paintSymbolIcon(ctx, symbolIconKind(v.tone, d.kind), geo.icon.left, geo.icon.top, geo.icon.size, st.iconColor);
   const innerLeft = geo.borderL + geo.padL;
