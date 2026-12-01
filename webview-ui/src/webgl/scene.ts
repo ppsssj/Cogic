@@ -19,6 +19,7 @@ import {
 import { getViewportForBounds } from "reactflow";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
+import { easeOutCubic, edgeFade, edgeRoles, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
 import { Atlas, resolutionBucket } from "./atlas";
 import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
@@ -76,6 +77,8 @@ type NodeDisplay = {
   body?: Graphics;
   shadow?: NineSliceSprite;
   texKey?: string;
+  /** P17-F: the size the group body was last drawn at (redrawn while a transition resizes the group). */
+  bodySize?: { w: number; h: number };
   transition?: {
     mode: string;
     start: number;
@@ -151,6 +154,8 @@ export type SceneStats = {
   collapsed: number;
   /** P17-A Semantic Zoom: applied level (null = existing representation), changes heard, node rebuilds. */
   semantic: { applied: SemanticLod | null; changes: number; nodeRebuilds: number };
+  /** P17-F transitions: counts, the running kind, the last one's plan size. */
+  transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null };
 };
 
 const MIN_ZOOM = 0.1;
@@ -205,7 +210,7 @@ export class GraphScene {
   private gradients = new Map<string, FillGradient>();
   private shadowTextures = new Map<string, Texture>();
   private vp: Viewport = { x: 0, y: 0, zoom: 1 };
-  private anim: { from: Viewport; to: Viewport; start: number; dur: number; resolve: () => void } | null = null;
+  private anim: { from: Viewport; to: Viewport; start: number; dur: number; resolve: () => void; easing?: (t: number) => number } | null = null;
   private raf = 0;
   private settleTimer = 0;
   private declutterTimer = 0;
@@ -254,6 +259,7 @@ export class GraphScene {
       motion: { dash: false, markers: 0 },
       contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
       semantic: { applied: null, changes: 0, nodeRebuilds: 0 },
+      transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null },
     };
   }
 
@@ -353,12 +359,110 @@ export class GraphScene {
 
   // ---------- data ----------
 
-  setData(nodes: FlowNode[], edges: FlowEdge[]) {
+  // ---------- P17-F transitions ----------
+  // One clock for node positions, sizes and opacity, group bounds, edge endpoints and opacity, and the camera
+  // correction that comes with a layout change. It runs inside this scene's frame loop (no second loop). The scene
+  // holds the target (this.vnodes after rebuildNodes) and writes the displayed values into the vnodes every frame,
+  // so hit testing, culling and edge endpoints always use what is on screen. A new target during a transition starts
+  // from the displayed state; the last frame writes the target exactly.
+  private trans: {
+    kind: TransitionKind;
+    start: number;
+    duration: number;
+    plans: NodePlan[];
+    ghosts: Map<string, { display: NodeDisplay; vnode: VNode }>;
+    edgeRoles: Map<string, ElementRole>;
+    ghostEdges: FlowEdge[];
+    t: number;
+  } | null = null;
+  /** The displayed boxes (world, with parents) just before the last setData: where a transition starts. */
+  private displayedBefore = new Map<string, TreeBox>();
+  private reducedMotion = prefersReducedMotion();
+  /** Last pointer position over the canvas (canvas pixels), for cursor-anchored level changes. */
+  private pointer: { x: number; y: number } | null = null;
+
+  /** Displayed boxes now: live nodes plus the ghosts of a running transition. */
+  private displayedBoxes(): Map<string, TreeBox> {
+    const out = new Map<string, TreeBox>();
+    for (const v of this.vnodes.values()) {
+      const d = this.displays.get(v.id);
+      out.set(v.id, { x: v.x, y: v.y, w: v.w, h: v.h, alpha: d && !d.transition ? d.container.alpha : v.alpha, parent: v.flow.parentNode ?? null });
+    }
+    for (const [id, g] of this.trans?.ghosts ?? []) {
+      if (!out.has(id)) out.set(id, { x: g.vnode.x, y: g.vnode.y, w: g.vnode.w, h: g.vnode.h, alpha: g.display.container.alpha, parent: g.vnode.flow.parentNode ?? null });
+    }
+    return out;
+  }
+
+  /** P17-F: displayed boxes before the last data change (world coordinates), for the layout anchor. */
+  getDisplayedBefore(): ReadonlyMap<string, TreeBox> {
+    return this.displayedBefore;
+  }
+
+  getPointer(): { x: number; y: number } | null {
+    return this.pointer;
+  }
+
+  /** Ends a running transition at its target at once (export, trace, a graph change). */
+  finishTransition() {
+    if (!this.trans) return;
+    this.stepTransition(this.trans.start + this.trans.duration + 1);
+  }
+
+  private stepTransition(now: number): boolean {
+    const tr = this.trans;
+    if (!tr) return false;
+    const t = this.exporting || tr.duration <= 0 ? 1 : Math.min(1, Math.max(0, (now - tr.start) / tr.duration));
+    tr.t = t;
+    const k = easeOutCubic(t);
+    for (const plan of tr.plans) {
+      const box = t >= 1 ? plan.to : lerpBox(plan.from, plan.to, k);
+      if (plan.role === "exiting") {
+        const g = tr.ghosts.get(plan.id);
+        if (!g) continue;
+        g.vnode.x = box.x; g.vnode.y = box.y;
+        g.display.container.position.set(box.x, box.y);
+        g.display.container.alpha = box.alpha;
+        continue;
+      }
+      const v = this.vnodes.get(plan.id);
+      const d = this.displays.get(plan.id);
+      if (!v || !d) continue;
+      v.x = box.x; v.y = box.y; v.w = box.w; v.h = box.h;
+      d.container.position.set(box.x, box.y + (d.transition?.offset ?? 0));
+      if (!d.transition) d.container.alpha = box.alpha;
+      if (v.kind !== "code" && d.body && d.bodySize && (Math.abs(d.bodySize.w - v.w) > 0.5 || Math.abs(d.bodySize.h - v.h) > 0.5)) this.drawGroupBody(v, d);
+    }
+    this.edgeRebuildPending = true;
+    this.keyboardDirty = true;
+    this.stats.transitions.frames++;
+    if (t < 1) return true;
+    for (const g of tr.ghosts.values()) g.display.container.destroy({ children: true });
+    tr.ghosts.clear();
+    this.trans = null;
+    this.stats.transitions.completed++;
+    this.stats.transitions.active = null;
+    return false;
+  }
+
+  setData(nodes: FlowNode[], edges: FlowEdge[], kind: TransitionKind = "none") {
     if (this.destroyed || (nodes === this.nodes && edges === this.edges)) return;
     this.nodesRebuildPending = this.edgeRebuildPending = this.labelsRefreshPending = false;
     const t0 = performance.now();
     this.stats.setDataAt = t0;
     this.stats.edgeWork.setData++;
+    // P17-F: what is on screen now (mid-transition included) is where the next transition starts.
+    const displayed = this.displayedBoxes();
+    this.displayedBefore = displayed;
+    const previousEdges = [...this.edges, ...(this.trans?.ghostEdges ?? [])];
+    const previousEdgeIds = new Set(this.edges.map((e) => e.id));
+    for (const e of this.trans?.ghostEdges ?? []) if ((this.trans!.edgeRoles.get(e.id) ?? "exiting") !== "exiting" || edgeFade("exiting", this.trans!.t) > 0.02) previousEdgeIds.add(e.id);
+    const oldGhosts = this.trans?.ghosts ?? new Map<string, { display: NodeDisplay; vnode: VNode }>();
+    const oldVNodes = this.vnodes;
+    if (this.trans) this.stats.transitions.interrupted++;
+    // __cogicMotionScale: a recording aid for harness frame sequences (slower motion); 1 otherwise.
+    const motionScale = Number((window as unknown as { __cogicMotionScale?: number }).__cogicMotionScale ?? 1) || 1;
+    const duration = this.vnodes.size && !this.exporting ? transitionDuration(kind, this.reducedMotion) * motionScale : 0;
     const topo = nodes.map((n) => `${n.id}:${n.parentNode ?? ""}:${n.position.x},${n.position.y}`).join("|");
     if (topo !== this.topologyKey) {
       this.overrides.clear();
@@ -369,7 +473,44 @@ export class GraphScene {
     if (this.keyboardSelectedEdge && !edges.some((edge) => edge.id === this.keyboardSelectedEdge)) {
       this.keyboardSelectedEdge = null;
     }
+    // Exiting displays survive rebuildNodes as ghosts while a transition runs.
+    const ghosts = new Map<string, { display: NodeDisplay; vnode: VNode }>();
+    this.ghostSink = duration > 0 ? (id, display) => { const v = oldVNodes.get(id) ?? oldGhosts.get(id)?.vnode; if (v) ghosts.set(id, { display, vnode: v }); else display.container.destroy({ children: true }); } : null;
+    for (const [id, g] of oldGhosts) {
+      if (duration > 0 && !nodes.some((n) => n.id === id)) ghosts.set(id, g);
+      else g.display.container.destroy({ children: true });
+    }
     this.rebuildNodes();
+    this.ghostSink = null;
+    this.trans = null;
+    if (duration > 0) {
+      const target = new Map<string, TreeBox>();
+      for (const v of this.vnodes.values()) target.set(v.id, { x: v.x, y: v.y, w: v.w, h: v.h, alpha: v.alpha, parent: v.flow.parentNode ?? null });
+      const moving = (p: NodePlan) => p.role !== "persisting" || Math.abs(p.from.x - p.to.x) > 0.25 || Math.abs(p.from.y - p.to.y) > 0.25 || Math.abs(p.from.w - p.to.w) > 0.25 || Math.abs(p.from.h - p.to.h) > 0.25 || Math.abs(p.from.alpha - p.to.alpha) > 0.01;
+      const plans = planNodes(displayed, target).filter((p) => (p.role !== "exiting" || ghosts.has(p.id)) && moving(p));
+      const roles = edgeRoles(previousEdgeIds, edges.map((e) => e.id));
+      const ghostEdges = previousEdges.filter((e) => roles.get(e.id) === "exiting");
+      const edgesChange = [...roles.values()].some((r) => r !== "persisting");
+      if (plans.length || edgesChange) {
+        this.trans = { kind, start: performance.now(), duration, plans, ghosts, edgeRoles: roles, ghostEdges, t: 0 };
+        this.stats.transitions.started++;
+        this.stats.transitions.active = kind;
+        this.stats.transitions.last = { startedAt: performance.now(), kind, duration, plans: plans.length, entering: plans.filter((p) => p.role === "entering").length, exiting: plans.filter((p) => p.role === "exiting").length, edgesEntering: [...roles.values()].filter((r) => r === "entering").length, edgesExiting: ghostEdges.length };
+        // Frame 0 now, so nothing is drawn at the target for one frame and then jumps back.
+        for (const plan of plans) {
+          if (plan.role === "exiting") continue;
+          const v = this.vnodes.get(plan.id);
+          const d = this.displays.get(plan.id);
+          if (!v || !d) continue;
+          v.x = plan.from.x; v.y = plan.from.y; v.w = plan.from.w; v.h = plan.from.h;
+          d.container.position.set(v.x, v.y + (d.transition?.offset ?? 0));
+          if (!d.transition) d.container.alpha = plan.from.alpha;
+          if (v.kind !== "code" && d.body) this.drawGroupBody(v, d);
+        }
+      } else {
+        for (const g of ghosts.values()) g.display.container.destroy({ children: true });
+      }
+    }
     const t1 = performance.now();
     this.rebuildEdges();
     const t2 = performance.now();
@@ -417,6 +558,8 @@ export class GraphScene {
   private hideSecondaryText() {
     return !this.exporting && (this.semanticLod === "file" || this.semanticLod === "folder");
   }
+
+  private ghostSink: ((id: string, display: NodeDisplay) => void) | null = null;
 
   private rebuildNodes() {
     this.stats.semantic.nodeRebuilds++;
@@ -475,7 +618,9 @@ export class GraphScene {
     }
     for (const [id, d] of this.displays) {
       if (seen.has(id)) continue;
-      d.container.destroy({ children: true });
+      // P17-F: a display that leaves during a transition fades out as a ghost.
+      if (this.ghostSink) this.ghostSink(id, d);
+      else d.container.destroy({ children: true });
       this.displays.delete(id);
     }
     this.stats.buildMs.nodes = performance.now() - t1;
@@ -586,21 +731,34 @@ export class GraphScene {
       d.container.addChild(shadow);
     }
     const body = new Graphics();
-    this.drawBox(body, v.w, v.h, gs.body, gs.dashed);
+    d.body = body;
+    d.container.addChild(body);
+    this.drawGroupBody(v, d);
+    d.sprite = new Sprite(Texture.EMPTY);
+    d.sprite.position.set(v.header!.x - v.margin, v.header!.y - v.margin);
+    d.container.addChild(d.sprite);
+  }
+
+  /** A group's body (box and connection points) at the vnode's current size; P17-F redraws it while a transition resizes the group. The header is a texture of its own, so text never stretches. */
+  private drawGroupBody(v: VNode, d: NodeDisplay) {
+    if (!d.body) return;
+    const gs = this.probe.groupStyle(v.kind as "file" | "folder", v.groupStates ?? "");
+    d.body.clear();
+    this.drawBox(d.body, v.w, v.h, gs.body, gs.dashed);
     for (const hb of ["in-control", "out-control", "in-dataflow", "out-dataflow"].map((k) => gs.handles[k])) {
       const x = hb.xa * v.w + hb.xb;
       const y = hb.ya * v.h + hb.yb;
       const fill = toPixi(hb.box.backgroundColor);
       const stroke = toPixi(hb.box.top.color);
       const bw = hb.box.top.width;
-      body.circle(x + hb.w / 2, y + hb.h / 2, hb.w / 2 - bw / 2).fill({ color: fill.color, alpha: fill.alpha });
-      if (bw) body.circle(x + hb.w / 2, y + hb.h / 2, hb.w / 2 - bw / 2).stroke({ width: bw, color: stroke.color, alpha: stroke.alpha });
+      d.body.circle(x + hb.w / 2, y + hb.h / 2, hb.w / 2 - bw / 2).fill({ color: fill.color, alpha: fill.alpha });
+      if (bw) d.body.circle(x + hb.w / 2, y + hb.h / 2, hb.w / 2 - bw / 2).stroke({ width: bw, color: stroke.color, alpha: stroke.alpha });
     }
-    d.body = body;
-    d.container.addChild(body);
-    d.sprite = new Sprite(Texture.EMPTY);
-    d.sprite.position.set(v.header!.x - v.margin, v.header!.y - v.margin);
-    d.container.addChild(d.sprite);
+    if (d.shadow) {
+      d.shadow.width = v.w + 2 * -d.shadow.x;
+      d.shadow.height = v.h + 2 * -d.shadow.y;
+    }
+    d.bodySize = { w: v.w, h: v.h };
   }
 
   private nodeTexKey(v: VNode) {
@@ -678,10 +836,15 @@ export class GraphScene {
     const seenRoutes = new Set<string>();
     const marked = new Set<string>();
     if (!labelsOnly) this.labelEdges = [];
-    for (const e of labelsOnly ? this.labelEdges : this.edges) {
-      const s = this.vnodes.get(e.source);
-      const t = this.vnodes.get(e.target);
+    const tr = this.trans;
+    for (const e of labelsOnly ? this.labelEdges : tr ? [...this.edges, ...tr.ghostEdges] : this.edges) {
+      const s = this.vnodes.get(e.source) ?? tr?.ghosts.get(e.source)?.vnode;
+      const t = this.vnodes.get(e.target) ?? tr?.ghosts.get(e.target)?.vnode;
       if (!s || !t) continue;
+      // P17-F: leaving edges (ghosts: no label, badge, hit target or keyboard control) fade out first, arriving ones fade in after.
+      const role = tr?.edgeRoles.get(e.id) ?? "persisting";
+      const ghost = role === "exiting";
+      const fade = tr ? edgeFade(role, tr.t) : 1;
       const isDataflow = e.type === "dataflow";
       const sa = handleAnchor(s, e.sourceHandle ?? (isDataflow ? "out-dataflow" : "out-control"), this.probe);
       const ta = handleAnchor(t, e.targetHandle ?? (isDataflow ? "in-dataflow" : "in-control"), this.probe);
@@ -702,12 +865,12 @@ export class GraphScene {
         seenRoutes.add(e.id);
       }
       const geo = route?.geometry ?? edgePath(e.type, sa, ta, lane);
-      if (!labelsOnly && (data.aggregate || data.label)) this.labelEdges.push(e);
+      if (!labelsOnly && !ghost && (data.aggregate || data.label)) this.labelEdges.push(e);
       if (!labelsOnly) {
         const stroke = toPixi(e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
         const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
         const focusContext = e.className?.includes("cgFocus--context");
-        const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha;
+        const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha * fade;
         const dash = parseDash(e.style?.strokeDasharray);
         if (route) {
           const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
@@ -731,7 +894,7 @@ export class GraphScene {
           meshEntries.push({
             z: e.zIndex ?? 0, path: route.path.part, arrow: marker ? route.arrow : undefined,
             width, color: stroke.color, alpha, dash, animated: Boolean(e.animated && dash), markerColor: markerStyle.color,
-            markerAlpha: (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * markerStyle.alpha,
+            markerAlpha: (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * markerStyle.alpha * fade,
           });
           vertices += route.commandCount;
         } else {
@@ -753,7 +916,7 @@ export class GraphScene {
             const last = cmds[cmds.length - 1];
             const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
             const mc = toPixi(marker.color ?? css.color ?? DEFAULT_MARKER);
-            const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha;
+            const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha * fade;
             const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
             for (const g of target) {
               const sc = traceArrow(g, end, endAngle(cmds), marker.width ?? 12.5, width);
@@ -765,7 +928,9 @@ export class GraphScene {
         }
       }
       // labels and badges (React Flow's edge label layer)
-      if (data.aggregate) {
+      if (ghost) {
+        // a leaving edge keeps no label or badge
+      } else if (data.aggregate) {
         const agg = data.aggregate;
         const info: BadgeInfo = {
           id: agg.id,
@@ -792,7 +957,7 @@ export class GraphScene {
             paintAggregateBadge(ctx, info, this.probe, low, hover);
           },
           badge: { info, agg },
-          alpha: p.st.opacity < 1 ? p.st.opacity : info.muted && !info.selected ? 0.45 : 1,
+          alpha: (p.st.opacity < 1 ? p.st.opacity : info.muted && !info.selected ? 0.45 : 1) * fade,
         });
       } else if (data.label) {
         const slot = this.probe.edgeLabelStyle();
@@ -813,7 +978,7 @@ export class GraphScene {
             ctx.translate(m, m);
             paintEdgeLabel(ctx, text, slot, border);
           },
-          alpha: data.muted ? 0.28 : data.collapsedBridge ? 0.55 : 1,
+          alpha: (data.muted ? 0.28 : data.collapsedBridge ? 0.55 : 1) * fade,
         });
       }
     }
@@ -930,7 +1095,7 @@ export class GraphScene {
     let again = false;
     if (!this.exporting && this.anim) {
       const t = Math.min(1, (now - this.anim.start) / this.anim.dur);
-      const k = ease(t);
+      const k = (this.anim.easing ?? ease)(t);
       const { from, to } = this.anim;
       this.applyViewport({ x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, zoom: from.zoom + (to.zoom - from.zoom) * k }, false);
       if (t >= 1) {
@@ -940,9 +1105,12 @@ export class GraphScene {
         this.onViewportSettled();
       } else again = true;
     }
+    // P17-F: one step of the running transition (displayed nodes, groups, ghosts); edges follow below.
+    if (this.trans && this.stepTransition(now)) again = true;
     if (this.nodesRebuildPending) {
       this.nodesRebuildPending = false;
       this.rebuildNodes();
+      if (this.trans) this.stepTransition(now);
     }
     if (this.edgeRebuildPending) {
       this.edgeRebuildPending = false;
@@ -1115,7 +1283,17 @@ export class GraphScene {
     this.requestRender();
   }
 
-  setViewport(vp: Viewport, opts?: { duration?: number }): Promise<boolean> {
+  setViewport(vp: Viewport, opts?: { duration?: number; withTransition?: boolean }): Promise<boolean> {
+    // P17-F: a camera correction that belongs to the running transition moves on the same clock and curve, so the
+    // anchor stays exactly in place while nodes move (both are linear in the same eased parameter).
+    if (opts?.withTransition && this.trans && this.trans.duration > 0) {
+      const tr = this.trans;
+      return new Promise((resolve) => {
+        this.anim?.resolve();
+        this.anim = { from: { ...this.vp }, to: { ...vp, zoom: clamp(vp.zoom, MIN_ZOOM, MAX_ZOOM) }, start: tr.start, dur: tr.duration, easing: easeOutCubic, resolve: () => resolve(true) };
+        this.requestRender();
+      });
+    }
     if (opts?.duration && opts.duration > 0) {
       return new Promise((resolve) => {
         this.anim?.resolve();
@@ -1221,6 +1399,10 @@ export class GraphScene {
 
   exportJpeg(padding: number, background: string): string {
     if (this.contextUnavailable || this.destroyed || !this.nodes.length) throw new Error("Graph canvas is not ready");
+    // P17-F: export the settled state, never an in-between frame.
+    this.finishTransition();
+    if (this.anim) { const { to, resolve } = this.anim; this.anim = null; this.applyViewport(to, false); resolve(); }
+    if (this.edgeRebuildPending) { this.edgeRebuildPending = false; this.rebuildEdges(); }
     const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
     for (const node of this.vnodes.values()) {
       bounds.left = Math.min(bounds.left, node.x);
@@ -1414,6 +1596,8 @@ export class GraphScene {
   };
 
   private onPointerMove = (e: PointerEvent) => {
+    const pr = this.canvas.getBoundingClientRect();
+    this.pointer = { x: e.clientX - pr.left, y: e.clientY - pr.top };
     const d = this.drag;
     if (!d) {
       this.updateHover(e.clientX, e.clientY);
@@ -1457,6 +1641,7 @@ export class GraphScene {
   };
 
   private onPointerLeave = () => {
+    this.pointer = null;
     if (!this.drag && this.hover) {
       this.hover = null;
       this.host.classList.remove("cgWebgl--pointer");
@@ -1481,6 +1666,8 @@ export class GraphScene {
 
   private onWheel = (e: WheelEvent) => {
     e.preventDefault();
+    const wr = this.canvas.getBoundingClientRect();
+    this.pointer = { x: e.clientX - wr.left, y: e.clientY - wr.top };
     const factor = e.ctrlKey && navigator.platform.toUpperCase().includes("MAC") ? 10 : 1;
     const delta = -e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002) * factor;
     const p = this.toWorld(e.clientX, e.clientY);
@@ -1658,6 +1845,7 @@ export class GraphScene {
     this.themeObserver.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.anim = null;
+    if (this.trans) { for (const g of this.trans.ghosts.values()) g.display.container.destroy({ children: true }); this.trans = null; }
     if (this.canvas) {
       const c = this.canvas;
       c.removeEventListener("pointerdown", this.onPointerDown);

@@ -71,6 +71,7 @@ import {
 } from "../../../src/shared/focusNeighborhood";
 import { classCardHeight, CODE_CARD } from "../../../src/shared/graphSizeSpec";
 import { CANVAS_LAYOUT, computeCanvasLayout, type FolderLayout, type Positioned } from "../../../src/shared/canvasLayout";
+import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
 import type { DrawnEdge } from "../../../src/shared/edgeAggregation";
@@ -3073,14 +3074,14 @@ export const CanvasPane = memo(function CanvasPane({
   );
   const layoutKey = useMemo(() => layoutSignature(layoutBoxes), [layoutBoxes]);
   const layoutRevisionsRef = useRef(createLayoutRevisions());
-  const layoutPrevRef = useRef<{ boxes: Map<string, LayoutBox>; key: string; graph: string; selectionRep: string | null; edges: Array<[string, string, string]> } | null>(null);
+  const layoutPrevRef = useRef<{ boxes: Map<string, LayoutBox>; key: string; graph: string; selectionRep: string | null; edges: Array<[string, string, string]>; lod: SemanticLod | null; mode: string } | null>(null);
   const lastLayoutTransitionRef = useRef<(LayoutTransition & { compensated: boolean; skipped?: string; cameraBefore?: Viewport; cameraAfter?: Viewport; edges: { previous: Array<[string, string, string]>; next: Array<[string, string, string]> }; layoutMs: number }) | null>(null);
   const layoutStatsRef = useRef({ changes: 0, compensations: 0 });
-  const layoutHistoryRef = useRef<Array<{ revision: number; reason: string | null; anchorId: string | null; compensated: boolean; skipped: string | null; moved: number; at: number }>>([]);
+  const layoutHistoryRef = useRef<Array<{ cursorVia?: string | null; revision: number; reason: string | null; anchorId: string | null; compensated: boolean; skipped: string | null; moved: number; at: number }>>([]);
   useEffect(() => {
     const prev = layoutPrevRef.current;
     const edgesNow = visibleEdges.map((e): [string, string, string] => [e.id, e.source, e.target]);
-    const current = { boxes: layoutBoxes, key: layoutKey, graph: filteredGraphSignature, selectionRep: visibleSelectedNodeId ?? null, edges: edgesNow };
+    const current = { boxes: layoutBoxes, key: layoutKey, graph: filteredGraphSignature, selectionRep: visibleSelectedNodeId ?? null, edges: edgesNow, lod: semanticLod, mode: semanticViewMode };
     layoutPrevRef.current = current;
     if (!prev || prev.key === layoutKey) return;
     const revision = layoutRevisionsRef.current.begin();
@@ -3090,8 +3091,29 @@ export const CanvasPane = memo(function CanvasPane({
     const paneRect = canvasFlowRef.current?.getBoundingClientRect();
     const pending = pendingLayoutAnchorRef.current && Date.now() - pendingLayoutAnchorRef.current.at < 1500 ? pendingLayoutAnchorRef.current : null;
     pendingLayoutAnchorRef.current = null;
-    const anchor = chooseAnchor(prev.boxes, layoutBoxes, {
-      toggled: pending?.id ?? null,
+    // P17-F: start from what was on screen (mid-transition included), not from the previous target layout.
+    const webglInst = inst as unknown as { getPointer?: () => { x: number; y: number } | null; getDisplayedBefore?: () => ReadonlyMap<string, { x: number; y: number; w: number; h: number; parent: string | null }> } | null;
+    const shown = webglInst?.getDisplayedBefore?.();
+    const before = shown && shown.size
+      ? new Map([...shown].map(([id, b]): [string, LayoutBox] => [id, { id, parent: b.parent, x: b.x, y: b.y, w: b.w, h: b.h, kind: "" }]))
+      : prev.boxes;
+    // P17-F anchor policy: a toggled group keeps its place; a level change by wheel in Auto keeps the point under the
+    // cursor (mapped through the same element, its representative, or an enclosing group); a level change by a View
+    // button keeps the selection's representative; otherwise the selection, then the viewport centre.
+    const levelChanged = prev.lod !== semanticLod;
+    const byWheel = levelChanged && semanticViewMode === "auto" && prev.mode === "auto";
+    let anchor = pending ? chooseAnchor(before, layoutBoxes, { toggled: pending.id }) : null;
+    let cursorVia: string | null = null;
+    if (!anchor && byWheel && viewport) {
+      const pointer = webglInst?.getPointer?.();
+      if (pointer) {
+        const world = { x: (pointer.x - viewport.x) / viewport.zoom, y: (pointer.y - viewport.y) / viewport.zoom };
+        const mapped = mapPointAcrossLayouts(world, before, layoutBoxes, (id) => resolveVisibleNodeId(id));
+        cursorVia = mapped.via;
+        if (mapped.via !== "none" && mapped.fromId && mapped.toId) anchor = { reason: "cursor", previousId: mapped.fromId, nextId: mapped.toId, previous: world, next: mapped.point };
+      }
+    }
+    anchor ??= chooseAnchor(before, layoutBoxes, {
       selection: { previousId: prev.selectionRep, nextId: visibleSelectedNodeId ?? null },
       viewport,
       pane: paneRect ? { w: paneRect.width, h: paneRect.height } : null,
@@ -3107,10 +3129,11 @@ export const CanvasPane = memo(function CanvasPane({
     else if (!anchor || !viewport || !inst) skipped = "no anchor";
     if (!skipped && anchor && viewport && inst && layoutRevisionsRef.current.isCurrent(revision)) {
       cameraAfter = compensateViewport(viewport, anchor);
-      void inst.setViewport(cameraAfter);
+      // On the running transition's clock (WebGL), so the anchor does not move while nodes do.
+      void (inst as unknown as { setViewport: (vp: Viewport, o?: { withTransition?: boolean }) => Promise<boolean> }).setViewport(cameraAfter, { withTransition: true });
       layoutStatsRef.current.compensations++;
     }
-    layoutHistoryRef.current.push({ revision, reason: anchor?.reason ?? null, anchorId: anchor ? `${anchor.previousId} -> ${anchor.nextId}` : null, compensated: Boolean(cameraAfter), skipped: skipped ?? null, moved: transition.moved.length, at: Math.round(performance.now()) });
+    layoutHistoryRef.current.push({ cursorVia, revision, reason: anchor?.reason ?? null, anchorId: anchor ? `${anchor.previousId} -> ${anchor.nextId}` : null, compensated: Boolean(cameraAfter), skipped: skipped ?? null, moved: transition.moved.length, at: Math.round(performance.now()) });
     if (layoutHistoryRef.current.length > 60) layoutHistoryRef.current.shift();
     lastLayoutTransitionRef.current = {
       ...transition, compensated: Boolean(cameraAfter), skipped, cameraBefore: viewport ?? undefined, cameraAfter,
@@ -4145,6 +4168,26 @@ export const CanvasPane = memo(function CanvasPane({
     </div>
   );
 
+  // P17-F: how the scene shows the change it is about to receive, judged against the last committed scene. A new
+  // graph, a trace, export and React Flow change at once; a level change, a group toggle or an Edge Focus change
+  // animate (the scene picks the timing; reduced motion turns it off).
+  const focusKey = edgeFocusScope
+    ? `${[...edgeFocusScope.focusedNodeIds].join(",")}|${[...edgeFocusScope.explicitEdgeIds].join(",")}`
+    : "";
+  const committedSceneRef = useRef<{ lod: SemanticLod | null; layoutKey: string; graph: string; focus: string } | null>(null);
+  const transitionKind: TransitionKind = (() => {
+    const h = committedSceneRef.current;
+    // Experimental until verified in VS Code (P17-F): only with Semantic Zoom or Edge Focus on (both off by default).
+    if (!semanticZoomEnabled && edgeFocus === undefined) return "none";
+    if (!h || !activeWebgl || traceVisible || renderAllForExport || h.graph !== filteredGraphSignature) return "none";
+    if (h.lod !== semanticLod) return "level";
+    if (h.layoutKey !== layoutKey) return "group";
+    if (h.focus !== focusKey) return "focus";
+    return "none";
+  })();
+  useLayoutEffect(() => {
+    committedSceneRef.current = { lod: semanticLod, layoutKey, graph: filteredGraphSignature, focus: focusKey };
+  });
   // Overlays shared by both renderers (P16): zoom/focus/fit controls, banners, notices, trace controls.
   const canvasOverlays = (
     <>
@@ -4300,6 +4343,7 @@ export const CanvasPane = memo(function CanvasPane({
             </div>
           ) : activeWebgl && PixiGraphCanvas ? (
             <PixiGraphCanvas
+              transitionKind={transitionKind}
               onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
               onError={(error) => {
                 fallbackViewportRef.current = rfRef.current?.getViewport() ?? null;

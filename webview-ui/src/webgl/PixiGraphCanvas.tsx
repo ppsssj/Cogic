@@ -3,6 +3,7 @@
 // of the render loop: data changes call scene.setData; zoom and pan never touch React.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { SemanticZoom } from "../../../src/shared/semanticZoom";
+import type { TransitionKind } from "../../../src/shared/transitionMath";
 import type { Edge, Node, ReactFlowInstance } from "reactflow";
 import { GraphScene, type Viewport } from "./scene";
 import type { FlowEdge, FlowNode } from "./model";
@@ -24,6 +25,8 @@ type Props = {
   children?: ReactNode;
   /** P17-A: the canvas's shared Semantic Zoom controller (kept across renderer switches). */
   semanticZoom?: SemanticZoom | null;
+  /** P17-F: how the change from the previous nodes/edges is shown (level, group, focus: animated; none: at once). */
+  transitionKind?: TransitionKind;
 };
 
 declare global {
@@ -43,7 +46,11 @@ function makeInstance(scene: GraphScene): ReactFlowInstance {
   const inst = {
     fitView: (o?: { padding?: number; duration?: number; minZoom?: number; maxZoom?: number }) => scene.fitView(o),
     setCenter: (x: number, y: number, o?: { zoom?: number; duration?: number }) => scene.setCenter(x, y, o),
-    setViewport: (vp: Viewport, o?: { duration?: number }) => scene.setViewport(vp, o),
+    setViewport: (vp: Viewport, o?: { duration?: number; withTransition?: boolean }) => scene.setViewport(vp, o),
+    // P17-F: what the layout anchor needs from the scene (not part of React Flow's instance).
+    getPointer: () => scene.getPointer(),
+    getDisplayedBefore: () => scene.getDisplayedBefore(),
+    finishTransition: () => scene.finishTransition(),
     getViewport: () => scene.getViewport(),
     getZoom: () => scene.getViewport().zoom,
     zoomIn: (o?: { duration?: number }) => scene.zoomBy(1.2, o?.duration ?? 0),
@@ -120,7 +127,7 @@ export function PixiGraphCanvas(props: Props) {
     const scene = sceneRef.current;
     if (!ready || !scene) return;
     try {
-      scene.setData(props.nodes as unknown as FlowNode[], props.edges as unknown as FlowEdge[]);
+      scene.setData(props.nodes as unknown as FlowNode[], props.edges as unknown as FlowEdge[], props.transitionKind ?? "none");
     } catch (error) {
       propsRef.current.onError?.(error);
       return;
@@ -134,6 +141,8 @@ export function PixiGraphCanvas(props: Props) {
       const after = scene.getViewport();
       if (after.x === before.x && after.y === before.y && after.zoom === before.zoom) scene.fitView({ padding: 0.1 });
     }
+    // The transition kind belongs to this data change only; it never triggers a setData by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, props.nodes, props.edges]);
 
   return (
