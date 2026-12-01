@@ -23,12 +23,17 @@ export function edgePath(
   lane: number,
 ): EdgeGeometry {
   if (type === "dataflow") {
-    const laneShiftY = lane * 18;
+    // P17-G.1a: parallel lanes are spread ALONG the border each end sits on (x for top/bottom handles, y for
+    // left/right), so every end stays on its node's border. A vertical shift at a top/bottom handle moved the end
+    // into the node (e.g. into a file header) or away from it.
+    const shift = lane * 18;
+    const along = (p: { x: number; y: number; pos: HandlePos }) => (p.pos === "top" || p.pos === "bottom" ? { x: p.x + shift, y: p.y } : { x: p.x, y: p.y + shift });
+    const sa = along(s), ta = along(t);
     const [d, labelX, labelY] = getSmoothStepPath({
-      sourceX: s.x,
-      sourceY: s.y + laneShiftY,
-      targetX: t.x,
-      targetY: t.y + laneShiftY,
+      sourceX: sa.x,
+      sourceY: sa.y,
+      targetX: ta.x,
+      targetY: ta.y,
       sourcePosition: POS[s.pos],
       targetPosition: POS[t.pos],
       borderRadius: 18,

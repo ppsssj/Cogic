@@ -469,6 +469,8 @@ export class GraphScene {
     if (this.trans) this.stats.transitions.interrupted++;
     // __cogicMotionScale: a recording aid for harness frame sequences (slower motion); 1 otherwise.
     const motionScale = Number((window as unknown as { __cogicMotionScale?: number }).__cogicMotionScale ?? 1) || 1;
+    // The OS setting is read at each change, so turning Reduce Motion on or off applies at once.
+    this.reducedMotion = prefersReducedMotion();
     const duration = this.vnodes.size && !this.exporting ? transitionDuration(kind, this.reducedMotion) * motionScale : 0;
     const topo = nodes.map((n) => `${n.id}:${n.parentNode ?? ""}:${n.position.x},${n.position.y}`).join("|");
     if (topo !== this.topologyKey) {
@@ -1856,6 +1858,10 @@ export class GraphScene {
     this.atlas = new Atlas(this.atlas.resolution);
     this.uiAtlas = new Atlas(this.uiAtlas.resolution);
     for (const display of this.displays.values()) display.key = "";
+    // P17-G.1a fix: reused label sprites and transition ghosts must leave the retired atlases too (they drew a
+    // destroyed texture after a theme or media change: 'addressModeU' of null, WebGL fell back).
+    for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
+    for (const g of this.trans?.ghosts.values() ?? []) g.display.texKey = undefined;
     this.nodesRebuildPending = this.edgeRebuildPending = true;
     this.requestRender();
   }

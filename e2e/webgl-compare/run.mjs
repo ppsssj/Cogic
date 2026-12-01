@@ -4525,13 +4525,30 @@ async function verifyMotion(depthChange) {
   const showInspector = async () => { const b = frame.locator('button[title="Show Inspector (I)"]'); if (await b.count()) { await b.first().press("Enter"); await sleep(500); } };
 
   let selected = null;
+  const installInputLog = () => exp(() => {
+    const c = document.querySelector(".cgWebgl canvas");
+    if (!c || c.__p17log) return;
+    c.__p17log = true;
+    const log = (window.__p17ev = []);
+    for (const t of ["pointerdown", "pointerup", "click", "lostpointercapture"]) c.addEventListener(t, (e) => {
+      // The scene's own hit at the moment the pointer goes down (what a click selects).
+      if (t === "pointerdown") window.__p17hitDown = window.__cogicWebglDebug?.hitAt?.(e.clientX, e.clientY) ?? null;
+      log.push(t);
+    }, { capture: true });
+  });
   await check("setup", async () => {
+    await installInputLog();
     await hideInspector();
     await choose("symbol");
     await clickFit(); await settle();
     const c = (await controls()).find((x) => /^node:(function|method):/.test(x.value)) ?? (await controls()).find((x) => x.value.startsWith("node:"));
     selected = c.value.slice(5);
     await press(c.value); await idle(); await settle();
+    // MOTION_OPEN (Hono: context.ts): a large class card, long moves and many labels.
+    if (process.env.MOTION_OPEN) {
+      const o = (await controls()).find((x) => x.value.startsWith("group:file:") && x.value.includes(process.env.MOTION_OPEN) && x.expanded === "false");
+      if (o) { await press(o.value); await idle(); await settle(); await press(c.value); await idle(); }
+    }
     await frame.locator('button[title="Focus Selection"]').press("Enter");
     await sleep(900);
     const box = await paneBox();
@@ -4699,7 +4716,8 @@ async function verifyMotion(depthChange) {
     const g = await geometry();
     await choose("symbol", false);
     await sleep(40);
-    const card = (await geometry()).nodes.find((n) => n.kind === "code" && n.rect.w > 30);
+    const cv7 = await exp(() => document.querySelector(".cgWebgl canvas").getBoundingClientRect().toJSON());
+    const card = (await geometry()).nodes.find((n) => n.kind === "code" && n.rect.w > 30 && n.rect.x > cv7.left + 10 && n.rect.x + n.rect.w < cv7.right - 10 && n.rect.y > cv7.top + 40 && n.rect.y + n.rect.h < cv7.bottom - 40);
     if (card) { const o = await frameOffset(); await page.mouse.click(card.rect.x + card.rect.w / 2 + o.dx, card.rect.y + 12 + o.dy, { delay: 30 }); }
     await idle(); await settle();
     const tgt = await atTarget();
@@ -4714,15 +4732,21 @@ async function verifyMotion(depthChange) {
     await choose("file"); await choose("symbol");
     const g = await geometry();
     const pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
-    const card = g.nodes.find((n) => n.kind === "code" && !n.children?.length && n.rect.w > 30 && n.rect.x > pane.left + 10 && n.rect.y > pane.top + 60 && n.rect.y < pane.bottom - 60);
-    if (!card) return { skipped: "no card in view" };
+    // P17-G.1a: the whole card inside the canvas (the old rule had no right bound and picked cards past the canvas edge,
+    // where a real click never reaches the canvas: elementsFromPoint was empty there).
+    const cv = await exp(() => document.querySelector(".cgWebgl canvas").getBoundingClientRect().toJSON());
+    const card = g.nodes.find((n) => n.kind === "code" && !n.children?.length && n.rect.w > 30 && n.rect.x > cv.left + 10 && n.rect.x + n.rect.w < cv.right - 10 && n.rect.y > cv.top + 40 && n.rect.y + n.rect.h < cv.bottom - 40);
+    if (!card) return { skipped: "no card fully inside the canvas" };
     const o = await frameOffset();
     const hitBefore = await exp(({ x, y }) => window.__cogicWebglDebug.hitAt?.(x, y) ?? null, { x: card.rect.x + card.rect.w / 2, y: card.rect.y + card.rect.h / 2 });
+    await installInputLog();
+    const under8 = await exp(({ x, y }) => document.elementsFromPoint(x, y).slice(0, 4).map((e) => e.tagName.toLowerCase() + (typeof e.className === "string" && e.className ? "." + e.className.split(" ").join(".") : "")), { x: card.rect.x + card.rect.w / 2, y: card.rect.y + card.rect.h / 2 });
+    await exp(() => { if (window.__p17ev) window.__p17ev.length = 0; });
     await page.mouse.click(card.rect.x + card.rect.w / 2 + o.dx, card.rect.y + card.rect.h / 2 + o.dy, { delay: 30 });
     await idle(); await settle();
     const s = await raw();
     if (s.selectedNodeId !== card.id) {
-      result.motion.hit8 = { hitBefore, card: card.id, groupHeaders: (await geometry()).nodes.filter((n) => n.header).map((n) => [n.id, n.header, n.rect]) };
+      result.motion.hit8 = { hitBefore, under8, events: await exp(() => [...(window.__p17ev ?? [])]), hitDown: await exp(() => window.__p17hitDown ?? null), card: card.id, groupHeaders: (await geometry()).nodes.filter((n) => n.header).map((n) => [n.id, n.header, n.rect]) };
       const events = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => /click|select/.test(x.event)).slice(-6).map((x) => [x.event, JSON.stringify(x.detail).slice(0, 220)]));
       const g2 = await geometry();
       const here = g2.nodes.filter((n) => { const r = n.header ?? n.rect; const px = card.rect.x + card.rect.w / 2, py = card.rect.y + card.rect.h / 2; return px >= n.rect.x && px <= n.rect.x + n.rect.w && py >= n.rect.y && py <= n.rect.y + n.rect.h; }).map((n) => [n.id, n.kind, n.alpha, n.transitionState]);
@@ -4760,6 +4784,83 @@ async function verifyMotion(depthChange) {
     return { exportBytes: fs.statSync(file).size, worstPx: tgt.worstPx };
   });
 
+  // ---- P17-G.1a: focused click reproduction. Real mouse clicks only; the evidence per case is what is under the
+  // point (elementsFromPoint), the events the canvas actually received, the scene's own hit, and the selection.
+  await check("13. click delivery: each case selects the clicked card through the real input path", async () => {
+    await installInputLog();
+    const pane = async () => exp(() => document.querySelector(".cgWebgl canvas").getBoundingClientRect().toJSON());
+    /** A plain card whose centre is inside the canvas rect, with margins on every side. */
+    const pick = async (except = null) => {
+      const g = await geometry();
+      const r = await pane();
+      return g.nodes.find((n) => n.kind === "code" && !n.children?.length && n.id !== except && n.rect.w > 30
+        && n.rect.x > r.left + 10 && n.rect.x + n.rect.w < r.right - 10 && n.rect.y > r.top + 40 && n.rect.y + n.rect.h < r.bottom - 40) ?? null;
+    };
+    /** Check 8's original rule: no right bound (a card may extend past the canvas's right edge). */
+    const pickOld = async () => {
+      const g = await geometry();
+      const r = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+      const cands = g.nodes.filter((n) => n.kind === "code" && !n.children?.length && n.rect.w > 30 && n.rect.x > r.left + 10 && n.rect.y > r.top + 60 && n.rect.y < r.bottom - 60);
+      return cands.sort((a, b) => b.rect.x - a.rect.x)[0] ?? null; // the rightmost such card
+    };
+    const clickCase = async (name, before, opts = {}) => {
+      if (before) await before();
+      if (!opts.during) { await idle(); await settle(); }
+      let card = opts.oldRule ? await pickOld() : await pick(opts.except ?? null);
+      let refit = false;
+      if (!card && !opts.during) { await clickFit(); await settle(); refit = true; card = await pick(opts.except ?? null); }
+      if (!card) return { name, skipped: "no card fully inside the canvas" };
+      const x = card.rect.x + card.rect.w / 2, y = card.rect.y + Math.min(14, card.rect.h / 2);
+      const under = await exp(({ x, y }) => document.elementsFromPoint(x, y).slice(0, 4).map((e) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === "string" ? "." + e.className.split(" ").join(".") : ""}`), { x, y });
+      const hit = await exp(({ x, y }) => window.__cogicWebglDebug.hitAt?.(x, y) ?? null, { x, y });
+      await exp(() => { window.__p17ev.length = 0; });
+      const o = await frameOffset();
+      await page.mouse.click(x + o.dx, y + o.dy, { delay: 30 });
+      if (opts.during) await sleep(30); else { await idle(); await settle(); }
+      await sleep(150);
+      const s = await raw();
+      const events = await exp(() => [...window.__p17ev]);
+      const inspector = await frame.locator(".selectedNodeView").getAttribute("data-node-id", { timeout: 300 }).catch(() => null);
+      const hitDown = await exp(() => window.__p17hitDown ?? null);
+      // During an animation the pointer selects what is drawn under it at pointerdown (the card may have moved).
+      const expected = opts.during && hitDown?.type === "node" ? hitDown.id : card.id;
+      return { name, refit, hitDown, cardRect: card.rect, canvas: await pane(), card: card.id, expected, selected: s.selectedNodeId, ok: s.selectedNodeId === expected, focus: s.edgeFocus?.focus?.nodes ?? null, inspector, under, hit, events };
+    };
+    await hideInspector();
+    await choose("symbol"); await clickFit(); await settle();
+    const out = [];
+    out.push(await clickCase("no animation", null));
+    out.push(await clickCase("right after a semantic zoom", async () => { await choose("file"); await choose("symbol"); }, { except: out[0].card }));
+    const list = await controls();
+    const t = list.find((c) => c.value.startsWith("group:file:"));
+    out.push(await clickCase("right after a group toggle (keyboard)", async () => { if (t) { await press(t.value); await idle(); await press(t.value); } }, { except: out.at(-1).card }));
+    out.push(await clickCase("after a pan", async () => { await pan(); }, { except: out.at(-1).card }));
+    out.push(await clickCase("during a level animation", async () => { await choose("file", false); await sleep(20); await choose("symbol", false); await sleep(60); }, { during: true, except: out.at(-1).card }));
+    out.push(await clickCase("after keyboard focus on the canvas controls", async () => { await frame.locator(".cgWebglKeyboard button").first().focus(); await sleep(150); await page.keyboard.press("Tab"); await sleep(150); }, { except: out.at(-1).card }));
+    await showInspector();
+    out.push(await clickCase("with the Inspector open", null, { except: out.at(-1).card }));
+    out.push(await clickCase("check 8's original pick, Inspector open (no right bound)", null, { oldRule: true }));
+    result.motion.clickCases = out;
+    const bad = out.filter((c) => !c.skipped && !c.ok);
+    if (bad.length) throw new Error(`${bad.length} of ${out.length} clicks not delivered: ${JSON.stringify(bad).slice(0, 1500)}`);
+    return out.map((c) => ({ name: c.name, ok: c.ok ?? null, skipped: c.skipped ?? null, events: c.events, under: c.under?.[0] }));
+  });
+
+  await check("14. reduced motion: level and group changes apply at once", async () => {
+    await choose("symbol");
+    const s0 = await stats();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const applied = await exp(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+    await choose("file"); await choose("symbol");
+    const s1 = await stats();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const tgt = await atTarget();
+    if (!applied) return { skipped: "reduced-motion emulation did not reach the webview frame" };
+    if (s1.tr.started !== s0.tr.started) throw new Error(`animated with reduced motion: ${s1.tr.started - s0.tr.started} transitions`);
+    if (tgt.worstPx > 1) throw new Error(`not at target ${tgt.worstPx}px`);
+    return { transitions: s1.tr.started - s0.tr.started, worstPx: tgt.worstPx };
+  });
+
   // ---- P17-F.1 geometry, on the drawn WebGL scene
   // If a check stopped inside a trace, leave it (the View control is disabled during a trace).
   if ((await raw())?.semanticZoom?.suspended === "trace") { await frame.locator("button[title^='Trace mode']").click().catch(() => {}); await sleep(1500); }
@@ -4776,7 +4877,8 @@ async function verifyMotion(depthChange) {
       module++;
       const inside = p.x > h.x + 2 && p.x < h.x + h.w - 2 && p.y > h.y + 2 && p.y < h.y + h.h - 2;
       const atRight = Math.abs(p.x - (h.x + h.w)) < 3 && p.y >= h.y && p.y <= h.y + h.h;
-      const below = Math.abs(p.y - (h.y + h.h)) < 3 && p.x >= h.x && p.x <= h.x + h.w;
+      const zoom = g.viewport.zoom, lanes = 3 * 18 * zoom; // up to three lanes either side, spread along the border
+      const below = Math.abs(p.y - (h.y + h.h)) < 3 && p.x >= h.x - lanes && p.x <= h.x + h.w + lanes;
       const onSide = (Math.abs(p.x - s.rect.x) < 3 || Math.abs(p.x - (s.rect.x + s.rect.w)) < 3) && p.y >= h.y && p.y <= h.y + h.h;
       if (inside) throughHeader++;
       if (!(atRight || below || onSide)) wrong.push({ edge: e.id, start: [Math.round(p.x), Math.round(p.y)], header: [Math.round(h.x), Math.round(h.y), Math.round(h.w), Math.round(h.h)] });
@@ -4862,7 +4964,7 @@ async function verifyMotion(depthChange) {
   });
 
   if (process.env.MOTION_SHOTS !== "0") {
-    await check("frame sequences (slowed x6 for recording only)", async () => {
+    await check("15. frame sequences (slowed x6 for recording only)", async () => {
       await choose("symbol"); await clickFit(); await settle();
       const out = {};
       out.semantic = await sequence("semantic-symbol-to-folder", "View: Symbol -> Folder", () => choose("folder", false));

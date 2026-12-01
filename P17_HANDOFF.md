@@ -1,3 +1,27 @@
+# P17-G.1a — Input handling & Hono verification (handoff)
+
+Branch `verify/p17g1a-input-hono` from #76. Draft; do not merge. **Verdict: BLOCKED_DEFECT.**
+
+- **Check 8 click failure: a test-script defect, not a product defect.** The card was picked without a right bound
+  and lay outside the canvas (x 854–1082 vs canvas right 723): `elementsFromPoint` empty, no canvas events.
+  The new check 13 clicked through the real input path in 8 cases (no animation, after semantic zoom, after a
+  keyboard group toggle, after a pan, during an animation, after keyboard focus, Inspector open, the old rule):
+  **all delivered and selected correctly** (small fixture). Picks now require the whole card inside the canvas.
+- **New P0 found: WebGL fallback when the Reduced Motion media setting changes** (both fixtures):
+  `TypeError: Cannot read properties of null (reading 'addressModeU')` in Pixi `_initSource`. Cause:
+  `onThemeChange` retires the atlases, but P17-F.1's reused label sprites (and transition ghosts) kept the
+  retired textures. **Fix committed, not yet verified in VS Code** (usage limit reached).
+- **Anchor defect found and fixed:** dataflow lanes shifted vertically at top/bottom handles, so a lane of a file's
+  module dataflow started inside the file header. Lanes now spread along the border (`edges.ts`).
+- Verified on Hono, WebGL (recording run, `context.ts` open): file-header anchors with the lane fix, badge/node
+  ratio at 100/75/50/25 %, render containment with the tall class card, frame sequences
+  (`Desktop\Cogic-Semantic-Zoom\P17-G1A\hono`). Reduced Motion passed once on Hono (0 transitions) before the
+  fallback was found in the other runs.
+- Not done: Hono performance (run broke at the fallback), Hono click cases (Fit zoom too small with context.ts
+  open), small check 14 after the fix. Reduced Motion is now read at every data change.
+- Harness: env leak (`MOTION_ONLY`) in the launcher fixed; `MOTION_OPEN`; check 14.
+
+---
 # P17-G.1 — Motion & visual release-blocker verification (handoff)
 
 Branch `verify/p17g1-motion-release-blockers` from P17-F.1 `cf51da3` (stacked on PR #75 → … → #67). Draft; do not
