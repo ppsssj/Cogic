@@ -4,7 +4,7 @@ import { groupCountText } from "../../../src/shared/semanticProjection";
 import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
-import { iconSetName, paintSymbolIcon, symbolIconKind } from "./symbolIcons";
+import { paintSymbolIcon, symbolIconKind } from "./symbolIcons";
 
 export type FlowNode = {
   id: string;
@@ -201,7 +201,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     out.set(n.id, {
       id: n.id, kind: "code", flow: n, order, z, x, y, w, h,
       alpha: d.transitionState === "collapsing" ? 0 : focusContext ? 0.25 : 1,
-      key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${childKey}|ic:${iconSetName()}`,
+      key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${childKey}`,
       margin: Math.max(24, boxOverflow(style.box)),
       tone, states, badgeSig, children: childBoxes, card,
     });

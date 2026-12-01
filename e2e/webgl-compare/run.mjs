@@ -138,7 +138,7 @@ async function setup() {
   await quick("Control+P", FILE, path.basename(FILE));
   await page.keyboard.press("Control+B");
   await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
-  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design" || MODE === "icons") {
+  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design") {
     // E6 screenshots: the Cogic group fills the editor area (this recreates the webview, so before the frame lookup).
     await quick("Control+Shift+P", ">View: Toggle Maximize Editor Group", "Toggle Maximize Editor Group");
     await quick("Control+Shift+P", ">Notifications: Clear All Notifications", "Clear All Notifications");
@@ -3231,106 +3231,6 @@ async function verifyHierarchical(depthChange) {
   result.ok = Object.values(result.checks).every((c) => c.ok);
 }
 
-// P17-C.1 (MODE=icons, RENDERER=default): the candidate symbol icon sets on the real graph. For each theme and set
-// (ICON_VARIANTS: set@size,...), the same cards are centred at 100, 75, 50 and 25 % zoom and the canvas is captured.
-// Nothing is selected or hovered. ICON_DEST copies the screenshots and a record.
-async function verifyIcons(depthChange) {
-  result.checks = {};
-  result.icons = { shots: [] };
-  const check = async (name, fn) => {
-    try { result.checks[name] = { ok: true, detail: await fn() }; }
-    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
-    log(name, JSON.stringify(result.checks[name]).slice(0, 300)); save();
-  };
-  const variants = (process.env.ICON_VARIANTS ?? "codicon@18,lucide@18,cogic@18,cogicSemi@18,cogicSemi@20").split(",").map((v) => {
-    const [set, size] = v.split("@");
-    return { set, size: Number(size) || 18 };
-  });
-  const zooms = [1, 0.75, 0.5, 0.25];
-  const dest = process.env.ICON_DEST;
-  await generate(depthChange);
-  await check("WebGL is the default renderer", async () => (await waitRenderer("webgl", 60_000)).renderer);
-  await settle();
-  const b = frame.locator('button[title="Hide Inspector (I)"]');
-  if (await b.count()) { await b.first().press("Enter"); await sleep(500); }
-  const classFile = process.env.DESIGN_OPEN ?? null;
-  await check("group state", async () => {
-    await frame.locator(".cgWebglKeyboard button").first().focus();
-    const list = await exp(() => [...document.querySelectorAll(".cgWebglKeyboard button")].map((x) => ({ value: x.value, expanded: x.getAttribute("aria-expanded") })));
-    const c = classFile && list.find((x) => x.value.startsWith("group:file:") && x.value.includes(classFile) && x.expanded === "false");
-    if (c) {
-      await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(c.value)}]`).focus();
-      await page.keyboard.press("Enter");
-      await frame.waitForFunction((v) => [...document.querySelectorAll(".cgWebglKeyboard button")].some((x) => x.value === v && x.getAttribute("aria-expanded") === "true"), c.value, { timeout: 8000 });
-    }
-    await clearGraphSelection("webgl");
-    await exp(() => document.activeElement?.blur?.());
-    await settle();
-    return { opened: c?.value ?? null };
-  });
-  const g0 = await exp(() => window.__cogicWebglDebug.geometry());
-  const code = g0.nodes.filter((n) => n.kind === "code");
-  // the card whose 100 % neighbourhood (a 640 x 400 px window) holds the most distinct symbol kinds
-  const z0 = g0.viewport.zoom;
-  const centre = (n) => ({ x: (n.rect.x + n.rect.w / 2) / z0, y: (n.rect.y + n.rect.h / 2) / z0 });
-  const plain = code.filter((n) => !n.children?.length);
-  let best = plain[0], bestScore = -1;
-  for (const n of plain) {
-    const c = centre(n);
-    const near = plain.filter((m) => { const d = centre(m); return Math.abs(d.x - c.x) < 320 && Math.abs(d.y - c.y) < 200; });
-    const score = new Set(near.map((m) => m.tone)).size * 100 + near.length;
-    if (score > bestScore) { best = n; bestScore = score; }
-  }
-  const cls = code.find((n) => (n.children?.length ?? 0) > 2) ?? null;
-  const scenes = [{ key: "cards", id: best.id, zooms, anchor: "center" }, ...(cls ? [{ key: "class", id: cls.id, zooms: [1, 0.5], anchor: "top" }] : [])];
-  result.icons.targets = { cards: best.id, cardsKinds: Math.floor(bestScore / 100), class: cls?.id ?? null };
-  const o = await frameOffset();
-  await page.mouse.move(5 + o.dx, 5 + o.dy);
-  const setSize = (px) => exp((v) => {
-    let st = document.getElementById("cg-icon-size");
-    if (!st) { st = document.createElement("style"); st.id = "cg-icon-size"; document.head.append(st); }
-    st.textContent = `.cgDesign { --cg-icon-size: ${v}px; }`;
-    document.querySelectorAll(".canvasNotice.canvasOverlay").forEach((e) => { e.style.visibility = "hidden"; });
-  }, px);
-  const run = async (theme) => {
-    for (const v of variants) {
-      await check(`${theme}: ${v.set}@${v.size}`, async () => {
-        await setSize(v.size);
-        const r = await exp((name) => window.__cogicWebglDebug.iconSet(name), v.set);
-        if (!r) throw new Error(`unknown icon set ${v.set}`);
-        await exp(() => window.__cogicWebglDebug.restyle());
-        const files = [];
-        for (const sc of scenes) {
-          for (const z of sc.zooms) {
-            if (!await exp(([id, zoom, anchor]) => window.__cogicWebglDebug.centerOn(id, zoom, anchor), [sc.id, z, sc.anchor])) throw new Error(`no node ${sc.id}`);
-            await settle();
-            await sleep(300);
-            const file = path.join(OUT, `P17C1-icons-${theme}-${sc.key}-${v.set}-${v.size}-z${Math.round(z * 100)}.png`);
-            await frame.locator(".canvasFlow").screenshot({ path: file });
-            if (dest) { fs.mkdirSync(dest, { recursive: true }); fs.copyFileSync(file, path.join(dest, path.basename(file))); }
-            files.push(path.basename(file));
-            result.icons.shots.push({ theme, set: v.set, size: v.size, scene: sc.key, zoom: z, file: path.basename(file), viewport: (await canvasState()).viewport });
-          }
-        }
-        return { files: files.length };
-      });
-    }
-  };
-  await run("dark");
-  await check("switch to the light theme", async () => {
-    themeSetting = "Default Light Modern";
-    writeRenderer(null);
-    await sleep(2500);
-    await settle();
-    return { theme: themeSetting };
-  });
-  await run("light");
-  themeSetting = null;
-  writeRenderer(null);
-  await exp(() => window.__cogicWebglDebug.iconSet("cogicSemi"));
-  if (dest) fs.writeFileSync(path.join(dest, "P17C1-icons-record.json"), JSON.stringify({ run: OUT, workspace, file: FILE, depth: DEPTH, variants, targets: result.icons.targets, shots: result.icons.shots }, null, 2));
-  result.ok = Object.values(result.checks).every((c) => c.ok);
-}
 
 
 // P17-C (MODE=design, RENDERER=default): WebGL as the default renderer (no renderer key in settings) and paired
@@ -3542,6 +3442,32 @@ async function verifyDesign(depthChange) {
       await page.mouse.move(5 + o.dx, 5 + o.dy);
       return rec;
     });
+    // P17-C.1: search and selection on different cards, so each highlight is seen (and checked) on its own.
+    if (fn) await check(`${theme}: search vs selection`, async () => {
+      await focusOn(fn.id);
+      await wheelCentre(2);
+      const g = await geometry();
+      const r = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+      const name = (n) => n.title.replace(/^class /, "").replace(/\(\)$/, "");
+      const fnName = name(fn).toLowerCase();
+      const inView = (n) => n.rect.x > r.left + 10 && n.rect.x + n.rect.w < r.right - 60 && n.rect.y > r.top + 90 && n.rect.y + n.rect.h < r.bottom - 10;
+      const other = g.nodes.find((n) => n.kind === "code" && n.id !== fn.id && !n.children?.length && inView(n) && !name(n).toLowerCase().includes(fnName) && !fnName.includes(name(n).toLowerCase()));
+      if (!other) throw new Error("no second card in view");
+      const search = frame.locator('input[placeholder^="Search"]').first();
+      await search.fill(name(other));
+      await sleep(700);
+      await blur();
+      await settle();
+      const g2 = await geometry();
+      const st = (id) => g2.nodes.find((n) => n.id === id)?.states ?? null;
+      const hit = st(other.id), sel = st(fn.id);
+      const rec = await shot(`${theme}-7-search-vs-selection`, `selected ${fn.id}, search "${name(other)}"`, { searchHit: other.id, hitStates: hit, selectedStates: sel });
+      await search.fill("");
+      await sleep(400);
+      if (!hit?.includes("cgNode--searchHit") || hit.includes("cgNode--selected")) throw new Error(`search hit drawn as "${hit}"`);
+      if (!sel?.includes("cgNode--selected") || sel.includes("cgNode--searchHit")) throw new Error(`selection drawn as "${sel}"`);
+      return { searchHit: other.id, hitStates: hit, selected: fn.id, selectedStates: sel, file: rec.file };
+    });
     if (fn) await check(`${theme}: search result`, async () => {
       await focusOn(fn.id);
       const search = frame.locator('input[placeholder^="Search"]').first();
@@ -3609,8 +3535,6 @@ try {
     await verifySwitch(depthChange);
   } else if (MODE === "design") {
     await verifyDesign(depthChange);
-  } else if (MODE === "icons") {
-    await verifyIcons(depthChange);
   } else if (MODE === "hsz") {
     await verifyHierarchical(depthChange);
   } else if (MODE === "semantic") {

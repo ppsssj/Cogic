@@ -1293,24 +1293,6 @@ export class GraphScene {
     return hit.type === "header" ? hit.node.id : null;
   }
 
-  /** P17-C.1 comparison: repaint every texture (after an icon set or CSS variable change), as on a theme change. */
-  debugRestyle() {
-    this.onThemeChange();
-  }
-
-  /** P17-C.1 comparison: centre a node (its drawn card) at a zoom; false if it is not drawn. */
-  debugCenterOn(id: string, zoom: number, anchor: "center" | "top" = "center") {
-    const v = this.drawOrder.find((n) => n.id === id);
-    if (!v) return false;
-    const w = v.card?.w ?? v.w;
-    const h = v.card?.h ?? v.h;
-    // "top": the card's top edge 48 px below the top of the view
-    const screenH = this.renderer?.height ?? 600;
-    const y = anchor === "top" ? v.y + (screenH / 2 - 48) / zoom : v.y + h / 2;
-    void this.setCenter(v.x + w / 2, y, { zoom });
-    return true;
-  }
-
   debugGeometry() {
     const r = this.canvas.getBoundingClientRect();
     const z = this.vp.zoom;
@@ -1321,6 +1303,8 @@ export class GraphScene {
         id: v.id,
         kind: v.kind,
         tone: v.tone ?? null,
+        // P17-C.1: the card's state classes (selected, searchHit, connected, ...) as its texture was resolved
+        states: v.states ?? "",
         title: String((v.flow.data as { title?: string }).title ?? ""),
         collapsed: v.collapsed ?? null,
         selected: Boolean(v.flow.selected || (v.flow.data as { selected?: boolean }).selected),
