@@ -9,6 +9,9 @@ import { CODE_CARD, classCardHeight, codeRowHeight } from "./graphSizeSpec";
 import { folderKeyForFile, getFolderPathChain, normalizePath } from "./semanticProjection";
 import type { LayoutBox } from "./layoutTransition";
 
+/** Upper bound of a plain code card's drawn height (caption, title, padding); its row is CODE_CARD.minRowHeight. */
+export const PLAIN_CARD_HEIGHT = 96;
+
 /** Layout constants (unchanged values). */
 export const CANVAS_LAYOUT = {
   pad: 28,
@@ -28,12 +31,13 @@ export type Positioned = { x: number; y: number };
 export function layoutChildrenByFlow(
   children: GraphNode[],
   graph: GraphPayload,
-  opts: { pad: number; headerH: number; colW: number; rowH: number },
+  opts: { pad: number; headerH: number; colW: number; rowH: number; sizeOf?: (n: GraphNode) => { w: number; h: number } },
 ): { positions: Map<string, Positioned>; width: number; height: number } {
   const { pad, headerH, colW, rowH } = opts;
   const positions = new Map<string, Positioned>();
-  const nodeW = 210;
-  const nodeH = 72;
+  // P17-F.1 (containment fix): centre with each card's drawn size. A fixed 210 x 72 box pushed tall class cards
+  // down by half their height, out of the bottom of their file group.
+  const sizeOf = opts.sizeOf ?? (() => ({ w: 210, h: 72 }));
 
   if (children.length === 0) {
     return { positions, width: pad * 2 + colW, height: headerH + pad * 2 + rowH };
@@ -169,8 +173,7 @@ export function layoutChildrenByFlow(
       headerH,
       pad * 2 + (maxLevel + 1) * colW,
       headerH + pad * 2 + maxRows * rowH,
-      nodeW,
-      nodeH,
+      new Map(childOrder.map((n) => [n.id, sizeOf(n)])),
     ),
     width: pad * 2 + (maxLevel + 1) * colW,
     height: headerH + pad * 2 + maxRows * rowH,
@@ -183,8 +186,7 @@ function centerPositionsInGroup(
   headerH: number,
   width: number,
   height: number,
-  nodeW: number,
-  nodeH: number,
+  sizes: ReadonlyMap<string, { w: number; h: number }>,
 ): Map<string, Positioned> {
   if (positions.size === 0) {return positions;}
 
@@ -193,11 +195,12 @@ function centerPositionsInGroup(
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
 
-  for (const p of positions.values()) {
+  for (const [id, p] of positions) {
+    const s = sizes.get(id) ?? { w: 210, h: 72 };
     minX = Math.min(minX, p.x);
     minY = Math.min(minY, p.y);
-    maxX = Math.max(maxX, p.x + nodeW);
-    maxY = Math.max(maxY, p.y + nodeH);
+    maxX = Math.max(maxX, p.x + s.w);
+    maxY = Math.max(maxY, p.y + s.h);
   }
 
   const contentW = Math.max(0, maxX - minX);
@@ -304,7 +307,14 @@ export function computeCanvasLayout(
     const childRowH = Math.max(CODE_CARD.minRowHeight, ...children.map((n) => codeRowHeight((childItemsByParentId.get(n.id) ?? []).length)));
     const layout = collapsed
       ? { positions: new Map<string, Positioned>(), width: L.collapsedFile.width, height: L.headerH + L.pad * 2 + L.collapsedFile.extraH }
-      : layoutChildrenByFlow(children, graph, { pad: L.pad, headerH: L.headerH, colW: CODE_CARD.columnWidth, rowH: childRowH });
+      : layoutChildrenByFlow(children, graph, {
+          pad: L.pad, headerH: L.headerH, colW: CODE_CARD.columnWidth, rowH: childRowH,
+          // Drawn sizes: class cards from the size spec, plain cards at most the card width cap and a plain card's height.
+          sizeOf: (n) => {
+            const members = (childItemsByParentId.get(n.id) ?? []).length;
+            return members ? { w: CODE_CARD.classWidth, h: classCardHeight(members) } : { w: CODE_CARD.classWidth, h: PLAIN_CARD_HEIGHT };
+          },
+        });
     return { file, children, collapsed, childRowH, positions: layout.positions, width: layout.width, height: layout.height };
   });
   const groupByFile = new Map(groups.map((g) => [g.file, g]));
@@ -397,7 +407,7 @@ export function fileGroupNodeId(graph: GraphPayload, file: string): string {
  * Absolute boxes of everything a layout draws (folder and file groups, code cards with their layout size), with the
  * same IDs the canvas uses. Plain code cards get the class width and the minimum code height as their box.
  */
-export function canvasLayoutBoxes(graph: GraphPayload, layout: CanvasLayout, plainCard = { w: CODE_CARD.classWidth, h: 96 }): Map<string, LayoutBox> {
+export function canvasLayoutBoxes(graph: GraphPayload, layout: CanvasLayout, plainCard = { w: CODE_CARD.classWidth, h: PLAIN_CARD_HEIGHT }): Map<string, LayoutBox> {
   const out = new Map<string, LayoutBox>();
   const fileIds = new Map<string, string>();
   for (const n of graph.nodes) {if (n.kind === "file" && !fileIds.has(n.file)) {fileIds.set(n.file, n.id);}}
