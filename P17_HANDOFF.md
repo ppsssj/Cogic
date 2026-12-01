@@ -1,3 +1,113 @@
+# P17-C.1 — Stitch-aligned design refinement (handoff)
+
+Branch `feat/p17c1-stitch-design` from P17-C `534b18c` (stacked on PR #69). Draft; do not merge. PRs #67/#68/#69 were
+not modified. Scope is design refinement of the WebGL renderer only; P17-C's renderer default, size spec, geometry and
+performance work are kept. Semantic Zoom stays off by default. Raw data: `C:\dev\p13\p17-data\p17c1-final*`.
+Screenshots: `C:\Users\SCH\Desktop\Cogic-Semantic-Zoom\P17-C1\hono\` (C.1, `P17C-<theme>-<scene>-c1.png`,
+`P17C-record-c1.json`) and `...\P17-C1\compare\<theme>-<scene>.png` (P17-C left, C.1 right, same graph, camera and
+selection). Stitch was a visual reference, not a spec.
+
+## 1. Design (all under `.cgDesign` in `webview-ui/src/webgl/webgl.css`; React Flow keeps `CanvasPane.css`)
+
+- Cards: calm surface (`--bg` 90 % + `--fg` 10 %, 5 % accent tint; light theme 95/5/4), 1 px ring instead of a border
+  (border widths kept transparent so no metric changes), very weak lift shadow (`0 1px 3px`, 22 % dark / 10 % light),
+  radius 6. **Left kind stripe removed** — the kind is carried by the symbol icon and the caption.
+- **Caption above the name**: `KIND · location` (kind uppercase in a muted accent mix, location in caption grey; the
+  location is ellipsised first). `src/shared/symbolCaption.ts` splits the existing subtitle; no new data.
+- Name: weight 600, neutral foreground.
+- States: hover (fg 30 % ring), related (accent 62 % ring), search hit (warning 1.5 px ring + 10 % fill), selected
+  (2 px accent ring + 12 px accent glow — the only glow). No blur, no real-time effects.
+- Connection points hidden at rest, shown on hover/selection; their geometry, hit testing and edge anchoring are
+  unchanged (the handle box is only painted transparent).
+- Edges: control edges a little quieter (1.6 px, fg 40 %); data flow (blue dashed) and collapsed bridges (grey dashed)
+  unchanged, so relation kinds stay distinct. Default arrow markers now follow the probed edge colour.
+- Edge labels and aggregate badges: radius-4 monospace chips. Diagnostic badges kept; kind badges stay hidden.
+- Folders: **fill removed**; folder colour kept in the header title (70 % mix) and a faint 26 % border. Groups: fg 3 %
+  fill, 13 % border; collapsed groups dashed.
+
+## 2. Symbol icons (Lucide, ISC licence — attribution in the generated file)
+
+- Final choice B (Lucide) at **18 px, 1.85 px stroke**, chosen from real-node comparisons of Codicon / Lucide / two
+  custom sets at 100/75/50/25 % zoom. The other candidates and the comparison switch were removed.
+- Kinds: function/method `parentheses`, class `box`, interface `component`, type `diamond`, enum `list`, external
+  `package`, other `circle-small`.
+- `scripts/gen-symbol-icons.mjs` generates `webview-ui/src/webgl/symbolIconSets.ts` with a per-icon optical viewBox
+  (centred on measured bounds) so weight and alignment match across icons.
+- Painted with `Path2D` into the card's own atlas texture (`symbolIcons.ts`): no extra textures, no background,
+  shadow or glow. Colour: kind accent 72 % mixed into the foreground (low saturation; follows the VS Code theme).
+- Icon slot is a probed geometry (`CodeGeometry.icon`), vertically centred on caption + name; text is inset by it.
+
+## 3. Size spec preserved
+
+Card heights and widths still come from `graphSizeSpec`. One fix was needed: mixed font sizes in the caption spans
+grew each class row by 0.5 px (class card drawn 1147 vs layout 1139); caption spans now use `line-height: 1`
+(`1ce42d8`). Geometry contract passes in dark and light.
+
+## 4. Verification (dev build of `1ce42d8`, real VS Code, run sequentially under the 500 MiB guard)
+
+| item | result |
+|---|---|
+| build / lint / `npm test` | exit 0 / 0 / 0, **240 passing** (+2 caption split) |
+| `MODE=design` Hono, WebGL default, dark + light (geometry contract, states, new: **search vs selection** on different cards) | **19/19** |
+| small fixture product (keyboard, selection + Inspector, JPG/SVG, trace, context restore/fallback) | 8/8 |
+| small fixture rapid group toggles (WebGL + React Flow) | 35/35 |
+| WebGL init failure → React Flow fallback | 1/1 |
+| Hono switch both directions + context-loss fallback | 6/6 |
+| small fixture CSP + JPG/SVG + injection probes | **not verified** — 6/7; see below |
+| Hono P17-B Semantic Zoom suite | **21/22 — see unresolved defect** |
+
+Search vs selection: one card selected, a different in-view card searched; the hit carries `cgNode--searchHit`
+without `cgNode--selected` and the selected card the reverse (`P17C-<theme>-7-search-vs-selection-c1.png`).
+
+### Unresolved defect — React Flow fallback after context loss at Overview (hsz suite)
+
+`context loss at Overview falls back with the same projection` failed in both complete hsz runs on C.1: after the
+WebGL context is lost, the React Flow fallback reports ready with **0 nodes** (viewport `y −4664, zoom 0.376`).
+P17-C passed 22/22 when it was recorded. The same check run alone (`HSZ_ONLY="context loss"`) **passes on both P17-C
+`534b18c` and C.1**. A complete hsz run of the P17-C baseline for direct comparison could not be done (free memory
+stayed below the preflight), and two further C.1 hsz attempts stopped at the preflight, so the queue was stopped
+rather than retried. Whether C.1 causes it is therefore **undetermined**; C.1 does not change React Flow's styles or
+the fallback path, but this is not proven. Managed as an open defect: WebGL failure must never leave an empty
+fallback. Logs: `C:\dev\p13\p17-data\p17c1-final\hsz-hono-a1`, `p17c1-final-2\hsz-hono-a2`.
+
+### Render cost vs P17-C (same graph and camera, one run each — indications, not benchmarks)
+
+| | P17-C | C.1 |
+|---|---|---|
+| first frame total / render | 60.2 / 54.3 ms | 77.6 / 66.9 ms |
+| pan/zoom sample p50 / p95 | 9.6 / 10.4 ms | 8.3 / 8.4 ms |
+| long tasks | 0 | 0 |
+| draw calls at fit | 12 | 12 |
+| atlas at fit | 1 page, 4 MiB, 27 entries | same |
+| atlas after the sample | 34 entries, paint 5 ms | 36 entries, paint 6 ms |
+
+The first frame is ~13 ms slower (icon paths and caption runs painted into each card texture once); interaction cost
+is unchanged and no texture or draw call was added.
+
+## Limitations / not verified
+
+- WebGL SVG export (temporary React Flow DOM) has the caption order but no icons.
+- Member rows, file and folder headers have no icons (cards only).
+- At 25 % zoom icons read only as a colour mark.
+- No installed-VSIX run, no small-fixture light theme run (Hono covers both themes).
+- CSP: 6/7 on C.1. The failing "controlled injections are blocked" check reported `pageEval: null` because my queue
+  omitted `FAULT=eval-probe` (the probe that records eval blocking; P16-E documents the same mistake). Inline script,
+  remote and nonce-less scripts and remote fetch were all blocked. The corrected rerun stopped at the memory
+  preflight and was not repeated, so the eval part of CSP is **not verified** on C.1.
+
+## Moved to P17-G integrated verification
+
+Verification was stopped here by decision: this step is a design refinement, not a full-system re-verification. No
+further E2E repeats, baseline rebuilds or waits for memory.
+
+- **Open defect (not resolved):** React Flow fallback shows 0 nodes after context loss at Overview in the complete hsz
+  suite (see above). Needs a complete baseline-vs-C.1 hsz run and a fix.
+- CSP with `FAULT=eval-probe` on C.1 (eval/new Function blocked).
+- hsz 22/22 on C.1 once the defect is fixed.
+- Installed-VSIX run with the C.1 design.
+
+---
+
 # P17-C — WebGL primary & graph UI refinement (handoff)
 
 Branch `feat/p17c-webgl-primary-ui` from P17-B `e4f3226` (stacked on PR #68 → #67). Draft; do not merge. PRs #67 and
