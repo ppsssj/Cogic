@@ -1,6 +1,7 @@
 // React host for the P16 WebGL renderer. It takes the same node and edge arrays as <ReactFlow>, hands the
 // existing CanvasPane code an object with the React Flow instance methods it uses, and keeps React state out
 // of the render loop: data changes call scene.setData; zoom and pan never touch React.
+import { iconSetName, iconSetNames, setIconSet } from "./symbolIcons";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { SemanticZoom } from "../../../src/shared/semanticZoom";
 import type { Edge, Node, ReactFlowInstance } from "reactflow";
@@ -34,6 +35,10 @@ declare global {
     __cogicWebglDebug?: {
       geometry: () => ReturnType<GraphScene["debugGeometry"]>;
       headerAt: (x: number, y: number) => string | null;
+      /** P17-C.1 icon comparison: switch the candidate symbol icon set (no argument: report it). */
+      iconSet: (name?: string) => { current: string; available: string[] } | null;
+      restyle: () => void;
+      centerOn: (id: string, zoom: number, anchor?: "center" | "top") => boolean;
     };
   }
 }
@@ -90,7 +95,17 @@ export function PixiGraphCanvas(props: Props) {
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
-        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), headerAt: (x, y) => s.debugHeaderAt(x, y) };
+        window.__cogicWebglDebug = {
+          geometry: () => s.debugGeometry(),
+          headerAt: (x, y) => s.debugHeaderAt(x, y),
+          iconSet: (name) => {
+            if (name !== undefined && !setIconSet(name)) return null;
+            if (name !== undefined) s.debugRestyle();
+            return { current: iconSetName(), available: iconSetNames() };
+          },
+          restyle: () => s.debugRestyle(),
+          centerOn: (id, zoom, anchor) => s.debugCenterOn(id, zoom, anchor),
+        };
         setReady(true);
       })
       .catch((error) => {

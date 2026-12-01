@@ -27,6 +27,8 @@ export type CodeGeometry = {
   sub: { top: number; height: number };
   badges: Array<{ top: number; height: number }>;
   handles: Record<"in-control" | "out-control" | "in-dataflow" | "out-dataflow", HandleBox>;
+  /** P17-C.1 symbol icon square (card coordinates), centred on the caption + name block; null: no icon */
+  icon: { left: number; top: number; size: number } | null;
 };
 
 export type CodeStyle = {
@@ -37,7 +39,14 @@ export type CodeStyle = {
   kindBadge: BadgeSlot;
   errorBadge: BadgeSlot;
   warnBadge: BadgeSlot;
+  /** P17-C.1: the caption parts (kind, separator, location) and the icon colour */
+  caption: CaptionStyle;
+  iconColor: string;
+  /** connection points in this state (hidden at rest in the WebGL design) */
+  handleBox: BoxStyle;
 };
+
+export type CaptionStyle = { kind: TextStyle; sep: TextStyle; loc: TextStyle };
 
 export type ChildGeometry = {
   cardWidth: number;
@@ -68,6 +77,8 @@ export type ChildStyle = {
   warnBadge: BadgeSlot;
   opacity: number;
   translateY: number;
+  caption: CaptionStyle;
+  handleBox: BoxStyle;
 };
 
 export type HeaderStyle = {
@@ -112,6 +123,18 @@ function el(tag: string, className: string, parent?: HTMLElement, text?: string)
   return e;
 }
 
+/** P17-C.1 caption parts inside a secondary line: kind, separator, location (WebGL-only template markup). */
+function caption(line: HTMLElement, prefix: "cgNode" | "cgChild") {
+  el("span", `${prefix}Kind`, line, "Mg");
+  el("span", `${prefix}Sep`, line, " · ");
+  el("span", `${prefix}Loc`, line, "Mg");
+}
+
+function captionStyle(line: Element, prefix: "cgNode" | "cgChild"): CaptionStyle {
+  const part = (n: string) => readTextStyle(getComputedStyle(line.querySelector(`.${prefix}${n}`) as Element));
+  return { kind: part("Kind"), sep: part("Sep"), loc: part("Loc") };
+}
+
 function rel(child: Element, owner: Element): Rect {
   const a = child.getBoundingClientRect();
   const b = owner.getBoundingClientRect();
@@ -120,6 +143,18 @@ function rel(child: Element, owner: Element): Rect {
 
 function px(v: string) {
   return parseFloat(v) || 0;
+}
+
+/** The icon square: horizontal place and size from CSS; vertically centred on the caption + name block. */
+function iconSlot(icon: HTMLElement, title: Element, sub: Element, node: Element): CodeGeometry["icon"] {
+  const cs = getComputedStyle(icon);
+  const r = rel(icon, node);
+  if (cs.display === "none" || r.w <= 0) return null;
+  const t = contentBox(title, node);
+  const s = contentBox(sub, node);
+  const top = Math.min(t.top, s.top);
+  const bottom = Math.max(t.top + t.height, s.top + s.height);
+  return { left: r.x, top: (top + bottom) / 2 - r.w / 2, size: r.w };
 }
 
 function contentBox(e: Element, owner: Element) {
@@ -201,7 +236,8 @@ export class StyleProbe {
     if (badgeSig.includes("e")) el("div", "cgDiagBadge cgDiagBadge--error", badges, "ERROR 1");
     if (badgeSig.includes("w")) el("div", "cgDiagBadge cgDiagBadge--warning", badges, "WARN 1");
     if (badgeSig.includes("k")) el("div", "cgBadge", badges, "EXTERNAL");
-    el("div", "cgNodeSub", node, "Mg");
+    caption(el("div", "cgNodeSub", node), "cgNode");
+    el("div", "cgNodeIcon", node);
     return node;
   }
 
@@ -237,6 +273,7 @@ export class StyleProbe {
           "in-dataflow": hb("in-dataflow", 0.5, 0),
           "out-dataflow": hb("out-dataflow", 0.5, 1),
         },
+        icon: iconSlot(q(".cgNodeIcon"), q(".cgNodeTitle"), q(".cgNodeSub"), node),
       };
       unmount();
       return g;
@@ -266,6 +303,9 @@ export class StyleProbe {
         kindBadge: badgeSlot(q(".cgBadge"), node),
         errorBadge: badgeSlot(q(".cgDiagBadge--error"), node),
         warnBadge: badgeSlot(q(".cgDiagBadge--warning"), node),
+        caption: captionStyle(q(".cgNodeSub"), "cgNode"),
+        iconColor: getComputedStyle(q(".cgNodeIcon")).color,
+        handleBox: readBoxStyle(getComputedStyle(q(".cgHandle"))),
       };
       unmount();
       return s;
@@ -279,7 +319,8 @@ export class StyleProbe {
     const top = el("div", "cgNodeTop", node);
     el("div", "cgNodeTitle", top, "Mg");
     el("div", "cgNodeBadges", top);
-    el("div", "cgNodeSub", node, "Mg");
+    caption(el("div", "cgNodeSub", node), "cgNode");
+    el("div", "cgNodeIcon", node);
     const list = el("div", "cgChildList", node);
     const header = el("div", "cgChildListHeader", list);
     el("span", "cgChildListTitle", header, "Nested");
@@ -293,7 +334,7 @@ export class StyleProbe {
       el("div", "cgChildDiagBadge cgChildDiagBadge--error", wrap, "ERROR 1");
       el("div", "cgChildDiagBadge cgChildDiagBadge--warning", wrap, "WARN 1");
       el("div", "cgChildBadge", wrap, "METHOD");
-      el("div", "cgChildSub", child, "Mg");
+      caption(el("div", "cgChildSub", child), "cgChild");
     }
     return node;
   }
@@ -377,6 +418,8 @@ export class StyleProbe {
         warnBadge: badgeSlot(q(".cgChildDiagBadge--warning"), child),
         opacity: parseFloat(cs.opacity) || 1,
         translateY: matrix.m42,
+        caption: captionStyle(q(".cgChildSub"), "cgChild"),
+        handleBox: readBoxStyle(getComputedStyle(q(".cgHandle--child"))),
       };
       unmount();
       return s;

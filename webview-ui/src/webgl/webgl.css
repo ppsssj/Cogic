@@ -396,3 +396,93 @@ body.vscode-light .cgDesign {
   color: color-mix(in srgb, var(--fg) 62%, transparent);
   font-weight: 600;
 }
+
+/*
+ * P17-C.1 phase 2: symbol icon and a caption above the name.
+ * The icon (.cgNodeIcon, WebGL template markup only) sits in the left padding; only a card that has one widens its
+ * padding, so the WebGL SVG export (drawn by a temporary React Flow canvas without icons) keeps no empty slot.
+ * Caption above the name: the secondary line moves first with flex order and takes over the top row's bottom
+ * margin, so every card and member row keeps its height (graphSizeSpec, the geometry contract checks it).
+ * Symbol colour is muted toward the foreground: icons at 72 %, caption kinds at 62 %.
+ */
+.cgDesign {
+  --cg-icon-size: 18px;
+  --cg-icon-gap: 9px;
+}
+
+.cgDesign.cgDesign .cgNode {
+  display: flex;
+  flex-direction: column;
+}
+
+.cgDesign.cgDesign .cgNode:has(> .cgNodeIcon) {
+  padding-left: calc(12px + var(--cg-icon-size) + var(--cg-icon-gap));
+}
+
+.cgDesign.cgDesign .cgNodeIcon {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  width: var(--cg-icon-size);
+  height: var(--cg-icon-size);
+  color: color-mix(in srgb, var(--cg-node-accent) 72%, var(--fg));
+}
+
+.cgDesign.cgDesign .cgNodeTop {
+  margin-bottom: 0;
+}
+
+.cgDesign.cgDesign .cgNodeSub {
+  order: -1;
+  margin-bottom: 6px;
+}
+
+.cgDesign.cgDesign .cgChildNode {
+  display: flex;
+  flex-direction: column;
+}
+
+.cgDesign.cgDesign .cgChildSub {
+  order: -1;
+  margin-top: 0;
+  margin-bottom: 4px;
+}
+
+.cgDesign.cgDesign .cgNodeKind,
+.cgDesign.cgDesign .cgChildKind {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--cg-node-accent) 62%, var(--fg));
+}
+
+.cgDesign.cgDesign .cgNodeKind {
+  font-size: 9.5px;
+}
+
+.cgDesign.cgDesign .cgChildKind {
+  font-size: 9px;
+}
+
+.cgDesign.cgDesign .cgNodeSep,
+.cgDesign.cgDesign .cgNodeLoc,
+.cgDesign.cgDesign .cgChildSep,
+.cgDesign.cgDesign .cgChildLoc {
+  color: var(--cg-caption);
+}
+
+/* connection points: hidden at rest, shown on the hovered or selected card or row. Their boxes stay, so edges
+   anchor and route exactly as before; they were never hit targets in WebGL. */
+.cgDesign.cgDesign .cgNode > .cgHandle,
+.cgDesign.cgDesign .cgChildNode > .cgHandle--child {
+  border-color: transparent;
+  background: transparent;
+}
+
+.cgDesign.cgDesign .cgNode.cgNode--hover > .cgHandle,
+.cgDesign.cgDesign .cgNode.cgNode--selected > .cgHandle,
+.cgDesign.cgDesign .cgChildNode.cgProbeHover > .cgHandle--child,
+.cgDesign.cgDesign .cgChildNode--selected > .cgHandle--child {
+  border-color: color-mix(in srgb, var(--fg) 34%, transparent);
+  background: var(--cg-card-surface);
+}
