@@ -60,13 +60,15 @@ const baseSettings = {
   "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
 };
 // P17-A: the hidden Semantic Zoom setting; SEMANTIC_ZOOM=1 starts with it on, MODE=semantic toggles it live.
-let semanticSetting = process.env.SEMANTIC_ZOOM === "1" || MODE === "sz4" || MODE === "focus";
+let semanticSetting = process.env.SEMANTIC_ZOOM === "1" || MODE === "sz4" || MODE === "focus" || MODE === "layout";
 // P17-C: RENDERER=default (or r null) writes no renderer key, so the extension's own default applies; THEME sets
 // workbench.colorTheme (MODE=design switches it live).
 let themeSetting = process.env.THEME ?? null;
 const writeRenderer = (r, policy = baseSettings["cogic.experimental.dataflowMotion"]) => fs.writeFileSync(settingsFile, JSON.stringify({
   ...baseSettings, ...(r && r !== "default" ? { "cogic.experimental.renderer": r } : {}), "cogic.experimental.dataflowMotion": policy,
   ...(semanticSetting ? { "cogic.experimental.semanticZoom": true } : {}),
+  // P17-E: Edge Focus is behind its own flag; MODE=focus (and EDGE_FOCUS=1) turn it on.
+  ...(process.env.EDGE_FOCUS === "1" || MODE === "focus" || MODE === "layout" ? { "cogic.experimental.edgeFocus": true } : {}),
   ...(themeSetting ? { "workbench.colorTheme": themeSetting } : {}),
 }, null, 2));
 writeRenderer(MODE === "visual" ? "reactflow" : RENDERER);
@@ -138,7 +140,7 @@ async function setup() {
   await quick("Control+P", FILE, path.basename(FILE));
   await page.keyboard.press("Control+B");
   await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
-  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design" || MODE === "sz4" || MODE === "focus") {
+  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design" || MODE === "sz4" || MODE === "focus" || MODE === "layout") {
     // E6 screenshots: the Cogic group fills the editor area (this recreates the webview, so before the frame lookup).
     await quick("Control+Shift+P", ">View: Toggle Maximize Editor Group", "Toggle Maximize Editor Group");
     await quick("Control+Shift+P", ">Notifications: Clear All Notifications", "Clear All Notifications");
@@ -3788,18 +3790,23 @@ async function verifyFocus(depthChange) {
     for (const [id, src, tgt] of s.f.relations) if (nodes.includes(src) || nodes.includes(tgt) || edges.includes(id)) want.add(id);
     return want;
   };
+  /** The WebGL keyboard layer lists its edge controls once focused (its hit targets for edges). */
+  const edgeKeys = async () => { await frame.locator(".cgWebglKeyboard button").first().focus(); await sleep(200); const k = await exp(() => [...document.querySelectorAll(".cgWebglKeyboard button")].map((b) => b.value).filter((v) => v.startsWith("edge:")).map((v) => v.slice(5)).sort()); await exp(() => document.activeElement?.blur?.()); return k; };
   /** Every drawn edge holds a wanted relation, every wanted drawn relation is drawn, and WebGL holds exactly these. */
   const scoped = (s, want) => {
     const p = [];
     const drawnMembers = new Map(s.edges.map((e) => [e.id, e.aggregate?.members ?? [e.id]]));
+    const membersOf = s.f.visibleEdgeMembers ?? {};
     for (const e of s.edges) {
-      const members = e.aggregate?.members ?? null;
-      const holds = members ? members.some((m) => want.has(m)) : want.has(e.id) || [...want].some((w) => e.id.includes(w));
-      if (!holds) p.push(`edge ${e.id} drawn without a focused relation`);
+      const members = membersOf[e.id] ?? e.aggregate?.members ?? [];
+      if (!members.some((m) => want.has(m))) p.push(`edge ${e.id} drawn without a focused relation`);
     }
+    // Every wanted relation that the projection draws is drawn (none hidden by the focus).
+    const shown = new Set(Object.values(membersOf).flat());
+    for (const id of want) if (s.f.relations.some(([r]) => r === id) && !shown.has(id) && (s.f.drawnMemberIds ?? []).includes(id)) p.push(`focused relation ${id} not drawn`);
     if (s.f.visibleEdges !== s.edges.length) p.push(`visible ${s.f.visibleEdges} vs drawn ${s.edges.length}`);
     if (s.webgl.edges !== s.edges.length) p.push(`WebGL holds ${s.webgl.edges} edges, canvas ${s.edges.length}`);
-    if (!same(s.webgl.keyboardEdges, s.edges.map((e) => e.id).sort())) p.push("WebGL edge hit targets differ from the visible edges");
+    if (s.webglKeys && !same(s.webglKeys, s.edges.map((e) => e.id).sort())) p.push("WebGL edge hit targets differ from the visible edges");
     void drawnMembers;
     return p;
   };
@@ -3815,7 +3822,7 @@ async function verifyFocus(depthChange) {
   const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
   const offset = async () => frameOffset();
   /** A code card of the current camera with relations, not `except`. */
-  const pickNode = async (s, except = [], minRel = 1) => {
+  const pickNode = async (s, except = [], minRel = 1, refit = false) => {
     const g = await geometry();
     const r = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
     const relCount = new Map();
@@ -3823,9 +3830,13 @@ async function verifyFocus(depthChange) {
     const cands = g.nodes.filter((n) => n.kind === "code" && !n.children?.length && !except.includes(n.id) && (relCount.get(n.id) ?? 0) >= minRel
       && n.rect.x > r.left + 10 && n.rect.x + n.rect.w < r.right - 60 && n.rect.y > r.top + 60 && n.rect.y + n.rect.h < r.bottom - 60 && n.rect.w > 30);
     cands.sort((a, b) => (relCount.get(b.id) ?? 0) - (relCount.get(a.id) ?? 0));
+    if (!cands.length && !refit) { await clickFit(); await settle(); return pickNode(await snap(), except, minRel, true); }
     return cands[0] ?? null;
   };
   const clickCard = async (n, ctrl = false) => {
+    // Positions on screen change with the camera (a click centres its card): read the card's rect now.
+    const now = (await geometry()).nodes.find((x) => x.id === n.id);
+    if (now) n = now;
     const o = await offset();
     if (ctrl) await page.keyboard.down("Control");
     await page.mouse.click(n.rect.x + n.rect.w / 2 + o.dx, n.rect.y + Math.min(18, n.rect.h / 2) + o.dy, { delay: 40 });
@@ -3872,6 +3883,8 @@ async function verifyFocus(depthChange) {
   // Setup: Symbol level (manual), optional file opened, a readable camera.
   let A = null, B = null, C = null, cam = null;
   await check("setup: Symbol level and all edges drawn", async () => {
+    const show = frame.locator('button[title="Show Inspector (I)"]');
+    if (await show.count()) { await show.first().press("Enter"); await sleep(600); }
     await choose("symbol");
     if (process.env.FOCUS_OPEN) {
       await frame.locator(".cgWebglKeyboard button").first().focus();
@@ -3910,6 +3923,7 @@ async function verifyFocus(depthChange) {
     await clickCard(A);
     const s = await snap();
     await lastChange();
+    s.webglKeys = await edgeKeys();
     const p = [...scoped(s, expected(s, [A.id]))];
     if (!same(s.f.focus, { nodes: [A.id], edges: [] })) p.push(`focus ${JSON.stringify(s.f.focus)}`);
     if (s.selectedNodeId !== A.id || s.inspector !== A.id) p.push(`selection ${s.selectedNodeId} / Inspector ${s.inspector}`);
@@ -3941,6 +3955,7 @@ async function verifyFocus(depthChange) {
     await clickCard(C, true);
     const s = await snap();
     await lastChange();
+    // (No keyboard-layer read here: its focused button sits over a card and would take the next mouse click.)
     const p = [...scoped(s, expected(s, [B.id, C.id]))];
     if (!same(s.f.focus, { nodes: [B.id, C.id], edges: [] })) p.push(`focus ${JSON.stringify(s.f.focus)}`);
     if (!same([...s.selectedNodeIds].sort(), [B.id, C.id].sort())) p.push(`multi-selection ${s.selectedNodeIds}`);
@@ -3948,8 +3963,10 @@ async function verifyFocus(depthChange) {
     if (new Set(ids).size !== ids.length) p.push("an edge drawn twice");
     await shoot("3-multi-focus", `Multi-focus: ${B.id} + ${C.id} (Ctrl click)`);
     // Ctrl click again removes C from the focus.
+    const hitBefore = (await geometry()).nodes.find((x) => x.id === C.id)?.rect ?? null;
     await clickCard(C, true);
     const r = await snap();
+    result.focus.ctrlRemove = { B: B.id, C: C.id, rectBefore: hitBefore, focusAfterAdd: s.f.focus, focusAfterRemove: r.f.focus, selectionAfterRemove: r.selectedNodeIds, events: await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((e) => /click|selection/.test(e.event)).slice(-8).map((e) => [e.event, JSON.stringify(e.detail).slice(0, 200)])) };
     if (!same(r.f.focus.nodes, [B.id])) p.push(`after removing C: ${JSON.stringify(r.f.focus)}`);
     await clickCard(C, true);
     if (p.length) throw new Error(p.join("; "));
@@ -4000,6 +4017,8 @@ async function verifyFocus(depthChange) {
 
   await check("6. individual removal: the explicit relation and the Inspector node, from the focus bar", async () => {
     const a = await snap();
+    const showAll = async (id) => { if (!(await frame.locator(`.cgFocusChip[data-focus-id=${JSON.stringify(id)}]`).count()) && (await frame.locator(".cgFocusMore").count())) await frame.locator(".cgFocusMore").click(); };
+    await showAll(inspectorEdge);
     await frame.locator(`.cgFocusChip[data-focus-id=${JSON.stringify(inspectorEdge)}] .cgFocusChipRemove`).click();
     await sleep(300); await settle();
     const b = await snap();
@@ -4145,6 +4164,272 @@ async function verifyFocus(depthChange) {
       memory: { before: { heapMB: m0.heapMB, renderersMB: m0.renderersMB, gpuMB: m0.gpuMB }, after: { heapMB: m1.heapMB, renderersMB: m1.renderersMB, gpuMB: m1.gpuMB }, note: "no forced GC" },
     };
     return result.focus.perf;
+  });
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
+// P17-E: focus-preserving canonical layout (WebGL; Semantic Zoom and Edge Focus on). LAYOUT_DEST copies screenshots,
+// LAYOUT_SHOTS=0 skips them, LAYOUT_OPEN opens a file first.
+async function verifyLayout(depthChange) {
+  const lt = require(path.join(REPO, "out", "shared", "layoutTransition.js"));
+  result.checks = {};
+  result.layout = { levels: {}, toggles: [], shots: [], drift: null };
+  const check = async (name, fn) => {
+    if (aborted) return;
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
+  };
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await settle();
+  const raw = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
+  const snap = async () => {
+    const s = await raw();
+    const g = await geometry();
+    const w = await exp(() => { const w = window.__cogicWebglStats; return { setData: w.edgeWork.setData, nodeRebuilds: w.semantic.nodeRebuilds, atlas: { ...w.atlas }, drawCalls: w.lastDrawCalls }; });
+    return { s, g, w, L: s.layout, level: s.semanticZoom.applied, viewport: g.viewport, selected: s.selectedNodeId, effective: s.effective, userKept: s.projection.userCollapsedKept, requests: sentRequests().size };
+  };
+  const choose = async (mode) => {
+    await frame.locator(`.viewOption[data-view="${mode}"]`).click();
+    await frame.waitForFunction((m) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === m, mode, { timeout: 8000 });
+    await settle();
+  };
+  const controls = async () => { await frame.locator(".cgWebglKeyboard button").first().focus(); await sleep(150); return exp(() => [...document.querySelectorAll(".cgWebglKeyboard button")].map((b) => ({ value: b.value, expanded: b.getAttribute("aria-expanded") }))); };
+  const press = async (value) => {
+    await frame.locator(".cgWebglKeyboard button").first().focus();
+    await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`).focus();
+    const t0 = Date.now();
+    await page.keyboard.press("Enter");
+    await sleep(450);
+    await settle();
+    await exp(() => document.activeElement?.blur?.());
+    return Date.now() - t0;
+  };
+  const rectOf = (g, id) => { const n = g.nodes.find((x) => x.id === id); return n ? (n.header ?? n.rect) : null; };
+  const nodeRect = (g, id) => g.nodes.find((x) => x.id === id)?.rect ?? null;
+  /** Drawn consistency: edge ends on their nodes, cards crossed by unrelated edges, drawn overlaps of independent boxes. */
+  const drawn = (st) => {
+    const p = [];
+    const byId = new Map(st.g.nodes.map((n) => [n.id, n]));
+    let badEnds = 0;
+    for (const e of st.g.edges) {
+      if (!e.points.length) continue;
+      // Routes stop where the arrowhead begins (up to ~24 px at zoom 1 before the target), so allow 30 screen px.
+      const near = (pt, n) => n && pt.x >= n.rect.x - 30 && pt.x <= n.rect.x + n.rect.w + 30 && pt.y >= n.rect.y - 30 && pt.y <= n.rect.y + n.rect.h + 30;
+      if (!near(e.points[0], byId.get(e.source)) || !near(e.points.at(-1), byId.get(e.target))) { badEnds++; if (badEnds <= 3) p.push(`edge ${e.id} ends at ${JSON.stringify([e.points[0], e.points.at(-1)].map((q) => [Math.round(q.x), Math.round(q.y)]))} vs ${JSON.stringify([byId.get(e.source)?.rect, byId.get(e.target)?.rect])}`); }
+    }
+    if (badEnds) p.push(`${badEnds} edges not ending on their nodes`);
+    const cards = st.g.nodes.filter((n) => n.kind === "code").map((n) => ({ id: n.id, ...n.rect }));
+    const crossings = lt.cardCrossings(st.g.edges, cards, 4);
+    if (st.L.overlapCount) p.push(`layout overlaps ${JSON.stringify(st.L.overlaps.slice(0, 3))}`);
+    if (st.L.containment.length) p.push(`containment ${st.L.containment.slice(0, 3)}`);
+    return { problems: p, crossings: crossings.length, crossingEdges: new Set(crossings.map((c) => c.edge)).size, edges: st.g.edges.length, badEnds };
+  };
+  const keep = (a, b) => {
+    const p = [];
+    if (JSON.stringify(a.effective) !== JSON.stringify(b.effective)) p.push("user group state changed");
+    if (a.selected !== b.selected) p.push("selection changed");
+    if (a.requests !== b.requests) p.push("analysis requested");
+    if (!b.userKept) p.push("a user-collapsed group drawn open");
+    return p;
+  };
+  const shoot = async (key, note) => {
+    if (process.env.LAYOUT_SHOTS === "0") return null;
+    const file = path.join(OUT, `P17E-${key}.png`);
+    await frame.locator("#root").screenshot({ path: file });
+    if (process.env.LAYOUT_DEST) { fs.mkdirSync(process.env.LAYOUT_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.LAYOUT_DEST, path.basename(file))); }
+    const st = await snap();
+    const rec = { key, note, file: path.basename(file), level: st.level, viewport: st.viewport, bbox: st.L.bbox, revision: st.L.revision };
+    result.layout.shots.push(rec);
+    return rec;
+  };
+  const hideInspector = async () => { const b = frame.locator('button[title="Hide Inspector (I)"]'); if (await b.count()) { await b.first().press("Enter"); await sleep(500); } };
+
+  let selected = null;
+  await check("setup: symbol level, a selected symbol", async () => {
+    await hideInspector();
+    await choose("symbol");
+    if (process.env.LAYOUT_OPEN) {
+      const c = (await controls()).find((x) => x.value.startsWith("group:file:") && x.value.includes(process.env.LAYOUT_OPEN) && x.expanded === "false");
+      if (c) await press(c.value);
+    }
+    await clickFit();
+    await settle();
+    const c = (await controls()).find((x) => /^node:(function|method):/.test(x.value)) ?? (await controls()).find((x) => x.value.startsWith("node:"));
+    if (!c) throw new Error("no code node");
+    selected = c.value.slice(5);
+    await press(c.value);
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(900);
+    const box = await paneBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, 120); await sleep(90); }
+    await settle();
+    const st = await snap();
+    const d = drawn(st);
+    if (d.problems.length) throw new Error(d.problems.join("; "));
+    return { selected, zoom: st.viewport.zoom, revision: st.L.revision, boxes: st.L.boxes, crossings: d.crossings, edges: d.edges };
+  });
+
+  await check("1. levels: own layout per level, anchor kept, consistent geometry", async () => {
+    const out = {};
+    const start = await snap();
+    let prev = start;
+    for (const level of ["folder", "file", "symbol", "detail", "symbol"]) {
+      const before = prev;
+      const rep0 = before.s.projection.selectedRepresentative?.projected?.visibleId ?? selected;
+      const r0 = nodeRect(before.g, rep0);
+      await choose(level);
+      const st = await snap();
+      const rep1 = st.s.projection.selectedRepresentative?.projected?.visibleId ?? selected;
+      const r1 = nodeRect(st.g, rep1);
+      const d = drawn(st);
+      const p = [...keep(start, st), ...d.problems];
+      const last = st.L.last;
+      const anchorErr = r0 && r1 && last?.anchor?.reason === "selection" ? Math.hypot(r1.x - r0.x, r1.y - r0.y) : null;
+      if (st.level !== level) p.push(`level ${st.level}`);
+      if (before.L.revision !== st.L.revision && last && !last.compensated && last.skipped !== "no anchor") p.push(`not compensated: ${last.skipped}`);
+      if (anchorErr !== null && anchorErr > 1.5) p.push(`selection anchor moved ${anchorErr.toFixed(1)} px on screen`);
+      if (p.length) throw new Error(`${level}: ${p.join("; ")}`);
+      out[`${Object.keys(out).length}-${level}`] = { bboxArea: Math.round(st.L.bbox.area), bbox: [Math.round(st.L.bbox.w), Math.round(st.L.bbox.h)], boxes: st.L.boxes, revision: st.L.revision, anchor: last?.anchor?.reason ?? null, anchorScreenErrorPx: anchorErr === null ? null : +anchorErr.toFixed(2), moved: last?.moved, maxShift: last?.maxShift, layoutMs: last?.layoutMs, crossings: d.crossings, crossingEdges: d.crossingEdges, edges: d.edges };
+      if (level === "folder" || level === "file") await shoot(`${level}-level`, `${level} level, own layout, camera kept on the selection's representative`);
+      prev = st;
+    }
+    result.layout.levels = out;
+    return out;
+  });
+
+  await check("2. expand and collapse a file: the group keeps its screen place; room made and reclaimed", async () => {
+    await choose("symbol");
+    await clickFit();
+    await settle();
+    const list = await controls();
+    const g0 = await geometry();
+    const pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    const inView = (id) => { const r = rectOf(g0, id); return r && r.x > pane.left && r.x < pane.right - 100 && r.y > pane.top && r.y < pane.bottom - 80; };
+    const target = list.find((c) => c.value.startsWith("group:file:") && c.expanded === "false" && inView(c.value.slice(6)))
+      ?? list.find((c) => c.value.startsWith("group:file:") && c.expanded === "true" && inView(c.value.slice(6)));
+    if (!target) throw new Error("no file group in view at Fit");
+    const id = target.value.slice(6);
+    const out = [];
+    await shoot("group-before", `before toggling ${id}`);
+    for (const step of ["first", "back"]) {
+      const a = await snap();
+      const r0 = nodeRect(a.g, id);
+      const ms = await press(target.value);
+      const b = await snap();
+      const r1 = nodeRect(b.g, id);
+      const err = r0 && r1 ? Math.hypot(r1.x - r0.x, r1.y - r0.y) : null;
+      const d = drawn(b);
+      // The toggle itself changes the user's group state and selects the group: only the rest must hold.
+      const p = [...keep(a, b).filter((x) => !x.startsWith("selection") && !x.startsWith("user group state")), ...d.problems];
+      if (b.L.last?.anchor?.reason !== "toggle") p.push(`anchor ${b.L.last?.anchor?.reason ?? "none"} (${b.L.last?.skipped ?? ""})`);
+      if (err === null || err > 1.5) p.push(`toggled group moved ${err?.toFixed(1)} px on screen`);
+      out.push({ step, toStableMs: ms, anchorScreenErrorPx: err === null ? null : +err.toFixed(2), moved: b.L.last?.moved, persisting: b.L.last?.persisting, entering: b.L.last?.entering, exiting: b.L.last?.exiting, maxShift: b.L.last?.maxShift, bboxArea: Math.round(b.L.bbox.area), layoutMs: b.L.last?.layoutMs, crossings: d.crossings });
+      if (step === "first") await shoot("group-after", `after toggling ${id} (it keeps its place on screen)`);
+      if (p.length) throw new Error(`${step}: ${p.join("; ")}`);
+    }
+    result.layout.toggles = out;
+    return { group: id, steps: out };
+  });
+
+  await check("3. nested folder collapse and expand: boundaries hold", async () => {
+    const st0 = await snap();
+    const folders = st0.s.groups.filter((g) => g.kind === "folder" && !g.collapsed);
+    const parents = new Set(st0.s.groups.map((g) => g.parent).filter(Boolean));
+    const holding = new Set();
+    const all = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__.canvasSnapshot().nodes);
+    const parentOf = new Map(all.map((n) => [n.id, n.parent]));
+    for (let id = st0.s.projection.selectedRepresentative?.user?.visibleId; id; id = parentOf.get(id)) holding.add(id);
+    // Prefer a folder that does not hold the selection; else one that does (the selection then has a collapsed representative).
+    const pick = folders.find((g) => parents.has(g.id) && g.parent && !holding.has(g.id)) ?? folders.find((g) => g.parent && !holding.has(g.id)) ?? folders.find((g) => !holding.has(g.id)) ?? folders.find((g) => parents.has(g.id)) ?? folders[0];
+    if (!pick) throw new Error("no open folder");
+    const a = await snap();
+    await press(`group:${pick.id}`);
+    const b = await snap();
+    const d1 = drawn(b);
+    await shoot("nested-collapsed", `${pick.id} collapsed by the user`);
+    await press(`group:${pick.id}`);
+    const c = await snap();
+    const d2 = drawn(c);
+    const p = [...d1.problems, ...d2.problems];
+    if (JSON.stringify(c.L.positions) !== JSON.stringify(a.L.positions)) p.push("layout not restored after collapse + expand");
+    if (p.length) throw new Error(p.join("; "));
+    return { folder: pick.id, bboxCollapsed: Math.round(b.L.bbox.area), bboxOpen: Math.round(c.L.bbox.area) };
+  });
+
+  await check("4. manual collapse kept at every level", async () => {
+    const st0 = await snap();
+    const userFolders = st0.s.projection.userCollapsedFolders;
+    const out = {};
+    for (const level of ["folder", "file", "detail", "symbol"]) {
+      await choose(level);
+      const st = await snap();
+      if (!st.userKept) throw new Error(`${level}: user-collapsed group drawn open`);
+      for (const f of userFolders) { const g = st.s.groups.find((x) => x.id === `folder:${f}`); if (g && !g.collapsed) throw new Error(`${level}: ${f} open`); }
+      out[level] = { userCollapsedFolders: userFolders.length };
+    }
+    return out;
+  });
+
+  await check("5. drift: 10 level round trips and 10 group toggles return the exact layout and anchor", async () => {
+    await choose("symbol");
+    const a = await snap();
+    const repA = rectOf(a.g, selected) ?? nodeRect(a.g, a.s.projection.selectedRepresentative?.projected?.visibleId);
+    for (let i = 0; i < 10; i++) { await choose("folder"); await choose("symbol"); }
+    const list = await controls();
+    const t = list.find((c) => c.value.startsWith("group:file:") && c.expanded === "true");
+    if (t) for (let i = 0; i < 10; i++) await press(t.value);
+    const b = await snap();
+    const repB = rectOf(b.g, selected) ?? nodeRect(b.g, b.s.projection.selectedRepresentative?.projected?.visibleId);
+    const same = JSON.stringify(a.L.positions) === JSON.stringify(b.L.positions);
+    const screenDrift = repA && repB ? Math.hypot(repB.x - repA.x, repB.y - repA.y) : null;
+    result.layout.drift = { history: b.L.history, layoutIdentical: same, selectionScreenDriftPx: screenDrift === null ? null : +screenDrift.toFixed(2), zoom: [a.viewport.zoom, b.viewport.zoom], toggles: t ? 10 : 0 };
+    if (!same) throw new Error("positions differ after the round trips");
+    return result.layout.drift;
+  });
+
+  await check("6. pan, in-level zoom and focus changes: no layout change", async () => {
+    await choose("symbol");
+    const a = await snap();
+    await pan();
+    const box = await paneBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (const dy of [-20, 20, -20, 20]) { await page.mouse.wheel(0, dy); await sleep(80); }
+    await settle();
+    const b = await snap();
+    // Edge Focus (flag on in this mode): a node click and Esc.
+    const g = await geometry();
+    const card = g.nodes.find((n) => n.kind === "code" && n.rect.w > 30 && n.rect.x > box.x - 1000);
+    let focusApplied = null;
+    if (card) {
+      const o = await frameOffset();
+      await page.mouse.click(card.rect.x + card.rect.w / 2 + o.dx, card.rect.y + 14 + o.dy, { delay: 40 });
+      await sleep(500); await settle();
+      focusApplied = (await raw()).edgeFocus?.applied ?? null;
+      await page.keyboard.press("Escape");
+      await sleep(400); await settle();
+    }
+    const c = await snap();
+    const p = [];
+    if (a.L.revision !== b.L.revision) p.push("pan/zoom changed the layout");
+    if (b.L.revision !== c.L.revision) p.push("focus changed the layout");
+    if (JSON.stringify(a.L.positions) !== JSON.stringify(c.L.positions)) p.push("positions changed");
+    if (p.length) throw new Error(p.join("; "));
+    return { revision: c.L.revision, focusApplied, setData: c.w.setData - a.w.setData };
+  });
+
+  await check("7. edge paths at Symbol: endpoints and card crossings", async () => {
+    await choose("symbol");
+    await clickFit();
+    await settle();
+    const st = await snap();
+    const d = drawn(st);
+    await shoot("edge-paths-symbol", `Symbol level at Fit: ${d.crossings} card crossings by ${d.crossingEdges} of ${d.edges} edges`);
+    if (d.badEnds) throw new Error(`${d.badEnds} edges not ending on their nodes`);
+    return d;
   });
   result.ok = Object.values(result.checks).every((c) => c.ok);
 }
@@ -4448,6 +4733,8 @@ try {
     await verifyDesign(depthChange);
   } else if (MODE === "hsz") {
     await verifyHierarchical(depthChange);
+  } else if (MODE === "layout") {
+    await verifyLayout(depthChange);
   } else if (MODE === "focus") {
     await verifyFocus(depthChange);
   } else if (MODE === "sz4") {

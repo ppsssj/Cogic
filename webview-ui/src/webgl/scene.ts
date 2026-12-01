@@ -1316,6 +1316,17 @@ export class GraphScene {
         // P17-A: the texture this card is currently drawn with leaves out the secondary text (null: not painted yet).
         secondaryHidden: v.kind === "code" ? (this.displays.get(v.id)?.texKey?.includes("|sz:compact|") ?? null) : null,
       })),
+      // P17-E: each drawn edge's route sampled in screen space (endpoints included), for card-crossing and endpoint checks.
+      edges: this.edges.map((e) => {
+        const route = this.routes.get(e.id);
+        if (!route?.path.length) return { id: e.id, source: e.source, target: e.target, points: [] as Array<{ x: number; y: number }> };
+        const n = Math.max(8, Math.min(48, Math.ceil(route.path.length / 24)));
+        const points = Array.from({ length: n + 1 }, (_, i) => {
+          const p = sampleEdge(route.path.part, (route.path.length * i) / n);
+          return { x: r.left + p.x * z + this.vp.x, y: r.top + p.y * z + this.vp.y };
+        });
+        return { id: e.id, source: e.source, target: e.target, points };
+      }),
       badges: this.labels.filter((l) => l.badge).map((l) => {
         const b = this.labelScreenRect(l);
         return { id: l.badge!.info.id, kind: l.badge!.info.kind, count: l.badge!.info.count, covered: Boolean(l.covered), rect: { x: r.left + b.left, y: r.top + b.top, w: b.right - b.left, h: b.bottom - b.top } };
