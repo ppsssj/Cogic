@@ -1,3 +1,143 @@
+# P17-D.1 — Edge Focus & Inspector multi-focus (handoff)
+
+Branch `feat/p17d1-edge-focus` from P17-D `64d73dd` (stacked on PR #71 → #70 → … → #67). Draft; do not merge.
+Earlier PRs were not modified. WebGL only; the P17-C.1 design, the P17-D levels and the Folder-level policy are
+unchanged. Semantic Zoom stays off by default. Raw data: `C:\dev\p13\p17-data\p17d1-*`.
+
+## 1. Behaviour
+
+- **No focus:** every relation that passes the Filters is drawn (as before).
+- **Click a node:** only its direct incoming and outgoing relations are drawn. Unrelated nodes stay, dimmed to 50 %
+  (Focus mode's context is 25 %), so their names stay readable. Nothing moves or resizes.
+- **Click another node:** replaces the focus. **Click empty canvas** (not a pan; WebGL suppresses the click after a
+  drag) or **Esc** clears it. Hover never changes it.
+- **Ctrl/Cmd-click:** adds the node to the focus, or removes it; the union of the focused nodes' relations is drawn,
+  each once.
+  - *Existing contract:* Ctrl/Cmd-click already toggled the multi-selection (`selectedNodeIds`). That is kept: it
+    still toggles the selection and now also toggles the focus. A plain click replaces both. The focus is still
+    separate state: the Inspector and the Focus bar change only the focus.
+- **Group header click:** selects and toggles the group as before. The group becomes the focus (relations with an
+  end inside it).
+- **Inspector → "How This Node Is Connected":** each relation card keeps its name button (navigation: select and
+  move, unchanged) and gains two toggles:
+  - **Crosshair** adds or removes the other node from the focus;
+  - **Spline** focuses the relation itself.
+
+  Both show their state (`aria-pressed`, accent ring). Neither changes the selection, the Inspector content or the
+  camera.
+- **Explicitly focused relations:** drawn stronger (2.6 px in `#38bdf8`, the colour of an explicitly highlighted
+  flow; dataflow 3.4 px), and both ends get the connected ring. Removing one only drops the explicit mark: the
+  relation stays drawn while a focused node holds it.
+- **Focus bar** (bottom left, only on WebGL while a focus exists):
+  - `Focus 2 nodes · 1 relation`, then up to 3 removable chips (relations with a Lucide Spline icon);
+  - `+N` opens the rest in a bounded, scrollable list;
+  - **Clear** (Esc as well), keyboard-accessible with labels and tooltips;
+  - while paused it says so.
+
+## 2. State and data
+
+| state | where |
+|---|---|
+| primary selection / multi-selection | App (unchanged) |
+| focused node / group IDs, focused relation IDs | App `edgeFocus` (`src/shared/edgeFocus.ts`) |
+| focus scope (relations to draw, nodes kept bright, explicit ends) | `computeFocusScope` over the **filtered** graph |
+| projected focus representatives | `resolveVisibleNodeId` of each focused ID (the level's own mapping) |
+| effective visible edges | `visibleDrawnEdges(projection.drawn, scope)` |
+
+- The analyzed graph, the relation data, the Filters and the Semantic Projection are not changed. A relation the
+  Filters removed is never brought back.
+- IDs missing after a new analysis are pruned (not during a trace, whose graph is temporary).
+- At every level the **original IDs** are kept.
+  - A hidden focused symbol is drawn through its representative.
+  - Only drawn edges with at least one **focused member** relation are kept. A group's other relations are not
+    shown just because it holds a focused symbol.
+  - An aggregate's badge keeps its total (`×31`) and adds `· N in focus`, so focused / total is explicit. The
+    partition contract is unchanged.
+- **P17-F:** the previous and next visible edge sets of the last change are kept (`diffVisibleEdges`); focus sets
+  and per-node states are explicit inputs. Nothing animates.
+
+## 3. Rendering
+
+A focus change is presentation only:
+- no analysis, no layout pass and no Semantic Projection pass (the projection's memo does not depend on the focus);
+- the scope is one pass over the filtered relations.
+
+The hidden edges are left out of the edge list the scene receives. They therefore have no geometry, arrowhead,
+label, aggregate badge, hit target, hover, tooltip or keyboard control.
+
+The WebGL scene gets one `setData`:
+- Node displays are rebuilt only where their texture key changed. Dimming is alpha only; an explicit end's ring and a
+  class card's dimmed rows repaint those cards.
+- Edges reuse their tessellated routes; the mesh is updated.
+
+The paths shared with React Flow (node classes, edge list) apply Edge Focus only when WebGL draws. On React Flow
+(setting or fallback) the focus is kept but not applied, and the Inspector toggles are hidden. Trace, runtime debug,
+an explicit flow highlight and export pause it, as they pause Focus mode, and it returns afterwards. The JPG/SVG
+export contract (the full graph) is therefore unchanged.
+
+## 4. Verification
+
+| item | result |
+|---|---|
+| build (`build:all`) / lint (`lint:all`) | exit 0 / 0 |
+| unit, the 28 node-runnable files | **259 passing**, of which 14 are new for edge focus. See below. |
+| unit, the 2 VS Code-hosted files | not run (memory, as in P17-D) |
+| **real VS Code, WebGL: small fixture and Hono (`MODE=focus`)** | **not verified.** One attempt was stopped by the 500 MiB guard at launch (free fell to 498 MiB). A bounded retry waited 10 minutes per fixture for 2,100 MiB free; free memory stayed at 917–1,301 MiB (the user's other applications), so both runs were skipped. |
+| 650-node fixture | not run (memory) |
+| screenshots (`Desktop\Cogic-Semantic-Zoom\P17-D1\`) | **not taken**: they come from the same runs |
+| performance (scope time, request to stable frame, rebuilds, atlas, memory over 20 changes) | **not measured**: same runs |
+
+The 14 new unit tests cover:
+- single focus;
+- replace, add and remove;
+- the multi-focus union with no duplicates;
+- explicit relations, their ends, and removal without hiding;
+- incoming and outgoing directions;
+- Filters, never restoring a filtered relation;
+- separation from the selection;
+- clearing;
+- file and folder group focus;
+- the File and Folder levels: only aggregates with a focused member, focused ≤ total, partition unchanged;
+- focus IDs surviving level changes, so Symbol is restored exactly;
+- a focused class member showing only its own relations;
+- pruning missing IDs;
+- the visible-edge diff.
+
+`MODE=focus` (in `e2e/webgl-compare/run.mjs`) **has been written but never executed**, so it may need fixes on its
+first run. It covers the ten required scenarios against an independent relation list from the snapshot:
+1. node click;
+2. replace;
+3. Ctrl-click union plus multi-selection;
+4. Inspector node: selection, Inspector and camera kept;
+5. Inspector relation: explicit, ends emphasised;
+6. removal from the Focus bar;
+7. pan keeps the focus with no rebuild;
+8. Folder, File, Detail and Symbol with focus, Symbol exact after the round trip;
+9. search independent of focus;
+10. trace pauses and restores.
+
+It also covers clearing (Clear, empty canvas and Esc) and performance over 20 focus changes. For each state it checks
+that WebGL holds exactly the visible edges and that its edge hit targets match them. It records `focusChanges` and
+`edgeFocus` diagnostics and writes the seven screenshots. To run it:
+`MODE=focus RENDERER=webgl WORKSPACE=<hono> FILE=src/helper/cookie/index.ts DEPTH=2 FOCUS_DEST=<P17-D1\hono>`.
+
+## 5. Open items
+
+- **All real-VS-Code verification, the screenshots and the performance figures for P17-D.1 are outstanding** (memory
+  on this host). They are the first thing to run in P17-G or when memory allows. Nothing measured is claimed:
+  whether hiding edges reduces draw calls or GPU cost is unknown.
+- Behaviour change to review:
+  - Edge Focus is on by default for WebGL (not behind the Semantic Zoom flag), as requested for normal exploration.
+  - Clicking a node now hides the other relations.
+  - Ctrl/Cmd-click now toggles both the multi-selection and the focus.
+- The existing **Focus mode** button (1-hop dimming) is kept. While Edge Focus has a scope it replaces Focus mode's
+  neighbourhood; without one, Focus mode works as before.
+- A group header click toggles the group and makes it the focus (existing coupling of header select and toggle).
+- Inspector relation cards list at most 8 relations (existing limit); the focus toggles live on those cards.
+- Carried over: P17-D's open items and P17-C.1's fallback defect and CSP check (P17-G).
+
+---
+
 # P17-D — Four-level Semantic Zoom & manual View control (handoff)
 
 Branch `feat/p17d-four-level-semantic-zoom` from P17-C.1 `1c820da` (stacked on PR #70 → #69 → #68 → #67). Draft; do
