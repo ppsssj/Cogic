@@ -1,35 +1,56 @@
 /**
- * P17-A Semantic Zoom: which level of information the canvas shows, decided from the camera zoom. Shared by the
- * React Flow and WebGL renderers so both decide the same level for the same zoom and history.
+ * Semantic Zoom (P17-A, four levels since P17-D): which level of information the canvas shows. Shared by the WebGL
+ * and React Flow renderers so both decide the same level for the same zoom and history.
  *
- * This is separate from edgeDetail.ts, which is a rendering-cost switch (simplified edge strokes when zoomed far
- * out). Semantic LOD is about information: what a card shows. Neither changes graph data, IDs, topology, group
- * state, layout or the camera; a level only changes how already-present information is drawn.
+ *   folder  — each leaf folder of the graph as one node, relations aggregated between folders
+ *   file    — each file as its collapsed file group, relations aggregated between files (P17-B "Overview")
+ *   symbol  — the analyzed code symbols in the user's group state (P17-B "Structure", the existing representation)
+ *   detail  — Symbol plus signatures from the analysis (P17-B "Detail")
  *
- * The levels and thresholds are an experimental foundation. What each level shows is decided after the G1.2 user
- * evaluation; until then only non-essential secondary text changes (see P17_HANDOFF.md).
+ * The level is either decided from the camera zoom (Auto) or chosen by the user (Manual); a manual level ignores the
+ * zoom. This is separate from edgeDetail.ts (a rendering-cost switch). A level never changes graph data, IDs, the
+ * user's group state or the camera; what it draws is the shared projection in semanticProjection.ts.
  */
 
-export type SemanticLod = "overview" | "structure" | "detail";
+export type SemanticLod = "folder" | "file" | "symbol" | "detail";
 
-export const SEMANTIC_LODS: readonly SemanticLod[] = ["overview", "structure", "detail"];
+/** Coarsest to finest. */
+export const SEMANTIC_LODS: readonly SemanticLod[] = ["folder", "file", "symbol", "detail"];
+
+/** Auto follows the camera zoom; a level keeps that level whatever the zoom. */
+export type SemanticViewMode = "auto" | SemanticLod;
+
+export const SEMANTIC_VIEW_MODES: readonly SemanticViewMode[] = ["auto", ...SEMANTIC_LODS];
+
+export function parseSemanticViewMode(value: unknown): SemanticViewMode {
+  return SEMANTIC_VIEW_MODES.includes(value as SemanticViewMode) ? (value as SemanticViewMode) : "auto";
+}
 
 /**
- * Provisional thresholds, not tuned optima. Both renderers clamp zoom to 0.1–2.2. Card secondary text is 11 px
- * (class rows 10 px): at 0.40 it is about 4.4 px on screen and unreadable; at 0.50 about 5.5 px. Observed fits:
- * small fixture about 1.0–1.2, Hono depth 2 about 0.26; Focus Selection uses 1.2. Each pair is an enter/exit
- * hysteresis band, so a zoom held near one threshold does not flip the level.
+ * Provisional thresholds (P17-D), not tuned optima. Both renderers clamp zoom to 0.1–2.2. Each boundary is an
+ * enter/exit hysteresis band, so a zoom held near one threshold does not flip the level.
+ *
+ * - file ↔ symbol 0.40 / 0.50 (P17-A): a code card's 13 px name is 5.2 px on screen at 0.40, 6.5 px at 0.50; below
+ *   that symbols cannot be read and files are the useful unit.
+ * - folder ↔ file 0.20 / 0.26 (new): a collapsed file card is 320 px wide with a 12 px name; at 0.26 it is 83 px with
+ *   a 3.1 px name, at 0.20 64 px with 2.4 px — files can no longer be told apart by name and folders become the unit.
+ *   Hono depth 2 fits at about 0.26 and stays at File; the 650-node fixture fits below 0.2 and opens at Folder.
+ * - symbol ↔ detail 1.40 / 1.60 (P17-A): signatures need the 11 px secondary line at ≥ 15 px on screen.
  */
 export type SemanticZoomThresholds = {
-  overviewEnter: number;
-  overviewExit: number;
+  folderEnter: number;
+  folderExit: number;
+  fileEnter: number;
+  fileExit: number;
   detailEnter: number;
   detailExit: number;
 };
 
 export const SEMANTIC_ZOOM_THRESHOLDS: SemanticZoomThresholds = {
-  overviewEnter: 0.4,
-  overviewExit: 0.5,
+  folderEnter: 0.2,
+  folderExit: 0.26,
+  fileEnter: 0.4,
+  fileExit: 0.5,
   detailEnter: 1.6,
   detailExit: 1.4,
 };
@@ -45,34 +66,36 @@ function usableZoom(zoom: number): boolean {
   return typeof zoom === "number" && Number.isFinite(zoom) && zoom > 0;
 }
 
+/** Boundary i lies between SEMANTIC_LODS[i] and [i + 1]: go finer at zoom ≥ up, coarser at zoom ≤ down. */
+function boundaries(t: SemanticZoomThresholds) {
+  return [
+    { up: t.folderExit, down: t.folderEnter },
+    { up: t.fileExit, down: t.fileEnter },
+    { up: t.detailEnter, down: t.detailExit },
+  ];
+}
+
 /**
  * The level for `zoom` given the current level. Without a current level (first camera) the decision starts from
- * Structure, the default representation, and applies the enter rules. An unusable zoom (NaN, Infinity, zero or
- * negative) keeps the current level, or Structure when there is none.
+ * Symbol, the default representation, and applies the enter rules. An unusable zoom (NaN, Infinity, zero or
+ * negative) keeps the current level, or Symbol when there is none. Large jumps cross several levels at once.
  */
 export function nextSemanticLod(
   current: SemanticLod | null,
   zoom: number,
   t: SemanticZoomThresholds = SEMANTIC_ZOOM_THRESHOLDS,
 ): SemanticLod {
-  if (!usableZoom(zoom)) {return current ?? "structure";}
-  switch (current ?? "structure") {
-    case "overview":
-      if (zoom < t.overviewExit) {return "overview";}
-      return zoom >= t.detailEnter ? "detail" : "structure";
-    case "detail":
-      if (zoom > t.detailExit) {return "detail";}
-      return zoom <= t.overviewEnter ? "overview" : "structure";
-    default:
-      if (zoom <= t.overviewEnter) {return "overview";}
-      if (zoom >= t.detailEnter) {return "detail";}
-      return "structure";
-  }
+  if (!usableZoom(zoom)) {return current ?? "symbol";}
+  const b = boundaries(t);
+  let i = SEMANTIC_LODS.indexOf(current ?? "symbol");
+  while (i < b.length && zoom >= b[i].up) {i++;}
+  while (i > 0 && zoom <= b[i - 1].down) {i--;}
+  return SEMANTIC_LODS[i];
 }
 
 export function validThresholds(t: SemanticZoomThresholds): boolean {
-  return [t.overviewEnter, t.overviewExit, t.detailEnter, t.detailExit].every(usableZoom) &&
-    t.overviewEnter < t.overviewExit && t.overviewExit < t.detailExit && t.detailExit < t.detailEnter;
+  const order = [t.folderEnter, t.folderExit, t.fileEnter, t.fileExit, t.detailExit, t.detailEnter];
+  return order.every(usableZoom) && order.every((v, i) => i === 0 || order[i - 1] < v);
 }
 
 export type SemanticZoomSource = "reactflow" | "webgl";
@@ -81,13 +104,18 @@ export type SemanticZoomSuspension = "export" | "trace" | "runtime" | null;
 export type SemanticZoomState = {
   enabled: boolean;
   suspended: SemanticZoomSuspension;
-  /** The level the zoom history decides, tracked even while disabled or suspended. */
+  /** Auto or the level the user chose. */
+  mode: SemanticViewMode;
+  /** The level the zoom history decides (Auto's level), tracked even while disabled, suspended or manual. */
   lod: SemanticLod | null;
-  /** What renderers draw: null means the existing representation (disabled, suspended or no camera yet). */
+  /** What renderers draw: null means the existing representation (disabled, suspended or no camera yet in Auto). */
   applied: SemanticLod | null;
   source: SemanticZoomSource | null;
   zoom: number | null;
+  /** Changes of the tracked (Auto) level after the first decision. */
   transitions: number;
+  /** Changes of the applied level (what listeners heard), any cause. */
+  appliedChanges: number;
   ignoredZooms: number;
   /** Time spent in listeners for the last applied-level change (ms): the synchronous cost of a transition. */
   lastPublishMs: number | null;
@@ -98,22 +126,27 @@ export type SemanticZoomState = {
 };
 
 /**
- * One per canvas mount, kept across renderer switches and WebGL context-loss fallback so the level and its
- * hysteresis carry over. Renderers report zoom only after CanvasPane has attached them, that is after their
- * first real camera (fit or the kept camera of a switch); a renderer's default zoom before that is ignored.
- * Listeners hear only changes of the applied level, so frames without a transition cost one comparison.
+ * One per canvas mount, kept across renderer switches and WebGL context-loss fallback so the level, its hysteresis
+ * and the view mode carry over. Renderers report zoom only after CanvasPane has attached them, that is after their
+ * first real camera; a renderer's default zoom before that is ignored. Listeners hear only changes of the applied
+ * level, so frames without a transition (and every zoom in a manual level) cost one comparison.
  */
 export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC_ZOOM_THRESHOLDS) {
   if (!validThresholds(thresholds)) {throw new Error("invalid semantic zoom thresholds");}
   const state: SemanticZoomState = {
-    enabled: false, suspended: null, lod: null, applied: null, source: null, zoom: null, transitions: 0, ignoredZooms: 0, lastPublishMs: null, lastChangeAt: null, recent: [],
+    enabled: false, suspended: null, mode: "auto", lod: null, applied: null, source: null, zoom: null, transitions: 0,
+    appliedChanges: 0, ignoredZooms: 0, lastPublishMs: null, lastChangeAt: null, recent: [],
   };
   const listeners = new Set<(applied: SemanticLod | null) => void>();
-  const effective = () => (state.enabled && !state.suspended ? state.lod : null);
+  const effective = () => {
+    if (!state.enabled || state.suspended) {return null;}
+    return state.mode === "auto" ? state.lod : state.mode;
+  };
   const publish = () => {
     const next = effective();
     if (next === state.applied) {return;}
     state.applied = next;
+    state.appliedChanges++;
     const t0 = performance.now();
     state.lastChangeAt = t0;
     for (const listener of [...listeners]) {listener(next);}
@@ -161,6 +194,11 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     },
     setSuspended(reason: SemanticZoomSuspension) {
       state.suspended = reason;
+      publish();
+    },
+    /** Auto applies the tracked level of the current zoom; a level is kept until the mode changes again. */
+    setMode(mode: SemanticViewMode) {
+      state.mode = mode;
       publish();
     },
     subscribe(listener: (applied: SemanticLod | null) => void) {

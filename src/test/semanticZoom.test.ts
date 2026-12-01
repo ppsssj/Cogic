@@ -2,6 +2,7 @@ import * as assert from "assert";
 import {
   createSemanticZoom,
   nextSemanticLod,
+  parseSemanticViewMode,
   parseSemanticZoomEnabled,
   SEMANTIC_ZOOM_THRESHOLDS as T,
   validThresholds,
@@ -18,73 +19,92 @@ const walk = (start: SemanticLod | null, zooms: number[]) => {
   }
   return out;
 };
+const changes = (levels: SemanticLod[]) => levels.filter((l, i) => i > 0 && l !== levels[i - 1]).length;
 
-suite("P17-A semantic zoom policy", () => {
+suite("P17-A/D semantic zoom policy", () => {
   test("thresholds are ordered hysteresis bands inside the 0.1-2.2 zoom range", () => {
     assert.ok(validThresholds(T));
-    assert.ok(T.overviewEnter >= 0.1 && T.detailEnter <= 2.2);
-    assert.ok(!validThresholds({ ...T, overviewExit: T.overviewEnter }));
-    assert.ok(!validThresholds({ ...T, detailExit: T.overviewExit }));
+    assert.ok(T.folderEnter >= 0.1 && T.detailEnter <= 2.2);
+    assert.ok(!validThresholds({ ...T, fileExit: T.fileEnter }));
+    assert.ok(!validThresholds({ ...T, folderExit: T.folderEnter }));
+    assert.ok(!validThresholds({ ...T, folderExit: T.fileEnter }), "folder band must end below the file band");
+    assert.ok(!validThresholds({ ...T, detailExit: T.fileExit }));
     assert.throws(() => createSemanticZoom({ ...T, detailEnter: Number.NaN }));
   });
 
-  test("initial camera: decided from Structure with the enter rules", () => {
-    assert.strictEqual(nextSemanticLod(null, 0.1), "overview");
-    assert.strictEqual(nextSemanticLod(null, T.overviewEnter), "overview");
-    assert.strictEqual(nextSemanticLod(null, 0.45), "structure", "inside the overview band starts as Structure");
-    assert.strictEqual(nextSemanticLod(null, 1), "structure");
-    assert.strictEqual(nextSemanticLod(null, 1.5), "structure", "inside the detail band starts as Structure");
+  test("initial camera: decided from Symbol with the enter rules", () => {
+    assert.strictEqual(nextSemanticLod(null, 0.1), "folder");
+    assert.strictEqual(nextSemanticLod(null, T.folderEnter), "folder");
+    assert.strictEqual(nextSemanticLod(null, 0.23), "file", "inside the folder band starts as File");
+    assert.strictEqual(nextSemanticLod(null, T.fileEnter), "file");
+    assert.strictEqual(nextSemanticLod(null, 0.45), "symbol", "inside the file band starts as Symbol");
+    assert.strictEqual(nextSemanticLod(null, 1), "symbol");
+    assert.strictEqual(nextSemanticLod(null, 1.5), "symbol", "inside the detail band starts as Symbol");
     assert.strictEqual(nextSemanticLod(null, T.detailEnter), "detail");
     assert.strictEqual(nextSemanticLod(null, 2.2), "detail");
   });
 
   test("entering and leaving each level at the exact boundaries", () => {
-    assert.strictEqual(nextSemanticLod("structure", T.overviewEnter + 1e-9), "structure");
-    assert.strictEqual(nextSemanticLod("structure", T.overviewEnter), "overview");
-    assert.strictEqual(nextSemanticLod("overview", T.overviewExit - 1e-9), "overview");
-    assert.strictEqual(nextSemanticLod("overview", T.overviewExit), "structure");
-    assert.strictEqual(nextSemanticLod("structure", T.detailEnter - 1e-9), "structure");
-    assert.strictEqual(nextSemanticLod("structure", T.detailEnter), "detail");
+    assert.strictEqual(nextSemanticLod("file", T.folderEnter + 1e-9), "file");
+    assert.strictEqual(nextSemanticLod("file", T.folderEnter), "folder");
+    assert.strictEqual(nextSemanticLod("folder", T.folderExit - 1e-9), "folder");
+    assert.strictEqual(nextSemanticLod("folder", T.folderExit), "file");
+    assert.strictEqual(nextSemanticLod("symbol", T.fileEnter + 1e-9), "symbol");
+    assert.strictEqual(nextSemanticLod("symbol", T.fileEnter), "file");
+    assert.strictEqual(nextSemanticLod("file", T.fileExit - 1e-9), "file");
+    assert.strictEqual(nextSemanticLod("file", T.fileExit), "symbol");
+    assert.strictEqual(nextSemanticLod("symbol", T.detailEnter - 1e-9), "symbol");
+    assert.strictEqual(nextSemanticLod("symbol", T.detailEnter), "detail");
     assert.strictEqual(nextSemanticLod("detail", T.detailExit + 1e-9), "detail");
-    assert.strictEqual(nextSemanticLod("detail", T.detailExit), "structure");
+    assert.strictEqual(nextSemanticLod("detail", T.detailExit), "symbol");
   });
 
   test("hysteresis: a zoom inside a band keeps the level it came from", () => {
+    for (const z of [0.21, 0.23, 0.25]) {
+      assert.strictEqual(nextSemanticLod("folder", z), "folder");
+      assert.strictEqual(nextSemanticLod("file", z), "file");
+    }
     for (const z of [0.41, 0.45, 0.49]) {
-      assert.strictEqual(nextSemanticLod("overview", z), "overview");
-      assert.strictEqual(nextSemanticLod("structure", z), "structure");
+      assert.strictEqual(nextSemanticLod("file", z), "file");
+      assert.strictEqual(nextSemanticLod("symbol", z), "symbol");
     }
     for (const z of [1.41, 1.5, 1.59]) {
       assert.strictEqual(nextSemanticLod("detail", z), "detail");
-      assert.strictEqual(nextSemanticLod("structure", z), "structure");
+      assert.strictEqual(nextSemanticLod("symbol", z), "symbol");
     }
   });
 
-  test("large jumps cross levels directly in both directions", () => {
-    assert.strictEqual(nextSemanticLod("overview", 2), "detail");
-    assert.strictEqual(nextSemanticLod("detail", 0.2), "overview");
+  test("large jumps cross several levels directly in both directions", () => {
+    assert.strictEqual(nextSemanticLod("folder", 2), "detail");
+    assert.strictEqual(nextSemanticLod("folder", 1), "symbol");
+    assert.strictEqual(nextSemanticLod("detail", 0.15), "folder");
+    assert.strictEqual(nextSemanticLod("detail", 0.3), "file");
   });
 
-  test("rapid zoom in and out around one threshold changes level only when a band edge is crossed", () => {
-    const jitter = [0.39, 0.42, 0.47, 0.43, 0.49, 0.41, 0.5, 0.45, 0.41, 0.4, 0.44];
-    assert.deepStrictEqual(walk("structure", jitter), [
-      "overview", "overview", "overview", "overview", "overview", "overview",
-      "structure", "structure", "structure", "overview", "overview",
+  test("rapid zoom in and out around each threshold changes level only when a band edge is crossed", () => {
+    const fileJitter = [0.39, 0.42, 0.47, 0.43, 0.49, 0.41, 0.5, 0.45, 0.41, 0.4, 0.44];
+    assert.deepStrictEqual(walk("symbol", fileJitter), [
+      "file", "file", "file", "file", "file", "file", "symbol", "symbol", "symbol", "file", "file",
     ]);
-    const changes = (levels: SemanticLod[]) => levels.filter((l, i) => i > 0 && l !== levels[i - 1]).length;
-    assert.strictEqual(changes(walk("structure", jitter)), 2);
-    // A wheel-like ladder in and back out: one change per crossing, mirrored.
-    const ladder = [1, 1.2, 1.44, 1.73, 2.07, 1.73, 1.44, 1.2, 1];
-    assert.deepStrictEqual(walk("structure", ladder), [
-      "structure", "structure", "structure", "detail", "detail", "detail", "detail", "structure", "structure",
+    assert.strictEqual(changes(walk("symbol", fileJitter)), 2);
+    const folderJitter = [0.2, 0.22, 0.25, 0.21, 0.24, 0.26, 0.23, 0.21, 0.2];
+    assert.deepStrictEqual(walk("file", folderJitter), [
+      "folder", "folder", "folder", "folder", "folder", "file", "file", "file", "folder",
     ]);
+    // A wheel-like ladder from Folder to Detail and back: one change per crossing, mirrored.
+    const ladder = [0.15, 0.18, 0.22, 0.26, 0.31, 0.37, 0.45, 0.54, 0.65, 1, 1.2, 1.44, 1.73, 2.07];
+    const up = walk(null, ladder);
+    const down = walk(up.at(-1) ?? null, [...ladder].reverse());
+    assert.strictEqual(changes(up), 3);
+    assert.strictEqual(changes(down), 3);
+    assert.deepStrictEqual(new Set(up), new Set(["folder", "file", "symbol", "detail"]));
   });
 
   test("unusable zoom values keep the current level", () => {
     for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -1]) {
-      assert.strictEqual(nextSemanticLod("overview", bad), "overview");
+      assert.strictEqual(nextSemanticLod("folder", bad), "folder");
       assert.strictEqual(nextSemanticLod("detail", bad), "detail");
-      assert.strictEqual(nextSemanticLod(null, bad), "structure");
+      assert.strictEqual(nextSemanticLod(null, bad), "symbol");
     }
   });
 
@@ -93,26 +113,28 @@ suite("P17-A semantic zoom policy", () => {
     assert.deepStrictEqual(walk(null, zooms), walk(null, zooms));
   });
 
-  test("setting parser: only true enables", () => {
+  test("setting and view mode parsers", () => {
     assert.strictEqual(parseSemanticZoomEnabled(true), true);
     for (const v of [undefined, null, false, "true", 1, {}]) {assert.strictEqual(parseSemanticZoomEnabled(v), false);}
+    for (const m of ["auto", "folder", "file", "symbol", "detail"]) {assert.strictEqual(parseSemanticViewMode(m), m);}
+    for (const v of [undefined, "overview", "structure", 1, null]) {assert.strictEqual(parseSemanticViewMode(v), "auto");}
   });
 });
 
-suite("P17-A semantic zoom controller", () => {
+suite("P17-A/D semantic zoom controller", () => {
   test("disabled by default: tracks the level but applies nothing", () => {
     const sz = createSemanticZoom();
     const heard: Array<SemanticLod | null> = [];
     sz.subscribe((l) => heard.push(l));
-    sz.attach("reactflow", 0.2);
-    assert.strictEqual(sz.state.lod, "overview");
+    sz.attach("reactflow", 0.3);
+    assert.strictEqual(sz.state.lod, "file");
     assert.strictEqual(sz.applied, null);
     assert.deepStrictEqual(heard, []);
     sz.setEnabled(true);
-    assert.strictEqual(sz.applied, "overview");
+    assert.strictEqual(sz.applied, "file");
     sz.setEnabled(false);
     assert.strictEqual(sz.applied, null);
-    assert.deepStrictEqual(heard, ["overview", null]);
+    assert.deepStrictEqual(heard, ["file", null]);
   });
 
   test("zoom before attach and from another renderer is ignored", () => {
@@ -121,9 +143,9 @@ suite("P17-A semantic zoom controller", () => {
     sz.updateZoom("webgl", 1);
     assert.strictEqual(sz.state.lod, null);
     sz.attach("reactflow", 0.45);
-    assert.strictEqual(sz.applied, "structure");
-    sz.updateZoom("webgl", 0.2);
-    assert.strictEqual(sz.applied, "structure");
+    assert.strictEqual(sz.applied, "symbol");
+    sz.updateZoom("webgl", 0.15);
+    assert.strictEqual(sz.applied, "symbol");
     assert.strictEqual(sz.state.ignoredZooms, 2);
   });
 
@@ -131,29 +153,26 @@ suite("P17-A semantic zoom controller", () => {
     const sz = createSemanticZoom();
     sz.setEnabled(true);
     sz.attach("reactflow", 0.3);
-    sz.updateZoom("reactflow", 0.45); // inside the band, still Overview
-    assert.strictEqual(sz.applied, "overview");
-    // The new renderer's default zoom 1 is not reported; it attaches with the kept camera.
+    sz.updateZoom("reactflow", 0.45); // inside the band, still File
+    assert.strictEqual(sz.applied, "file");
     sz.updateZoom("webgl", 1);
     sz.attach("webgl", 0.45);
-    assert.strictEqual(sz.applied, "overview", "a fresh decision at 0.45 would be Structure");
+    assert.strictEqual(sz.applied, "file", "a fresh decision at 0.45 would be Symbol");
     assert.strictEqual(sz.state.transitions, 0);
-    sz.attach("reactflow", 0.45);
-    assert.strictEqual(sz.applied, "overview");
   });
 
   test("suspension shows the existing representation and resumes the tracked level", () => {
     const sz = createSemanticZoom();
     sz.setEnabled(true);
-    sz.attach("webgl", 0.2);
+    sz.attach("webgl", 0.15);
     const heard: Array<SemanticLod | null> = [];
     sz.subscribe((l) => heard.push(l));
     sz.setSuspended("export");
     assert.strictEqual(sz.applied, null);
     sz.updateZoom("webgl", 1); // tracking goes on while suspended
     sz.setSuspended(null);
-    assert.strictEqual(sz.applied, "structure");
-    assert.deepStrictEqual(heard, [null, "structure"]);
+    assert.strictEqual(sz.applied, "symbol");
+    assert.deepStrictEqual(heard, [null, "symbol"]);
   });
 
   test("listeners hear only changes; transitions count level changes after the first decision", () => {
@@ -165,10 +184,41 @@ suite("P17-A semantic zoom controller", () => {
     for (const z of [1.01, 1.02, 1.1, 1.2, 1.3]) {sz.updateZoom("reactflow", z);}
     assert.strictEqual(calls, 1, "first decision only");
     sz.updateZoom("reactflow", 1.7);
-    sz.updateZoom("reactflow", 0.2);
+    sz.updateZoom("reactflow", 0.15);
     assert.strictEqual(calls, 3);
     assert.strictEqual(sz.state.transitions, 2);
     sz.updateZoom("reactflow", Number.NaN);
-    assert.strictEqual(sz.applied, "overview");
+    assert.strictEqual(sz.applied, "folder");
+  });
+
+  test("manual level ignores the zoom; Auto returns to the level of the current zoom", () => {
+    const sz = createSemanticZoom();
+    sz.setEnabled(true);
+    sz.attach("webgl", 1);
+    const heard: Array<SemanticLod | null> = [];
+    sz.subscribe((l) => heard.push(l));
+    sz.setMode("folder");
+    assert.strictEqual(sz.applied, "folder");
+    for (const z of [0.15, 0.3, 0.6, 1.2, 1.8, 2.2, 0.8]) {sz.updateZoom("webgl", z);}
+    assert.strictEqual(sz.applied, "folder", "zooming never changes a manual level");
+    assert.deepStrictEqual(heard, ["folder"], "no listener call while zooming in a manual level");
+    assert.strictEqual(sz.state.lod, "symbol", "the Auto level is still tracked");
+    sz.setMode("detail");
+    sz.setMode("auto");
+    assert.strictEqual(sz.applied, "symbol");
+    assert.deepStrictEqual(heard, ["folder", "detail", "symbol"]);
+  });
+
+  test("manual level before any camera, and while suspended", () => {
+    const sz = createSemanticZoom();
+    sz.setEnabled(true);
+    sz.setMode("file");
+    assert.strictEqual(sz.applied, "file", "a manual level needs no camera");
+    sz.setSuspended("trace");
+    assert.strictEqual(sz.applied, null);
+    sz.setSuspended(null);
+    assert.strictEqual(sz.applied, "file");
+    sz.setEnabled(false);
+    assert.strictEqual(sz.applied, null, "disabled always shows the existing representation");
   });
 });
