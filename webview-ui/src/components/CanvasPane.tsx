@@ -42,6 +42,8 @@ import {
   Sigma,
   ZoomIn,
   ZoomOut,
+  Spline,
+  X as XIcon,
 } from "lucide-react";
 import type {
   CodeDiagnostic,
@@ -68,6 +70,7 @@ import {
   type FocusNeighborhood,
 } from "../../../src/shared/focusNeighborhood";
 import { classCardHeight, CODE_CARD, codeRowHeight } from "../../../src/shared/graphSizeSpec";
+import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
 import type { DrawnEdge } from "../../../src/shared/edgeAggregation";
 import {
   absolutePosition,
@@ -116,6 +119,8 @@ const SNAPSHOT_CANVAS_SETTINGS: CanvasRenderingContext2DSettings = { willReadFre
 
 /** Never mutated: the empty file transition sets of a projected pass. */
 const EMPTY_PATHS = new Set<string>();
+/** P17-D.1: an explicitly focused relation; the colour of an explicitly highlighted flow (Inspector, trace). */
+const EXPLICIT_FOCUS_STROKE = "#38bdf8";
 
 /** Profiling harness only: records the stages of one snapshot export. Returns a no-op otherwise. */
 function startExportTrace(detail: Record<string, unknown>) {
@@ -1208,6 +1213,8 @@ function toReactFlowEdges(
   onSelectAggregate?: (selection: AggregateSelection) => void,
   focus?: FocusNeighborhood | null,
   motionPolicy: DataflowMotionPolicy = DEFAULT_DATAFLOW_MOTION_POLICY,
+  /** P17-D.1: relations focused one by one; their edges are drawn stronger than other focus relations. */
+  explicitEdgeIds?: ReadonlySet<string>,
 ): Array<Edge<DataflowEdgeData>> {
   const selectedNodeIdSet = new Set(selectedNodeIds ?? []);
   const nameOf = (id: string) => {
@@ -1252,6 +1259,7 @@ function toReactFlowEdges(
     // Style only: the edge, its members and its count stay as they are.
     const focusState = classifyFocusEdge(e.members, focus ?? null);
     const focusContext = Boolean(focusState && !focusState.related);
+    const explicitFocus = Boolean(explicitEdgeIds?.size && e.members.some((m) => explicitEdgeIds.has(m.id)));
     const aggregate: AggregateEdgeData | undefined =
       e.aggregated && onSelectAggregate
         ? {
@@ -1303,11 +1311,13 @@ function toReactFlowEdges(
       id: e.id,
       source: e.source,
       target: e.target,
-      className: focusState
-        ? focusState.related
-          ? "cgFocus--related"
-          : "cgFocus--context"
-        : undefined,
+      className: explicitFocus
+        ? "cgFocus--related cgFocus--explicit"
+        : focusState
+          ? focusState.related
+            ? "cgFocus--related"
+            : "cgFocus--context"
+          : undefined,
       type: isDataflow ? "dataflow" : aggregate ? "aggregate" : undefined,
       zIndex: isDataflow ? 3000 : isCollapsedBridge ? 1200 : 1,
       sourceHandle:
@@ -1319,24 +1329,35 @@ function toReactFlowEdges(
             type: MarkerType.ArrowClosed,
             width: 18,
             height: 18,
-            color: isFocusedFlow || isSelectedFlow ? "#38bdf8" : "#60a5fa",
+            color: isFocusedFlow || isSelectedFlow || explicitFocus ? "#38bdf8" : "#60a5fa",
           }
-        : { type: MarkerType.ArrowClosed, width: 18, height: 18 },
+        : explicitFocus
+          ? { type: MarkerType.ArrowClosed, width: 18, height: 18, color: EXPLICIT_FOCUS_STROKE }
+          : { type: MarkerType.ArrowClosed, width: 18, height: 18 },
       style: isDataflow
         ? {
-            stroke: isFocusedFlow || isSelectedFlow ? "#38bdf8" : "#60a5fa",
-            strokeWidth: isFocusedFlow || isSelectedFlow ? 2.8 : 1.8,
+            stroke: isFocusedFlow || isSelectedFlow || explicitFocus ? "#38bdf8" : "#60a5fa",
+            strokeWidth: explicitFocus ? 3.4 : isFocusedFlow || isSelectedFlow ? 2.8 : 1.8,
             strokeDasharray: "8 6",
-            opacity: isSelectedAggregate ? 0.92 : muted ? 0.16 : isCollapsedBridge ? 0.26 : 0.92,
+            opacity: isSelectedAggregate || explicitFocus ? 0.92 : muted ? 0.16 : isCollapsedBridge ? 0.26 : 0.92,
           }
-        : isCollapsedBridge
+        : explicitFocus
           ? {
-              stroke: "rgba(226, 232, 240, 0.58)",
-              strokeWidth: 1.7,
-              strokeDasharray: "6 6",
-              opacity: isSelectedAggregate ? 0.92 : 0.28,
+              // P17-D.1: a relation focused on its own reads stronger than the other focus relations (same kind of
+              // line and dash, so its relation kind stays recognisable).
+              stroke: EXPLICIT_FOCUS_STROKE,
+              strokeWidth: 2.6,
+              ...(isCollapsedBridge ? { strokeDasharray: "6 6" } : {}),
+              opacity: 1,
             }
-          : undefined,
+          : isCollapsedBridge
+            ? {
+                stroke: "rgba(226, 232, 240, 0.58)",
+                strokeWidth: 1.7,
+                strokeDasharray: "6 6",
+                opacity: isSelectedAggregate ? 0.92 : 0.28,
+              }
+            : undefined,
       animated: shouldAnimateDataflow(motion),
       data: isDataflow
         ? {
@@ -2209,6 +2230,66 @@ function toReactFlowNodes(
   return reactFlowNodes;
 }
 
+type FocusTarget = { type: "node" | "edge"; id: string; label: string; kind?: string };
+
+/** Targets shown as chips before the rest collapse into "+N" (the bar never grows without bound). */
+const FOCUS_BAR_CHIPS = 3;
+
+/**
+ * P17-D.1 Focus bar: what Edge Focus is scoped to, each target removable on its own, Clear for all (Esc too).
+ * Small and quiet (theme variables, Lucide icons); the full list opens in a bounded, scrollable list.
+ */
+function FocusBar({ targets, paused, raised, onRemove, onClear }: {
+  targets: FocusTarget[];
+  paused: boolean;
+  raised: boolean;
+  onRemove: (target: FocusTarget) => void;
+  onClear: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const nodes = targets.filter((t) => t.type === "node").length;
+  const edgesCount = targets.length - nodes;
+  const shown = expanded ? targets : targets.slice(0, FOCUS_BAR_CHIPS);
+  const rest = targets.length - shown.length;
+  const summary = [nodes ? `${nodes} node${nodes === 1 ? "" : "s"}` : "", edgesCount ? `${edgesCount} relation${edgesCount === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+  return (
+    <div
+      className={["cgFocusBar", "canvasOverlay", raised ? "cgFocusBar--raised" : "", paused ? "cgFocusBar--paused" : ""].join(" ").trim()}
+      role="region"
+      aria-label={`Edge focus: ${summary}${paused ? " (paused)" : ""}`}
+      data-focus-nodes={nodes}
+      data-focus-edges={edgesCount}
+    >
+      <span className="cgFocusBarTitle" title={paused ? "Paused while a trace, debug session, flow highlight or export is shown" : "Only relations of these targets are drawn"}>
+        Focus <span className="cgFocusBarCount">{summary}</span>{paused ? <span className="cgFocusBarPaused"> · paused</span> : null}
+      </span>
+      <div className={["cgFocusBarChips", expanded ? "cgFocusBarChips--expanded" : ""].join(" ").trim()}>
+        {shown.map((t) => (
+          <span key={`${t.type}:${t.id}`} className={`cgFocusChip cgFocusChip--${t.type}`} data-focus-id={t.id} title={t.type === "edge" ? `${t.kind ?? "relation"}: ${t.label}` : t.label}>
+            {t.type === "edge" ? <Spline size={12} aria-hidden="true" /> : null}
+            <span className="cgFocusChipLabel">{t.label}</span>
+            <button type="button" className="cgFocusChipRemove" aria-label={`Remove ${t.label} from focus`} onClick={() => onRemove(t)}>
+              <XIcon size={12} aria-hidden="true" />
+            </button>
+          </span>
+        ))}
+        {rest > 0 ? (
+          <button type="button" className="cgFocusMore" aria-expanded={false} onClick={() => setExpanded(true)} title={targets.slice(FOCUS_BAR_CHIPS).map((t) => t.label).join("\n")}>
+            +{rest}
+          </button>
+        ) : expanded && targets.length > FOCUS_BAR_CHIPS ? (
+          <button type="button" className="cgFocusMore" aria-expanded onClick={() => setExpanded(false)}>
+            Less
+          </button>
+        ) : null}
+      </div>
+      <button type="button" className="cgFocusClear" onClick={onClear} title="Clear focus (Esc)" aria-label="Clear focus">
+        Clear
+      </button>
+    </div>
+  );
+}
+
 export const CanvasPane = memo(function CanvasPane({
   profileRequestId,
   hasData,
@@ -2255,6 +2336,8 @@ export const CanvasPane = memo(function CanvasPane({
   semanticZoomEnabled = false,
   semanticViewMode = "auto",
   onSemanticViewStatus,
+  edgeFocus,
+  onEdgeFocusChange,
 }: Props) {
   const rfRef = useRef<ReactFlowInstance | null>(null);
   // P17-A: one Semantic Zoom controller per canvas, kept across renderer switches and WebGL fallback.
@@ -2996,7 +3079,25 @@ export const CanvasPane = memo(function CanvasPane({
     flowHighlightId: highlightedEdgeId,
     exporting: renderAllForExport,
   });
-  const activeFocus = focusPaused ? null : focusNeighborhood;
+  // P17-D.1 Edge Focus (WebGL): the focus set chooses which relations are drawn. It is presentation state from App;
+  // the analyzed graph, filters and projection are untouched. Paused like Focus mode (trace, runtime debug, an
+  // explicit flow highlight, export), so those keep their own emphasis; the set itself is kept and comes back.
+  const edgeFocusTimes = useRef({ scopeMs: 0, computations: 0 });
+  const edgeFocusScope = useMemo(() => {
+    if (!activeWebgl || focusPaused || isFocusEmpty(edgeFocus)) return null;
+    const t0 = performance.now();
+    const scope = computeFocusScope(filteredGraph, edgeFocus, workspaceRoot);
+    edgeFocusTimes.current = { scopeMs: performance.now() - t0, computations: edgeFocusTimes.current.computations + 1 };
+    return scope;
+  }, [activeWebgl, edgeFocus, filteredGraph, focusPaused, workspaceRoot]);
+  // Edge Focus takes the place of Focus mode's neighbourhood while it has a scope (same display path: node classes,
+  // aggregate "in focus" counts); Focus mode works as before otherwise.
+  const activeFocus: FocusNeighborhood | null = useMemo(
+    () => (edgeFocusScope
+      ? { centerId: "", nodeIds: edgeFocusScope.nodeIds, edgeIds: edgeFocusScope.edgeIds }
+      : focusPaused ? null : focusNeighborhood),
+    [edgeFocusScope, focusNeighborhood, focusPaused],
+  );
   const focusUiState = getFocusUiState(focusMode, Boolean(focusNeighborhood), focusPaused);
 
   // P17-B: one node builder for the Structure pass (the user's group state) and the Overview pass (projected file
@@ -3189,9 +3290,26 @@ export const CanvasPane = memo(function CanvasPane({
   const displayNodes = useMemo(() => {
     if (!activeFocus) return nodes;
     const parentById = new Map(nodes.map((node) => [node.id, node.parentNode]));
-    const centerVisibleId = resolveVisibleNodeId(activeFocus.centerId);
+    // P17-D.1: Edge Focus has several centers (its focused nodes and groups, by their drawn representative); the
+    // ends of explicitly focused relations are emphasised. Unrelated nodes are dimmed less than Focus mode's
+    // context (cgFocus--dim), so their text stays readable.
+    const centers = new Set<string>();
+    const emphasised = new Set<string>();
+    if (edgeFocusScope) {
+      for (const id of edgeFocusScope.focusedNodeIds) {
+        const visibleId = resolveVisibleNodeId(id);
+        if (visibleId) centers.add(visibleId);
+      }
+      for (const id of edgeFocusScope.explicitEndpointIds) {
+        const visibleId = resolveVisibleNodeId(id);
+        if (visibleId) emphasised.add(visibleId);
+      }
+    } else {
+      const centerVisibleId = resolveVisibleNodeId(activeFocus.centerId);
+      if (centerVisibleId) centers.add(centerVisibleId);
+    }
     const kept = new Set<string>();
-    for (const id of activeFocus.nodeIds) {
+    for (const id of [...activeFocus.nodeIds, ...(edgeFocusScope?.focusedNodeIds ?? [])]) {
       for (
         let visibleId = resolveVisibleNodeId(id) ?? undefined;
         visibleId && !kept.has(visibleId);
@@ -3200,24 +3318,27 @@ export const CanvasPane = memo(function CanvasPane({
         kept.add(visibleId);
       }
     }
+    const unrelated = edgeFocusScope ? "dim" : "context";
     return nodes.map((node) => {
-      const state =
-        node.id === centerVisibleId ? "center" : kept.has(node.id) ? "connected" : "context";
+      const state = centers.has(node.id) ? "center" : kept.has(node.id) ? "connected" : unrelated;
       const data = node.data as CodeNodeData;
       const childItems =
-        node.type === "code" && data.childItems?.length && node.id !== activeFocus.centerId
+        node.type === "code" && data.childItems?.length && !(edgeFocusScope ? edgeFocusScope.focusedNodeIds.has(node.id) : node.id === activeFocus.centerId)
           ? data.childItems.map((child) => ({
               ...child,
               focusContext: !activeFocus.nodeIds.has(child.id),
             }))
           : undefined;
+      const highlight = node.type === "code" && emphasised.has(node.id) && !data.highlighted;
       return {
         ...node,
         className: `cgFocus--${state}`,
-        data: childItems ? ({ ...data, childItems } as CanvasNodeData) : node.data,
+        data: childItems || highlight
+          ? ({ ...data, ...(childItems ? { childItems } : {}), ...(highlight ? { highlighted: true } : {}) } as CanvasNodeData)
+          : node.data,
       };
     });
-  }, [activeFocus, nodes, resolveVisibleNodeId]);
+  }, [activeFocus, edgeFocusScope, nodes, resolveVisibleNodeId]);
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -3231,6 +3352,23 @@ export const CanvasPane = memo(function CanvasPane({
     () => new Map((graph?.nodes ?? []).map((node) => [node.id, node.name])),
     [graph],
   );
+  // P17-D.1 Focus bar entries: every focus target with a readable name (a target outside the current graph keeps its
+  // ID as name until the next prune).
+  const focusTargets = useMemo<FocusTarget[]>(() => {
+    if (!edgeFocus || isFocusEmpty(edgeFocus)) return [];
+    const edgeById = new Map((graph?.edges ?? []).map((e) => [e.id, e]));
+    const nodeLabel = (id: string) => {
+      if (id.startsWith("folder:")) return `${id.slice(7).split("/").filter(Boolean).pop() ?? id}/`;
+      return nodeNameById.get(id) ?? id;
+    };
+    return [
+      ...edgeFocus.nodes.map((id): FocusTarget => ({ type: "node", id, label: nodeLabel(id) })),
+      ...edgeFocus.edges.map((id): FocusTarget => {
+        const e = edgeById.get(id);
+        return { type: "edge", id, label: e ? `${nodeLabel(e.source)} → ${nodeLabel(e.target)}` : id, kind: e?.kind };
+      }),
+    ];
+  }, [edgeFocus, graph, nodeNameById]);
   const edgeProjection = useMemo(
     () =>
       measureProfile(() => projectEdges(
@@ -3247,12 +3385,34 @@ export const CanvasPane = memo(function CanvasPane({
     () => projectNodes(filteredGraph, collapsedFilePathSet, collapsedFolderPathSet, workspaceRoot),
     [collapsedFilePathSet, collapsedFolderPathSet, filteredGraph, workspaceRoot],
   );
+  // P17-D.1: the effective visible edges. Under Edge Focus only drawn edges holding a relation in scope are passed on,
+  // so a hidden edge has no geometry, arrowhead, label, badge, hit target or hover in the renderer. The projection
+  // (members, counts, partition) is not changed; an aggregate's badge shows "N in focus" of its total.
+  const visibleEdges = useMemo(() => visibleDrawnEdges(drawnEdges, edgeFocusScope), [drawnEdges, edgeFocusScope]);
+  // For a later transition engine (P17-F): the previous and next visible edge sets of the last focus change.
+  const visibleEdgeHistoryRef = useRef<{ previous: Set<string>; next: Set<string> }>({ previous: new Set(), next: new Set() });
+  // Profile-only: each focus change from App's request to its commit and the frame after it.
+  useLayoutEffect(() => {
+    if (!pipelineEnabled) return;
+    const store = window.__CODEGRAPH_WEBVIEW_DEBUG__;
+    if (!store) return;
+    const entry = { requestedAt: store.focusRequestedAt ?? null, committedAt: performance.now(), visibleEdges: visibleEdges.length, scopeMs: edgeFocusTimes.current.scopeMs } as NonNullable<typeof store.focusChanges>[number];
+    (store.focusChanges ??= []).push(entry);
+    if (store.focusChanges.length > 80) store.focusChanges.shift();
+    requestAnimationFrame(() => requestAnimationFrame(() => { entry.stableAt = performance.now(); }));
+    // Only focus changes; counts are read at that commit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edgeFocus]);
+  useLayoutEffect(() => {
+    const next = new Set(visibleEdges.map((e) => e.id));
+    visibleEdgeHistoryRef.current = { previous: visibleEdgeHistoryRef.current.next, next };
+  }, [visibleEdges]);
   const edges = useMemo<Array<Edge<DataflowEdgeData>>>(
     () =>
       measureProfile(
         () =>
           toReactFlowEdges(
-            drawnEdges,
+            visibleEdges,
             selectedNodeIds,
             highlightedEdgeId,
             selectedAggregate?.id,
@@ -3260,18 +3420,20 @@ export const CanvasPane = memo(function CanvasPane({
             onSelectAggregate,
             activeFocus,
             dataflowMotion,
+            edgeFocusScope?.explicitEdgeIds,
           ),
         (duration) => { profileTimes.current.edgesMs = duration; },
       ),
     [
       activeFocus,
       dataflowMotion,
-      drawnEdges,
+      edgeFocusScope,
       highlightedEdgeId,
       nodeNameById,
       onSelectAggregate,
       selectedAggregate?.id,
       selectedNodeIds,
+      visibleEdges,
     ],
   );
   // The selected aggregate can disappear (group expanded, filter, search) or change members.
@@ -3375,6 +3537,35 @@ export const CanvasPane = memo(function CanvasPane({
           times: { ...projectionTimes.current, edgesMs: profileTimes.current.drawnEdgesMs },
         };
       })(),
+      // P17-D.1 Edge Focus: the focus set, its scope, the representatives drawn for it and the effective edges.
+      edgeFocus: {
+        focus: edgeFocus ?? null,
+        applied: Boolean(edgeFocusScope),
+        paused: focusPaused,
+        scope: edgeFocusScope ? {
+          focusedNodeIds: [...edgeFocusScope.focusedNodeIds].sort(),
+          explicitEdgeIds: [...edgeFocusScope.explicitEdgeIds].sort(),
+          relations: edgeFocusScope.edgeIds.size,
+          nodes: edgeFocusScope.nodeIds.size,
+          representatives: [...edgeFocusScope.focusedNodeIds].map((id) => [id, resolveVisibleNodeId(id)]),
+        } : null,
+        drawnEdges: drawnEdges.length,
+        visibleEdges: visibleEdges.length,
+        visibleEdgeIds: visibleEdges.map((e) => e.id).sort(),
+        visibleMembers: visibleEdges.reduce((n, e) => n + e.members.length, 0),
+        focusedMembers: edgeFocusScope ? visibleEdges.reduce((n, e) => n + e.members.filter((m) => edgeFocusScope.edgeIds.has(m.id)).length, 0) : null,
+        explicitDrawnIds: edges.filter((e) => e.className?.includes("cgFocus--explicit")).map((e) => e.id).sort(),
+        nodeStates: Object.fromEntries(displayNodes.filter((n) => n.className?.startsWith("cgFocus--")).map((n) => [n.id, n.className])),
+        highlightedIds: displayNodes.filter((n) => (n.data as { highlighted?: boolean }).highlighted).map((n) => n.id).sort(),
+        lastChange: (() => {
+          const h = visibleEdgeHistoryRef.current;
+          const d = diffVisibleEdges(h.previous, h.next);
+          return { previous: h.previous.size, next: h.next.size, added: d.added.length, removed: d.removed.length };
+        })(),
+        times: { ...edgeFocusTimes.current },
+        // The analyzed relations of the current (filtered) graph, so a harness can check the scope independently.
+        relations: (filteredGraph?.edges ?? []).map((e) => [e.id, e.source, e.target, e.kind]),
+      },
       canvasRenders: store.canvasRenders ?? 0,
       restoredAfterFit: store.restoredAfterFit ?? 0,
       graph: filteredGraphSignature,
@@ -4334,6 +4525,19 @@ export const CanvasPane = memo(function CanvasPane({
                 </div>
               ) : null}
 
+              {activeWebgl && focusTargets.length ? (
+                <FocusBar
+                  targets={focusTargets}
+                  paused={focusPaused}
+                  raised={selectedVisibleNode?.data.kind === "file" || selectedVisibleNode?.data.kind === "folder"}
+                  onRemove={(target) => {
+                    if (!edgeFocus) return;
+                    onEdgeFocusChange?.(target.type === "node" ? toggleFocusNode(edgeFocus, target.id) : toggleFocusEdge(edgeFocus, target.id));
+                  }}
+                  onClear={() => onEdgeFocusChange?.(EMPTY_EDGE_FOCUS)}
+                />
+              ) : null}
+
               {traceVisible ? (
                 <div
                   className="canvasOverlay"
@@ -4565,6 +4769,10 @@ type Props = {
   semanticViewMode?: SemanticViewMode;
   /** P17-D: what the View control shows; called only when the applied level, renderer or suspension changes. */
   onSemanticViewStatus?: (status: SemanticViewStatus) => void;
+  /** P17-D.1 Edge Focus set (App state, separate from the selection); applied on WebGL only. */
+  edgeFocus?: EdgeFocus;
+  /** The focus bar's own edits: removing one target, clearing all. */
+  onEdgeFocusChange?: (next: EdgeFocus) => void;
   onRegisterSnapshotExporter?: (exporter: ((format: SnapshotFormat) => Promise<string>) | null) => void;
 };
 

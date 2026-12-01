@@ -36,6 +36,8 @@ import {
 import { configurePipelineProfile, newProfileRequestId, pipelineEnabled, profileWebview } from "./lib/pipelineProfile";
 import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../../src/shared/canvasRenderer";
 import type { SemanticViewMode } from "../../src/shared/semanticZoom";
+import { EMPTY_EDGE_FOCUS, focusOnly, isFocusEmpty, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
+
 import type { SemanticViewStatus } from "./components/CanvasPane";
 import { ownsLoading } from "../../src/shared/requestOwnership";
 import { buildGraphFromTrace } from "../../src/shared/traceSteps";
@@ -699,6 +701,16 @@ export default function App() {
   // P17-D View control: the mode the user chose and what the canvas applies (reported only on level changes).
   const [semanticViewMode, setSemanticViewMode] = useState<SemanticViewMode>("auto");
   const [semanticViewStatus, setSemanticViewStatus] = useState<SemanticViewStatus | null>(null);
+  // P17-D.1 Edge Focus: which nodes and relations the canvas draws relations for; separate from the selection.
+  const [edgeFocus, setEdgeFocus] = useState<EdgeFocus>(EMPTY_EDGE_FOCUS);
+  // Every user change of the focus goes through here (the profile harness times it to the first stable frame).
+  const requestEdgeFocus = useCallback((update: EdgeFocus | ((current: EdgeFocus) => EdgeFocus)) => {
+    if (pipelineEnabled) {
+      const store = window.__CODEGRAPH_WEBVIEW_DEBUG__;
+      if (store) store.focusRequestedAt = performance.now();
+    }
+    setEdgeFocus(update);
+  }, []);
   const [profileRequestId, setProfileRequestId] = useState<string | null>(null);
 
   const [graphState, setGraphState] = useState<GraphPayload | undefined>(
@@ -2236,21 +2248,52 @@ export default function App() {
       });
       setFocusedFlow(null);
       setInspectorSelectionOrigin("graph");
+      // P17-D.1: a canvas click also scopes the Edge Focus. Ctrl/Cmd keeps its multi-selection contract and adds or
+      // removes the node from the focus; a plain click replaces both.
       if (options?.toggle) {
         toggleSelectedNode(nodeId);
+        requestEdgeFocus((current) => toggleFocusNode(current, nodeId));
         return;
       }
       replaceSelectedNodes(nodeId);
+      requestEdgeFocus(focusOnly(nodeId));
     },
-    [replaceSelectedNodes, toggleSelectedNode],
+    [replaceSelectedNodes, requestEdgeFocus, toggleSelectedNode],
   );
+
+  // P17-D.1: Inspector focus toggles change only the focus: not the selection, the Inspector or the camera.
+  const toggleInspectorFocusNode = useCallback((nodeId: string) => {
+    requestEdgeFocus((current) => toggleFocusNode(current, nodeId));
+  }, [requestEdgeFocus]);
+  const toggleInspectorFocusEdge = useCallback((edgeId: string) => {
+    requestEdgeFocus((current) => toggleFocusEdge(current, edgeId));
+  }, [requestEdgeFocus]);
+  // A new analysis drops focus IDs that no longer exist. Not during a trace: its graph is temporary and the focus
+  // comes back with the normal graph.
+  useEffect(() => {
+    if (traceMode) return;
+    setEdgeFocus((current) => pruneFocus(current, graph, workspaceRoot));
+  }, [graph, traceMode, workspaceRoot]);
+  // Esc clears the focus (not while typing, and not when Esc already closed something).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      requestEdgeFocus((current) => (isFocusEmpty(current) ? current : EMPTY_EDGE_FOCUS));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [requestEdgeFocus]);
 
   const handleCanvasClearSelection = useCallback(() => {
     pushWebviewDebugEvent("canvas.selection.clear", {});
     clearSelectedNodes();
     setInspectorSelectionOrigin("graph");
     setFocusedFlow(null);
-  }, [clearSelectedNodes]);
+    // P17-D.1: a click on empty canvas (not a pan) clears the Edge Focus.
+    requestEdgeFocus(EMPTY_EDGE_FOCUS);
+  }, [clearSelectedNodes, requestEdgeFocus]);
 
   const handleCanvasOpenNode = useCallback((n: GraphNode) => {
     if (isNodeModulesPath(n.file)) {
@@ -2976,6 +3019,8 @@ export default function App() {
           semanticZoomEnabled={semanticZoomEnabled}
           semanticViewMode={semanticViewMode}
           onSemanticViewStatus={setSemanticViewStatus}
+          edgeFocus={edgeFocus}
+          onEdgeFocusChange={requestEdgeFocus}
           loadingState={analysisLoading}
           autoLayoutTick={autoLayoutTick}
           workspaceRoot={workspaceRoot}
@@ -3045,6 +3090,10 @@ export default function App() {
           notice={inspectorNotice}
           onOpenDiagnostic={openDiagnostic}
           onSelectGraphNode={selectGraphNodeFromInspector}
+          edgeFocus={edgeFocus}
+          edgeFocusAvailable={semanticViewStatus?.webgl ?? false}
+          onToggleFocusNode={toggleInspectorFocusNode}
+          onToggleFocusEdge={toggleInspectorFocusEdge}
           onActivateGraphNode={activateGraphNode}
           inspectorSelectionOrigin={inspectorSelectionOrigin}
           onFocusParamFlow={focusParamFlow}

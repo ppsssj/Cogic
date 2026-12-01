@@ -3,9 +3,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Crosshair,
   GripVertical,
   InspectionPanel,
   Settings,
+  Spline,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -59,6 +61,12 @@ type SectionKey =
   | "analysis";
 
 type Props = {
+  /** P17-D.1 Edge Focus: relation cards can add their other node or the relation itself to the focus. */
+  edgeFocus?: { nodes: readonly string[]; edges: readonly string[] };
+  /** False while Edge Focus is unavailable (React Flow); the buttons are then hidden. */
+  edgeFocusAvailable?: boolean;
+  onToggleFocusNode?: (nodeId: string) => void;
+  onToggleFocusEdge?: (edgeId: string) => void;
   activeFile: ActiveFilePayload;
   selection: SelectionPayload;
   analysis: AnalysisPayload;
@@ -518,6 +526,10 @@ function InspectorPanel({
 }
 
 export function Inspector({
+  edgeFocus,
+  edgeFocusAvailable = false,
+  onToggleFocusNode,
+  onToggleFocusEdge,
   activeFile,
   selection,
   analysis,
@@ -1211,14 +1223,43 @@ export function Inspector({
                         >
                           {getEvidenceHeading(edge.kind, edge.direction)}
                         </div>
-                        <button
-                          className="smallBtn"
-                          type="button"
-                          onClick={() => onSelectGraphNode(edge.otherId, "selected-evidence")}
-                          title={edge.otherFile ?? edge.otherName}
-                        >
-                          {edge.otherName}
-                        </button>
+                        <div className="evidenceActions">
+                          <button
+                            className="smallBtn"
+                            type="button"
+                            onClick={() => onSelectGraphNode(edge.otherId, "selected-evidence")}
+                            title={edge.otherFile ?? edge.otherName}
+                          >
+                            {edge.otherName}
+                          </button>
+                          {/* P17-D.1: focus toggles, separate from navigation (the name button selects and moves). */}
+                          {edgeFocusAvailable && onToggleFocusNode ? (
+                            <button
+                              className={["evidenceFocusBtn", edgeFocus?.nodes.includes(edge.otherId) ? "evidenceFocusBtn--on" : ""].join(" ").trim()}
+                              type="button"
+                              aria-pressed={Boolean(edgeFocus?.nodes.includes(edge.otherId))}
+                              aria-label={`${edgeFocus?.nodes.includes(edge.otherId) ? "Remove" : "Add"} ${edge.otherName} ${edgeFocus?.nodes.includes(edge.otherId) ? "from" : "to"} the edge focus`}
+                              title={edgeFocus?.nodes.includes(edge.otherId) ? "In focus: click to remove (the selection stays)" : "Add this node's relations to the focus (the selection stays)"}
+                              data-focus-node={edge.otherId}
+                              onClick={() => onToggleFocusNode(edge.otherId)}
+                            >
+                              <Crosshair size={13} aria-hidden="true" />
+                            </button>
+                          ) : null}
+                          {edgeFocusAvailable && onToggleFocusEdge ? (
+                            <button
+                              className={["evidenceFocusBtn", edgeFocus?.edges.includes(edge.id) ? "evidenceFocusBtn--on" : ""].join(" ").trim()}
+                              type="button"
+                              aria-pressed={Boolean(edgeFocus?.edges.includes(edge.id))}
+                              aria-label={`${edgeFocus?.edges.includes(edge.id) ? "Remove this relation from" : "Add this relation to"} the edge focus`}
+                              title={edgeFocus?.edges.includes(edge.id) ? "Relation in focus: click to remove" : "Focus this relation and its two ends"}
+                              data-focus-edge={edge.id}
+                              onClick={() => onToggleFocusEdge(edge.id)}
+                            >
+                              <Spline size={13} aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
                       <div className="mutedText">{edge.reason}</div>
                       {getEvidenceLabelText(edge.kind, edge.label) ? (
