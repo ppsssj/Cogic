@@ -1,3 +1,126 @@
+# P17-G.1a — Input handling & Hono verification (handoff)
+
+Branch `verify/p17g1a-input-hono` from #76 (Draft PR #77). Draft; do not merge. No new features; flags stay off by
+default and were enabled only in the tests. Raw data: `C:\dev\p13\p17-data\p17g1a-*`.
+
+## Verdict: **PASS** — with one open observation (below)
+
+Both P0s are resolved with real VS Code evidence, real mouse clicks reach the cards, and the core motion and
+visual checks pass on the small fixture and on Hono (`context.ts` open).
+
+## 1. Click failure (G.1 check 8): a test-script defect
+
+- **Evidence:** at check 8's click point `elementsFromPoint` was **empty** and the canvas received **no events**.
+  The picked card lay outside the canvas (x 854–1082, canvas right edge 723), so the scene's arithmetic hit test
+  found it, but a real click there never reaches the canvas. The pick had no right bound.
+- **Real-input check 13** (`pointerdown → pointerup → lostpointercapture → click` logged on the canvas; the
+  scene's hit at pointerdown; the resulting selection):
+  - **small fixture, 8 of 8 delivered:** no animation; right after a semantic zoom; after a keyboard group toggle;
+    after a pan; during a level animation (selects what is drawn under the pointer at pointerdown); after keyboard
+    focus; Inspector open; the original rule;
+  - **Hono, 4 delivered** (no animation; after a keyboard group toggle; during an animation; after keyboard focus),
+    3 skipped (no card at a clickable size even after the camera helper);
+  - the original rule is kept as a demonstration: with the card outside the canvas the click lands on the
+    Inspector (or nothing) and the canvas gets no events.
+- **Harness fixes:**
+  - picks require the whole card inside the canvas;
+  - controls are focused directly (focusing the first control could start the keyboard layer's reveal pan);
+  - measurements wait for that pan;
+  - groups are picked in view only;
+  - a very tall graph gets a clickable camera through real UI (a keyboard-selected node, Focus Selection, wheel);
+  - the launcher's environment leak (`MOTION_ONLY`) is fixed.
+
+  No product input path was bypassed or changed for this.
+
+## 2. P0 — WebGL fallback on a theme or media change: fixed and verified
+
+- **Found in G.1a:** `TypeError: Cannot read properties of null (reading 'addressModeU')` in Pixi
+  `_initSource` (stack recorded). `onThemeChange` retires both atlases, but P17-F.1's **reused label
+  sprites** (and transition ghosts) kept their old textures, which were destroyed a frame later.
+- **Texture lifecycle audit** — every atlas replacement now resets every holder:
+
+  | path | live nodes | ghosts | labels / badges |
+  |---|---|---|---|
+  | `syncAtlasResolution` (zoom) | yes | yes (F.1) | yes |
+  | `onThemeChange` | yes | **fixed** | **fixed** |
+  | `onContextRestored` | yes | **fixed (G.1a)** | yes |
+  | export | yes | yes | yes |
+
+  Culled and covered sprites are not drawn until they refetch.
+- **Verified:**
+  - small fixture, check 14: Reduce Motion gives 0 transitions and exact targets; the media setting and the VS
+    Code theme switched **during** running animations caused **no fallback**, WebGL stayed, 0 page errors, final
+    exact;
+  - Hono, same check: also passes.
+- **All G.1a runs after the fix:** 0 fallback events, 0 page errors.
+- Reduced motion is now read at every data change, so an OS change applies at once.
+
+## 3. Dataflow lanes along the border (found and fixed)
+
+Parallel dataflow lanes were shifted vertically even at top/bottom handles, so one lane of a file's module dataflow
+started inside the file header. Lanes now spread along the border the end sits on (`edges.ts`). Verified on Hono
+(check 10, with `context.ts` open).
+
+## 4. Hono, real VS Code, WebGL (`context.ts` open)
+
+| check | result |
+|---|---|
+| View-button levels (1) | pass: final drawn = layout, selection anchor 0 px, start 41–49 ms |
+| Auto wheel, cursor anchor (2) | pass: cursor error 0.94 px |
+| group expand / collapse of `context.ts` (3) | pass: group **0 px** on screen, final within 0.05 px |
+| single / multi focus fade (4) | pass in a focused run (3 → 6 visible edges); **failed once** after check 3 ("focus not applied"; see open observation) |
+| Inspector relation focus (5) | pass |
+| rapid input (6) | pass: 9 started, 6 interrupted, final 0.05 px |
+| pan and select during a transition (7) | pass |
+| hit testing after a transition (8) | pass |
+| export and trace during a transition (9) | pass: JPG 0.9 MB, final 0.6 px |
+| file-header anchors (10), badges at 100/75/50/25 % (11), containment with the tall class (12) | pass (G.1a recording run, after the lane fix) |
+| click delivery (13) | pass (above) |
+| Reduce Motion incl. changes during animations (14) | pass |
+
+## 5. Performance (Hono, `context.ts` open, one run; recording separate)
+
+| sample | frames | p50 / p95 / max (ms) | > 16.7 ms | long tasks |
+|---|---|---|---|---|
+| plain pan and zoom | 852 | 8.3 / 8.5 / 83.3 | 0.1 % | 0 |
+| 10 level changes | 2175 | 8.3 / 8.4 / 33.3 | 0.7 % | 0 |
+| 6 group toggles | 270 | 8.3 / 8.5 / 16.8 | 0.4 % | 0 |
+
+- **Per transition frame** (409 frames, 17 transitions, up to 148 edges entering): edge re-route plus label
+  placement **5.35 ms on average, 22.6 ms at most**; the step 0.44 ms. This is the main motion cost and the likely
+  source of the rare long frames; it is not optimised here.
+- Labels: **5,571 sprite reuses** instead of recreations (the P17-F.1 change measured for the first time). The atlas
+  grew from 2 to 3 pages (8 → 12 MiB); 13 atlas paints.
+- Memory over the sample: heap 73 → 55 MiB, renderers 690 → 660 MB, GPU 136 → 132 MB (no forced GC).
+- ~118 fps on this machine; not a claim for other hardware.
+
+## 6. Visual results
+
+`Desktop\Cogic-Semantic-Zoom\P17-G1A\hono`:
+- earlier: file-header anchor, badges at 4 zooms, containment;
+- new, slowed ×6 for recording only: frame sequences of Semantic Zoom (Symbol → Folder → Symbol), group expand and
+  collapse, the cursor-anchored wheel, and rapid View clicks.
+
+No edge-focus sequence (no card in view during that step).
+
+## 7. Open
+
+- **Observation:** check 4 (multi-focus fade) failed once on Hono when run right after check 3 ("focus not
+  applied" after a card click). It passed in the focused run. The failing run predates the diagnostics now in the
+  check, so the cause is not known; it was not reproduced.
+- **Performance risk:** a transition frame costs 5–23 ms on Hono for edge and label rebuilding.
+- **Carried over** (P17-G.2 and later):
+  - long moves (13,000 px);
+  - edges crossing unrelated cards;
+  - the React Flow 0-node fallback after a forced context loss;
+  - CSP;
+  - the 650-node fixture;
+  - the 2 VS Code-hosted unit files;
+  - cumulative regressions.
+- Existing keyboard behaviour seen in the harness: focusing an off-screen keyboard control pans the camera to it
+  (reveal). This is intended P16 accessibility behaviour, recorded here; unchanged.
+
+---
 # P17-G.1 — Motion & visual release-blocker verification (handoff)
 
 Branch `verify/p17g1-motion-release-blockers` from P17-F.1 `cf51da3` (stacked on PR #75 → … → #67). Draft; do not
