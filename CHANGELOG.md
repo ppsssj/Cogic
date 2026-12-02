@@ -6,7 +6,45 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
-- Fix analysis results differing between cache on and off: the SourceFile cache parsed imported `.json` modules and `.mjs`/`.cjs` files as TypeScript, which turned JSON-derived types into `any` and could hide CommonJS members or report a false "no default export" error. Files read from disk now get the script kind TypeScript infers from their extension.
+Version to be decided at release (0.1.0 is the candidate). Semantic Zoom and Edge Focus are experimental settings in
+this build (`cogic.experimental.semanticZoom`, `cogic.experimental.edgeFocus`); whether they are on by default is
+decided at release.
+
+### Added
+- Semantic Zoom: four levels — Folder (folders with aggregated, counted relations), File, Symbol, Detail (signatures).
+  Auto follows the zoom with hysteresis and keeps the point under the cursor; the View control pins a level. Relations
+  are aggregated per level, never dropped.
+- Multi-Focus (Edge Focus): a selected node keeps only its direct relations in view; Ctrl/Cmd-click adds nodes (union);
+  a focus bar lists and removes targets; single relations can be focused from the Inspector.
+- WebGL renderer (PixiJS) as the default, with animated transitions for level changes, group expand/collapse and focus;
+  React Flow remains as the compatibility renderer (`cogic.experimental.renderer`).
+- Renderer recovery: when WebGL fails (lost GPU context, render error, failed load) Cogic switches to React Flow with the
+  same graph, camera, selection and groups, and offers Retry WebGL.
+- Adaptive, stable layout: the initial layout follows the canvas shape; expanding or collapsing a group keeps it in place;
+  resizing the window or the Inspector no longer moves the graph; Re-layout on request.
+- Node diagnostics: error / warning badges with counts on symbols and class members, a summary chip on the canvas, and
+  the full list (with source navigation) in the Inspector.
+
+### Changed
+- Header: logo · File · Depth · Search · Download · Trace · Generate; Trace is an icon toggle; Root and trace scope sit
+  on the canvas.
+- Inspector redesign: right / bottom / left placement and resizing, relation evidence with per-relation focus, Param Flow
+  mappings, Analysis section.
+- Trace and Runtime Debug pause Semantic Zoom and focus and restore them afterwards; debugger frames, including Step
+  Into / Out, are mapped to graph nodes.
+- Export: SVG / JPG snapshots no longer copy VS Code's theme variables onto every element, and use the current theme's
+  canvas background (light-theme exports are readable). Measured on one 8 GB Windows machine, same graph and settings:
+  small diagnostics fixture SVG 9.9 MB → 1.45 MB; Hono (default state) SVG 5.7 s → 2.0 s with peak renderer working set
+  1,272 MB → 666 MB; Hono React Flow JPG 6.6 s → 2.3 s. Exports of Hono with a large class expanded now complete on that
+  machine. Results on other graphs will differ.
+- Icon-only buttons are centred precisely (a stray inherited button padding was removed).
+
+### Removed
+- Scaffold Lab.
+- Outdated README images; README media now live in `docs/media` (not shipped in the extension package).
+
+### Fixed
+- Analysis results differing between cache on and off: the SourceFile cache parsed imported `.json` modules and `.mjs`/`.cjs` files as TypeScript, which turned JSON-derived types into `any` and could hide CommonJS members or report a false "no default export" error. Files read from disk now get the script kind TypeScript infers from their extension.
 
 ## [0.0.6] - 2026-11-22
 

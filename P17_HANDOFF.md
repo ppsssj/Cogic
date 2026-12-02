@@ -1,3 +1,60 @@
+# P17-DOCS — Documentation & Marketplace asset renewal (handoff)
+
+Branch `docs/p17` from #84 (`81f627a`). Documentation and assets only.
+- **Not changed:** product code, flag defaults (off), version (0.0.6).
+- **Not done:** merge, publish.
+
+## Verdict: **DOCS_READY**
+
+## Changes
+- **README.md:** rewritten in English, from the current product.
+  - **Sections:**
+    - overview, hero GIF, quick start;
+    - graph exploration, Semantic Zoom, Multi-Focus;
+    - relationships & Inspector, Runtime Debug & Diagnostics, Trace, Export;
+    - rendering & recovery, known limitations, technical architecture;
+    - research, commands / settings, development.
+  - **Trace** is described as a visualization of the static analysis, not of execution.
+  - **Semantic Zoom / Edge Focus** are stated as experimental settings, with how to enable them (to reconcile with the
+    defaults at release).
+  - **Numbers:** only measured ones, with their conditions.
+- **CHANGELOG.md:** `[Unreleased]` with Added / Changed / Removed / Fixed for P17. No version; 0.1.0 noted as the
+  candidate.
+- **package.json:** Marketplace description and keywords only.
+- **docs/demo-workspace/:** a small checkout example for the media.
+  - **Why not `cogic_example`:** reviewed, but it is flat, with no debug entry and no type errors.
+  - **Contents:** folder hierarchy; a runnable debug file; two deliberate type errors.
+- **docs/media/:** 4 GIFs and 9 PNGs, recorded from the installed P17 RC VSIX in an isolated profile with real input.
+  - **GIFs:** `cogic-demo`, `semantic-zoom`, `multi-focus`, `renderer-recovery`.
+  - `renderer-recovery`: a real `WEBGL_lose_context`; phase captions; 4 s of waiting cut, and the caption says so.
+  - Media are not packaged (`docs/**`); vsce rewrites the links to GitHub raw `HEAD`, so publishing must follow the merge.
+  - **Re-recorded after review (choppy frames):** Chromium screencast (40–60 fps captured) plus a separate pointer
+    track, a fixed 25 fps timeline and small wheel deltas. The GIFs now have 116–360 frames (before: 38–140) and are
+    1.1–5.0 MB. Product code and animation speed unchanged.
+- **assets/:**
+  - **removed:** old README images and unused files (11 files, 15.8 MB);
+  - **kept:** `icon.png`, `logo.svg`, `logo2.svg` (used by the extension).
+  - **VSIX:** 19.77 MB → 4.82 MB (the official `package:vsix` script; verifier passed).
+- **Not changed:**
+  - `media/webview/vite.svg`: referenced by the webview `index.html`, so removing it is a product change;
+  - research and history files.
+
+## Verification
+- **Paths:** every README image and link exists.
+- **GIFs:** they loop.
+- **Marketplace:** vsce accepted the README, with links rewritten.
+- **Facts:** checked against the code and the RC.
+- **Leftovers:** no Scaffold Lab description remains.
+- **Scope:** the diff is limited to the files above.
+
+Details: `Desktop\Cogic-Semantic-Zoom\P17-DOCS\00-DOCS-REPORT.md`.
+
+**RC checklist correction** (`P17-RC\02`): Inspector Settings has no section-visibility toggles. Sections collapse from
+their headers.
+
+---
+
+
 # P17-RC — Release candidate packaging & manual acceptance (handoff)
 
 Branch `rc/p17` from #83 (`a0f75a2`). Documentation only. **No merge, no flag-default change, no version change, no
