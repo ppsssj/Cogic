@@ -159,7 +159,7 @@ export type SceneStats = {
   /** P17-A Semantic Zoom: applied level (null = existing representation), changes heard, node rebuilds. */
   semantic: { applied: SemanticLod | null; changes: number; nodeRebuilds: number };
   /** P17-F transitions: counts, the running kind, the last one's plan size. */
-  transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number; breakdown: EdgeBreakdown };
+  transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number; breakdown: EdgeBreakdown; refines: number; refineMs: number; refineMaxMs: number };
 };
 
 /**
@@ -173,6 +173,27 @@ export type EdgeBreakdown = {
   chunkInPlace: number; chunkRebuilt: number;
 };
 const emptyBreakdown = (): EdgeBreakdown => ({ rebuilds: 0, edges: 0, routesBuilt: 0, routesReused: 0, anchorMs: 0, routeMs: 0, tessellateMs: 0, meshMs: 0, otherMs: 0, chunkInPlace: 0, chunkRebuilt: 0 });
+
+/** P18-C1: the few edge colours and dash patterns parsed once, not per edge and frame (read-only results). */
+const pixiColors = new Map<string, ReturnType<typeof toPixi>>();
+function edgeColor(css: string) {
+  let v = pixiColors.get(css);
+  if (!v) { v = toPixi(css); if (pixiColors.size < 512) pixiColors.set(css, v); }
+  return v;
+}
+const dashes = new Map<string, number[] | null>();
+function edgeDash(css: string | undefined) {
+  if (css === undefined) return null;
+  let v = dashes.get(css);
+  if (v === undefined) { v = parseDash(css); if (dashes.size < 256) dashes.set(css, v); }
+  return v;
+}
+
+/** P18-C1: delay after a transition before its routes are refined to the exact subdivision (the view is at rest). */
+const REFINE_DELAY_MS = 150;
+/** Edges refined per tick, and the gap between ticks (one tick costs a few ms; the view is at rest). */
+const REFINE_BATCH = 160;
+const REFINE_TICK_MS = 16;
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 2.2;
@@ -246,6 +267,12 @@ export class GraphScene {
   private keyboard?: GraphKeyboard;
   private keyboardDirty = false;
   private keyboardSelectedEdge: string | null = null;
+  /** P18-C1: routes are still in motion (fixed) subdivision after a transition; refined to exact once at rest. */
+  private coarseRoutes = false;
+  private refineTimer = 0;
+  private refining = false;
+  /** Edges already refined to the exact subdivision while `coarseRoutes` (progressive refinement, REFINE_BATCH per tick). */
+  private exactIds = new Set<string>();
   private drawCalls = 0;
   private releaseRenderer: (() => void) | null = null;
   private edgeRebuildPending = false;
@@ -272,7 +299,7 @@ export class GraphScene {
       motion: { dash: false, markers: 0 },
       contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
       semantic: { applied: null, changes: 0, nodeRebuilds: 0 },
-      transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null, rebuildMs: 0, rebuildMaxMs: 0, stepMs: 0, breakdown: emptyBreakdown() },
+      transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null, rebuildMs: 0, rebuildMaxMs: 0, stepMs: 0, breakdown: emptyBreakdown(), refines: 0, refineMs: 0, refineMaxMs: 0 },
     };
   }
 
@@ -404,6 +431,31 @@ export class GraphScene {
   }
 
   /** Ends a running transition at its target at once (export, trace, a graph change). */
+  /** P18-C1: keep the transition's motion routes for its last frame, then refine them to the exact subdivision at rest. */
+  private scheduleRefine(delay = REFINE_DELAY_MS) {
+    if (delay === REFINE_DELAY_MS) { this.coarseRoutes = true; this.exactIds.clear(); }
+    window.clearTimeout(this.refineTimer);
+    this.refineTimer = window.setTimeout(() => this.refineRoutes(), delay);
+  }
+
+  /** One refinement tick: the next REFINE_BATCH edges become exact; ticks continue until every drawn edge is exact. */
+  private refineRoutes() {
+    window.clearTimeout(this.refineTimer);
+    if (this.destroyed || !this.coarseRoutes) return;
+    if (this.trans) { this.scheduleRefine(); return; }
+    let added = 0;
+    for (const e of this.edges) {
+      if (added >= REFINE_BATCH) break;
+      if (!this.exactIds.has(e.id)) { this.exactIds.add(e.id); added++; }
+    }
+    const done = this.edges.every((e) => this.exactIds.has(e.id));
+    if (done) { this.coarseRoutes = false; this.exactIds.clear(); }
+    this.refining = true;
+    this.edgeRebuildPending = true;
+    this.requestRender();
+    if (!done) this.scheduleRefine(REFINE_TICK_MS);
+  }
+
   finishTransition() {
     if (!this.trans) return;
     this.stepTransition(this.trans.start + this.trans.duration + 1);
@@ -444,6 +496,7 @@ export class GraphScene {
     for (const g of tr.ghosts.values()) g.display.container.destroy({ children: true });
     tr.ghosts.clear();
     this.trans = null;
+    this.scheduleRefine();
     this.stats.transitions.completed++;
     this.stats.transitions.active = null;
     return false;
@@ -806,8 +859,12 @@ export class GraphScene {
     const t0 = performance.now();
     const work = this.stats.edgeWork;
     const mesh = this.edgeMeshes;
-    // P18-C1: fixed subdivision while a transition runs; exact adaptive subdivision at rest (incl. its last frame).
-    const tessMode: "exact" | "motion" = this.trans ? "motion" : "exact";
+    // P18-C1: fixed subdivision while a transition runs and on its last frame; the exact adaptive subdivision once the
+    // view is at rest (refineRoutes, REFINE_DELAY_MS later) and for exports. End points are exact in both modes.
+    const baseMode: "exact" | "motion" = this.trans ? "motion" : "exact";
+    const modeOf = (id: string): "exact" | "motion" => (baseMode === "motion" || (this.coarseRoutes && !this.exactIds.has(id)) ? "motion" : "exact");
+    const refining = this.refining;
+    this.refining = false;
     const timing = emptyBreakdown();
     if (labelsOnly) work.labelRefreshes++;
     else work.rebuilds++;
@@ -877,6 +934,7 @@ export class GraphScene {
         // P18-C1: the canonical route (numeric commands) and its mesh, rebuilt only when an input changed. During a
         // transition the stroke uses fixed subdivision (stable vertex count, in-place chunk updates); the last frame
         // (no transition) rebuilds with the exact adaptive subdivision.
+        const tessMode = modeOf(e.id);
         const key = `${e.type}|${tessMode}|${se.x}|${se.y}|${se.pos}|${se.dy ?? ""}|${se.exitX ?? ""}|${te.x}|${te.y}|${te.pos}|${te.dy ?? ""}|${te.exitX ?? ""}|${lane}|${sameCardX ?? ""}`;
         if (route?.key === key) { work.routesReused++; timing.routesReused++; }
         else {
@@ -896,14 +954,14 @@ export class GraphScene {
       const geo = route?.geometry ?? routedEdgePath(e.type, se, te, lane, sameCardX);
       if (!labelsOnly && !ghost && (data.aggregate || data.label)) this.labelEdges.push(e);
       if (!labelsOnly) {
-        const stroke = toPixi(e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
+        const stroke = edgeColor(e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
         const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
         const focusContext = e.className?.includes("cgFocus--context");
         const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha * fade;
-        const dash = parseDash(e.style?.strokeDasharray);
+        const dash = edgeDash(e.style?.strokeDasharray);
         if (route) {
           const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
-          const markerStyle = toPixi(marker?.color ?? css.color ?? DEFAULT_MARKER);
+          const markerStyle = edgeColor(marker?.color ?? css.color ?? DEFAULT_MARKER);
           const markerScale = ((marker?.width ?? 12.5) * width) / 20;
           if (marker && route.path.end && route.arrowScale !== markerScale) {
             const tW = performance.now();
@@ -946,7 +1004,7 @@ export class GraphScene {
           if (marker) {
             const last = cmds[cmds.length - 1];
             const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
-            const mc = toPixi(marker.color ?? css.color ?? DEFAULT_MARKER);
+            const mc = edgeColor(marker.color ?? css.color ?? DEFAULT_MARKER);
             const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha * fade;
             const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
             for (const g of target) {
@@ -1042,6 +1100,12 @@ export class GraphScene {
     this.rebuildLabels(labelSpecs);
     this.stats.buildMs.labels = performance.now() - t1;
     if (!labelsOnly) this.stats.buildMs.edges = t1 - t0;
+    if (!labelsOnly && refining) {
+      const ms = performance.now() - t0;
+      this.stats.transitions.refines++;
+      this.stats.transitions.refineMs += ms;
+      this.stats.transitions.refineMaxMs = Math.max(this.stats.transitions.refineMaxMs, ms);
+    }
     if (!labelsOnly && this.trans) {
       const b = this.stats.transitions.breakdown;
       const total = performance.now() - t0;
@@ -1485,6 +1549,8 @@ export class GraphScene {
     // P17-F: export the settled state, never an in-between frame.
     this.finishTransition();
     if (this.anim) { const { to, resolve } = this.anim; this.anim = null; this.applyViewport(to, false); resolve(); }
+    // P18-C1: an export always draws the exact routes.
+    if (this.coarseRoutes) { window.clearTimeout(this.refineTimer); this.coarseRoutes = false; this.exactIds.clear(); this.edgeRebuildPending = true; }
     if (this.edgeRebuildPending) { this.edgeRebuildPending = false; this.rebuildEdges(); }
     const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
     for (const node of this.vnodes.values()) {
@@ -1959,6 +2025,7 @@ export class GraphScene {
   };
 
   destroy() {
+    window.clearTimeout(this.refineTimer);
     this.unsubscribeSemantic?.();
     this.unsubscribeSemantic = null;
     this.destroyed = true;
