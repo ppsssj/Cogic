@@ -3049,3 +3049,15 @@ SEMANTIC_ZOOM=1 MODE=runtime RENDERER=webgl (small fixture) node e2e/webgl-compa
 # Fallback camera loop
 SEMANTIC_ZOOM=1 SZ_FALLBACK_LOOP=12 MODE=semantic RENDERER=reactflow (small fixture) node e2e/webgl-compare/run.mjs <new dir>
 ```
+
+## P17-DOCS-R2 — showcase GIFs (follow-up, branch `docs/p17-r2`, not merged)
+
+- Re-recorded the README GIFs as product showcases: `cogic-demo.gif` (40 s), `trace.gif` (29.6 s, static analysis),
+  `runtime-debug.gif` (23.7 s, real breakpoint / F5 / F11 / F10 / Shift+F11), `renderer-recovery.gif` (21.1 s, real
+  `WEBGL_lose_context`, 4 s of waiting cut and captioned). `semantic-zoom.gif` / `multi-focus.gif` are trims of the
+  demo take; `inspector.png` / `param-flow.png` re-shot; `trace.png` / `runtime-debug.png` replaced by GIFs.
+- All GIFs 1280 px, 24 fps, max frame interval 50 ms (old: 1.7–5.4 fps, holds up to 4.4 s). Total about 44 MB (old about 4 MB) —
+  size decision open.
+- Demo workspace rewritten as a readable checkout flow (cart / pricing / shipping / payments / inventory / orders /
+  notifications / receipt). No product code changed.
+- Report, masters, scripts: `Desktop\Cogic-Semantic-Zoom\P17-DOCS-R2\REPORT.md`.
