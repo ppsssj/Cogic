@@ -371,16 +371,80 @@ export function formatSignature(n: Pick<GraphNode, "sig" | "signature">): string
   return n.signature?.trim() ? n.signature : null;
 }
 
-// ---------- Overview ----------
+// ---------- File and Folder levels ----------
 
 /**
- * Overview draws every file of the current graph as its collapsed file group, except files the user opened while
- * in Overview (`openedInOverview`). Folders keep the user's state. The user's own collapsed set is not changed.
+ * File (and Folder) level draws every file of the current graph as its collapsed file group, except files opened
+ * within the level (`openedInLevel`, a manual level's own state). The user's own collapsed set is not changed.
  */
-export function overviewCollapsedFiles(visibleFiles: Iterable<string>, openedInOverview: ReadonlySet<string>): Set<string> {
+export function fileLevelCollapsedFiles(visibleFiles: Iterable<string>, openedInLevel: ReadonlySet<string>): Set<string> {
   const out = new Set<string>();
-  for (const f of visibleFiles) {if (!openedInOverview.has(f)) {out.add(f);}}
+  for (const f of visibleFiles) {if (!openedInLevel.has(f)) {out.add(f);}}
   return out;
+}
+
+/**
+ * The folder groups the canvas draws for these files, each with its parent folder group (null at the top): the
+ * folder chain of every file's real folder, as CanvasPane's layout builds it. Nothing is invented: a folder exists
+ * here only if a file of the graph lies in it or below it.
+ */
+export function folderTree(filePaths: Iterable<string>, workspaceRoot?: string | null): Map<string, string | null> {
+  const chains = new Map<string, string[]>();
+  for (const file of filePaths) {
+    const folder = folderKeyForFile(normalizePath(file));
+    if (!chains.has(folder)) {chains.set(folder, getFolderPathChain(folder, workspaceRoot));}
+  }
+  const all = new Set<string>();
+  for (const chain of chains.values()) {for (const f of chain) {all.add(f);}}
+  const tree = new Map<string, string | null>();
+  for (const folder of all) {
+    const chain = getFolderPathChain(folder, workspaceRoot);
+    const parent = chain.length > 1 ? chain[chain.length - 2] : null;
+    tree.set(folder, parent && all.has(parent) ? parent : null);
+  }
+  return tree;
+}
+
+/**
+ * Folder level: every leaf folder group (no folder group below it) is drawn collapsed, so it stands for its files
+ * and symbols. A folder with sub-folders stays open as their container, and the files directly in it (and files of
+ * the workspace root, whose folder group is the root itself) are drawn as file groups — no synthetic "own files"
+ * group or path is created. External nodes have the real file the analyzer gives them and are aggregated with it.
+ */
+export function folderLevelCollapsedFolders(
+  filePaths: Iterable<string>,
+  workspaceRoot: string | null | undefined,
+  openedInLevel: ReadonlySet<string>,
+): Set<string> {
+  const tree = folderTree(filePaths, workspaceRoot);
+  const parents = new Set([...tree.values()].filter((p): p is string => p !== null));
+  const out = new Set<string>();
+  for (const folder of tree.keys()) {if (!parents.has(folder) && !openedInLevel.has(folder)) {out.add(folder);}}
+  return out;
+}
+
+export type GroupSets = { files: ReadonlySet<string>; folders: ReadonlySet<string> };
+
+/**
+ * The collapsed file and folder sets a level draws. Always the user's state plus what the level aggregates, never
+ * less: a group the user collapsed is never drawn open by a level. Symbol, Detail and no level return the user's
+ * sets themselves.
+ */
+export function levelGroupState(
+  level: "folder" | "file" | "symbol" | "detail" | null,
+  visibleFiles: Iterable<string>,
+  user: GroupSets,
+  opened: GroupSets,
+  workspaceRoot?: string | null,
+): GroupSets {
+  if (level !== "file" && level !== "folder") {return user;}
+  const visible = [...visibleFiles];
+  const files = fileLevelCollapsedFiles(visible, opened.files);
+  for (const f of user.files) {files.add(f);}
+  if (level === "file") {return { files, folders: user.folders };}
+  const folders = folderLevelCollapsedFolders(visible, workspaceRoot, opened.folders);
+  for (const f of user.folders) {folders.add(f);}
+  return { files, folders };
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -424,12 +488,13 @@ type LayoutNode = {
   parentNode?: string;
   position: { x: number; y: number };
   style?: { width?: unknown; height?: unknown };
+  data?: unknown;
 };
 
 /**
- * Keeps the Structure layout under the projection: every projected node that also exists in the Structure layout
- * under the same parent takes its Structure position, and folder groups keep their Structure size. A file group
- * collapsed by the projection keeps its own (small) size at its Structure position, so headers do not move and the
+ * Keeps the Symbol layout under the projection: every projected node that also exists in the Symbol layout under
+ * the same parent takes its Symbol position, and open folder groups keep their Symbol size. A file or folder group
+ * collapsed by the projection keeps its own (small) size at its Symbol position, so headers do not move and the
  * layout engine is not run again for a level change.
  */
 export function anchorToLayout<T extends LayoutNode>(projected: readonly T[], structure: readonly LayoutNode[]): T[] {
@@ -437,7 +502,7 @@ export function anchorToLayout<T extends LayoutNode>(projected: readonly T[], st
   return projected.map((n): T => {
     const s = byId.get(n.id);
     if (!s || s.parentNode !== n.parentNode) {return n;}
-    const keepSize = n.type === "folderGroup";
+    const keepSize = n.type === "folderGroup" && !(n.data as { collapsed?: boolean } | undefined)?.collapsed;
     return {
       ...n,
       position: { ...s.position },

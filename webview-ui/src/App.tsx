@@ -35,6 +35,8 @@ import {
 } from "./lib/debugLog";
 import { configurePipelineProfile, newProfileRequestId, pipelineEnabled, profileWebview } from "./lib/pipelineProfile";
 import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../../src/shared/canvasRenderer";
+import type { SemanticViewMode } from "../../src/shared/semanticZoom";
+import type { SemanticViewStatus } from "./components/CanvasPane";
 import { ownsLoading } from "../../src/shared/requestOwnership";
 import { buildGraphFromTrace } from "../../src/shared/traceSteps";
 import {
@@ -694,6 +696,9 @@ export default function App() {
   const [canvasRenderer, setCanvasRenderer] = useState<"reactflow" | "webgl">(DEFAULT_CANVAS_RENDERER);
   // Hidden setting cogic.experimental.semanticZoom (P17-A); off until told otherwise.
   const [semanticZoomEnabled, setSemanticZoomEnabled] = useState(false);
+  // P17-D View control: the mode the user chose and what the canvas applies (reported only on level changes).
+  const [semanticViewMode, setSemanticViewMode] = useState<SemanticViewMode>("auto");
+  const [semanticViewStatus, setSemanticViewStatus] = useState<SemanticViewStatus | null>(null);
   const [profileRequestId, setProfileRequestId] = useState<string | null>(null);
 
   const [graphState, setGraphState] = useState<GraphPayload | undefined>(
@@ -2917,7 +2922,11 @@ export default function App() {
         onSearchQueryChange={setSearchQuery}
       />
 
-      <FiltersBar active={activeChip} onChange={setActiveChip} />
+      <FiltersBar
+        active={activeChip}
+        onChange={setActiveChip}
+        view={semanticZoomEnabled ? { mode: semanticViewMode, status: semanticViewStatus, onChange: setSemanticViewMode } : undefined}
+      />
 
       <div
         className={[
@@ -2965,6 +2974,8 @@ export default function App() {
           dataflowMotion={dataflowMotion}
           renderer={canvasRenderer}
           semanticZoomEnabled={semanticZoomEnabled}
+          semanticViewMode={semanticViewMode}
+          onSemanticViewStatus={setSemanticViewStatus}
           loadingState={analysisLoading}
           autoLayoutTick={autoLayoutTick}
           workspaceRoot={workspaceRoot}

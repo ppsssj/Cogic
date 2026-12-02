@@ -316,8 +316,10 @@
  * (kind, file:line) is not drawn. visibility keeps its box, so card size, layout and hit areas are unchanged; the
  * text stays in the DOM and in the Inspector. Export, trace and runtime debug remove the attribute.
  */
-.canvasFlow[data-semantic-lod="overview"] .cgNodeSub,
-.canvasFlow[data-semantic-lod="overview"] .cgChildSub {
+.canvasFlow[data-semantic-lod="file"] .cgNodeSub,
+.canvasFlow[data-semantic-lod="file"] .cgChildSub,
+.canvasFlow[data-semantic-lod="folder"] .cgNodeSub,
+.canvasFlow[data-semantic-lod="folder"] .cgChildSub {
   visibility: hidden;
 }
 

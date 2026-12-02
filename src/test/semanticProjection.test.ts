@@ -7,7 +7,10 @@ import {
   checkEdgePartition,
   formatSignature,
   groupCountText,
-  overviewCollapsedFiles,
+  fileLevelCollapsedFiles,
+  folderLevelCollapsedFolders,
+  folderTree,
+  levelGroupState,
   projectEdges,
   projectNodes,
   semanticallyHidden,
@@ -67,7 +70,7 @@ suite("P17-B semantic projection: nodes", () => {
 
   test("a hidden selection maps to its representative group; only semantic hiding is reported as such", () => {
     const user = projectNodes(graph, set(C), set(), R); // the user collapsed c.ts
-    const overview = projectNodes(graph, overviewCollapsedFiles(allFiles, new Set()), set(), R);
+    const overview = projectNodes(graph, fileLevelCollapsedFiles(allFiles, new Set()), set(), R);
     assert.strictEqual(overview.get("K.m2")?.visibleId, "file:b");
     const hidden = semanticallyHidden(user, overview);
     assert.ok(hidden.has("K.m2") && hidden.has("fa1"));
@@ -76,10 +79,10 @@ suite("P17-B semantic projection: nodes", () => {
 
   test("Overview collapses every file without touching the user's set", () => {
     const user = set(C);
-    const display = overviewCollapsedFiles(allFiles, new Set());
+    const display = fileLevelCollapsedFiles(allFiles, new Set());
     assert.deepStrictEqual([...display].sort(), [...allFiles].sort());
     assert.deepStrictEqual([...user], [C], "user state unchanged");
-    assert.deepStrictEqual([...overviewCollapsedFiles(allFiles, set(B))].sort(), [A, C, D].sort());
+    assert.deepStrictEqual([...fileLevelCollapsedFiles(allFiles, set(B))].sort(), [A, C, D].sort());
   });
 });
 
@@ -87,8 +90,8 @@ suite("P17-B semantic projection: relations", () => {
   const states: Array<[string, Set<string>, Set<string>]> = [
     ["structure", set(), set()],
     ["user collapsed c.ts", set(C), set()],
-    ["overview", overviewCollapsedFiles(allFiles, new Set()), set()],
-    ["overview + collapsed src", overviewCollapsedFiles(allFiles, new Set()), set(`${R}/src`)],
+    ["overview", fileLevelCollapsedFiles(allFiles, new Set()), set()],
+    ["overview + collapsed src", fileLevelCollapsedFiles(allFiles, new Set()), set(`${R}/src`)],
     ["collapsed nested util only", set(), set(`${R}/src/util`)],
   ];
 
@@ -101,7 +104,7 @@ suite("P17-B semantic projection: relations", () => {
   });
 
   test("Overview: same kind and direction aggregate; other kinds and directions stay separate; internal kept", () => {
-    const p = projectEdges(graph, overviewCollapsedFiles(allFiles, new Set()), set(), R);
+    const p = projectEdges(graph, fileLevelCollapsedFiles(allFiles, new Set()), set(), R);
     const ab = p.drawn.filter((e) => e.source === "file:a" && e.target === "file:b");
     const calls = ab.find((e) => e.kind === "calls");
     const dataflow = ab.find((e) => e.kind === "dataflow");
@@ -127,7 +130,7 @@ suite("P17-B semantic projection: relations", () => {
   });
 
   test("projection is deterministic and independent of relation order", () => {
-    const files = overviewCollapsedFiles(allFiles, new Set());
+    const files = fileLevelCollapsedFiles(allFiles, new Set());
     const a = projectEdges(graph, files, set(), R);
     const b = projectEdges({ ...graph, edges: [...graph.edges].reverse() }, files, set(), R);
     const key = (p: typeof a) => p.drawn.map((e) => `${e.id}=${e.members.map((m) => m.id).sort().join(",")}`).sort();
@@ -137,13 +140,117 @@ suite("P17-B semantic projection: relations", () => {
 
   test("returning to Structure gives exactly the Structure projection back", () => {
     const before = projectEdges(graph, set(C), set(), R);
-    projectEdges(graph, overviewCollapsedFiles(allFiles, new Set()), set(), R);
+    projectEdges(graph, fileLevelCollapsedFiles(allFiles, new Set()), set(), R);
     const after = projectEdges(graph, set(C), set(), R);
     assert.deepStrictEqual(after, before);
   });
 });
 
+// The P17-B graph plus a file directly in the workspace root (/w/e.ts), for the Folder level.
+const E = `${R}/e.ts`;
+const graph2: GraphPayload = {
+  nodes: [...graph.nodes, node("file:e", "file", E), node("fe", "function", E)],
+  edges: [...graph.edges, edge("e11", "calls", "fe", "fa1"), edge("e12", "calls", "fe", "fc"), edge("e13", "dataflow", "fe", "fc")],
+};
+const files2 = [...allFiles, E];
+const none = { files: set(), folders: set() };
+const folderLevel = (user = none, opened = none) => levelGroupState("folder", files2, user, opened, R);
+
+suite("P17-D Folder level projection", () => {
+  test("folder groups are the real folder chains; leaves are folders without folder groups below them", () => {
+    const tree = folderTree(files2, R);
+    assert.deepStrictEqual(Object.fromEntries(tree), { [`${R}/src`]: null, [`${R}/src/util`]: `${R}/src`, [`${R}/lib`]: null, [R]: null });
+    assert.deepStrictEqual([...folderLevelCollapsedFolders(files2, R, set())].sort(), [R, `${R}/lib`, `${R}/src/util`].sort());
+    assert.deepStrictEqual([...folderLevelCollapsedFolders(files2, R, set(`${R}/lib`))].sort(), [R, `${R}/src/util`].sort(), "opened in level");
+    // Without a workspace root every folder is its own top-level group (no path is invented).
+    assert.deepStrictEqual([...folderLevelCollapsedFolders([A, C], null, set())].sort(), [`${R}/src`, `${R}/src/util`].sort());
+  });
+
+  test("levels add to the user's group state and never remove from it", () => {
+    const user = { files: set(C), folders: set(`${R}/src`) };
+    assert.strictEqual(levelGroupState("symbol", files2, user, none, R), user, "Symbol: the user's sets themselves");
+    assert.strictEqual(levelGroupState("detail", files2, user, none, R), user);
+    assert.strictEqual(levelGroupState(null, files2, user, none, R), user);
+    const file = levelGroupState("file", files2, user, none, R);
+    assert.deepStrictEqual([...file.files].sort(), [...files2].sort());
+    assert.strictEqual(file.folders, user.folders);
+    const folder = folderLevel(user);
+    assert.ok(folder.folders.has(`${R}/src`), "the user's collapsed container stays collapsed");
+    assert.ok(folder.folders.has(`${R}/src/util`) && folder.folders.has(`${R}/lib`) && folder.folders.has(R));
+    // Opened within a manual level, but collapsed by the user: still collapsed.
+    const opened = levelGroupState("file", files2, user, { files: set(C, A), folders: set() }, R);
+    assert.ok(opened.files.has(C) && !opened.files.has(A));
+    assert.deepStrictEqual([...user.files], [C], "user state unchanged");
+    assert.deepStrictEqual([...user.folders], [`${R}/src`]);
+  });
+
+  test("representatives: leaf folders stand for their files and symbols; a container's own files stay file groups", () => {
+    const s = folderLevel();
+    const p = projectNodes(graph2, new Set(s.files), new Set(s.folders), R);
+    assert.deepStrictEqual(p.get("fc"), { visibleId: `folder:${R}/src/util`, reason: "folder-collapsed" });
+    assert.deepStrictEqual(p.get("fd"), { visibleId: `folder:${R}/lib`, reason: "folder-collapsed" });
+    assert.deepStrictEqual(p.get("fe"), { visibleId: `folder:${R}`, reason: "folder-collapsed" }, "root files: the root folder");
+    assert.deepStrictEqual(p.get("K.m1"), { visibleId: "file:b", reason: "file-collapsed" }, "src/b.ts: src has a sub-folder");
+    const ids = new Set([...p.values()].map((r) => r.visibleId));
+    for (const id of ids) {assert.ok(id.startsWith("folder:") || id.startsWith("file:"), `${id} is a real group`);}
+    for (const id of ids) {if (id.startsWith("folder:")) {assert.ok(folderTree(files2, R).has(id.slice(7)), `${id} exists`);}}
+  });
+
+  test("relation conservation: every relation drawn, internal or excluded once; kinds and directions separate", () => {
+    const states: Array<[string, ReturnType<typeof folderLevel>]> = [
+      ["folder", folderLevel()],
+      ["folder, user collapsed src", folderLevel({ files: set(), folders: set(`${R}/src`) })],
+      ["folder, user collapsed a.ts", folderLevel({ files: set(A), folders: set() })],
+      ["folder, lib opened in level", folderLevel(none, { files: set(), folders: set(`${R}/lib`) })],
+      ["folder, lib and d.ts opened", folderLevel(none, { files: set(D), folders: set(`${R}/lib`) })],
+    ];
+    for (const [name, s] of states) {
+      const p = projectEdges(graph2, new Set(s.files), new Set(s.folders), R);
+      assert.deepStrictEqual(checkEdgePartition(graph2, p), [], name);
+      assert.deepStrictEqual(checkDrawnEdgeKinds(graph2, p.drawn), [], name);
+      const counted = p.drawn.reduce((n, e) => n + e.members.length, 0) + p.internal.length + p.excluded.length;
+      assert.strictEqual(counted, new Set(graph2.edges.map((e) => e.id)).size, `${name}: counts equal distinct relations`);
+      for (const e of p.drawn) {assert.strictEqual(new Set(e.members.map((m) => m.id)).size, e.members.length, `${name}: ${e.id} members distinct`);}
+    }
+    const s = folderLevel();
+    const p = projectEdges(graph2, new Set(s.files), new Set(s.folders), R);
+    const between = (a: string, b: string) => p.drawn.filter((e) => e.source === a && e.target === b);
+    const rootToUtil = between(`folder:${R}`, `folder:${R}/src/util`);
+    assert.deepStrictEqual(rootToUtil.map((e) => [e.kind, e.members.map((m) => m.id)]).sort(), [["calls", ["e12"]], ["dataflow", ["e13"]]], "kinds never merged");
+    assert.deepStrictEqual(between(`folder:${R}/src/util`, `folder:${R}/lib`).map((e) => e.members.map((m) => m.id)), [["e6"]]);
+    assert.deepStrictEqual(between(`folder:${R}`, "file:a").map((e) => e.members.map((m) => m.id)), [["e11"]], "folder to file group");
+    assert.deepStrictEqual(between("file:a", "file:b").find((e) => e.kind === "calls")?.members.map((m) => m.id).sort(), ["e2", "e3"]);
+    assert.deepStrictEqual(between("file:b", "file:a").map((e) => e.members.map((m) => m.id)), [["e5"]], "reverse direction separate");
+    assert.deepStrictEqual(rootToUtil[0].members[0], { id: "e12", source: "fe", target: "fc", label: undefined }, "real endpoints kept");
+  });
+
+  test("relations inside one leaf folder are that folder's internal relations", () => {
+    const g: GraphPayload = { nodes: graph2.nodes, edges: [...graph2.edges, edge("e14", "calls", "fd", "fd2"), edge("e15", "calls", "fc", "fc")] };
+    const withD2 = { ...g, nodes: [...g.nodes, node("fd2", "function", D)] };
+    const s = folderLevel();
+    const p = projectEdges(withD2, new Set(s.files), new Set(s.folders), R);
+    assert.deepStrictEqual(checkEdgePartition(withD2, p), []);
+    const internal = Object.fromEntries(p.internal.map((e) => [e.id, e.group]));
+    assert.strictEqual(internal.e14, `folder:${R}/lib`);
+    assert.strictEqual(internal.e15, `folder:${R}/src/util`);
+  });
+
+  test("returning from Folder to Symbol gives exactly the Symbol projection back", () => {
+    const before = projectEdges(graph2, set(C), set(), R);
+    const s = folderLevel({ files: set(C), folders: set() });
+    projectEdges(graph2, new Set(s.files), new Set(s.folders), R);
+    assert.deepStrictEqual(projectEdges(graph2, set(C), set(), R), before);
+  });
+});
+
 suite("P17-B semantic projection: layout, summaries, signatures", () => {
+  test("anchoring: a folder collapsed by the level keeps its own size at its Symbol position", () => {
+    const structure = [{ id: "folder:/w/lib", type: "folderGroup", position: { x: 500, y: 40 }, style: { width: 900, height: 700 } }];
+    const projected = [{ id: "folder:/w/lib", type: "folderGroup", position: { x: 0, y: 0 }, style: { width: 360, height: 210 }, data: { collapsed: true } }];
+    const out = anchorToLayout(projected, structure);
+    assert.deepStrictEqual([out[0].position, out[0].style], [{ x: 500, y: 40 }, { width: 360, height: 210 }]);
+  });
+
   test("anchoring keeps Structure positions and folder sizes; a collapsed file keeps its own size", () => {
     const structure = [
       { id: "folder:/w/src", type: "folderGroup", position: { x: 0, y: 0 }, style: { width: 1200, height: 900 } },
