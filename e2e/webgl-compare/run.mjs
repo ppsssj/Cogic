@@ -59,18 +59,22 @@ const baseSettings = {
   "debug.openDebug": "neverOpen", "debug.internalConsoleOptions": "neverOpen",
   "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
 };
-// P17-A: the hidden Semantic Zoom setting; SEMANTIC_ZOOM=1 starts with it on, MODE=semantic toggles it live.
-let semanticSetting = process.env.SEMANTIC_ZOOM === "1" || MODE === "sz4" || MODE === "focus" || MODE === "layout" || MODE === "motion";
-// P17-G.2: the Edge Focus flag as a variable too, so a check can switch flag combinations live.
-let edgeFocusSetting = process.env.EDGE_FOCUS === "1" || MODE === "focus" || MODE === "layout" || MODE === "motion";
+// P17-A / P17-G.2 / P17-RELEASE: the Semantic Zoom and Edge Focus settings, tri-state. null writes no key, so the
+// extension's own default applies (on since 0.1.0); true / false are written explicitly. SEMANTIC_ZOOM / EDGE_FOCUS:
+// "1" = true, "0" = false, unset = no key. MODE=semantic starts explicitly off because it switches Semantic Zoom on live.
+const flagEnv = (v, forced) => (forced || v === "1" ? true : v === "0" ? false : null);
+const flagOn = (v) => v !== false;
+let semanticSetting = MODE === "semantic" && process.env.SEMANTIC_ZOOM === undefined ? false
+  : flagEnv(process.env.SEMANTIC_ZOOM, MODE === "sz4" || MODE === "focus" || MODE === "layout" || MODE === "motion");
+let edgeFocusSetting = flagEnv(process.env.EDGE_FOCUS, MODE === "focus" || MODE === "layout" || MODE === "motion");
 // P17-C: RENDERER=default (or r null) writes no renderer key, so the extension's own default applies; THEME sets
 // workbench.colorTheme (MODE=design switches it live).
 let themeSetting = process.env.THEME ?? null;
 const writeRenderer = (r, policy = baseSettings["cogic.experimental.dataflowMotion"]) => fs.writeFileSync(settingsFile, JSON.stringify({
   ...baseSettings, ...(r && r !== "default" ? { "cogic.experimental.renderer": r } : {}), "cogic.experimental.dataflowMotion": policy,
-  ...(semanticSetting ? { "cogic.experimental.semanticZoom": true } : {}),
+  ...(semanticSetting !== null ? { "cogic.experimental.semanticZoom": semanticSetting } : {}),
   // P17-E: Edge Focus is behind its own flag; MODE=focus (and EDGE_FOCUS=1) turn it on.
-  ...(edgeFocusSetting ? { "cogic.experimental.edgeFocus": true } : {}),
+  ...(edgeFocusSetting !== null ? { "cogic.experimental.edgeFocus": edgeFocusSetting } : {}),
   ...(themeSetting ? { "workbench.colorTheme": themeSetting } : {}),
 }, null, 2));
 writeRenderer(MODE === "visual" ? "reactflow" : RENDERER);
@@ -920,7 +924,7 @@ async function verifyRuntime(depthChange) {
   // after the session ends.
   const focusOf = () => exp(() => { const f = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.edgeFocus; return f ? { applied: Boolean(f.applied), paused: f.paused ?? null, nodes: [...(f.focus?.nodes ?? [])].sort(), edges: [...(f.focus?.edges ?? [])].sort() } : null; });
   let focusBefore = null;
-  if (edgeFocusSetting && process.env.RUNTIME_STEP_INTO_FN) {
+  if (flagOn(edgeFocusSetting) && process.env.RUNTIME_STEP_INTO_FN) {
     // The keyboard layer lists node controls once it has focus (as the motion checks' press helper does).
     await frame.locator(".cgWebglKeyboard button").first().focus().catch(() => {}); await sleep(200);
     const ctl = frame.locator('.cgWebglKeyboard button[value^="node:function:"]').first();
@@ -930,7 +934,7 @@ async function verifyRuntime(depthChange) {
   }
   // P17-A (SEMANTIC_ZOOM=1): zoom out to Overview first, so runtime debug has something it must not hide.
   let semanticBefore = null;
-  if (semanticSetting) {
+  if (flagOn(semanticSetting)) {
     const box = await paneBox();
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45);
     for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 120); await sleep(90); }
@@ -1024,7 +1028,7 @@ async function verifyRuntime(depthChange) {
     if (continued.state !== "inactive") p.push(`Continue left the session ${continued.state}`);
     if (p.length) throw new Error("step into: " + p.join("; "));
   }
-  if (semanticSetting) {
+  if (flagOn(semanticSetting)) {
     await settle();
     const ended = await pause();
     result.runtime.semantic = { before: semanticBefore, paused: paused.semantic, stepped: stepped.semantic, ended: ended.semantic, projection: { before: semanticBefore.projection, paused: paused.projection, stepped: stepped.projection, ended: ended.projection }, secondaryHidden: { paused: paused.secondaryHidden, stepped: stepped.secondaryHidden, ended: ended.secondaryHidden } };
@@ -6137,7 +6141,8 @@ async function verifyMotion(depthChange) {
   await check("44. flag combinations (Semantic Zoom / Edge Focus), switched live", async () => {
     await ensureWebgl();
     const out = [];
-    for (const [sz, ef] of [[false, false], [true, false], [false, true], [true, true]]) {
+    // P17-RELEASE: null = the key not written (the shipped default, both on); false = explicitly off.
+    for (const [sz, ef] of [[null, null], [false, false], [true, false], [false, true], [true, true], [false, null], [null, false]]) {
       // P17-G.2a: a baseline per combination, so a fallback caused earlier in the session (check 43's deliberate context
       // loss) is not counted against this combination; only fallbacks that start while it is applied are.
       // (By sequence number: the debug log is a ring buffer, so a count could shrink when old entries are trimmed.)
@@ -6149,7 +6154,7 @@ async function verifyMotion(depthChange) {
       if (c) { await press(c.value); await idle().catch(() => {}); await settle(); }
       const s = await raw(); const st = await canvasState();
       const fb = await exp((q) => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => x.event === "canvas.webgl.fallback" && x.seq > q).length, seq0);
-      out.push({ semanticZoom: sz, edgeFocus: ef, fallbacksBefore: fb0, view, semantic: s.semanticZoom ? { mode: s.semanticZoom.mode, applied: s.semanticZoom.applied, enabled: s.semanticZoom.enabled ?? null } : null, focus: s.edgeFocus ? { applied: Boolean(s.edgeFocus.applied), nodes: s.edgeFocus.focus?.nodes?.length ?? 0 } : null, selected: s.selectedNodeId === c?.value.slice(5), renderer: st.renderer, nodes: st.nodes, fallbacks: fb });
+      out.push({ setting: { semanticZoom: sz, edgeFocus: ef }, semanticZoom: flagOn(sz), edgeFocus: flagOn(ef), fallbacksBefore: fb0, view, semantic: s.semanticZoom ? { mode: s.semanticZoom.mode, applied: s.semanticZoom.applied, enabled: s.semanticZoom.enabled ?? null } : null, focus: s.edgeFocus ? { applied: Boolean(s.edgeFocus.applied), nodes: s.edgeFocus.focus?.nodes?.length ?? 0 } : null, selected: s.selectedNodeId === c?.value.slice(5), renderer: st.renderer, nodes: st.nodes, fallbacks: fb });
       await page.keyboard.press("Escape"); await sleep(300);
     }
     semanticSetting = true; edgeFocusSetting = true; writeRenderer("webgl"); await sleep(2500); await waitRenderer("webgl"); await settle();

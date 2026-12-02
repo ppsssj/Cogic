@@ -312,7 +312,7 @@
 }
 
 /*
- * P17-A Semantic Zoom (experimental, off by default): at Overview the secondary text of code cards and class rows
+ * P17-A Semantic Zoom (on by default since 0.1.0): at Overview the secondary text of code cards and class rows
  * (kind, file:line) is not drawn. visibility keeps its box, so card size, layout and hit areas are unchanged; the
  * text stays in the DOM and in the Inspector. Export, trace and runtime debug remove the attribute.
  */

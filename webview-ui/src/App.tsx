@@ -32,8 +32,8 @@ import {
 } from "./lib/debugLog";
 import { configurePipelineProfile, newProfileRequestId, pipelineEnabled, profileWebview } from "./lib/pipelineProfile";
 import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../../src/shared/canvasRenderer";
-import type { SemanticViewMode } from "../../src/shared/semanticZoom";
-import { EMPTY_EDGE_FOCUS, focusOnly, isFocusEmpty, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
+import { DEFAULT_SEMANTIC_ZOOM_ENABLED, type SemanticViewMode } from "../../src/shared/semanticZoom";
+import { DEFAULT_EDGE_FOCUS_ENABLED, EMPTY_EDGE_FOCUS, focusOnly, isFocusEmpty, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
 
 import type { SemanticViewStatus } from "./components/CanvasPane";
 import { ownsLoading } from "../../src/shared/requestOwnership";
@@ -602,15 +602,15 @@ export default function App() {
   const [dataflowMotion, setDataflowMotion] = useState<DataflowMotionPolicy>(DEFAULT_DATAFLOW_MOTION_POLICY);
   // Hidden setting cogic.experimental.renderer: WebGL is primary (P17-C); React Flow only when chosen explicitly.
   const [canvasRenderer, setCanvasRenderer] = useState<"reactflow" | "webgl">(DEFAULT_CANVAS_RENDERER);
-  // Hidden setting cogic.experimental.semanticZoom (P17-A); off until told otherwise.
-  const [semanticZoomEnabled, setSemanticZoomEnabled] = useState(false);
+  // Setting cogic.experimental.semanticZoom (P17-A); on unless the host says the setting is explicitly false.
+  const [semanticZoomEnabled, setSemanticZoomEnabled] = useState(DEFAULT_SEMANTIC_ZOOM_ENABLED);
   // P17-D View control: the mode the user chose and what the canvas applies (reported only on level changes).
   const [semanticViewMode, setSemanticViewMode] = useState<SemanticViewMode>("auto");
   const [semanticViewStatus, setSemanticViewStatus] = useState<SemanticViewStatus | null>(null);
   // P17-D.1 Edge Focus: which nodes and relations the canvas draws relations for; separate from the selection.
   const [edgeFocus, setEdgeFocus] = useState<EdgeFocus>(EMPTY_EDGE_FOCUS);
-  // P17-E: Edge Focus is behind cogic.experimental.edgeFocus (off by default) until verified in VS Code.
-  const [edgeFocusEnabled, setEdgeFocusEnabled] = useState(false);
+  // P17-E: setting cogic.experimental.edgeFocus; on unless the host says the setting is explicitly false.
+  const [edgeFocusEnabled, setEdgeFocusEnabled] = useState(DEFAULT_EDGE_FOCUS_ENABLED);
   const edgeFocusEnabledRef = useRef(edgeFocusEnabled);
   edgeFocusEnabledRef.current = edgeFocusEnabled;
   // Every user change of the focus goes through here (the profile harness times it to the first stable frame).

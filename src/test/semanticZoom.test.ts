@@ -3,6 +3,7 @@ import {
   createSemanticZoom,
   nextSemanticLod,
   parseSemanticViewMode,
+  DEFAULT_SEMANTIC_ZOOM_ENABLED,
   parseSemanticZoomEnabled,
   SEMANTIC_ZOOM_THRESHOLDS as T,
   validThresholds,
@@ -114,8 +115,10 @@ suite("P17-A/D semantic zoom policy", () => {
   });
 
   test("setting and view mode parsers", () => {
-    assert.strictEqual(parseSemanticZoomEnabled(true), true);
-    for (const v of [undefined, null, false, "true", 1, {}]) {assert.strictEqual(parseSemanticZoomEnabled(v), false);}
+    // 0.1.0: on unless the setting is explicitly false.
+    assert.strictEqual(DEFAULT_SEMANTIC_ZOOM_ENABLED, true);
+    for (const v of [undefined, null, true, "true", "false", 0, 1, {}]) {assert.strictEqual(parseSemanticZoomEnabled(v), true, String(v));}
+    assert.strictEqual(parseSemanticZoomEnabled(false), false);
     for (const m of ["auto", "folder", "file", "symbol", "detail"]) {assert.strictEqual(parseSemanticViewMode(m), m);}
     for (const v of [undefined, "overview", "structure", 1, null]) {assert.strictEqual(parseSemanticViewMode(v), "auto");}
   });

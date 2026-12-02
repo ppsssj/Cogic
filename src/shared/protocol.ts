@@ -296,9 +296,9 @@ export type ExtToWebviewMessage =
   | { type: "canvasRenderer"; payload: { renderer: CanvasRenderer } }
   /** The hidden setting cogic.experimental.dataflowMotion (P15-R1); safe when unset (P15-RC). */
   | { type: "dataflowMotion"; payload: { policy: DataflowMotionPolicy } }
-  /** The hidden setting cogic.experimental.semanticZoom (P17-A); off unless set to true. */
+  /** The setting cogic.experimental.semanticZoom (P17-A), already parsed: on unless explicitly false (0.1.0). */
   | { type: "semanticZoom"; payload: { enabled: boolean } }
-  /** The hidden setting cogic.experimental.edgeFocus (P17-E); off unless set to true. */
+  /** The setting cogic.experimental.edgeFocus (P17-E), already parsed: on unless explicitly false (0.1.0). */
   | { type: "edgeFocus"; payload: { enabled: boolean } }
   | { type: "analysisLifecycle"; requestId: string; state: "running" | "completed" | "cancelled" | "failed" | "superseded"; sequence?: number }
   /** Sent after a setTraceState is applied, with the graph generation the extension is at then. */
