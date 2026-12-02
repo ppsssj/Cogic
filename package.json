@@ -2,7 +2,7 @@
   "name": "cogic",
   "publisher": "ppsssj",
   "displayName": "Cogic",
-  "description": "Visualize code structure, calls, data flow, and framework routes inside VS Code.",
+  "description": "Explore TypeScript and JavaScript code as an interactive graph: structure, calls, data flow and framework routes, from folders down to signatures.",
   "version": "0.0.6",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "assets/icon.png",
@@ -20,7 +20,11 @@
     "react",
     "vue",
     "express",
-    "nest"
+    "nest",
+    "call graph",
+    "code map",
+    "semantic zoom",
+    "debugger"
   ],
   "repository": {
     "type": "git",
