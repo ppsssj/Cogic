@@ -1,3 +1,124 @@
+# P17-F.1 — Motion stabilization & visual geometry (handoff)
+
+Branch `feat/p17f1-motion-stabilization` from P17-F `9addbce` (stacked on PR #74 → … → #67). Draft; do not merge.
+Earlier PRs were not modified. No new features; Semantic Zoom and Edge Focus stay off by default, and transitions
+still run only when one of them is on. Raw data: `C:\dev\p13\p17-data\p17f1-*`.
+
+## 1. P0 — the WebGL fallback during an Auto wheel level change
+
+- **Cause found by code analysis:** after a zoom change settles, `syncAtlasResolution` may move node textures to a new
+  atlas and destroy the old one one frame later (`retireAtlas`).
+  - Live displays are re-pointed: their `texKey` is cleared, and they are repainted when visible.
+  - The ghosts of a running transition (fading-out elements) are not in `this.displays`. Their sprites kept the old
+    atlas texture, so the next frame drew a destroyed texture. That threw inside `drawFrame`, the scene reported it
+    through `onError`, and CanvasPane fell back to React Flow.
+  - The View-button check (zoom unchanged, so no atlas change) passed in P17-F; the wheel check (zoom changes) failed.
+    This fits that history.
+- **Fix:**
+  - ghosts take part in atlas swaps and texture invalidation;
+  - they are culled and textured from the current atlas, like live displays (`scene.ts`).
+
+  The fallback itself is unchanged, and no exception is swallowed.
+- **Diagnostics added:** the fallback event now records the error stack, the scene's context-loss count and the
+  transition state. `MODE=motion` saves it with page errors, and `MOTION_ONLY=<n>` runs a focused reproduction.
+- **Not memory as a conclusion:** the fix addresses a definite stale-resource path. Whether it was the only one is
+  settled by the VS Code result in §6.
+
+## 2. P1 — semantic edge anchors (WebGL; `src/shared/edgeAnchors.ts`)
+
+- **Found:** the module-code handles (`out-module`, for relations of a file's top-level code) were still placed for
+  the old centred header: top centre, 28 px down. Since P17-C's left-aligned file headers, such relations started at
+  the top centre of the file group, near or through the title.
+- **Now:**
+  - module code starts at the **file header** as drawn: control relations at the header box's right edge (vertical
+    middle), dataflow just below the header;
+  - a file or folder group's own relations (collapsed groups, i.e. the drawn representative) meet its **side border at
+    the header row**;
+  - a **class card's own relations** meet its header area. The card's control points are drawn there too, so the
+    visible dot and the edge end agree;
+  - **member rows and function cards are unchanged.**
+
+  Source and target follow the same rules. Relation kind, direction and owner are unchanged. Edges follow the anchors
+  during transitions, because they are computed from the displayed boxes every frame.
+- React Flow (legacy) keeps its own handles.
+
+## 3. P1 — edge badges in world space
+
+- **Found:** aggregate badges used `screenScale`. Their world scale was `max(1, 1/zoom)`, so on screen they never got
+  smaller than at 100 %; at 25 % a badge was 4× larger relative to the nodes.
+- **Now:** badges are world-space like nodes and edge labels (`labelWorldScale`). Text, padding, border and radius
+  scale together, with no screen-size floor. The same rect drives placement, hit testing, declutter and the keyboard
+  control. Export draws at zoom 1, where nothing changes. The meaning of counts and "N in focus" is unchanged.
+
+## 4. P0 — group containment
+
+- **Reproduced in the layout, not a visual effect:** when a file's symbols call each other, the flow layout
+  (`layoutChildrenByFlow`) centred cards with a fixed 210 × 72 box. A taller class card was pushed down by about half
+  its height minus 20 px; from about 104 px tall it overflowed the bottom of its file group. P17-C's geometry contract
+  had only met files without internal calls, so it never saw this case.
+- **Fix:** the layout centres with each card's real size: class height from the size spec, card width cap, plain-card
+  height (`PLAIN_CARD_HEIGHT`). Content then fits the group by construction. A unit test keeps the old overflow as a
+  regression guard. The parent groups grow with it (unchanged packing).
+- **In-between frames:**
+  - entering elements fade in late and exiting ones early (the edge phases);
+  - in any frame where an entering or exiting element is not inside its remaining ancestor's displayed box, it is not
+    shown (`frameAlpha`);
+  - so a growing group is never overtaken by its new children, and a shrinking one never leaves children outside.
+
+  This is a per-frame box check, not a layout pass.
+
+## 5. Animation cost
+
+- Label sprites are now reused per edge and texture key (`rebuildLabels`). Before, a transition frame destroyed and
+  recreated every label sprite. Textures were already cached by key, so no text is repainted for a move.
+- The scene now measures each transition frame's work: edge re-route plus label placement (`transitions.rebuildMs`,
+  `rebuildMaxMs`) and the step itself (`stepMs`). The results are in §6.
+- **Long moves** (Hono `context.ts`, up to 13,000 px):
+  - The anchor keeps the toggled group in place.
+  - Far elements cross the whole view within 220 ms or never enter it: fast, not smooth.
+  - Off-screen elements cost only box math (culled when drawn); their edges are re-routed every frame while their ends
+    move.
+  - No change was made here, and none is claimed.
+- **No router was added:** the semantic anchors change where edges start and end; card crossings were not re-counted
+  in this step.
+
+## 6. Verification
+
+| item | result |
+|---|---|
+| build (`build:all`) / lint (`lint:all`) | exit 0 / 0 |
+| unit, the 31 node-runnable files | **293 passing**; 10 new, listed below |
+| **real VS Code (`MODE=motion` on the small fixture, then Hono with frame sequences)** | **not run.** Each was skipped by the memory gate: free memory stayed at 1,426–1,795 MiB through the 3-minute wait, with one retry each, inside the 30-minute final budget (20:42–20:54). The investigation run before the fixes was stopped by the 500 MiB guard at launch. |
+| P0 fix confirmed in WebGL | **no** |
+| anchors, badge scaling and render containment in WebGL (`MODE=motion` checks 10–12) | written, **not run** |
+| frame times, long tasks, rebuild cost per transition frame, atlas paints | **not measured** |
+| screenshots and frame sequences (`Desktop\Cogic-Semantic-Zoom\P17-F1\`) | **not taken** |
+
+The 10 new unit tests cover:
+- file-header module anchors that never cross the title;
+- group header-row anchors;
+- the class header span;
+- badge/node ratio unchanged at 25–100 % (and the old 4× at 25 %);
+- flow-layout cards inside their group, with the old overflow kept as a regression guard;
+- nested folder and file containment in four states;
+- growing and shrinking groups never showing a child outside them in any in-between frame;
+- rapid retargets ending exactly on the newest target.
+
+## 7. Status
+
+- **Release blocker (P0) kept.** The WebGL fallback has an identified cause and a fix, but neither is confirmed in VS
+  Code. Run first in P17-G:
+  - `MODE=motion` on the small fixture (checks 1–12); on a failure it records the fallback stack and context-loss
+    count;
+  - then Hono with `MOTION_DEST`, for the frame sequences and the performance figures.
+- P0 containment: fixed in the layout and unit-tested; not yet checked on the drawn WebGL scene (check 12).
+- Not done and not claimed: smoothing very long moves; a card-avoiding router; counting card crossings after the
+  anchor change.
+- Carried over to P17-G as before: P17-F's other checks, P17-E/D/D.1 items, P17-C.1's React Flow fallback defect, the
+  CSP check, the 650-node fixture and full regressions.
+
+---
+
 # P17-F — Unified transition engine (handoff)
 
 Branch `feat/p17f-transition-engine` from P17-E `9c9f7e8` (stacked on PR #73 → … → #67). Draft; do not merge.

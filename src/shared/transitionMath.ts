@@ -151,3 +151,21 @@ export function prefersReducedMotion(): boolean {
     return false;
   }
 }
+
+/**
+ * P17-F.1: an element's opacity in a transition frame. Entering elements fade in late and exiting ones early (the
+ * same phases as edges), so a group has grown before its new children show and they are gone before it has shrunk;
+ * persisting elements interpolate. container is the displayed box of the element's nearest remaining ancestor:
+ * an entering or exiting element that is not inside it in this frame is not shown at all (no child ever sticks out
+ * of its group mid-transition).
+ */
+export function frameAlpha(plan: NodePlan, t: number, k: number, box: DisplayBox, container?: DisplayBox | null): number {
+  if (plan.role === "persisting") {return plan.from.alpha + (plan.to.alpha - plan.from.alpha) * k;}
+  const alpha = plan.role === "entering" ? plan.to.alpha * edgeFade("entering", t) : plan.from.alpha * edgeFade("exiting", t);
+  if (container && !insideBox(box, container)) {return 0;}
+  return alpha;
+}
+
+export function insideBox(child: { x: number; y: number; w: number; h: number }, parent: { x: number; y: number; w: number; h: number }, tolerance = 0.5): boolean {
+  return child.x >= parent.x - tolerance && child.y >= parent.y - tolerance && child.x + child.w <= parent.x + parent.w + tolerance && child.y + child.h <= parent.y + parent.h + tolerance;
+}

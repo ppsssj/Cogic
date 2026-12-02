@@ -4347,7 +4347,8 @@ export const CanvasPane = memo(function CanvasPane({
               onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
               onError={(error) => {
                 fallbackViewportRef.current = rfRef.current?.getViewport() ?? null;
-                pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error) });
+                // P17-F.1: the stack and the scene's context-loss count say whether this was an exception or a lost context.
+                pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error), stack: error instanceof Error ? (error.stack ?? null)?.slice(0, 2000) : null, contextLost: window.__cogicWebglStats?.contextLost ?? null, transitions: window.__cogicWebglStats?.transitions ?? null });
                 setWebglFailed(true);
               }}
               nodes={displayNodes}

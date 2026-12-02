@@ -19,7 +19,8 @@ import {
 import { getViewportForBounds } from "reactflow";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
-import { easeOutCubic, edgeFade, edgeRoles, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
+import { labelWorldScale } from "../../../src/shared/edgeAnchors";
+import { easeOutCubic, edgeFade, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
 import { Atlas, resolutionBucket } from "./atlas";
 import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
@@ -94,7 +95,9 @@ type LabelDisplay = {
   x: number;
   y: number;
   offsetY: number;
-  screenScale: boolean; // aggregate badges keep screen size when zoomed out
+  /** P17-F.1: the edge this label belongs to (sprite reuse across rebuilds). */
+  edgeId?: string;
+  screenScale: boolean; // true: constant screen size; P17-F.1: no label uses it (badges are world-space like nodes)
   w: number;
   h: number;
   margin: number;
@@ -143,7 +146,7 @@ export type SceneStats = {
   edgeWork: {
     setData: number; rebuilds: number; graphics: number; contexts: number; dashSegments: number;
     created: number; removedWithoutDestroy: number; disposed: number;
-    routesBuilt: number; routesReused: number; labelRefreshes: number;
+    routesBuilt: number; routesReused: number; labelRefreshes: number; labelsReused?: number;
     mesh: (ReturnType<EdgeMeshes["stats"]> & { visible: number }) | null;
   };
   motion: { dash: boolean; markers: number };
@@ -155,7 +158,7 @@ export type SceneStats = {
   /** P17-A Semantic Zoom: applied level (null = existing representation), changes heard, node rebuilds. */
   semantic: { applied: SemanticLod | null; changes: number; nodeRebuilds: number };
   /** P17-F transitions: counts, the running kind, the last one's plan size. */
-  transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null };
+  transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number };
 };
 
 const MIN_ZOOM = 0.1;
@@ -259,7 +262,7 @@ export class GraphScene {
       motion: { dash: false, markers: 0 },
       contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
       semantic: { applied: null, changes: 0, nodeRebuilds: 0 },
-      transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null },
+      transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null, rebuildMs: 0, rebuildMaxMs: 0, stepMs: 0 },
     };
   }
 
@@ -417,6 +420,10 @@ export class GraphScene {
     const k = easeOutCubic(t);
     for (const plan of tr.plans) {
       const box = t >= 1 ? plan.to : lerpBox(plan.from, plan.to, k);
+      // P17-F.1: entering and leaving elements fade on the edge phases and never show outside their group's
+      // displayed box (parents are planned before children, so the group's box is already this frame's).
+      const via = plan.via ? this.vnodes.get(plan.via) : null;
+      box.alpha = t >= 1 ? plan.to.alpha : frameAlpha(plan, t, k, box, via ? { x: via.x, y: via.y, w: via.w, h: via.h, alpha: 1 } : null);
       if (plan.role === "exiting") {
         const g = tr.ghosts.get(plan.id);
         if (!g) continue;
@@ -947,7 +954,8 @@ export class GraphScene {
           x: geo.labelX,
           y: geo.labelY,
           offsetY: isDataflow ? -AGGREGATE_LABEL_OFFSET : 0,
-          screenScale: true,
+          // P17-F.1: badges scale with the world like nodes and edge labels (no screen-size floor when zoomed out).
+          screenScale: false,
           w: p.w,
           h: p.h,
           margin: m,
@@ -957,6 +965,7 @@ export class GraphScene {
             paintAggregateBadge(ctx, info, this.probe, low, hover);
           },
           badge: { info, agg },
+          edgeId: e.id,
           alpha: (p.st.opacity < 1 ? p.st.opacity : info.muted && !info.selected ? 0.45 : 1) * fade,
         });
       } else if (data.label) {
@@ -974,6 +983,7 @@ export class GraphScene {
           h: slot.height,
           margin: m,
           texKey: `label|${text}|${border ?? ""}`,
+          edgeId: e.id,
           paint: (ctx) => {
             ctx.translate(m, m);
             paintEdgeLabel(ctx, text, slot, border);
@@ -1007,30 +1017,47 @@ export class GraphScene {
   }
 
   private rebuildLabels(specs: Array<Omit<LabelDisplay, "sprite">>) {
-    for (const l of this.labels) l.sprite.destroy();
+    // P17-F.1: reuse each label's sprite (and so its atlas texture) when the same edge keeps the same label: a
+    // transition frame only moves labels and changes their opacity, it does not recreate them.
+    const keyOf = (s: { edgeId?: string; texKey: string }) => `${s.edgeId ?? ""}|${s.texKey}`;
+    const old = new Map<string, LabelDisplay>();
+    for (const l of this.labels) {
+      const k = keyOf(l);
+      if (old.has(k)) l.sprite.destroy();
+      else old.set(k, l);
+    }
+    let reused = 0;
     this.labels = specs.map((s) => {
+      const prev = old.get(keyOf(s));
+      if (prev) {
+        old.delete(keyOf(s));
+        prev.sprite.alpha = s.alpha;
+        reused++;
+        return { ...s, sprite: prev.sprite, covered: prev.covered };
+      }
       const sprite = new Sprite(Texture.EMPTY);
       sprite.roundPixels = Boolean(s.badge);
       sprite.alpha = s.alpha;
       this.labelLayer.addChild(sprite);
       return { ...s, sprite };
     });
+    for (const l of old.values()) l.sprite.destroy();
+    this.stats.edgeWork.labelsReused = (this.stats.edgeWork.labelsReused ?? 0) + reused;
     this.placeLabels();
     this.scheduleDeclutter();
     this.keyboardDirty = true;
   }
 
   private placeLabels() {
-    const scale = Math.max(1, 1 / this.vp.zoom);
     for (const l of this.labels) {
-      const s = l.screenScale ? scale : 1;
+      const s = labelWorldScale(this.vp.zoom, l.screenScale);
       l.sprite.scale.set(s);
       l.sprite.position.set(l.x - (l.w / 2 + l.margin) * s, l.y + l.offsetY * s - (l.h / 2 + l.margin) * s);
     }
   }
 
   private labelScreenRect(l: LabelDisplay) {
-    const s = l.screenScale ? Math.max(1, 1 / this.vp.zoom) : 1;
+    const s = labelWorldScale(this.vp.zoom, l.screenScale);
     const cx = l.x * this.vp.zoom + this.vp.x;
     const cy = (l.y + l.offsetY * s) * this.vp.zoom + this.vp.y;
     const k = s * this.vp.zoom;
@@ -1106,7 +1133,10 @@ export class GraphScene {
       } else again = true;
     }
     // P17-F: one step of the running transition (displayed nodes, groups, ghosts); edges follow below.
+    const tStep = performance.now();
+    const inTransition = Boolean(this.trans);
     if (this.trans && this.stepTransition(now)) again = true;
+    if (inTransition) this.stats.transitions.stepMs += performance.now() - tStep;
     if (this.nodesRebuildPending) {
       this.nodesRebuildPending = false;
       this.rebuildNodes();
@@ -1115,7 +1145,14 @@ export class GraphScene {
     if (this.edgeRebuildPending) {
       this.edgeRebuildPending = false;
       this.labelsRefreshPending = false;
+      const tr0 = performance.now();
       this.rebuildEdges();
+      if (inTransition) {
+        // P17-F.1: what a transition frame costs to re-route edges and place labels (measured, not assumed).
+        const ms = performance.now() - tr0;
+        this.stats.transitions.rebuildMs += ms;
+        this.stats.transitions.rebuildMaxMs = Math.max(this.stats.transitions.rebuildMaxMs, ms);
+      }
     } else if (this.labelsRefreshPending) {
       this.labelsRefreshPending = false;
       this.rebuildEdges(true);
@@ -1183,6 +1220,12 @@ export class GraphScene {
         l.sprite.texture = this.uiAtlas.get(key, l.w + 2 * l.margin, l.h + 2 * l.margin, (ctx) => l.paint(ctx, hover));
         (l.sprite as Sprite & { _k?: string })._k = key;
       }
+    }
+    // P17-F.1: ghosts are culled and textured like live displays (from the current atlas).
+    for (const g of this.trans?.ghosts.values() ?? []) {
+      const on = intersects(g.vnode, view, g.vnode.margin + (g.vnode.header ? g.vnode.header.h : 0));
+      g.display.container.visible = on && g.display.container.alpha > 0;
+      if (on) this.ensureNodeTexture(g.vnode, g.display);
     }
     this.stats.visibleNodes = visible;
     if (!this.exporting && this.keyboard?.active) {
@@ -1360,6 +1403,10 @@ export class GraphScene {
       const old = this.atlas;
       this.atlas = new Atlas(res);
       for (const d of this.displays.values()) d.texKey = undefined;
+      // P17-F.1 (P0 fix): a transition's ghosts are not in this.displays but still draw their old texture; without
+      // this they kept pointing at the retired atlas, which is destroyed one frame later, and drawing a destroyed
+      // texture threw inside the frame (WebGL then fell back to React Flow).
+      for (const g of this.trans?.ghosts.values() ?? []) g.display.texKey = undefined;
       // Visible items repaint in the next frame; the old pages stay valid until then.
       this.retireAtlas(old);
     }
@@ -1447,7 +1494,7 @@ export class GraphScene {
   }
 
   private invalidateSpriteTextures() {
-    for (const d of this.displays.values()) {
+    for (const d of [...this.displays.values(), ...[...(this.trans?.ghosts.values() ?? [])].map((g) => g.display)]) {
       d.texKey = undefined;
       if (d.sprite) d.sprite.texture = Texture.EMPTY;
     }

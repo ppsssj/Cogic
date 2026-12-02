@@ -4443,6 +4443,8 @@ async function verifyMotion(depthChange) {
   page.on("pageerror", (e) => { if (result.motion.pageErrors.length < 20) result.motion.pageErrors.push(String(e).slice(0, 500)); });
   const check = async (name, fn) => {
     if (aborted) return;
+    // MOTION_ONLY=2,3: setup plus the listed checks (a focused reproduction).
+    if (process.env.MOTION_ONLY && name !== "setup" && !process.env.MOTION_ONLY.split(",").some((k) => name.startsWith(k + "."))) return;
     try { result.checks[name] = { ok: true, detail: await fn() }; }
     catch (e) {
       const fallback = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => /webgl|fallback/.test(x.event)).slice(-5).map((x) => [x.event, JSON.stringify(x.detail).slice(0, 600)])).catch(() => null);
@@ -4455,7 +4457,7 @@ async function verifyMotion(depthChange) {
   await settle();
   const raw = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
   const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
-  const stats = () => exp(() => { const w = window.__cogicWebglStats; return { tr: JSON.parse(JSON.stringify(w.transitions)), setData: w.edgeWork.setData, nodeRebuilds: w.semantic.nodeRebuilds, atlasPaints: w.atlas.paints, atlas: { ...w.atlas }, edges: w.edges }; });
+  const stats = () => exp(() => { const w = window.__cogicWebglStats; return { tr: JSON.parse(JSON.stringify(w.transitions)), setData: w.edgeWork.setData, nodeRebuilds: w.semantic.nodeRebuilds, atlasPaints: w.atlas.paints, atlas: { ...w.atlas }, edges: w.edges, labelsReused: w.edgeWork.labelsReused ?? 0, meshUploads: w.edgeWork.mesh?.uploads ?? null }; });
   /** Waits until no transition runs (and the frame after it is drawn). */
   const idle = async () => { await frame.waitForFunction(() => !window.__cogicWebglStats?.transitions?.active, null, { timeout: 8000 }); await sleep(120); };
   const choose = async (mode, wait = true) => {
@@ -4748,6 +4750,79 @@ async function verifyMotion(depthChange) {
     return { exportBytes: fs.statSync(file).size, worstPx: tgt.worstPx };
   });
 
+  // ---- P17-F.1 geometry, on the drawn WebGL scene
+  await check("10. file-level relations start at the file header, never through its text", async () => {
+    await page.keyboard.press("Escape");
+    await choose("symbol"); await clickFit(); await settle();
+    const g = await geometry();
+    const byId = new Map(g.nodes.map((n) => [n.id, n]));
+    let module = 0, throughHeader = 0, wrong = [];
+    for (const e of g.edges) {
+      const s = byId.get(e.source);
+      if (!s?.header || !e.points.length || s.kind !== "file") continue;
+      const p = e.points[0], h = s.header;
+      module++;
+      const inside = p.x > h.x + 2 && p.x < h.x + h.w - 2 && p.y > h.y + 2 && p.y < h.y + h.h - 2;
+      const atRight = Math.abs(p.x - (h.x + h.w)) < 3 && p.y >= h.y && p.y <= h.y + h.h;
+      const below = Math.abs(p.y - (h.y + h.h)) < 3 && p.x >= h.x && p.x <= h.x + h.w;
+      const onSide = (Math.abs(p.x - s.rect.x) < 3 || Math.abs(p.x - (s.rect.x + s.rect.w)) < 3) && p.y >= h.y && p.y <= h.y + h.h;
+      if (inside) throughHeader++;
+      if (!(atRight || below || onSide)) wrong.push({ edge: e.id, start: [Math.round(p.x), Math.round(p.y)], header: [Math.round(h.x), Math.round(h.y), Math.round(h.w), Math.round(h.h)] });
+    }
+    if (throughHeader || wrong.length) throw new Error(`${throughHeader} start inside a header; ${wrong.length} not at the header: ${JSON.stringify(wrong.slice(0, 3))}`);
+    if (process.env.MOTION_SHOTS !== "0" && process.env.MOTION_DEST) {
+      const file = path.join(OUT, "P17F1-file-header-anchor.png");
+      await frame.locator(".canvasFlow").screenshot({ path: file });
+      fs.mkdirSync(process.env.MOTION_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.MOTION_DEST, path.basename(file)));
+    }
+    return { groupEdges: module, throughHeader };
+  });
+
+  await check("11. badges keep the node ratio at 100 / 75 / 50 / 25 % zoom", async () => {
+    await choose("file"); await clickFit(); await settle();
+    const out = [];
+    const box = await paneBox();
+    for (const zoom of [1, 0.75, 0.5, 0.25]) {
+      const vp = (await geometry()).viewport;
+      const cx = box.width / 2, cy = box.height / 2;
+      const wx = (cx - vp.x) / vp.zoom, wy = (cy - vp.y) / vp.zoom;
+      void wx; void wy;
+      // Wheel at the centre towards the zoom.
+      for (let i = 0; i < 40; i++) { const z = (await geometry()).viewport.zoom; if (Math.abs(z - zoom) / zoom < 0.04) break; await page.mouse.move(box.x + cx, box.y + cy); await page.mouse.wheel(0, z > zoom ? 40 : -40); await sleep(50); }
+      await idle(); await settle();
+      const g = await geometry();
+      const b = g.badges.find((x) => !x.covered) ?? g.badges[0];
+      const n = g.nodes.find((x) => x.header);
+      if (!b || !n) { out.push({ zoom, skipped: "no badge or group" }); continue; }
+      out.push({ zoom: +g.viewport.zoom.toFixed(3), badgeWorldW: +(b.rect.w / g.viewport.zoom).toFixed(1), groupWorldW: +(n.rect.w / g.viewport.zoom).toFixed(1), ratio: +(b.rect.w / n.rect.w).toFixed(4) });
+      if (process.env.MOTION_SHOTS !== "0" && process.env.MOTION_DEST) {
+        const file = path.join(OUT, `P17F1-badge-zoom-${Math.round(zoom * 100)}.png`);
+        await frame.locator(".canvasFlow").screenshot({ path: file });
+        fs.copyFileSync(file, path.join(process.env.MOTION_DEST, path.basename(file)));
+      }
+    }
+    const ratios = out.filter((r) => r.ratio).map((r) => r.ratio);
+    if (ratios.length >= 2 && Math.max(...ratios) / Math.min(...ratios) > 1.03) throw new Error("badge/node ratio changes with zoom: " + JSON.stringify(out));
+    return out;
+  });
+
+  await check("12. drawn cards stay inside their file group (render bounds)", async () => {
+    await choose("symbol"); await clickFit(); await settle();
+    const g = await geometry();
+    const parents = new Map((await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__.canvasSnapshot().nodes)).map((n) => [n.id, n.parent]));
+    const byId = new Map(g.nodes.map((n) => [n.id, n]));
+    const out = [];
+    for (const n of g.nodes) {
+      const p = byId.get(parents.get(n.id));
+      if (!p) continue;
+      const r = n.drawn ?? n.rect;
+      const tol = 1;
+      if (r.x < p.rect.x - tol || r.y < p.rect.y - tol || r.x + r.w > p.rect.x + p.rect.w + tol || r.y + r.h > p.rect.y + p.rect.h + tol) out.push({ id: n.id, parent: p.id, over: Math.round(Math.max(r.y + r.h - (p.rect.y + p.rect.h), r.x + r.w - (p.rect.x + p.rect.w), p.rect.x - r.x, p.rect.y - r.y)) });
+    }
+    if (out.length) throw new Error(`${out.length} drawn boxes outside their group: ${JSON.stringify(out.slice(0, 4))}`);
+    return { checked: g.nodes.length };
+  });
+
   await check("performance: frame times during transitions vs plain pan/zoom", async () => {
     await choose("symbol"); await page.keyboard.press("Escape"); await idle();
     const m0 = await memory();
@@ -4763,7 +4838,10 @@ async function verifyMotion(depthChange) {
     result.motion.perf = {
       plainPanZoom: plain, levelChanges: levels, groupToggles: groups,
       setData: s1.setData - s0.setData, nodeRebuilds: s1.nodeRebuilds - s0.nodeRebuilds, atlasPaints: s1.atlasPaints - s0.atlasPaints,
-      transitions: { started: s1.tr.started - s0.tr.started, completed: s1.tr.completed - s0.tr.completed, interrupted: s1.tr.interrupted - s0.tr.interrupted, frames: s1.tr.frames - s0.tr.frames },
+      transitions: { started: s1.tr.started - s0.tr.started, completed: s1.tr.completed - s0.tr.completed, interrupted: s1.tr.interrupted - s0.tr.interrupted, frames: s1.tr.frames - s0.tr.frames,
+        // P17-F.1: what a transition frame costs (scene-side): edge re-route + label placement, and the step itself.
+        rebuildMsTotal: +((s1.tr.rebuildMs ?? 0) - (s0.tr.rebuildMs ?? 0)).toFixed(1), rebuildMsPerFrame: +(((s1.tr.rebuildMs ?? 0) - (s0.tr.rebuildMs ?? 0)) / Math.max(1, s1.tr.frames - s0.tr.frames)).toFixed(2), rebuildMaxMs: +(s1.tr.rebuildMaxMs ?? 0).toFixed(2), stepMsPerFrame: +(((s1.tr.stepMs ?? 0) - (s0.tr.stepMs ?? 0)) / Math.max(1, s1.tr.frames - s0.tr.frames)).toFixed(3) },
+      labelsReused: s1.labelsReused - s0.labelsReused, meshUploads: s1.meshUploads - s0.meshUploads,
       levelPasses: (await raw()).projection.times.levelPasses - p0,
       atlas: { before: s0.atlas, after: s1.atlas },
       memory: { before: { heapMB: m0.heapMB, renderersMB: m0.renderersMB, gpuMB: m0.gpuMB }, after: { heapMB: m1.heapMB, renderersMB: m1.renderersMB, gpuMB: m1.gpuMB }, note: "no forced GC" },
