@@ -1027,6 +1027,8 @@ export class GraphScene {
         continue;
       }
       p.g.alpha = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
+      // A focus pulse is transient feedback, not graph content: never part of an export (P17-B).
+      p.g.visible = !this.exporting;
       const sc = p.s0 + (p.s1 - p.s0) * ease(t);
       p.g.scale.set(sc);
       again = true;

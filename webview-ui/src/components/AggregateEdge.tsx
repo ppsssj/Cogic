@@ -118,8 +118,9 @@ export function AggregateBadge({
         data-count={members.length}
         data-focus-related={focusRelated}
         aria-pressed={data.selected}
-        aria-label={`${kind}: ${members.length} relations from ${data.sourceName} to ${data.targetName}.${focusText} Show in Inspector.`}
-        title={`${data.sourceName} -> ${data.targetName}${focusText ? `
+        aria-label={`${kind}: ${members.length} distinct analyzed relations (not runtime call counts) from ${data.sourceName} to ${data.targetName}.${focusText} Show in Inspector.`}
+        title={`${data.sourceName} -> ${data.targetName}
+${members.length} distinct analyzed ${kind} relations (not runtime call counts)${focusText ? `
 ${focusText.trim()}` : ""}`}
         onFocus={handleFocus}
         onClick={(event) => {

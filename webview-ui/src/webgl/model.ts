@@ -1,5 +1,6 @@
 // Visual model for the WebGL renderer (P16): the same React Flow node and edge arrays CanvasPane passes to
 // <ReactFlow>, resolved to absolute boxes, z order, handle anchors and Canvas2D painters.
+import { groupCountText } from "../../../src/shared/semanticProjection";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
 
@@ -149,16 +150,16 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     const z = num(n.style?.zIndex) ?? n.zIndex ?? 0;
     if (n.type === "fileGroup" || n.type === "folderGroup") {
       const kind = n.type === "fileGroup" ? "file" : "folder";
-      const d = n.data as { collapsed?: boolean; transitionState?: string; title?: string; subtitle?: string; count?: number };
+      const d = n.data as { collapsed?: boolean; transitionState?: string; title?: string; subtitle?: string; count?: number; summary?: string };
       const w = num(n.style?.width) ?? 320;
       const h = num(n.style?.height) ?? 160;
       const p = kind === "file" ? "cgGroup" : "cgFolder";
       const groupStates = [n.selected ? `${p}--selected` : "", d.collapsed ? `${p}--collapsed` : "", d.transitionState ? `${p}--${d.transitionState}` : ""].filter(Boolean).join(" ");
       const gs = probe.groupStyle(kind, groupStates);
-      const header = headerBox(gs, w, d.title ?? "", d.subtitle ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed)));
+      const header = headerBox(gs, w, d.title ?? "", d.subtitle ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary));
       out.set(n.id, {
         id: n.id, kind, flow: n, order, z, x, y, w, h, alpha: focusContext ? 0.25 : 1,
-        key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}`,
+        key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}|${d.summary ?? ""}`,
         margin: Math.max(16, boxOverflow(gs.header.box)),
         header, collapsed: Boolean(d.collapsed), groupStates,
       });
@@ -204,8 +205,9 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
   return out;
 }
 
-export function countText(kind: "file" | "folder", count: number, collapsed: boolean) {
-  return kind === "file" ? (collapsed ? `${count} hidden` : `${count} nodes`) : collapsed ? `${count} files hidden` : `${count} files`;
+/** Shared with React Flow's group headers (P17-B): `summary` replaces the count in Overview. */
+export function countText(kind: "file" | "folder", count: number, collapsed: boolean, summary?: string) {
+  return groupCountText(kind, count, collapsed, summary);
 }
 
 /** The header box relative to its group (a centered or left-anchored max-content button). */
@@ -364,7 +366,7 @@ export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: Styl
   const bs: BoxStyle = hover ? gs.headerHover : h.box;
   paintBox(ctx, 0, 0, box.w, box.h, bs);
   const inner = box.w - 2 * h.padX - 2 * h.borderX;
-  const count = countText(kind, d.count ?? 0, Boolean(d.collapsed));
+  const count = countText(kind, d.count ?? 0, Boolean(d.collapsed), (d as { summary?: string }).summary);
   const countW = measureText(count, h.count);
   const path = ellipsize(d.subtitle ?? "", h.path, Math.max(0, inner - h.meta.gap - countW));
   const pathW = measureText(path, h.path);

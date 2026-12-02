@@ -1,0 +1,461 @@
+/**
+ * P17-B Semantic Projection: what the canvas draws for the analyzed graph, given the user's group state and the
+ * Semantic Zoom level. Shared by React Flow and WebGL (both draw CanvasPane's display nodes and edges), so the
+ * representative IDs, aggregate IDs and members are the same in both renderers.
+ *
+ *   Analyzed graph -> user group state -> semantic projection -> display graph -> React Flow / WebGL
+ *
+ * The analyzed graph is never changed. Relations are projected onto the visible representative of each endpoint
+ * (collapsed file or folder group, or the class card of a member) and aggregated with edgeAggregation.ts; every
+ * analyzed relation ends up in exactly one of: a drawn edge's members, a group's internal relations, or the
+ * excluded set (existing drawing policy), see checkEdgePartition.
+ */
+import { aggregateEdges, type DrawnEdge, type VisualEdge } from "./edgeAggregation";
+import type { GraphEdge, GraphNode, GraphPayload } from "./protocol";
+
+export const MODULE_CONTROL_HANDLE = "out-module";
+export const MODULE_DATAFLOW_HANDLE = "out-module-dataflow";
+
+// ---------- paths (moved unchanged from CanvasPane) ----------
+
+export function normalizePath(p: string) {
+  return p.replace(/\\/g, "/");
+}
+
+export function dirName(p: string) {
+  const norm = p.replace(/\\/g, "/");
+  const i = norm.lastIndexOf("/");
+  return i >= 0 ? norm.slice(0, i) : "";
+}
+
+export function folderKeyForFile(filePath: string) {
+  const normalizedDir = normalizePath(dirName(filePath));
+  return normalizedDir || ".";
+}
+
+export function getFolderPathChain(folderPath: string, workspaceRoot?: string | null) {
+  const normalizedFolder = normalizePath(folderPath) || ".";
+  if (normalizedFolder === ".") {return ["."];}
+
+  const normalizedRoot = workspaceRoot
+    ? normalizePath(workspaceRoot).replace(/\/+$/, "")
+    : null;
+  if (normalizedRoot) {
+    if (normalizedFolder === normalizedRoot) {
+      return [normalizedFolder];
+    }
+
+    const rootPrefix = `${normalizedRoot}/`;
+    if (normalizedFolder.startsWith(rootPrefix)) {
+      const relativePath = normalizedFolder.slice(rootPrefix.length);
+      const segments = relativePath.split("/").filter(Boolean);
+      if (!segments.length) {
+        return [normalizedFolder];
+      }
+
+      let currentPath = normalizedRoot;
+      return segments.map((segment) => {
+        currentPath = `${currentPath}/${segment}`;
+        return currentPath;
+      });
+    }
+  }
+
+  return [normalizedFolder];
+}
+
+export function getCollapsedFolderAncestorForFile(
+  filePath: string,
+  collapsedFolders: ReadonlySet<string>,
+  workspaceRoot?: string | null,
+) {
+  const folderPath = folderKeyForFile(filePath);
+  const folderChain = getFolderPathChain(folderPath, workspaceRoot);
+  return folderChain.find((ancestorPath) => collapsedFolders.has(ancestorPath)) ?? null;
+}
+
+export function buildFileGroupIdByFile(graph?: GraphPayload) {
+  const map = new Map<string, string>();
+  if (!graph) {return map;}
+
+  for (const node of graph.nodes) {
+    if (node.kind === "file") {
+      map.set(normalizePath(node.file), node.id);
+    }
+  }
+
+  for (const node of graph.nodes) {
+    const fileKey = normalizePath(node.file);
+    if (!map.has(fileKey)) {
+      map.set(fileKey, `file:${node.file}`);
+    }
+  }
+
+  return map;
+}
+
+// ---------- relations ----------
+
+export type ExcludedReason =
+  | "missing-endpoint" // an endpoint is not in the (filtered) graph
+  | "self-loop" // both ends map to the same anchor and are not two members of one class
+  | "file-endpoint" // a file node endpoint that is drawn only as a collapsed bridge or module top-level source
+  | "hidden-member-endpoint"; // an endpoint is a member drawn inside its class card, not as its own node
+
+export type EdgeProjection = {
+  drawn: DrawnEdge[];
+  /** Relations with both ends inside one collapsed group: not drawn, kept as that group's internal relations. */
+  internal: Array<{ id: string; kind: GraphEdge["kind"]; group: string; source: string; target: string }>;
+  /** Relations the existing drawing policy does not draw, with the reason. */
+  excluded: Array<{ id: string; kind: GraphEdge["kind"]; reason: ExcludedReason }>;
+};
+
+/**
+ * The drawn relations for the given collapsed file and folder paths (moved from CanvasPane's buildDrawnEdges;
+ * the drawn result is unchanged), plus where every other relation went.
+ */
+export function projectEdges(
+  graph: GraphPayload | undefined,
+  collapsedFiles: ReadonlySet<string> = new Set(),
+  collapsedFolders: ReadonlySet<string> = new Set(),
+  workspaceRoot?: string | null,
+): EdgeProjection {
+  const out: EdgeProjection = { drawn: [], internal: [], excluded: [] };
+  if (!graph) {return out;}
+
+  const existingNodeIds = new Set(graph.nodes.map((n) => n.id));
+  const collapsedNodeIds = new Set(
+    graph.nodes
+      .filter((n) => n.parentId && existingNodeIds.has(n.parentId))
+      .map((n) => n.id),
+  );
+  const parentIdByNodeId = new Map(
+    graph.nodes
+      .filter((n) => n.parentId && existingNodeIds.has(n.parentId))
+      .map((n) => [n.id, n.parentId as string]),
+  );
+
+  const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
+  const fileGroupIdByFile = buildFileGroupIdByFile(graph);
+  const visibleNodeKindById = new Map<string, GraphNode["kind"] | "fileGroup" | "folderGroup">();
+  for (const node of graph.nodes) {
+    const fileKey = normalizePath(node.file);
+    const collapsedFolderPath = getCollapsedFolderAncestorForFile(fileKey, collapsedFolders, workspaceRoot);
+    const visibleId =
+      node.kind !== "file" && collapsedFolderPath
+        ? `folder:${collapsedFolderPath}`
+        : node.kind !== "file" && collapsedFiles.has(fileKey)
+          ? (fileGroupIdByFile.get(fileKey) ?? `file:${node.file}`)
+          : (parentIdByNodeId.get(node.id) ?? node.id);
+    const visibleKind =
+      node.kind !== "file" && collapsedFolderPath
+        ? "folderGroup"
+        : node.kind !== "file" && collapsedFiles.has(fileKey)
+          ? "fileGroup"
+          : node.kind;
+    if (!visibleNodeKindById.has(visibleId)) {
+      visibleNodeKindById.set(visibleId, visibleKind);
+    }
+  }
+
+  const remapped: VisualEdge[] = [];
+  // A repeated relation ID counts once (as in aggregateEdges): classify only its first occurrence as internal or
+  // excluded; drawn occurrences are merged into one member by aggregateEdges.
+  const classified = new Set<string>();
+  for (const e of graph.edges) {
+    const sourceNode = nodeById.get(e.source);
+    const targetNode = nodeById.get(e.target);
+    if (!sourceNode || !targetNode) {
+      if (!classified.has(e.id)) {out.excluded.push({ id: e.id, kind: e.kind, reason: "missing-endpoint" });}
+      classified.add(e.id);
+      continue;
+    }
+
+    const sourceFileKey = normalizePath(sourceNode.file);
+    const targetFileKey = normalizePath(targetNode.file);
+    const sourceCollapsedFolderPath = getCollapsedFolderAncestorForFile(sourceFileKey, collapsedFolders, workspaceRoot);
+    const targetCollapsedFolderPath = getCollapsedFolderAncestorForFile(targetFileKey, collapsedFolders, workspaceRoot);
+    const sourceFolderCollapsed = Boolean(sourceCollapsedFolderPath);
+    const targetFolderCollapsed = Boolean(targetCollapsedFolderPath);
+    const sourceFileCollapsed = collapsedFiles.has(sourceFileKey);
+    const targetFileCollapsed = collapsedFiles.has(targetFileKey);
+
+    if (sourceFolderCollapsed && targetFolderCollapsed && sourceCollapsedFolderPath === targetCollapsedFolderPath) {
+      if (!classified.has(e.id)) {out.internal.push({ id: e.id, kind: e.kind, group: `folder:${sourceCollapsedFolderPath}`, source: e.source, target: e.target });}
+      classified.add(e.id);
+      continue;
+    }
+
+    if (sourceFileCollapsed && targetFileCollapsed && sourceFileKey === targetFileKey) {
+      const group = fileGroupIdByFile.get(sourceFileKey) ?? `file:${sourceNode.file}`;
+      if (!classified.has(e.id)) {out.internal.push({ id: e.id, kind: e.kind, group, source: e.source, target: e.target });}
+      classified.add(e.id);
+      continue;
+    }
+
+    const edge: VisualEdge = {
+      ...e,
+      source: sourceFolderCollapsed
+        ? `folder:${sourceCollapsedFolderPath}`
+        : sourceFileCollapsed
+          ? (fileGroupIdByFile.get(sourceFileKey) ?? `file:${sourceNode.file}`)
+          : (parentIdByNodeId.get(e.source) ?? e.source),
+      target: targetFolderCollapsed
+        ? `folder:${targetCollapsedFolderPath}`
+        : targetFileCollapsed
+          ? (fileGroupIdByFile.get(targetFileKey) ?? `file:${targetNode.file}`)
+          : (parentIdByNodeId.get(e.target) ?? e.target),
+      originalSource: e.source,
+      originalTarget: e.target,
+      sourceHandleId: sourceFolderCollapsed
+        ? (e.kind === "dataflow" ? "out-dataflow" : "out-control")
+        : sourceFileCollapsed
+          ? (e.kind === "dataflow" ? "out-dataflow" : "out-control")
+          : sourceNode.kind === "file"
+            ? (e.kind === "dataflow" ? MODULE_DATAFLOW_HANDLE : MODULE_CONTROL_HANDLE)
+            : (parentIdByNodeId.has(e.source) ? `out-child-${e.source}` : undefined),
+      targetHandleId: targetFolderCollapsed
+        ? (e.kind === "dataflow" ? "in-dataflow" : "in-control")
+        : targetFileCollapsed
+          ? (e.kind === "dataflow" ? "in-dataflow" : "in-control")
+          : (parentIdByNodeId.has(e.target) ? `in-child-${e.target}` : undefined),
+      collapsedBridge: sourceFolderCollapsed || targetFolderCollapsed || sourceFileCollapsed || targetFileCollapsed,
+    };
+    // Distinct members of one class share a rendered parent node but use separate child handles. Keep those
+    // edges; suppress true self-loops and collapsed groups that map both endpoints to the same visual anchor.
+    const keep = edge.source !== edge.target || (
+      edge.originalSource !== edge.originalTarget &&
+      Boolean(edge.sourceHandleId?.startsWith("out-child-") && edge.targetHandleId?.startsWith("in-child-"))
+    );
+    if (!keep) {
+      if (!classified.has(e.id)) {out.excluded.push({ id: e.id, kind: e.kind, reason: "self-loop" });}
+      classified.add(e.id);
+      continue;
+    }
+    remapped.push(edge);
+  }
+
+  for (const e of aggregateEdges(remapped)) {
+    const srcKind = visibleNodeKindById.get(e.source);
+    const tgtKind = visibleNodeKindById.get(e.target);
+    let reason: ExcludedReason | null = null;
+    if (!srcKind || !tgtKind) {
+      reason = "missing-endpoint";
+    } else {
+      // The file node is drawn as its group. A relation of the module's top-level code (source: the file node)
+      // is drawn from the group header; other file endpoints are drawn only as bridges.
+      const fromModuleTopLevel = srcKind === "file" && tgtKind !== "file";
+      if ((srcKind === "file" || tgtKind === "file") && !e.collapsedBridge && !fromModuleTopLevel) {reason = "file-endpoint";}
+      else if (collapsedNodeIds.has(e.source) || collapsedNodeIds.has(e.target)) {reason = "hidden-member-endpoint";}
+    }
+    if (reason) {
+      for (const m of e.members) {out.excluded.push({ id: m.id, kind: e.kind, reason });}
+    } else {
+      out.drawn.push(e);
+    }
+  }
+  return out;
+}
+
+/**
+ * Every analyzed relation ID in exactly one of drawn members, internal and excluded. Returns the problems found
+ * (missing, duplicated across or within classes, unknown), empty when the partition holds.
+ */
+export function checkEdgePartition(graph: GraphPayload | undefined, projection: EdgeProjection): string[] {
+  const problems: string[] = [];
+  const all = new Set((graph?.edges ?? []).map((e) => e.id));
+  const seen = new Map<string, string>();
+  const add = (id: string, where: string) => {
+    const before = seen.get(id);
+    if (before) {problems.push(`relation ${id} in ${before} and ${where}`);}
+    else {seen.set(id, where);}
+    if (!all.has(id)) {problems.push(`unknown relation ${id} in ${where}`);}
+  };
+  for (const e of projection.drawn) {for (const m of e.members) {add(m.id, `drawn ${e.id}`);}}
+  for (const e of projection.internal) {add(e.id, `internal ${e.group}`);}
+  for (const e of projection.excluded) {add(e.id, `excluded ${e.reason}`);}
+  for (const id of all) {if (!seen.has(id)) {problems.push(`relation ${id} missing`);}}
+  return problems;
+}
+
+/** Drawn edges never merge relations of different kinds or directions, and members keep their real endpoints. */
+export function checkDrawnEdgeKinds(graph: GraphPayload | undefined, drawn: readonly DrawnEdge[]): string[] {
+  const byId = new Map((graph?.edges ?? []).map((e) => [e.id, e]));
+  const problems: string[] = [];
+  for (const d of drawn) {
+    for (const m of d.members) {
+      const e = byId.get(m.id);
+      if (!e) {continue;}
+      if (e.kind !== d.kind) {problems.push(`${d.id} (${d.kind}) holds ${e.kind} relation ${m.id}`);}
+      if (e.source !== m.source || e.target !== m.target) {problems.push(`${d.id} member ${m.id} endpoints changed`);}
+    }
+  }
+  return problems;
+}
+
+// ---------- nodes ----------
+
+export type HiddenReason =
+  | "visible" // drawn as its own node
+  | "file-node" // a file node, drawn as its file group
+  | "class-member" // drawn as a row of its class card
+  | "file-collapsed" // inside a collapsed file group
+  | "folder-collapsed"; // inside a collapsed folder group
+
+export type NodeRepresentative = { visibleId: string; reason: HiddenReason };
+
+/** The drawn representative of every analyzed node for the given collapsed file and folder paths. */
+export function projectNodes(
+  graph: GraphPayload | undefined,
+  collapsedFiles: ReadonlySet<string>,
+  collapsedFolders: ReadonlySet<string>,
+  workspaceRoot?: string | null,
+): Map<string, NodeRepresentative> {
+  const out = new Map<string, NodeRepresentative>();
+  if (!graph) {return out;}
+  const existing = new Set(graph.nodes.map((n) => n.id));
+  const fileGroupIdByFile = buildFileGroupIdByFile(graph);
+  for (const n of graph.nodes) {
+    const fileKey = normalizePath(n.file);
+    const fileGroup = fileGroupIdByFile.get(fileKey) ?? `file:${n.file}`;
+    const folder = getCollapsedFolderAncestorForFile(fileKey, collapsedFolders, workspaceRoot);
+    if (n.kind === "file") {
+      out.set(n.id, folder ? { visibleId: `folder:${folder}`, reason: "folder-collapsed" } : { visibleId: fileGroup, reason: "file-node" });
+    } else if (folder) {
+      out.set(n.id, { visibleId: `folder:${folder}`, reason: "folder-collapsed" });
+    } else if (collapsedFiles.has(fileKey)) {
+      out.set(n.id, { visibleId: fileGroup, reason: "file-collapsed" });
+    } else if (n.parentId && existing.has(n.parentId)) {
+      out.set(n.id, { visibleId: n.parentId, reason: "class-member" });
+    } else {
+      out.set(n.id, { visibleId: n.id, reason: "visible" });
+    }
+  }
+  return out;
+}
+
+/**
+ * Nodes hidden by the semantic level and not by the user: drawn (or drawn as a class row) with the user's group
+ * state, but represented by a collapsed group in the projection.
+ */
+export function semanticallyHidden(
+  user: ReadonlyMap<string, NodeRepresentative>,
+  projected: ReadonlyMap<string, NodeRepresentative>,
+): Map<string, NodeRepresentative> {
+  const out = new Map<string, NodeRepresentative>();
+  for (const [id, p] of projected) {
+    const u = user.get(id);
+    if (u && u.visibleId !== p.visibleId && (p.reason === "file-collapsed" || p.reason === "folder-collapsed")) {out.set(id, p);}
+  }
+  return out;
+}
+
+// ---------- Detail ----------
+
+/**
+ * A function or method signature as the Inspector shows it (moved from Inspector's fmtSig): parameters with
+ * optional marks and types, and the return type, or the analyzer's signature text. Null when there is none.
+ */
+export function formatSignature(n: Pick<GraphNode, "sig" | "signature">): string | null {
+  if (n.sig && Array.isArray(n.sig.params)) {
+    const params = n.sig.params
+      .map((p) => {
+        const opt = p.optional ? "?" : "";
+        const ty = p.type ? `: ${p.type}` : "";
+        return `${p.name}${opt}${ty}`;
+      })
+      .join(", ");
+    const ret = n.sig.returnType ? `: ${n.sig.returnType}` : "";
+    return `(${params})${ret}`;
+  }
+  return n.signature?.trim() ? n.signature : null;
+}
+
+// ---------- Overview ----------
+
+/**
+ * Overview draws every file of the current graph as its collapsed file group, except files the user opened while
+ * in Overview (`openedInOverview`). Folders keep the user's state. The user's own collapsed set is not changed.
+ */
+export function overviewCollapsedFiles(visibleFiles: Iterable<string>, openedInOverview: ReadonlySet<string>): Set<string> {
+  const out = new Set<string>();
+  for (const f of visibleFiles) {if (!openedInOverview.has(f)) {out.add(f);}}
+  return out;
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Counts of what a file of the current graph contains (its file node excluded). */
+export function summarizeFile(nodes: readonly GraphNode[]): string {
+  let functions = 0, classes = 0, methods = 0, types = 0, external = 0;
+  for (const n of nodes) {
+    if (n.kind === "function") {functions++;}
+    else if (n.kind === "class") {classes++;}
+    else if (n.kind === "method") {methods++;}
+    else if (n.kind === "interface") {types++;}
+    else if (n.kind === "external") {external++;}
+  }
+  const parts = [
+    functions && plural(functions, "fn", "fn"),
+    classes && plural(classes, "class", "classes"),
+    methods && plural(methods, "method"),
+    types && plural(types, "type"),
+    external && plural(external, "external", "external"),
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "module code";
+}
+
+/** Files and code elements of the current graph inside a folder (recursively). */
+export function summarizeFolder(files: number, elements: number): string {
+  return `${plural(files, "file")} · ${plural(elements, "element")}`;
+}
+
+/** The count line of a group header, shared by both renderers; `summary` replaces it in Overview. */
+export function groupCountText(kind: "file" | "folder", count: number, collapsed: boolean, summary?: string) {
+  if (summary) {return summary;}
+  return kind === "file" ? (collapsed ? `${count} hidden` : `${count} nodes`) : collapsed ? `${count} files hidden` : `${count} files`;
+}
+
+// ---------- layout anchoring ----------
+
+type LayoutNode = {
+  id: string;
+  type?: string;
+  parentNode?: string;
+  position: { x: number; y: number };
+  style?: { width?: unknown; height?: unknown };
+};
+
+/**
+ * Keeps the Structure layout under the projection: every projected node that also exists in the Structure layout
+ * under the same parent takes its Structure position, and folder groups keep their Structure size. A file group
+ * collapsed by the projection keeps its own (small) size at its Structure position, so headers do not move and the
+ * layout engine is not run again for a level change.
+ */
+export function anchorToLayout<T extends LayoutNode>(projected: readonly T[], structure: readonly LayoutNode[]): T[] {
+  const byId = new Map(structure.map((n) => [n.id, n]));
+  return projected.map((n): T => {
+    const s = byId.get(n.id);
+    if (!s || s.parentNode !== n.parentNode) {return n;}
+    const keepSize = n.type === "folderGroup";
+    return {
+      ...n,
+      position: { ...s.position },
+      style: keepSize ? { ...n.style, width: s.style?.width, height: s.style?.height } : n.style,
+    } as T;
+  });
+}
+
+/** Absolute position of a node in a layout whose child positions are relative to their parent node. */
+export function absolutePosition(nodes: readonly LayoutNode[], id: string): { x: number; y: number } | null {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  let node = byId.get(id);
+  if (!node) {return null;}
+  let x = 0, y = 0;
+  for (let guard = 0; node && guard < 64; guard++) {
+    x += node.position.x;
+    y += node.position.y;
+    node = node.parentNode ? byId.get(node.parentNode) : undefined;
+  }
+  return { x, y };
+}
