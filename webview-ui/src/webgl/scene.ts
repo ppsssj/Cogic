@@ -209,7 +209,7 @@ export class GraphScene {
   private declutterTimer = 0;
   private lowDetail = createLowDetailMode();
   private dpr = window.devicePixelRatio || 1;
-  private hover: { kind: "child" | "header" | "badge"; id: string } | null = null;
+  private hover: { kind: "child" | "header" | "badge" | "card"; id: string } | null = null;
   private drag: { mode: "pan" | "node" | "pending"; startX: number; startY: number; vp: Viewport; node?: VNode; rel?: { x: number; y: number }; moved: boolean; pointerId: number } | null = null;
   private overrides = new Map<string, { x: number; y: number }>();
   private topologyKey = "";
@@ -606,7 +606,8 @@ export class GraphScene {
     const hoverHeader = this.hover?.kind === "header" && this.hover.id === v.id ? "h" : "";
     // The semantic token comes before the hover parts, which ensureNodeTexture reads from the end of the key.
     const semantic = v.kind === "code" && this.hideSecondaryText() ? "sz:overview" : "";
-    return `${v.key}|${semantic}|${hoverChild}|${hoverHeader}`;
+    const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
+    return `${v.key}|${semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
   }
 
   private ensureNodeTexture(v: VNode, d: NodeDisplay) {
@@ -618,7 +619,7 @@ export class GraphScene {
       const hoverChild = key.split("|").at(-2) || null;
       d.sprite.texture = this.atlas.get(key, (v.card?.w ?? v.w) + 2 * m, (v.card?.h ?? v.h) + 2 * m, (ctx) => {
         ctx.translate(m, m);
-        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:overview|"));
+        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:overview|"), key.split("|").at(-3) === "card");
       });
     } else {
       const hb = v.header!;
@@ -1305,6 +1306,8 @@ export class GraphScene {
         rect: toScreen(v.x, v.y, v.w, v.h),
         header: v.header ? toScreen(v.x + v.header.x, v.y + v.header.y, v.header.w, v.header.h) : null,
         children: (v.children ?? []).map((c) => ({ id: c.item.id, title: c.item.title, rect: toScreen(v.x + c.box.x, v.y + c.box.y, c.box.w, c.box.h) })),
+        // P17-C: the drawn card box (class cards: from the measured member rows), to compare with the layout box.
+        drawn: v.card ? toScreen(v.x, v.y, v.card.w, v.card.h) : null,
         // P17-A: the texture this card is currently drawn with leaves out the secondary text (null: not painted yet).
         secondaryHidden: v.kind === "code" ? (this.displays.get(v.id)?.texKey?.includes("|sz:overview|") ?? null) : null,
       })),
@@ -1451,6 +1454,8 @@ export class GraphScene {
     if (hit.type === "child" && (hit.item.onClick || hit.item.onDoubleClick)) next = { kind: "child", id: hit.item.id };
     else if (hit.type === "header") next = { kind: "header", id: hit.node.id };
     else if (hit.type === "badge") next = { kind: "badge", id: hit.label.badge!.info.id };
+    // P17-C: a code card under the pointer has its own hover state (distinct from selection and search).
+    else if (hit.type === "node" && hit.node.kind === "code") next = { kind: "card", id: hit.node.id };
     this.host.classList.toggle("cgWebgl--pointer", Boolean(next));
     if (next?.kind !== this.hover?.kind || next?.id !== this.hover?.id) {
       this.hover = next;

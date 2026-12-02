@@ -34,6 +34,7 @@ import { pipelineProfile, pipelineProfileEnabled } from "./pipelineProfile";
 import { SelectionOrder } from "./selectionOrder";
 import { DATAFLOW_MOTION_SETTING, parseDataflowMotionPolicy } from "../shared/dataflowMotion";
 import { parseSemanticZoomEnabled, SEMANTIC_ZOOM_SETTING } from "../shared/semanticZoom";
+import { parseCanvasRenderer } from "../shared/canvasRenderer";
 
 type AnalysisCacheEntry = {
   result: DepthAnalysisResult;
@@ -80,13 +81,11 @@ function getDataflowMotionPolicy() {
   );
 }
 
-/** Hidden experimental key (P16), like dataflowMotion: anything but "webgl" keeps React Flow. */
+/** Hidden key (P16): since P17-C WebGL is primary; only an explicit "reactflow" selects the legacy renderer. */
 const CANVAS_RENDERER_SETTING = "experimental.renderer";
 
 function getCanvasRenderer(): "reactflow" | "webgl" {
-  return vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(CANVAS_RENDERER_SETTING) === "webgl"
-    ? "webgl"
-    : "reactflow";
+  return parseCanvasRenderer(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(CANVAS_RENDERER_SETTING));
 }
 
 /** Hidden experimental key (P17-A), like the renderer: Semantic Zoom stays off unless set to true. */
