@@ -3231,6 +3231,8 @@ async function verifyHierarchical(depthChange) {
   result.ok = Object.values(result.checks).every((c) => c.ok);
 }
 
+
+
 // P17-C (MODE=design, RENDERER=default): WebGL as the default renderer (no renderer key in settings) and paired
 // before/after design screenshots. Each scene starts from Fit Graph and wheels at a point anchored to the layout
 // (a group's or card's top-left, which design changes do not move), so the same camera is reproduced on another
@@ -3439,6 +3441,32 @@ async function verifyDesign(depthChange) {
       const rec = await shot(`${theme}-5-selection-hover`, `selected ${fn.id}, hover ${other?.id ?? "none"}`, { hovered: other?.id ?? null });
       await page.mouse.move(5 + o.dx, 5 + o.dy);
       return rec;
+    });
+    // P17-C.1: search and selection on different cards, so each highlight is seen (and checked) on its own.
+    if (fn) await check(`${theme}: search vs selection`, async () => {
+      await focusOn(fn.id);
+      await wheelCentre(2);
+      const g = await geometry();
+      const r = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+      const name = (n) => n.title.replace(/^class /, "").replace(/\(\)$/, "");
+      const fnName = name(fn).toLowerCase();
+      const inView = (n) => n.rect.x > r.left + 10 && n.rect.x + n.rect.w < r.right - 60 && n.rect.y > r.top + 90 && n.rect.y + n.rect.h < r.bottom - 10;
+      const other = g.nodes.find((n) => n.kind === "code" && n.id !== fn.id && !n.children?.length && inView(n) && !name(n).toLowerCase().includes(fnName) && !fnName.includes(name(n).toLowerCase()));
+      if (!other) throw new Error("no second card in view");
+      const search = frame.locator('input[placeholder^="Search"]').first();
+      await search.fill(name(other));
+      await sleep(700);
+      await blur();
+      await settle();
+      const g2 = await geometry();
+      const st = (id) => g2.nodes.find((n) => n.id === id)?.states ?? null;
+      const hit = st(other.id), sel = st(fn.id);
+      const rec = await shot(`${theme}-7-search-vs-selection`, `selected ${fn.id}, search "${name(other)}"`, { searchHit: other.id, hitStates: hit, selectedStates: sel });
+      await search.fill("");
+      await sleep(400);
+      if (!hit?.includes("cgNode--searchHit") || hit.includes("cgNode--selected")) throw new Error(`search hit drawn as "${hit}"`);
+      if (!sel?.includes("cgNode--selected") || sel.includes("cgNode--searchHit")) throw new Error(`selection drawn as "${sel}"`);
+      return { searchHit: other.id, hitStates: hit, selected: fn.id, selectedStates: sel, file: rec.file };
     });
     if (fn) await check(`${theme}: search result`, async () => {
       await focusOn(fn.id);

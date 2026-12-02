@@ -1,8 +1,10 @@
 // Visual model for the WebGL renderer (P16): the same React Flow node and edge arrays CanvasPane passes to
 // <ReactFlow>, resolved to absolute boxes, z order, handle anchors and Canvas2D painters.
 import { groupCountText } from "../../../src/shared/semanticProjection";
+import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
-import type { BadgeSlot, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
+import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
+import { paintSymbolIcon, symbolIconKind } from "./symbolIcons";
 
 export type FlowNode = {
   id: string;
@@ -181,7 +183,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
       const slots = { e: style.errorBadge, w: style.warnBadge, k: style.kindBadge };
       const badgesW = badges.reduce((s, b, i) => s + badgeWidth(slots[b.k], b.text) + (i ? geo.badgeGap : 0), 0);
       const titleW = measureText(d.title ?? "", style.title);
-      const subW = measureText(d.subtitle ?? "", style.sub);
+      const subW = captionWidth(d.subtitle ?? "", style.caption);
       const content = Math.max(titleW + (badges.length ? geo.topGap + badgesW : 0), subW);
       w = Math.min(geo.maxWidth, Math.max(geo.minWidth, content + geo.padL + geo.padR + geo.borderL + geo.borderR));
     }
@@ -264,8 +266,31 @@ function paintBadge(ctx: CanvasRenderingContext2D, slot: BadgeSlot, text: string
   return w;
 }
 
-function paintHandle(ctx: CanvasRenderingContext2D, hb: HandleBox, ox: number, oy: number, W: number, H: number) {
-  paintBox(ctx, ox + hb.xa * W + hb.xb, oy + hb.ya * H + hb.yb, hb.w, hb.h, hb.box);
+function paintHandle(ctx: CanvasRenderingContext2D, hb: HandleBox, ox: number, oy: number, W: number, H: number, box: BoxStyle = hb.box) {
+  paintBox(ctx, ox + hb.xa * W + hb.xb, oy + hb.ya * H + hb.yb, hb.w, hb.h, box);
+}
+
+/** P17-C.1 caption: kind (caption style), separator, location; the location gives way first when space runs out. */
+function captionWidth(subtitle: string, st: CaptionStyle): number {
+  const { kind, location } = splitSymbolCaption(subtitle);
+  if (!kind) return measureText(location, st.loc);
+  return measureText(kind, st.kind) + measureText(CAPTION_SEPARATOR, st.sep) + measureText(location, st.loc);
+}
+
+function paintCaption(ctx: CanvasRenderingContext2D, subtitle: string, st: CaptionStyle, x: number, top: number, height: number, max: number) {
+  const { kind, location } = splitSymbolCaption(subtitle);
+  if (!kind) {
+    drawText(ctx, ellipsize(location, st.loc, max), st.loc, x, top, height);
+    return;
+  }
+  const kindText = ellipsize(kind, st.kind, max);
+  const kindW = measureText(kindText, st.kind);
+  drawText(ctx, kindText, st.kind, x, top, height);
+  const sepW = measureText(CAPTION_SEPARATOR, st.sep);
+  const rest = max - kindW - sepW;
+  if (kindText !== kind || rest <= measureText("…", st.loc)) return;
+  drawText(ctx, CAPTION_SEPARATOR, st.sep, x + kindW, top, height);
+  drawText(ctx, ellipsize(location, st.loc, rest), st.loc, x + kindW + sepW, top, height);
 }
 
 /** `hideSecondary` (P17-A Semantic Zoom Overview) leaves out the secondary text of the card and its rows. */
@@ -287,8 +312,9 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
     ctx.restore();
   }
   for (const id of ["in-control", "out-control", "in-dataflow", "out-dataflow"] as const) {
-    paintHandle(ctx, geo.handles[id], 0, 0, W, H);
+    paintHandle(ctx, geo.handles[id], 0, 0, W, H, st.handleBox);
   }
+  if (geo.icon) paintSymbolIcon(ctx, symbolIconKind(v.tone, d.kind), geo.icon.left, geo.icon.top, geo.icon.size, st.iconColor);
   const innerLeft = geo.borderL + geo.padL;
   const innerRight = W - geo.borderR - geo.padR;
   // badges, right-aligned
@@ -304,7 +330,7 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   });
   const titleMax = innerRight - innerLeft - (badges.length ? total + geo.topGap : 0);
   drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, geo.title.top, geo.title.height);
-  if (!hideSecondary) drawText(ctx, ellipsize(d.subtitle ?? "", st.sub, innerRight - innerLeft), st.sub, innerLeft, geo.sub.top, geo.sub.height);
+  if (!hideSecondary) paintCaption(ctx, d.subtitle ?? "", st.caption, innerLeft, geo.sub.top, geo.sub.height, innerRight - innerLeft);
   if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId, hideSecondary);
 }
 
@@ -336,8 +362,8 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
     ctx.globalAlpha *= cs.opacity;
     const y = box.y + cs.translateY;
     paintBox(ctx, box.x, y, box.w, box.h, cs.box);
-    paintHandle(ctx, cg.inHandle, box.x, y, box.w, box.h);
-    paintHandle(ctx, cg.outHandle, box.x, y, box.w, box.h);
+    paintHandle(ctx, cg.inHandle, box.x, y, box.w, box.h, cs.handleBox);
+    paintHandle(ctx, cg.outHandle, box.x, y, box.w, box.h, cs.handleBox);
     const badges: Array<{ slot: BadgeSlot; text: string }> = [];
     if ((item.diagnosticCount ?? 0) > 0) badges.push({ slot: cs.errorBadge, text: `ERROR ${item.diagnosticCount}` });
     if ((item.warningCount ?? 0) > 0) badges.push({ slot: cs.warnBadge, text: `WARN ${item.warningCount}` });
@@ -354,7 +380,7 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
     });
     const left = box.x + cg.title.left;
     drawText(ctx, ellipsize(item.title, cs.title, right - left - total - 8), cs.title, left, y + cg.title.top, cg.title.height);
-    if (!hideSecondary) drawText(ctx, ellipsize(item.subtitle, cs.sub, right - left), cs.sub, box.x + cg.sub.left, y + cg.sub.top, cg.sub.height);
+    if (!hideSecondary) paintCaption(ctx, item.subtitle, cs.caption, box.x + cg.sub.left, y + cg.sub.top, cg.sub.height, right - left);
     ctx.restore();
   }
 }

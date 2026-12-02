@@ -156,6 +156,8 @@ export type SceneStats = {
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 2.2;
 const SETTLE_MS = 180;
+// React Flow's default marker grey; WebGL draws an uncoloured arrowhead in the probed edge colour (P17-C.1), so the
+// head never outshines its edge. Kept for reference: React Flow still uses its own default.
 const DEFAULT_MARKER = "#b1b1b7";
 const DOT_COLOR = "#91919a";
 const AGGREGATE_LABEL_OFFSET = 26;
@@ -709,7 +711,7 @@ export class GraphScene {
         const dash = parseDash(e.style?.strokeDasharray);
         if (route) {
           const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
-          const markerStyle = toPixi(marker?.color ?? DEFAULT_MARKER);
+          const markerStyle = toPixi(marker?.color ?? css.color ?? DEFAULT_MARKER);
           const markerScale = ((marker?.width ?? 12.5) * width) / 20;
           if (marker && route.path.end && route.arrowScale !== markerScale) {
             route.arrow = tessellateArrow(route.path.end, route.path.angle, markerScale);
@@ -750,7 +752,7 @@ export class GraphScene {
           if (marker) {
             const last = cmds[cmds.length - 1];
             const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
-            const mc = toPixi(marker.color ?? DEFAULT_MARKER);
+            const mc = toPixi(marker.color ?? css.color ?? DEFAULT_MARKER);
             const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha;
             const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
             for (const g of target) {
@@ -1300,6 +1302,9 @@ export class GraphScene {
       nodes: this.drawOrder.map((v) => ({
         id: v.id,
         kind: v.kind,
+        tone: v.tone ?? null,
+        // P17-C.1: the card's state classes (selected, searchHit, connected, ...) as its texture was resolved
+        states: v.states ?? "",
         title: String((v.flow.data as { title?: string }).title ?? ""),
         collapsed: v.collapsed ?? null,
         selected: Boolean(v.flow.selected || (v.flow.data as { selected?: boolean }).selected),
