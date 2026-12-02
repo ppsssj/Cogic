@@ -37,6 +37,7 @@ declare global {
     __cogicWebglDebug?: {
       geometry: () => ReturnType<GraphScene["debugGeometry"]>;
       headerAt: (x: number, y: number) => string | null;
+      hitAt?: (x: number, y: number) => { type: string; id: string | null };
     };
   }
 }
@@ -97,7 +98,7 @@ export function PixiGraphCanvas(props: Props) {
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
-        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), headerAt: (x, y) => s.debugHeaderAt(x, y) };
+        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y) };
         setReady(true);
       })
       .catch((error) => {

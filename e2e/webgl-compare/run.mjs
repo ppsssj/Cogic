@@ -4457,7 +4457,7 @@ async function verifyMotion(depthChange) {
   await settle();
   const raw = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
   const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
-  const stats = () => exp(() => { const w = window.__cogicWebglStats; return { tr: JSON.parse(JSON.stringify(w.transitions)), setData: w.edgeWork.setData, nodeRebuilds: w.semantic.nodeRebuilds, atlasPaints: w.atlas.paints, atlas: { ...w.atlas }, edges: w.edges, labelsReused: w.edgeWork.labelsReused ?? 0, meshUploads: w.edgeWork.mesh?.uploads ?? null }; });
+  const stats = () => exp(() => { const w = window.__cogicWebglStats; if (!w) return { missing: true, tr: {}, setData: 0, nodeRebuilds: 0, atlasPaints: 0, atlas: {}, edges: 0, labelsReused: 0, meshUploads: null }; return { tr: JSON.parse(JSON.stringify(w.transitions)), setData: w.edgeWork.setData, nodeRebuilds: w.semantic.nodeRebuilds, atlasPaints: w.atlas.paints, atlas: { ...w.atlas }, edges: w.edges, labelsReused: w.edgeWork.labelsReused ?? 0, meshUploads: w.edgeWork.mesh?.uploads ?? null }; });
   /** Waits until no transition runs (and the frame after it is drawn). */
   const idle = async () => { await frame.waitForFunction(() => !window.__cogicWebglStats?.transitions?.active, null, { timeout: 8000 }); await sleep(120); };
   const choose = async (mode, wait = true) => {
@@ -4485,6 +4485,8 @@ async function verifyMotion(depthChange) {
     await frame.locator(".cgWebglKeyboard button").first().focus();
     await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`).focus();
     await page.keyboard.press("Enter");
+    // A focused keyboard control sits over its node and would take the next mouse click (existing P16 behaviour).
+    await exp(() => document.activeElement?.blur?.());
   };
   const nodeRect = (g, id) => g.nodes.find((x) => x.id === id)?.rect ?? null;
   /** Frame times while `act` runs (rAF gaps), long tasks, and the share of frames over 16.7 ms. */
@@ -4675,7 +4677,8 @@ async function verifyMotion(depthChange) {
     const t = list.find((c) => c.value.startsWith("group:file:"));
     if (t) { await press(t.value); await sleep(50); await press(t.value); await sleep(50); }
     await page.keyboard.press("Escape");
-    await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", null, { timeout: 8000 });
+    try { await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", null, { timeout: 8000 }); }
+    catch { const s = await raw(); throw new Error(`final mode ${s?.semanticZoom?.mode} applied ${s?.semanticZoom?.applied} suspended ${s?.semanticZoom?.suspended}; control ${await exp(() => document.querySelector(".viewControl")?.outerHTML?.slice(0, 300))}`); }
     await idle(); await settle();
     const s1 = await stats();
     const tgt = await atTarget();
@@ -4714,10 +4717,17 @@ async function verifyMotion(depthChange) {
     const card = g.nodes.find((n) => n.kind === "code" && !n.children?.length && n.rect.w > 30 && n.rect.x > pane.left + 10 && n.rect.y > pane.top + 60 && n.rect.y < pane.bottom - 60);
     if (!card) return { skipped: "no card in view" };
     const o = await frameOffset();
+    const hitBefore = await exp(({ x, y }) => window.__cogicWebglDebug.hitAt?.(x, y) ?? null, { x: card.rect.x + card.rect.w / 2, y: card.rect.y + card.rect.h / 2 });
     await page.mouse.click(card.rect.x + card.rect.w / 2 + o.dx, card.rect.y + card.rect.h / 2 + o.dy, { delay: 30 });
     await idle(); await settle();
     const s = await raw();
-    if (s.selectedNodeId !== card.id) throw new Error(`clicked ${card.id}, selected ${s.selectedNodeId}`);
+    if (s.selectedNodeId !== card.id) {
+      result.motion.hit8 = { hitBefore, card: card.id, groupHeaders: (await geometry()).nodes.filter((n) => n.header).map((n) => [n.id, n.header, n.rect]) };
+      const events = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => /click|select/.test(x.event)).slice(-6).map((x) => [x.event, JSON.stringify(x.detail).slice(0, 220)]));
+      const g2 = await geometry();
+      const here = g2.nodes.filter((n) => { const r = n.header ?? n.rect; const px = card.rect.x + card.rect.w / 2, py = card.rect.y + card.rect.h / 2; return px >= n.rect.x && px <= n.rect.x + n.rect.w && py >= n.rect.y && py <= n.rect.y + n.rect.h; }).map((n) => [n.id, n.kind, n.alpha, n.transitionState]);
+      throw new Error(`clicked ${card.id} (alpha ${card.alpha}, state ${card.transitionState}, shown ${card.containerAlpha}) at ${JSON.stringify(card.rect)}, selected ${s.selectedNodeId}; boxes under the point ${JSON.stringify(here)}; events ${JSON.stringify(events)}`);
+    }
     return { card: card.id };
   });
 
@@ -4736,7 +4746,7 @@ async function verifyMotion(depthChange) {
     await sleep(40);
     await toggle.click();
     await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 12000 });
-    const during = await stats();
+    const during = await stats(); // the trace's empty first step unmounts the WebGL canvas (no nodes): stats may be missing
     await toggle.click();
     await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.suspended === null, null, { timeout: 12000 });
     await idle(); await settle();
@@ -4751,6 +4761,8 @@ async function verifyMotion(depthChange) {
   });
 
   // ---- P17-F.1 geometry, on the drawn WebGL scene
+  // If a check stopped inside a trace, leave it (the View control is disabled during a trace).
+  if ((await raw())?.semanticZoom?.suspended === "trace") { await frame.locator("button[title^='Trace mode']").click().catch(() => {}); await sleep(1500); }
   await check("10. file-level relations start at the file header, never through its text", async () => {
     await page.keyboard.press("Escape");
     await choose("symbol"); await clickFit(); await settle();

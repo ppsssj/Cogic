@@ -490,6 +490,8 @@ export class GraphScene {
     this.rebuildNodes();
     this.ghostSink = null;
     this.trans = null;
+    // P17-G.1: a replaced transition is no longer active, whether or not a new one starts below.
+    this.stats.transitions.active = null;
     if (duration > 0) {
       const target = new Map<string, TreeBox>();
       for (const v of this.vnodes.values()) target.set(v.id, { x: v.x, y: v.y, w: v.w, h: v.h, alpha: v.alpha, parent: v.flow.parentNode ?? null });
@@ -1517,6 +1519,12 @@ export class GraphScene {
    * Read-only screen geometry for measurement harnesses (P16): the canvas has no DOM per node, so a harness
    * finds where to click here and then uses real mouse events.
    */
+  /** P17-G.1 diagnostics: what the hit test returns at a client point (type and node). */
+  debugHitAt(x: number, y: number) {
+    const hit = this.hitTest(x, y);
+    return { type: hit.type, id: "node" in hit ? hit.node.id : "label" in hit ? hit.label.badge?.info.id ?? null : null };
+  }
+
   debugHeaderAt(x: number, y: number) {
     const hit = this.hitTest(x, y);
     return hit.type === "header" ? hit.node.id : null;
@@ -1534,6 +1542,8 @@ export class GraphScene {
         tone: v.tone ?? null,
         // P17-C.1: the card's state classes (selected, searchHit, connected, ...) as its texture was resolved
         states: v.states ?? "",
+        // P17-G.1: hit testing skips nodes whose alpha is 0 (P16 "collapsing" state); exposed for diagnosis.
+        alpha: v.alpha, transitionState: (v.flow.data as { transitionState?: string }).transitionState ?? null, containerAlpha: this.displays.get(v.id)?.container.alpha ?? null,
         title: String((v.flow.data as { title?: string }).title ?? ""),
         collapsed: v.collapsed ?? null,
         selected: Boolean(v.flow.selected || (v.flow.data as { selected?: boolean }).selected),

@@ -1,3 +1,88 @@
+# P17-G.1 — Motion & visual release-blocker verification (handoff)
+
+Branch `verify/p17g1-motion-release-blockers` from P17-F.1 `cf51da3` (stacked on PR #75 → … → #67). Draft; do not
+merge. No new features; Semantic Zoom and Edge Focus stay off by default and were turned on only in the tests. Raw
+data: `C:\dev\p13\p17-data\p17g1-small*`.
+
+## Verdict: **BLOCKED_DEFECT**
+
+- **P0 WebGL fallback: resolved on the small fixture, with evidence.** The 5 real VS Code `MODE=motion` runs below
+  recorded **0** `canvas.webgl.fallback` events and **0** page errors. In each run, the failing scenario from P17-F
+  (check 2, Auto wheel level change across levels while zooming) passed on WebGL. Across all runs:
+  - about 70 animated transitions;
+  - 4–6 interruptions mid-flight per run;
+  - repeated atlas resolution changes from the zoom.
+
+  The cause found in P17-F.1 (transition ghosts drawing a retired atlas texture) and its fix are therefore supported
+  by the result. **Not yet confirmed on Hono** (not reached in the budget), so the release blocker is narrowed, not
+  lifted.
+- **Open defect (blocking): a mouse click on a card after the motion checks does not reach the card** (check 8).
+  - The scene's own hit test at the click point returns the card (`hitAt` = node `<card>`).
+  - The card's click handler never runs: no `canvas.node.click` is logged, and the selection stays where it was.
+  - So the click is lost between the browser and the scene's click handler: an element above the canvas at that
+    point, or the scene's click suppression after a drag.
+
+  Not yet determined: the next step is `document.elementFromPoint` at the click and the scene's `suppressClick` state.
+  It may be pre-existing (P16 input handling); this was not separated, so it is reported as a defect, not passed.
+- **Hono, badge scaling, Reduce Motion and frame sequences: not verified** (budget).
+
+## Small fixture, real VS Code, WebGL (`p17g1-small5`, the final run; runs 1–4 were the harness fixes below)
+
+| check | result |
+|---|---|
+| 1. View buttons, all levels | pass: animated, final drawn = layout (0 px), selection anchor 0 px, start 38–42 ms after the click |
+| 2. Auto wheel, cursor anchor | pass: symbol→file (selection anchor), file→symbol (cursor anchor, `via` same, error **0.94 px**) |
+| 3. group expand / collapse | pass: group 0 px, final = target |
+| 4. single / multi focus fade, hidden edges out of hit testing | pass (6 → 9 visible edges) |
+| 5. Inspector relation focus | pass (explicit edge drawn) |
+| 6. rapid input (6 View clicks + 2 toggles + Esc) | pass: 7 started, 6 interrupted, final exact (0 px) |
+| 7. pan and select during a transition | final layout exact; **the selection part hit the check 8 defect** |
+| 8. hit testing after a transition | **FAIL**: the open defect above |
+| 9. export and trace during a transition | pass: JPG written (324 KB), level kept, nothing left running, final exact |
+| 10. file-level relations start at the file header | pass (1 module edge, 0 through the header) |
+| 11. badge / node ratio at 100 / 75 / 50 / 25 % | **not verified**: the small fixture has no aggregate badge (Hono needed) |
+| 12. drawn cards inside their file group (render bounds) | pass (small fixture only; the tall-class case needs Hono) |
+
+**Performance** (small fixture; scene-side figures are the engine's own counters):
+
+| sample | frames | p50 / p95 / max (ms) | > 16.7 ms | long tasks |
+|---|---|---|---|---|
+| plain pan and zoom | 736 | 9.3 / 10.2 / 10.8 | 0 % | 0 |
+| 10 level changes | 1957 | 9.3 / 10.1 / 10.9 | 0 % | 0 |
+| 6 group toggles | 241 | 9.3 / 10.2 / 10.5 | 0 % | 0 |
+
+- **Per transition frame:** edge re-route and label placement averaged **0.13 ms** (max 0.30 ms); the transition step
+  averaged 0.15 ms. Over 394 transition frames in 17 transitions: 22 `setData`, 22 node rebuilds, 10 atlas paints.
+- **Label reuse:** 0 labels reused, because this fixture has no labels or badges. The effect of P17-F.1's label sprite
+  reuse is **not measured**.
+- These are one small graph on this machine (~105 fps), not a claim about Hono or other hardware.
+
+## Fixed during this verification
+
+- **Scene diagnostics bug:** `stats.transitions.active` stayed set when a new data change replaced a running
+  transition without starting one, which made the harness wait forever. It is now cleared on every replacement
+  (`scene.ts`). No visual effect.
+- **Harness:**
+  - blur after keyboard-layer activation;
+  - `stats()` tolerates the WebGL canvas being unmounted during a trace's empty first step (existing behaviour);
+  - leave trace mode if a check stopped inside it;
+  - report the actual mode when check 6 times out;
+  - diagnostics for check 8: card alpha and state, the boxes under the point, the click and select events, and the
+    scene's own `hitAt`.
+- **Diagnostics added to the scene:** `debugHitAt`, and alpha, P16 transition state and shown alpha per node in
+  `debugGeometry`.
+
+## Not run (budget or limits), and carried over
+
+- **Hono:** all of §3 of the brief, frame sequences and screenshots (`Desktop\Cogic-Semantic-Zoom\P17-G1\` empty),
+  badge scaling at four zooms, render containment with tall class cards, Reduce Motion, and the label-reuse
+  measurement.
+- Still open: Hono's long moves; edges crossing unrelated cards; the React Flow fallback showing 0 nodes after a forced
+  context loss (P17-G.2); the CSP check; the 650-node fixture; the 2 VS Code-hosted unit files; cumulative
+  regressions.
+
+---
+
 # P17-F.1 — Motion stabilization & visual geometry (handoff)
 
 Branch `feat/p17f1-motion-stabilization` from P17-F `9addbce` (stacked on PR #74 → … → #67). Draft; do not merge.
