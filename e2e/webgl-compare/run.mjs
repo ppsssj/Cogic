@@ -60,7 +60,7 @@ const baseSettings = {
   "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
 };
 // P17-A: the hidden Semantic Zoom setting; SEMANTIC_ZOOM=1 starts with it on, MODE=semantic toggles it live.
-let semanticSetting = process.env.SEMANTIC_ZOOM === "1" || MODE === "sz4";
+let semanticSetting = process.env.SEMANTIC_ZOOM === "1" || MODE === "sz4" || MODE === "focus";
 // P17-C: RENDERER=default (or r null) writes no renderer key, so the extension's own default applies; THEME sets
 // workbench.colorTheme (MODE=design switches it live).
 let themeSetting = process.env.THEME ?? null;
@@ -138,7 +138,7 @@ async function setup() {
   await quick("Control+P", FILE, path.basename(FILE));
   await page.keyboard.press("Control+B");
   await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
-  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design" || MODE === "sz4") {
+  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design" || MODE === "sz4" || MODE === "focus") {
     // E6 screenshots: the Cogic group fills the editor area (this recreates the webview, so before the frame lookup).
     await quick("Control+Shift+P", ">View: Toggle Maximize Editor Group", "Toggle Maximize Editor Group");
     await quick("Control+Shift+P", ">Notifications: Clear All Notifications", "Clear All Notifications");
@@ -3751,6 +3751,404 @@ async function verifySz4(depthChange) {
   result.ok = Object.values(result.checks).every((c) => c.ok);
 }
 
+// P17-D.1: Edge Focus and Inspector multi-focus, WebGL (Semantic Zoom on so every level can be checked).
+// FOCUS_OPEN opens a file first (Hono: context.ts); FOCUS_DEST copies screenshots; FOCUS_SHOTS=0 skips them.
+async function verifyFocus(depthChange) {
+  result.checks = {};
+  result.focus = { changes: [], shots: [], memory: null };
+  const check = async (name, fn) => {
+    if (aborted) return;
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
+  };
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await settle();
+  const raw = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const snap = async () => {
+    const s = await raw();
+    const webgl = await exp(() => {
+      const w = window.__cogicWebglStats;
+      const keys = [...document.querySelectorAll(".cgWebglKeyboard button")].map((b) => b.value);
+      return { edges: w.edges, setData: w.edgeWork.setData, edgeRebuilds: w.edgeWork.rebuilds, nodeRebuilds: w.semantic.nodeRebuilds, drawCalls: w.lastDrawCalls, atlas: { ...w.atlas }, meshVertexBytes: w.edgeWork.mesh?.vertexBytes ?? null, routesBuilt: w.edgeWork.routesBuilt, routesReused: w.edgeWork.routesReused, keyboardEdges: keys.filter((k) => k.startsWith("edge:")).map((k) => k.slice(5)).sort(), badges: window.__cogicWebglDebug.geometry().badges.length };
+    });
+    return {
+      f: s.edgeFocus, sz: s.semanticZoom, p: s.projection, viewport: (await canvasState()).viewport,
+      selectedNodeId: s.selectedNodeId, selectedNodeIds: s.selectedNodeIds, effective: s.effective, graph: s.graph,
+      inspector: await frame.locator(".selectedNodeView").getAttribute("data-node-id", { timeout: 300 }).catch(() => null),
+      requests: sentRequests().size, canvasRenders: s.canvasRenders, webgl, edges: s.edges,
+      bar: await exp(() => { const b = document.querySelector(".cgFocusBar"); return b ? { nodes: +b.dataset.focusNodes, edges: +b.dataset.focusEdges, chips: [...b.querySelectorAll(".cgFocusChip")].map((c) => c.dataset.focusId), paused: b.classList.contains("cgFocusBar--paused") } : null; }),
+    };
+  };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /** The relations a focus must draw, from the analyzed relations (independent of the canvas's own scope). */
+  const expected = (s, nodes, edges = []) => {
+    const want = new Set();
+    for (const [id, src, tgt] of s.f.relations) if (nodes.includes(src) || nodes.includes(tgt) || edges.includes(id)) want.add(id);
+    return want;
+  };
+  /** Every drawn edge holds a wanted relation, every wanted drawn relation is drawn, and WebGL holds exactly these. */
+  const scoped = (s, want) => {
+    const p = [];
+    const drawnMembers = new Map(s.edges.map((e) => [e.id, e.aggregate?.members ?? [e.id]]));
+    for (const e of s.edges) {
+      const members = e.aggregate?.members ?? null;
+      const holds = members ? members.some((m) => want.has(m)) : want.has(e.id) || [...want].some((w) => e.id.includes(w));
+      if (!holds) p.push(`edge ${e.id} drawn without a focused relation`);
+    }
+    if (s.f.visibleEdges !== s.edges.length) p.push(`visible ${s.f.visibleEdges} vs drawn ${s.edges.length}`);
+    if (s.webgl.edges !== s.edges.length) p.push(`WebGL holds ${s.webgl.edges} edges, canvas ${s.edges.length}`);
+    if (!same(s.webgl.keyboardEdges, s.edges.map((e) => e.id).sort())) p.push("WebGL edge hit targets differ from the visible edges");
+    void drawnMembers;
+    return p;
+  };
+  const keepNav = (a, b, { selection = true } = {}) => {
+    const p = [];
+    if (selection && (a.selectedNodeId !== b.selectedNodeId || !same(a.selectedNodeIds, b.selectedNodeIds))) p.push(`selection ${a.selectedNodeId} -> ${b.selectedNodeId}`);
+    if (selection && a.inspector !== b.inspector) p.push(`Inspector ${a.inspector} -> ${b.inspector}`);
+    if (!same(a.effective, b.effective)) p.push("user group state changed");
+    if (a.graph !== b.graph) p.push("analyzed graph changed");
+    if (a.requests !== b.requests) p.push("analysis requested");
+    return p;
+  };
+  const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
+  const offset = async () => frameOffset();
+  /** A code card of the current camera with relations, not `except`. */
+  const pickNode = async (s, except = [], minRel = 1) => {
+    const g = await geometry();
+    const r = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    const relCount = new Map();
+    for (const [, src, tgt] of s.f.relations) { relCount.set(src, (relCount.get(src) ?? 0) + 1); relCount.set(tgt, (relCount.get(tgt) ?? 0) + 1); }
+    const cands = g.nodes.filter((n) => n.kind === "code" && !n.children?.length && !except.includes(n.id) && (relCount.get(n.id) ?? 0) >= minRel
+      && n.rect.x > r.left + 10 && n.rect.x + n.rect.w < r.right - 60 && n.rect.y > r.top + 60 && n.rect.y + n.rect.h < r.bottom - 60 && n.rect.w > 30);
+    cands.sort((a, b) => (relCount.get(b.id) ?? 0) - (relCount.get(a.id) ?? 0));
+    return cands[0] ?? null;
+  };
+  const clickCard = async (n, ctrl = false) => {
+    const o = await offset();
+    if (ctrl) await page.keyboard.down("Control");
+    await page.mouse.click(n.rect.x + n.rect.w / 2 + o.dx, n.rect.y + Math.min(18, n.rect.h / 2) + o.dy, { delay: 40 });
+    if (ctrl) await page.keyboard.up("Control");
+    await sleep(500);
+    await settle();
+  };
+  const emptyPoint = async () => {
+    const point = await exp(() => {
+      const r = document.querySelector(".canvasFlow").getBoundingClientRect();
+      const boxes = window.__cogicWebglDebug.geometry().nodes.map((n) => n.header ?? n.rect);
+      const codes = window.__cogicWebglDebug.geometry().nodes.filter((n) => n.kind === "code").map((n) => n.rect);
+      for (const fy of [0.9, 0.5, 0.2]) for (const fx of [0.05, 0.5, 0.25, 0.75]) {
+        const x = r.x + r.width * fx, y = r.y + r.height * fy;
+        if (document.elementFromPoint(x, y)?.matches(".cgWebgl > canvas") && ![...boxes, ...codes].some((n) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)) return { x, y };
+      }
+      return null;
+    });
+    const o = await offset();
+    return point ? { x: point.x + o.dx, y: point.y + o.dy } : null;
+  };
+  const choose = async (mode) => {
+    await frame.locator(`.viewOption[data-view="${mode}"]`).click();
+    await frame.waitForFunction((m) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === m, mode, { timeout: 8000 });
+    await settle();
+  };
+  const lastChange = async () => {
+    await sleep(250);
+    const c = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.focusChanges ?? []).at(-1) ?? null);
+    if (c?.stableAt && c.requestedAt) { const e = { toStableMs: +(c.stableAt - c.requestedAt).toFixed(1), toCommitMs: +(c.committedAt - c.requestedAt).toFixed(1), scopeMs: +c.scopeMs.toFixed(2), visibleEdges: c.visibleEdges }; result.focus.changes.push(e); return e; }
+    return null;
+  };
+  const shoot = async (key, note) => {
+    if (process.env.FOCUS_SHOTS === "0") return null;
+    const s = await snap();
+    const file = path.join(OUT, `P17D1-${key}.png`);
+    await frame.locator("#root").screenshot({ path: file });
+    if (process.env.FOCUS_DEST) { fs.mkdirSync(process.env.FOCUS_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.FOCUS_DEST, path.basename(file))); }
+    const rec = { key, note, file: path.basename(file), level: s.sz.applied, mode: s.sz.mode, viewport: s.viewport, focus: s.f.focus, visibleEdges: s.f.visibleEdges, drawnEdges: s.f.drawnEdges };
+    result.focus.shots.push(rec);
+    return rec;
+  };
+
+  // Setup: Symbol level (manual), optional file opened, a readable camera.
+  let A = null, B = null, C = null, cam = null;
+  await check("setup: Symbol level and all edges drawn", async () => {
+    await choose("symbol");
+    if (process.env.FOCUS_OPEN) {
+      await frame.locator(".cgWebglKeyboard button").first().focus();
+      await sleep(150);
+      const v = await exp((open) => [...document.querySelectorAll(".cgWebglKeyboard button")].find((b) => b.value.startsWith("group:file:") && b.value.includes(open) && b.getAttribute("aria-expanded") === "false")?.value ?? null, process.env.FOCUS_OPEN);
+      if (v) { await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(v)}]`).focus(); await page.keyboard.press("Enter"); await settle(); }
+    }
+    await clickFit();
+    await settle();
+    const s = await snap();
+    A = await pickNode(s);
+    if (!A) throw new Error("no code card with relations in view");
+    // Camera: Focus Selection on A at 1.2, then out to a readable overview of its neighbourhood.
+    await clickCard(A);
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(900);
+    const box = await paneBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < Number(process.env.FOCUS_OUT ?? 3); i++) { await page.mouse.wheel(0, 120); await sleep(90); }
+    await settle();
+    await page.keyboard.press("Escape");
+    await sleep(400);
+    await settle();
+    const all = await snap();
+    cam = all.viewport;
+    if (all.f.applied || all.f.visibleEdges !== all.f.drawnEdges) throw new Error(`not all edges after Esc: ${all.f.visibleEdges}/${all.f.drawnEdges}`);
+    if (all.bar) throw new Error("focus bar shown without focus");
+    result.focus.all = { drawnEdges: all.f.drawnEdges, webglEdges: all.webgl.edges, drawCalls: all.webgl.drawCalls, badges: all.webgl.badges, meshVertexBytes: all.webgl.meshVertexBytes };
+    await shoot("1-all-edges", "No focus: every relation that passes the filters");
+    A = (await pickNode(all)) ?? A;
+    return { A: A.id, camera: cam, ...result.focus.all };
+  });
+
+  await check("1. node click: only its direct incoming and outgoing relations", async () => {
+    const before = await snap();
+    await clickCard(A);
+    const s = await snap();
+    await lastChange();
+    const p = [...scoped(s, expected(s, [A.id]))];
+    if (!same(s.f.focus, { nodes: [A.id], edges: [] })) p.push(`focus ${JSON.stringify(s.f.focus)}`);
+    if (s.selectedNodeId !== A.id || s.inspector !== A.id) p.push(`selection ${s.selectedNodeId} / Inspector ${s.inspector}`);
+    if (s.edges.length >= before.edges.length) p.push(`edges not reduced: ${before.edges.length} -> ${s.edges.length}`);
+    if (!s.bar || s.bar.nodes !== 1) p.push("focus bar");
+    if (s.webgl.nodeRebuilds - before.webgl.nodeRebuilds > 1 || s.webgl.setData - before.webgl.setData > 1) p.push(`rebuilds ${JSON.stringify([before.webgl, s.webgl])}`);
+    if (p.length) throw new Error(p.join("; "));
+    result.focus.single = { visibleEdges: s.edges.length, drawnEdges: s.f.drawnEdges, drawCalls: s.webgl.drawCalls, badges: s.webgl.badges, meshVertexBytes: s.webgl.meshVertexBytes, setData: s.webgl.setData - before.webgl.setData, nodeRebuilds: s.webgl.nodeRebuilds - before.webgl.nodeRebuilds, routesBuilt: s.webgl.routesBuilt - before.webgl.routesBuilt };
+    await shoot("2-single-focus", `Single focus: ${A.id}`);
+    return result.focus.single;
+  });
+
+  await check("2. another node: the focus is replaced", async () => {
+    const s0 = await snap();
+    B = await pickNode(s0, [A.id]);
+    if (!B) throw new Error("no second card");
+    await clickCard(B);
+    const s = await snap();
+    const p = [...scoped(s, expected(s, [B.id]))];
+    if (!same(s.f.focus, { nodes: [B.id], edges: [] })) p.push(`focus ${JSON.stringify(s.f.focus)}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { B: B.id, visibleEdges: s.edges.length };
+  });
+
+  await check("3. Ctrl/Cmd click: multi-focus union; multi-selection kept", async () => {
+    const s0 = await snap();
+    C = await pickNode(s0, [A.id, B.id]);
+    if (!C) throw new Error("no third card");
+    await clickCard(C, true);
+    const s = await snap();
+    await lastChange();
+    const p = [...scoped(s, expected(s, [B.id, C.id]))];
+    if (!same(s.f.focus, { nodes: [B.id, C.id], edges: [] })) p.push(`focus ${JSON.stringify(s.f.focus)}`);
+    if (!same([...s.selectedNodeIds].sort(), [B.id, C.id].sort())) p.push(`multi-selection ${s.selectedNodeIds}`);
+    const ids = s.edges.map((e) => e.id);
+    if (new Set(ids).size !== ids.length) p.push("an edge drawn twice");
+    await shoot("3-multi-focus", `Multi-focus: ${B.id} + ${C.id} (Ctrl click)`);
+    // Ctrl click again removes C from the focus.
+    await clickCard(C, true);
+    const r = await snap();
+    if (!same(r.f.focus.nodes, [B.id])) p.push(`after removing C: ${JSON.stringify(r.f.focus)}`);
+    await clickCard(C, true);
+    if (p.length) throw new Error(p.join("; "));
+    return { focus: s.f.focus.nodes, visibleEdges: s.edges.length };
+  });
+
+  // Inspector: the primary selection is C (last Ctrl click); its relation cards carry focus toggles.
+  let inspectorNode = null, inspectorEdge = null;
+  await check("4. Inspector: add a related node; selection, Inspector and camera kept", async () => {
+    const a = await snap();
+    const btns = await exp(() => [...document.querySelectorAll(".evidenceFocusBtn[data-focus-node]")].map((b) => ({ id: b.dataset.focusNode, on: b.getAttribute("aria-pressed") })));
+    const pick = btns.find((b) => b.on === "false" && !a.f.focus.nodes.includes(b.id));
+    if (!pick) throw new Error("no Inspector node toggle: " + JSON.stringify(btns).slice(0, 200));
+    inspectorNode = pick.id;
+    await frame.locator(`.evidenceFocusBtn[data-focus-node=${JSON.stringify(pick.id)}]`).first().click();
+    await sleep(400);
+    await settle();
+    const b = await snap();
+    await lastChange();
+    const p = [...keepNav(a, b), ...scoped(b, expected(b, [...a.f.focus.nodes, pick.id]))];
+    if (!sameViewport(a.viewport, b.viewport)) p.push("camera moved");
+    if (!same(b.f.focus.nodes, [...a.f.focus.nodes, pick.id])) p.push(`focus ${JSON.stringify(b.f.focus)}`);
+    const on = await exp((id) => document.querySelector(`.evidenceFocusBtn[data-focus-node=${JSON.stringify(id)}]`)?.getAttribute("aria-pressed"), pick.id);
+    if (on !== "true") p.push("toggle not shown as on");
+    if (p.length) throw new Error(p.join("; "));
+    await shoot("4-inspector-node-focus", `Inspector: ${pick.id} added to the focus`);
+    return { added: pick.id, focus: b.f.focus.nodes, visibleEdges: b.edges.length };
+  });
+
+  await check("5. Inspector: focus one relation; ends emphasised, drawn distinctly", async () => {
+    const a = await snap();
+    const btns = await exp(() => [...document.querySelectorAll(".evidenceFocusBtn[data-focus-edge]")].map((b) => b.dataset.focusEdge));
+    if (!btns.length) throw new Error("no Inspector relation toggle");
+    inspectorEdge = btns[0];
+    await frame.locator(`.evidenceFocusBtn[data-focus-edge=${JSON.stringify(inspectorEdge)}]`).first().click();
+    await sleep(400);
+    await settle();
+    const b = await snap();
+    const p = [...keepNav(a, b), ...scoped(b, expected(b, b.f.focus.nodes, [inspectorEdge]))];
+    if (!b.f.scope?.explicitEdgeIds.includes(inspectorEdge)) p.push("not explicit in the scope");
+    if (!b.f.explicitDrawnIds.length) p.push("no edge drawn as explicit");
+    if (!b.f.highlightedIds.length) p.push("ends not emphasised");
+    if (!sameViewport(a.viewport, b.viewport)) p.push("camera moved");
+    if (p.length) throw new Error(p.join("; "));
+    await shoot("5-inspector-edge-focus", `Inspector: relation ${inspectorEdge} focused (its ends emphasised)`);
+    return { edge: inspectorEdge, explicitDrawn: b.f.explicitDrawnIds, emphasised: b.f.highlightedIds };
+  });
+
+  await check("6. individual removal: the explicit relation and the Inspector node, from the focus bar", async () => {
+    const a = await snap();
+    await frame.locator(`.cgFocusChip[data-focus-id=${JSON.stringify(inspectorEdge)}] .cgFocusChipRemove`).click();
+    await sleep(300); await settle();
+    const b = await snap();
+    const p = [];
+    if (b.f.focus.edges.length) p.push(`edge still focused ${b.f.focus.edges}`);
+    // The relation stays drawn if it touches a focused node (removal is not hiding).
+    const stays = b.f.relations.some(([id, s, t]) => id === inspectorEdge && (b.f.focus.nodes.includes(s) || b.f.focus.nodes.includes(t)));
+    const drawn = b.edges.some((e) => (e.aggregate?.members ?? [e.id]).includes(inspectorEdge) || e.id === inspectorEdge);
+    if (stays && !drawn) p.push("relation hidden although a focused node holds it");
+    const more = await frame.locator(".cgFocusMore").count();
+    if (more && !(await frame.locator(`.cgFocusChip[data-focus-id=${JSON.stringify(inspectorNode)}]`).count())) await frame.locator(".cgFocusMore").click();
+    await frame.locator(`.cgFocusChip[data-focus-id=${JSON.stringify(inspectorNode)}] .cgFocusChipRemove`).click();
+    await sleep(300); await settle();
+    const c = await snap();
+    if (c.f.focus.nodes.includes(inspectorNode)) p.push("Inspector node still focused");
+    p.push(...keepNav(a, c), ...scoped(c, expected(c, c.f.focus.nodes)));
+    if (p.length) throw new Error(p.join("; "));
+    return { relationStillDrawn: stays, focus: c.f.focus };
+  });
+
+  await check("7. pan keeps the focus", async () => {
+    const a = await snap();
+    await pan();
+    await settle();
+    const b = await snap();
+    const p = [];
+    if (!same(a.f.focus, b.f.focus)) p.push("focus changed");
+    if (sameViewport(a.viewport, b.viewport)) p.push("camera did not move");
+    if (b.webgl.setData !== a.webgl.setData) p.push("pan rebuilt the scene");
+    if (p.length) throw new Error(p.join("; "));
+    return { focus: b.f.focus.nodes.length, setData: b.webgl.setData - a.webgl.setData };
+  });
+
+  await check("8. focus across Folder / File / Symbol / Detail", async () => {
+    const a = await snap();
+    const out = {};
+    for (const level of ["folder", "file", "detail", "symbol"]) {
+      await choose(level);
+      const s = await snap();
+      const p = [...keepNav(a, s)];
+      if (!same(s.f.focus, a.f.focus)) p.push("focus IDs changed");
+      if (s.sz.applied !== level) p.push(`level ${s.sz.applied}`);
+      const want = expected(s, a.f.focus.nodes);
+      for (const e of s.edges) {
+        const members = e.aggregate?.members;
+        if (members && !members.some((m) => want.has(m))) p.push(`${level}: aggregate ${e.id} without a focused member`);
+      }
+      if (s.f.focusedMembers > s.f.visibleMembers) p.push("focused > total");
+      if (s.webgl.edges !== s.edges.length) p.push("WebGL edges differ");
+      if (p.length) throw new Error(`${level}: ${p.join("; ")}`);
+      out[level] = { visibleEdges: s.edges.length, drawnEdges: s.f.drawnEdges, focusedMembers: s.f.focusedMembers, visibleMembers: s.f.visibleMembers, representatives: s.f.scope?.representatives };
+      if (level === "folder") await shoot("6-folder-level-focus", `Folder level with the focus (${a.f.focus.nodes.length} nodes)`);
+    }
+    const back = await snap();
+    if (!same(back.edges.map((e) => e.id).sort(), a.edges.map((e) => e.id).sort())) throw new Error("Symbol after the round trip differs");
+    return out;
+  });
+
+  await check("9. search and Inspector keep working; focus independent of search", async () => {
+    const a = await snap();
+    const search = frame.locator('input[placeholder^="Search"]').first();
+    await search.fill(A.title?.replace(/\(\)$/, "") ?? "a");
+    await sleep(700);
+    await settle();
+    const b = await snap();
+    await search.fill("");
+    await sleep(500);
+    await settle();
+    const c = await snap();
+    const p = [];
+    if (!same(a.f.focus, b.f.focus) || !same(a.edges.map((e) => e.id), b.edges.map((e) => e.id))) p.push("search changed the focus");
+    if (!same(a.f.focus, c.f.focus)) p.push("focus lost after search");
+    if (b.inspector !== a.inspector) p.push("Inspector changed by search");
+    if (p.length) throw new Error(p.join("; "));
+    return { focus: c.f.focus.nodes.length };
+  });
+
+  await check("10. trace pauses the focus and restores it", async () => {
+    const a = await snap();
+    const toggle = frame.locator("button[title^='Trace mode']");
+    await toggle.click();
+    await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 12000 });
+    const next = frame.getByRole("button", { name: "->", exact: true }).first();
+    for (let i = 0; i < 2; i++) { await next.click({ timeout: 8000 }); await sleep(400); }
+    const during = await snap();
+    await toggle.click();
+    await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.suspended === null, null, { timeout: 12000 });
+    await settle();
+    await sleep(800);
+    const after = await snap();
+    const p = [];
+    if (during.f.applied || !during.f.paused) p.push(`during trace: applied ${during.f.applied}, paused ${during.f.paused}`);
+    if (during.f.visibleEdges !== during.f.drawnEdges) p.push("trace edges filtered by the focus");
+    if (!same(after.f.focus, a.f.focus)) p.push(`focus after trace ${JSON.stringify(after.f.focus)} vs ${JSON.stringify(a.f.focus)}`);
+    if (!after.f.applied) p.push("focus not re-applied after trace");
+    if (p.length) throw new Error(p.join("; "));
+    return { during: { paused: during.f.paused, bar: during.bar }, after: after.f.focus };
+  });
+
+  await check("11. clear: Clear button, empty-canvas click and Esc restore every relation", async () => {
+    await choose("symbol");
+    const p = [];
+    const restoreAll = (s, how) => { if (s.f.applied || s.f.visibleEdges !== s.f.drawnEdges || s.bar) p.push(`${how}: ${s.f.visibleEdges}/${s.f.drawnEdges}`); };
+    await frame.locator(".cgFocusClear").click(); await sleep(300); await settle();
+    restoreAll(await snap(), "Clear");
+    await shoot("7-after-clear", "After Clear: every relation again");
+    const n = await pickNode(await snap());
+    await clickCard(n);
+    const pt = await emptyPoint();
+    if (pt) { await page.mouse.click(pt.x, pt.y, { delay: 40 }); await sleep(400); await settle(); restoreAll(await snap(), "empty canvas click"); }
+    else p.push("no empty canvas point");
+    await clickCard(n);
+    await frame.locator("body").press("Escape").catch(() => page.keyboard.press("Escape"));
+    await sleep(400); await settle();
+    restoreAll(await snap(), "Esc");
+    if (p.length) throw new Error(p.join("; "));
+    return { ok: true };
+  });
+
+  await check("performance: 20 focus changes", async () => {
+    const s0 = await snap();
+    const m0 = await memory();
+    const cards = [];
+    for (let i = 0; i < 4; i++) { const n = await pickNode(await snap(), cards.map((c) => c.id)); if (n) cards.push(n); }
+    if (!cards.length) throw new Error("no cards");
+    const before = (await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.focusChanges ?? []).length));
+    for (let i = 0; i < 20; i++) { await clickCard(cards[i % cards.length], i % 3 === 2); }
+    await page.keyboard.press("Escape");
+    await sleep(400); await settle();
+    const s1 = await snap();
+    const m1 = await memory();
+    const changes = await exp((n) => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.focusChanges ?? []).slice(n).filter((c) => c.stableAt && c.requestedAt).map((c) => ({ toStableMs: c.stableAt - c.requestedAt, toCommitMs: c.committedAt - c.requestedAt, scopeMs: c.scopeMs })), before);
+    const pick = (k) => changes.map((c) => c[k]).sort((a, b) => a - b);
+    const q = (arr, f) => (arr.length ? +arr[Math.min(arr.length - 1, Math.floor(f * arr.length))].toFixed(2) : null);
+    result.focus.perf = {
+      changes: changes.length,
+      toStableMs: { p50: q(pick("toStableMs"), 0.5), max: q(pick("toStableMs"), 1) },
+      toCommitMs: { p50: q(pick("toCommitMs"), 0.5), max: q(pick("toCommitMs"), 1) },
+      scopeMs: { p50: q(pick("scopeMs"), 0.5), max: q(pick("scopeMs"), 1) },
+      setData: s1.webgl.setData - s0.webgl.setData, nodeRebuilds: s1.webgl.nodeRebuilds - s0.webgl.nodeRebuilds,
+      routesBuilt: s1.webgl.routesBuilt - s0.webgl.routesBuilt, routesReused: s1.webgl.routesReused - s0.webgl.routesReused,
+      atlas: { before: s0.webgl.atlas, after: s1.webgl.atlas },
+      memory: { before: { heapMB: m0.heapMB, renderersMB: m0.renderersMB, gpuMB: m0.gpuMB }, after: { heapMB: m1.heapMB, renderersMB: m1.renderersMB, gpuMB: m1.gpuMB }, note: "no forced GC" },
+    };
+    return result.focus.perf;
+  });
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
 async function verifyDesign(depthChange) {
   result.checks = {};
   result.design = { scenes: [], cost: {} };
@@ -4050,6 +4448,8 @@ try {
     await verifyDesign(depthChange);
   } else if (MODE === "hsz") {
     await verifyHierarchical(depthChange);
+  } else if (MODE === "focus") {
+    await verifyFocus(depthChange);
   } else if (MODE === "sz4") {
     await verifySz4(depthChange);
   } else if (MODE === "semantic") {

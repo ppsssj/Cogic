@@ -1153,3 +1153,120 @@
   will-change: transform;
   z-index: 7002;
 }
+
+/* ---------- P17-D.1 Edge Focus bar (WebGL) ---------- */
+
+.cgFocusBar {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(460px, calc(100% - 28px));
+  padding: 5px 6px 5px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--vscode-editor-background, #1e1e1e) 92%, var(--vscode-editor-foreground, #ccc) 8%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 14%, transparent), 0 1px 3px rgba(0, 0, 0, 0.18);
+  color: var(--vscode-editor-foreground, #ccc);
+  font-size: 11px;
+}
+
+.cgFocusBar--raised {
+  bottom: 58px;
+}
+
+.cgFocusBarTitle {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cgFocusBarCount,
+.cgFocusBarPaused {
+  font-weight: 400;
+  color: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 58%, transparent);
+}
+
+.cgFocusBarChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cgFocusBarChips--expanded {
+  max-height: 96px;
+  overflow-y: auto;
+}
+
+.cgFocusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 150px;
+  height: 20px;
+  padding: 0 2px 0 7px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 9%, transparent);
+}
+
+.cgFocusChip--edge {
+  color: #38bdf8;
+}
+
+.cgFocusChipLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vscode-editor-foreground, #ccc);
+}
+
+.cgFocusChipRemove,
+.cgFocusMore,
+.cgFocusClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.cgFocusChipRemove {
+  width: 16px;
+  height: 16px;
+  color: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 62%, transparent);
+}
+
+.cgFocusMore,
+.cgFocusClear {
+  height: 20px;
+  padding: 0 7px;
+}
+
+.cgFocusClear {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.cgFocusChipRemove:hover,
+.cgFocusMore:hover,
+.cgFocusClear:hover {
+  background: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 12%, transparent);
+}
+
+.cgFocusChipRemove:focus-visible,
+.cgFocusMore:focus-visible,
+.cgFocusClear:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, #38bdf8);
+  outline-offset: 1px;
+}
+
+.cgFocusBar--paused .cgFocusBarChips {
+  opacity: 0.6;
+}

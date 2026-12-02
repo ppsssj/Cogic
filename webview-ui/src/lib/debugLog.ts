@@ -19,6 +19,9 @@ type WebviewDebugStore = {
   restoredAfterFit?: number;
   /** Profile-only P17-B level changes: controller change, React commit, two animation frames later. */
   lodTransitions?: Array<{ lod: string | null; changedAt: number | null; committedAt: number; stableAt?: number; displayNodes: number; displayEdges: number }>;
+  /** P17-D.1: when App last changed the Edge Focus, and each focus change as the canvas committed and drew it. */
+  focusRequestedAt?: number;
+  focusChanges?: Array<{ requestedAt: number | null; committedAt: number; stableAt?: number; visibleEdges: number; scopeMs: number }>;
   /** Profile-only record of every group toggle callback and the state it acted on. */
   groupToggles?: GroupToggleTrace[];
   /** Profile-only stages of graph snapshot exports (sizes, times, JS heap). */

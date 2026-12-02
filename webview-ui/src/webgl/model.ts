@@ -149,7 +149,8 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
 
   nodes.forEach((n, order) => {
     const { x, y } = abs(n);
-    const focusContext = n.className?.includes("cgFocus--context");
+    // Focus mode's context nodes (0.25), and P17-D.1 Edge Focus's unrelated nodes (0.5: dim, text still readable).
+    const focusAlpha = n.className?.includes("cgFocus--context") ? 0.25 : n.className?.includes("cgFocus--dim") ? 0.5 : 1;
     const z = num(n.style?.zIndex) ?? n.zIndex ?? 0;
     if (n.type === "fileGroup" || n.type === "folderGroup") {
       const kind = n.type === "fileGroup" ? "file" : "folder";
@@ -161,7 +162,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
       const gs = probe.groupStyle(kind, groupStates);
       const header = headerBox(gs, w, d.title ?? "", d.subtitle ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary));
       out.set(n.id, {
-        id: n.id, kind, flow: n, order, z, x, y, w, h, alpha: focusContext ? 0.25 : 1,
+        id: n.id, kind, flow: n, order, z, x, y, w, h, alpha: focusAlpha,
         key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}|${d.summary ?? ""}`,
         margin: Math.max(16, boxOverflow(gs.header.box)),
         header, collapsed: Boolean(d.collapsed), groupStates,
@@ -200,7 +201,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     const childKey = children.map((c) => `${c.id}:${c.title}:${c.subtitle}:${c.kind}:${c.selected ? 1 : 0}${c.focusContext ? 1 : 0}:${c.diagnosticCount ?? 0}/${c.warningCount ?? 0}`).join(",");
     out.set(n.id, {
       id: n.id, kind: "code", flow: n, order, z, x, y, w, h,
-      alpha: d.transitionState === "collapsing" ? 0 : focusContext ? 0.25 : 1,
+      alpha: d.transitionState === "collapsing" ? 0 : focusAlpha,
       key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${childKey}`,
       margin: Math.max(24, boxOverflow(style.box)),
       tone, states, badgeSig, children: childBoxes, card,
