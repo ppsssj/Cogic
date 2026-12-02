@@ -41,6 +41,10 @@ import {
   Crosshair,
   Focus as FocusIcon,
   Loader2,
+  CircleX,
+  Info,
+  FileCode2,
+  Folder,
   RotateCcw,
   TriangleAlert,
   Network,
@@ -79,6 +83,7 @@ import { classCardHeight, CODE_CARD } from "../../../src/shared/graphSizeSpec";
 import { splitSymbolCaption, CAPTION_SEPARATOR } from "../../../src/shared/symbolCaption";
 import { ICON_STROKE_PX, symbolIconKind } from "../webgl/symbolIcons";
 import { SYMBOL_ICONS, type SymbolIconKind } from "../webgl/symbolIconSets";
+import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
@@ -690,6 +695,24 @@ function SymbolIconSvg({ kind }: { kind: SymbolIconKind }) {
   );
 }
 
+/** P17-G.1d: a diagnostic badge, severity icon and count (the WebGL painter draws the same; diagIcons.ts). */
+function DiagBadge({ kind, count, className }: { kind: DiagKind; count: number; className: "cgDiagBadge" | "cgChildDiagBadge" }) {
+  const icon = DIAG_ICONS[kind];
+  const label = `${count} ${kind === "error" ? (count === 1 ? "error" : "errors") : count === 1 ? "warning" : "warnings"}`;
+  return (
+    <div className={`${className} ${className}--${kind === "error" ? "error" : "warning"}`} title={label} aria-label={label}>
+      <span className="cgDiagIcon" aria-hidden="true">
+        <svg viewBox={icon.viewBox.join(" ")} focusable="false">
+          {icon.parts.map((part, i) => (
+            <path key={i} d={part.d} fill="none" stroke="currentColor" strokeWidth={DIAG_ICON_STROKE} strokeLinecap="round" strokeLinejoin="round" />
+          ))}
+        </svg>
+      </span>
+      {count}
+    </div>
+  );
+}
+
 /** Kind · location as separate parts (styled by .cgDesign), the same split WebGL paints. */
 function Caption({ text, prefix }: { text: string; prefix: "cgNode" | "cgChild" }) {
   const { kind, location } = splitSymbolCaption(text);
@@ -751,6 +774,7 @@ function CodeNode({
         data.highlighted ? "cgNode--connected" : "",
         data.searchHit ? "cgNode--searchHit" : "",
         isSelected ? "cgNode--selected" : "",
+        (data.diagnosticCount ?? 0) > 0 ? "cgNode--hasError" : (data.warningCount ?? 0) > 0 ? "cgNode--hasWarning" : "",
         data.transitionState ? `cgNode--${data.transitionState}` : "",
       ].join(" ")}
       onDoubleClick={handleChildDoubleClick(data.onDoubleClick)}
@@ -788,18 +812,8 @@ function CodeNode({
       <div className="cgNodeTop">
         <div className="cgNodeTitle">{data.title}</div>
         <div className="cgNodeBadges">
-          {(data.diagnosticCount ?? 0) > 0 ? (
-            <div
-              className={["cgDiagBadge", "cgDiagBadge--error"].join(" ")}
-            >
-              {`ERROR ${data.diagnosticCount ?? 0}`}
-            </div>
-          ) : null}
-          {(data.warningCount ?? 0) > 0 ? (
-            <div className={["cgDiagBadge", "cgDiagBadge--warning"].join(" ")}>
-              {`WARN ${data.warningCount ?? 0}`}
-            </div>
-          ) : null}
+          {(data.diagnosticCount ?? 0) > 0 ? <DiagBadge kind="error" count={data.diagnosticCount ?? 0} className="cgDiagBadge" /> : null}
+          {(data.warningCount ?? 0) > 0 ? <DiagBadge kind="warning" count={data.warningCount ?? 0} className="cgDiagBadge" /> : null}
           {badge ? <div className="cgBadge">{badge.toUpperCase()}</div> : null}
         </div>
       </div>
@@ -848,26 +862,8 @@ function CodeNode({
               <div className="cgChildTop">
                 <div className="cgChildTitle">{child.title}</div>
                 <div className="cgChildBadgeWrap">
-                  {(child.diagnosticCount ?? 0) > 0 ? (
-                    <div
-                      className={[
-                        "cgChildDiagBadge",
-                        "cgChildDiagBadge--error",
-                      ].join(" ")}
-                    >
-                      {`ERROR ${child.diagnosticCount ?? 0}`}
-                    </div>
-                  ) : null}
-                  {(child.warningCount ?? 0) > 0 ? (
-                    <div
-                      className={[
-                        "cgChildDiagBadge",
-                        "cgChildDiagBadge--warning",
-                      ].join(" ")}
-                    >
-                      {`WARN ${child.warningCount ?? 0}`}
-                    </div>
-                  ) : null}
+                  {(child.diagnosticCount ?? 0) > 0 ? <DiagBadge kind="error" count={child.diagnosticCount ?? 0} className="cgChildDiagBadge" /> : null}
+                  {(child.warningCount ?? 0) > 0 ? <DiagBadge kind="warning" count={child.warningCount ?? 0} className="cgChildDiagBadge" /> : null}
                   <div className="cgChildBadge">{child.kind.toUpperCase()}</div>
                 </div>
               </div>
@@ -2001,9 +1997,11 @@ export const CanvasPane = memo(function CanvasPane({
   onTracePrev,
   onTraceNext,
   onTraceFinish,
-  onRootSlot,
+  onShowDiagnostics,
+  traceMode = false,
+  traceScope = "single-file",
+  onTraceScopeChange,
   workspaceRoot,
-  onOpenScaffoldModal,
   onRegisterSnapshotExporter,
   selectedAggregate,
   onSelectAggregate,
@@ -2201,15 +2199,9 @@ export const CanvasPane = memo(function CanvasPane({
     nodeId: string;
     token: number;
   } | null>(null);
-  const [layoutState, setLayoutState] = useState<CollapseLayoutState>({
-    key: "",
-    collapsedFilePaths: [],
-    collapsingFilePaths: [],
-    expandingFilePaths: [],
-    collapsedFolderPaths: [],
-    collapsingFolderPaths: [],
-    expandingFolderPaths: [],
-  });
+  // P17-G.1d: collapse state per layout key (a few recent keys). A trace shows other files under another key; its
+  // expansions no longer replace the explored graph's manual collapse state, so leaving the trace restores it.
+  const [layoutStates, setLayoutStates] = useState<Record<string, CollapseLayoutState>>({});
   const cancelCanvasFocus = useCallback(() => {
     setCanvasFocusRequest(null);
   }, []);
@@ -2289,13 +2281,18 @@ export const CanvasPane = memo(function CanvasPane({
       visibleFolderPaths,
     ],
   );
-  const baseLayoutState =
-    layoutState.key === layoutStateKey ? layoutState : defaultLayoutState;
+  const baseLayoutState = layoutStates[layoutStateKey] ?? defaultLayoutState;
   const updateLayoutState = useCallback(
     (updater: (current: CollapseLayoutState) => CollapseLayoutState) => {
-      setLayoutState((current) =>
-        updater(current.key === layoutStateKey ? current : defaultLayoutState),
-      );
+      setLayoutStates((all) => {
+        const current = all[layoutStateKey] ?? defaultLayoutState;
+        const next = updater(current);
+        if (next === current) return all;
+        const out: Record<string, CollapseLayoutState> = { ...all, [layoutStateKey]: next };
+        const keys = Object.keys(out);
+        for (const k of keys.slice(0, Math.max(0, keys.length - LAYOUT_STATE_KEYS_KEPT))) delete out[k];
+        return out;
+      });
     },
     [defaultLayoutState, layoutStateKey],
   );
@@ -3702,26 +3699,14 @@ export const CanvasPane = memo(function CanvasPane({
     onOpenNode?.(graphNode);
   };
 
+  // P17-G.1d: the canvas context menu opened Scaffold Lab, which is removed. The browser menu stays suppressed on the
+  // canvas (as before), and a right click on a code node still selects it.
   const handleCanvasContextMenu = (event: ReactDomMouseEvent<HTMLElement>) => {
     const target = event.target as HTMLElement | null;
     if (target?.closest("button, input, textarea, select, a")) {
       return;
     }
-
     event.preventDefault();
-    pushWebviewDebugEvent("canvas.contextMenu.openScaffold", {
-      selectedNodeId,
-      hasData,
-      visibleHasData,
-      clientX: event.clientX,
-      clientY: event.clientY,
-      ...getGraphCounts(graph),
-    });
-    onOpenScaffoldModal?.({
-      clientX: event.clientX,
-      clientY: event.clientY,
-      targetContext: "canvas",
-    });
   };
 
   const handleNodeContextMenu = (
@@ -3730,42 +3715,10 @@ export const CanvasPane = memo(function CanvasPane({
   ) => {
     event.preventDefault();
     event.stopPropagation();
-
-    const graphNode = graph?.nodes.find((candidate) => candidate.id === node.id) ?? null;
-    pushWebviewDebugEvent("canvas.node.contextMenu.openScaffold", {
-      nodeId: node.id,
-      visibleKind: node.data.kind,
-      graphNodeKind: graphNode?.kind ?? null,
-      filePath: graphNode?.file ?? ("file" in node.data ? node.data.file : null),
-      selectedNodeId,
-      hasData,
-      visibleHasData,
-      clientX: event.clientX,
-      clientY: event.clientY,
-      ...getGraphCounts(graph),
-    });
-    const targetFilePath =
-      node.data.kind === "folder"
-        ? null
-        : "file" in node.data
-          ? node.data.file
-          : graphNode?.file ?? null;
-    const targetFolderPath =
-      node.data.kind === "folder"
-        ? node.data.path
-        : targetFilePath
-          ? folderKeyForFile(targetFilePath)
-          : null;
+    pushWebviewDebugEvent("canvas.node.contextMenu", { nodeId: node.id, visibleKind: node.data.kind, selectedNodeId });
     if (node.data.kind !== "folder") {
       onSelectNode(node.id);
     }
-    onOpenScaffoldModal?.({
-      clientX: event.clientX,
-      clientY: event.clientY,
-      targetContext: node.data.kind === "folder" ? "folder" : "file",
-      targetFilePath,
-      targetFolderPath,
-    });
   };
 
   const onZoomIn = () => rfRef.current?.zoomIn?.();
@@ -4285,7 +4238,7 @@ export const CanvasPane = memo(function CanvasPane({
             Generate from active file
           </button>
         </div>
-        {traceVisible ? (
+        {traceVisible || traceMode ? (
           <div style={{ marginTop: 8 }}>{renderTraceControls()}</div>
         ) : null}
       </div>
@@ -4293,8 +4246,18 @@ export const CanvasPane = memo(function CanvasPane({
 
   // P17-G.1c: the trace stepper on the shared overlay surface (no inline colours). The button texts stay ("<-", "->",
   // "끝"): they are its accessible names.
+  // P17-G.1d: the scope selector moved here from the header (same handler and options); the stepper is unchanged.
+  const renderTraceScope = () => (
+    <label className="cgTraceScope" title="Choose how far trace mode can expand">
+      <select value={traceScope} onChange={(e) => onTraceScopeChange?.(e.target.value as "single-file" | "current-depth")} aria-label="Trace scope">
+        <option value="single-file">Single File</option>
+        <option value="current-depth">Current Depth</option>
+      </select>
+    </label>
+  );
   const renderTraceControls = () => (
     <div className="cgTraceControls">
+      {traceMode ? renderTraceScope() : null}
       <button className="btnGhost cgTraceStep" onClick={onTracePrev} disabled={traceCursor <= 0}>
         {"<-"}
       </button>
@@ -4420,12 +4383,27 @@ export const CanvasPane = memo(function CanvasPane({
                 ) : null}
               </div>
 
+              {/* Root bar (G.1b composition: the current root and Clear root; P17-G.1d minimal surface) */}
+              {rootTarget ? (
+                <div className="rootBanner canvasOverlay">
+                  {rootTarget.kind === "folder" ? <Folder size={13} className="rootIcon" aria-hidden="true" /> : <FileCode2 size={13} className="rootIcon" aria-hidden="true" />}
+                  <div className="rootText">
+                    Root {rootTarget.kind}: <b>{baseName(rootTarget.path)}</b>
+                  </div>
+                  <button className="btnGhost" onClick={onClearRoot}>
+                    Clear root
+                  </button>
+                </div>
+              ) : null}
+
               {renderer === "webgl" && (webglFailure || retryState === "pending") ? (
                 <CompatibilityNotice failure={webglFailure} pending={retryState === "pending"} onRetry={retryWebgl} />
               ) : null}
 
 
-              {notice ? (
+              {notice?.source === "typescript-diagnostics" ? (
+                <DiagnosticsSummary notice={notice} onShow={onShowDiagnostics} />
+              ) : notice ? (
                 <div
                   className={[
                     "canvasNotice",
@@ -4480,6 +4458,13 @@ export const CanvasPane = memo(function CanvasPane({
                 <div className="cgTraceDock canvasOverlay">
                   {renderTraceControls()}
                 </div>
+              ) : traceMode ? (
+                <div className="cgTraceDock canvasOverlay">
+                  <div className="cgTraceControls">
+                    {renderTraceScope()}
+                    <span className="cgTraceHint">Load Trace to start</span>
+                  </div>
+                </div>
               ) : null}
 
     </>
@@ -4487,21 +4472,6 @@ export const CanvasPane = memo(function CanvasPane({
 
   return (
     <section className="canvas" onContextMenu={handleCanvasContextMenu}>
-      {/* P17-G.1c Root panel: the root file, depth and refresh (drawn here by the Topbar) and the current root. One
-          compact panel at the top left for both renderers and the empty state. */}
-      <div className="cgRootPanel canvasOverlay">
-        <div className="cgRootPanelSlot" ref={onRootSlot} />
-        {rootTarget ? (
-          <div className="rootBanner">
-            <span className="rootText">
-              <span className="cgRootCaption">Root {rootTarget.kind}</span> <b>{baseName(rootTarget.path)}</b>
-            </span>
-            <button className="btnGhost" onClick={onClearRoot}>
-              Clear root
-            </button>
-          </div>
-        ) : null}
-      </div>
       {!hasData ? (
         loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
       ) : (
@@ -4699,6 +4669,8 @@ type Props = {
   runtimeSessionActive?: boolean;
   inspectorFocusRequest?: { nodeId: string; token: number } | null;
   notice?: UINotice | null;
+  /** P17-G.1d: open the Inspector's Analysis diagnostics (the compact canvas summary was clicked). */
+  onShowDiagnostics?: () => void;
   traceVisible: boolean;
   traceCursor: number;
   traceTotal: number;
@@ -4706,16 +4678,11 @@ type Props = {
   onTracePrev: () => void;
   onTraceNext: () => void;
   onTraceFinish: () => void;
-  /** P17-G.1c: receives the Root panel slot, where the Topbar draws the file, depth and refresh controls. */
-  onRootSlot?: (element: HTMLElement | null) => void;
+  /** P17-G.1d: Trace mode and its scope; the scope is chosen in the canvas trace controls (not the header). */
+  traceMode?: boolean;
+  traceScope?: "single-file" | "current-depth";
+  onTraceScopeChange?: (scope: "single-file" | "current-depth") => void;
   workspaceRoot?: string | null;
-  onOpenScaffoldModal?: (args: {
-    clientX: number;
-    clientY: number;
-    targetContext?: "canvas" | "file" | "folder";
-    targetFilePath?: string | null;
-    targetFolderPath?: string | null;
-  }) => void;
   selectedAggregate: AggregateSelection | null;
   onSelectAggregate: (selection: AggregateSelection) => void;
   onClearAggregate: () => void;
@@ -4736,6 +4703,9 @@ type Props = {
   onRegisterSnapshotExporter?: (exporter: ((format: SnapshotFormat) => Promise<string>) | null) => void;
 };
 
+/** P17-G.1d: how many layout keys keep their collapse state (the explored graph, a trace, a few filter changes). */
+const LAYOUT_STATE_KEYS_KEPT = 8;
+
 /** P17-G.1c: whether a camera shows any part of any layout box (world boxes, screen size in px). */
 function viewShowsAnyBox(vp: Viewport, width: number, height: number, boxes: ReadonlyMap<string, LayoutBox>): boolean {
   const x0 = -vp.x / vp.zoom, y0 = -vp.y / vp.zoom, x1 = x0 + width / vp.zoom, y1 = y0 + height / vp.zoom;
@@ -4754,6 +4724,30 @@ function describeWebglFailure(error: unknown, stage: WebglFailure["stage"]): str
     case "init": return "WebGL could not start.";
     default: return "WebGL stopped after a rendering error.";
   }
+}
+
+/**
+ * P17-G.1d: TypeScript diagnostics as a compact canvas summary (severity icons and counts). The first message stays
+ * in the tooltip; every diagnostic, attributed to a node or not, is listed in the Inspector's Analysis section, which a
+ * click opens. Separate from the WebGL compatibility notice (a renderer state, bottom right).
+ */
+function DiagnosticsSummary({ notice, onShow }: { notice: UINotice; onShow?: () => void }) {
+  const c = notice.counts ?? { errors: 0, warnings: 0, other: 0 };
+  return (
+    <button
+      type="button"
+      className="cgDiagSummary canvasOverlay"
+      data-severity={notice.severity}
+      onClick={onShow}
+      title={notice.detail ? `${notice.message}
+${notice.detail}` : notice.message}
+      aria-label={`${notice.message}. Show diagnostics in the Inspector`}
+    >
+      {c.errors ? <span className="cgDiagSummaryPart cgDiagSummaryPart--error"><CircleX size={13} aria-hidden="true" />{c.errors}</span> : null}
+      {c.warnings ? <span className="cgDiagSummaryPart cgDiagSummaryPart--warning"><TriangleAlert size={13} aria-hidden="true" />{c.warnings}</span> : null}
+      {!c.errors && !c.warnings ? <span className="cgDiagSummaryPart"><Info size={13} aria-hidden="true" />{c.other || ""}</span> : null}
+    </button>
+  );
 }
 
 /** P17-G.1c: compact, non-modal notice while React Flow draws because WebGL failed (never for a chosen React Flow). */

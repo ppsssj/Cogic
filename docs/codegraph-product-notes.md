@@ -60,6 +60,8 @@ Last updated: 2026-03-23
 
 ## 2. Graph-to-Code Scaffolding Idea
 
+> **Status (P17-G.1d):** Scaffold Lab, the implementation of this idea, was removed from the product. The last commit that contains it is `cd0f619` (P17-G.1c); see `P17_HANDOFF.md` → P17-G.1d.
+
 ### 아이디어 정의
 
 사용자가 그래프 상에서 구조를 설계하면, 그 구조를 기반으로 실제 코드 스캐폴드를 생성하는 기능.

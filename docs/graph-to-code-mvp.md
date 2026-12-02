@@ -1,5 +1,7 @@
 # Graph-to-Code MVP 명세
 
+> **Status (P17-G.1d):** Scaffold Lab, the implementation of this idea, was removed from the product. The last commit that contains it is `cd0f619` (P17-G.1c); see `P17_HANDOFF.md` → P17-G.1d.
+
 Last updated: 2026-03-23
 
 이 문서는 graph-to-code 아이디어를 현재 Cogic 코드베이스에 맞는 구체적인 MVP 계획으로 정리한 문서다.

@@ -14,17 +14,14 @@ import { Inspector } from "./components/Inspector";
 import type { AggregateSelection } from "./components/AggregateEdge";
 import type { AggregateMemberEnd } from "./components/AggregatePanel";
 import type { EdgeMember } from "../../src/shared/edgeAggregation";
-import { ScaffoldLab } from "./components/ScaffoldLab";
 import {
   getVSCodeApi,
   isExtToWebviewMessage,
-  type DesignGraph,
   type ExtToWebviewMessage,
   type CodeDiagnostic,
   type GraphNode,
   type GraphPayload,
   type GraphTraceEvent,
-  type PatchPreview,
   type RuntimeDebugPayload,
   type TraceScope,
   type UINotice,
@@ -87,14 +84,6 @@ type FlowExportResultPayload = Extract<
 type RuntimeDebugState = Extract<
   ExtToWebviewMessage,
   { type: "runtimeDebug" }
->["payload"];
-type PatchPreviewResultPayload = Extract<
-  ExtToWebviewMessage,
-  { type: "patchPreviewResult" }
->["payload"];
-type PatchApplyResultPayload = Extract<
-  ExtToWebviewMessage,
-  { type: "patchApplyResult" }
 >["payload"];
 type HostStatePayload = Extract<
   ExtToWebviewMessage,
@@ -489,6 +478,7 @@ function summarizeDiagnostics(diagnostics: CodeDiagnostic[]): UINotice | null {
       ? `${shortBaseName(top.filePath)} · TS${top.code}: ${top.message}`
       : `TS${top.code}: ${top.message}`,
     source: "typescript-diagnostics",
+    counts: { errors: errorCount, warnings: warningCount, other: diagnostics.length - errorCount - warningCount },
   };
 }
 
@@ -541,78 +531,6 @@ function isHostedInVSCode() {
   return typeof window.acquireVsCodeApi === "function";
 }
 
-const SCAFFOLD_PANEL_GUTTER = 12;
-const SCAFFOLD_PANEL_DEFAULT_WIDTH = 360;
-const SCAFFOLD_PANEL_DEFAULT_HEIGHT = 520;
-const SCAFFOLD_PANEL_MIN_WIDTH = 280;
-const SCAFFOLD_PANEL_MIN_HEIGHT = 260;
-
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(value, max));
-}
-
-function clampScaffoldPanelSize(args: {
-  appRect: DOMRect;
-  width: number;
-  height: number;
-  left?: number;
-  top?: number;
-}) {
-  const maxWidth = Math.max(
-    220,
-    args.appRect.width - (args.left ?? SCAFFOLD_PANEL_GUTTER) - SCAFFOLD_PANEL_GUTTER,
-  );
-  const maxHeight = Math.max(
-    220,
-    args.appRect.height - (args.top ?? SCAFFOLD_PANEL_GUTTER) - SCAFFOLD_PANEL_GUTTER,
-  );
-  const minWidth = Math.min(SCAFFOLD_PANEL_MIN_WIDTH, maxWidth);
-  const minHeight = Math.min(SCAFFOLD_PANEL_MIN_HEIGHT, maxHeight);
-
-  return {
-    width: clamp(args.width, minWidth, maxWidth),
-    height: clamp(args.height, minHeight, maxHeight),
-  };
-}
-
-function clampScaffoldPanelPosition(args: {
-  appRect: DOMRect;
-  left: number;
-  top: number;
-  panelWidth: number;
-  panelHeight: number;
-}) {
-  const maxLeft = Math.max(
-    SCAFFOLD_PANEL_GUTTER,
-    args.appRect.width - args.panelWidth - SCAFFOLD_PANEL_GUTTER,
-  );
-  const maxTop = Math.max(
-    SCAFFOLD_PANEL_GUTTER,
-    args.appRect.height - args.panelHeight - SCAFFOLD_PANEL_GUTTER,
-  );
-
-  return {
-    left: clamp(args.left, SCAFFOLD_PANEL_GUTTER, maxLeft),
-    top: clamp(args.top, SCAFFOLD_PANEL_GUTTER, maxTop),
-  };
-}
-
-function placeScaffoldPanelAtPointer(args: {
-  appRect: DOMRect;
-  clientX: number;
-  clientY: number;
-  panelWidth: number;
-  panelHeight: number;
-}) {
-  return clampScaffoldPanelPosition({
-    appRect: args.appRect,
-    left: args.clientX - args.appRect.left + 10,
-    top: args.clientY - args.appRect.top + 10,
-    panelWidth: args.panelWidth,
-    panelHeight: args.panelHeight,
-  });
-}
-
 type ToastKind = "info" | "success" | "warning" | "error";
 type ToastState = { open: boolean; kind: ToastKind; message: string };
 type InspectorPlacement = "auto" | "left" | "right" | "bottom";
@@ -640,40 +558,12 @@ type InspectorFocusRequest = {
   nodeId: string;
   token: number;
 };
-type ScaffoldPanelPosition = {
-  left: number;
-  top: number;
-};
-type ScaffoldPanelSize = {
-  width: number;
-  height: number;
-};
-type ScaffoldPanelLayout = ScaffoldPanelPosition & ScaffoldPanelSize;
-type ScaffoldContextKind = "canvas" | "file" | "folder";
-type OpenScaffoldPanelArgs = {
-  clientX: number;
-  clientY: number;
-  targetContext?: ScaffoldContextKind;
-  targetFilePath?: string | null;
-  targetFolderPath?: string | null;
-};
-type ScaffoldTargetContext = {
-  targetContext: ScaffoldContextKind;
-  targetFilePath: string | null;
-  targetFolderPath: string | null;
-};
 type GraphRootTarget =
   | {
       kind: "file" | "folder";
       path: string;
     }
   | null;
-type ScaffoldPreviewState = {
-  requestId: string | null;
-  patches: PatchPreview[];
-  warnings: string[];
-  error: string | null;
-};
 type AnalysisLoadingState = {
   active: boolean;
   message: string;
@@ -739,8 +629,6 @@ export default function App() {
   });
   const [traceEvents, setTraceEvents] = useState<GraphTraceEvent[] | null>(null);
   const [traceCursor, setTraceCursor] = useState(0);
-  // P17-G.1c: the canvas Root panel slot (file, depth and refresh controls are drawn there by the Topbar).
-  const [rootSlot, setRootSlot] = useState<HTMLElement | null>(null);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
@@ -751,42 +639,6 @@ export default function App() {
   const [inspectorFocusRequest, setInspectorFocusRequest] =
     useState<InspectorFocusRequest | null>(null);
   const [runtimeDebug, setRuntimeDebug] = useState<RuntimeDebugState | null>(null);
-  const [scaffoldPreview, setScaffoldPreview] = useState<ScaffoldPreviewState>({
-    requestId: null,
-    patches: [],
-    warnings: [],
-    error: null,
-  });
-  const [scaffoldPreviewBusy, setScaffoldPreviewBusy] = useState(false);
-  const [scaffoldApplyBusy, setScaffoldApplyBusy] = useState(false);
-  const [scaffoldModalOpen, setScaffoldModalOpen] = useState(false);
-  const [scaffoldTargetContext, setScaffoldTargetContext] = useState<ScaffoldTargetContext>({
-    targetContext: "canvas",
-    targetFilePath: null,
-    targetFolderPath: null,
-  });
-  const [scaffoldPanelPosition, setScaffoldPanelPosition] =
-    useState<ScaffoldPanelPosition>({ left: 24, top: 96 });
-  const [scaffoldPanelSize, setScaffoldPanelSize] = useState<ScaffoldPanelSize>({
-    width: SCAFFOLD_PANEL_DEFAULT_WIDTH,
-    height: SCAFFOLD_PANEL_DEFAULT_HEIGHT,
-  });
-  const scaffoldPanelRef = useRef<HTMLDivElement | null>(null);
-  const scaffoldPanelPositionRef = useRef<ScaffoldPanelPosition>({
-    left: 24,
-    top: 96,
-  });
-  const scaffoldPanelSizeRef = useRef<ScaffoldPanelSize>({
-    width: SCAFFOLD_PANEL_DEFAULT_WIDTH,
-    height: SCAFFOLD_PANEL_DEFAULT_HEIGHT,
-  });
-  const pendingScaffoldPanelLayoutRef = useRef<Partial<ScaffoldPanelLayout> | null>(
-    null,
-  );
-  const scaffoldPanelRafRef = useRef<number | null>(null);
-  const [isDraggingScaffoldPanel, setIsDraggingScaffoldPanel] = useState(false);
-  const [isResizingScaffoldPanel, setIsResizingScaffoldPanel] = useState(false);
-  const [scaffoldPanelInactive, setScaffoldPanelInactive] = useState(false);
 
   const [rootTarget, setRootTarget] = useState<GraphRootTarget>(null);
 
@@ -796,6 +648,8 @@ export default function App() {
   const LS_INSPECTOR_HEIGHT = "cg.inspector.height";
   const LS_INSPECTOR_PLACEMENT = "cg.inspector.placement";
   const appRootRef = useRef<HTMLDivElement | null>(null);
+  // P17-G.1d: the canvas diagnostics summary opens the Inspector's Analysis section (all diagnostics, attributed or not).
+  const [diagnosticsRequest, setDiagnosticsRequest] = useState(0);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
     try {
       const v = localStorage.getItem(LS_INSPECTOR_OPEN);
@@ -834,10 +688,6 @@ export default function App() {
   const [appWidth, setAppWidth] = useState<number>(() => {
     if (typeof window === "undefined") return 1280;
     return window.innerWidth;
-  });
-  const [appHeight, setAppHeight] = useState<number>(() => {
-    if (typeof window === "undefined") return 720;
-    return window.innerHeight;
   });
   const [isResizingInspector, setIsResizingInspector] = useState(false);
 
@@ -1021,124 +871,6 @@ export default function App() {
     },
   );
 
-  const handlePatchPreviewResult = useEffectEvent(
-    (result: PatchPreviewResultPayload) => {
-      setScaffoldPreviewBusy(false);
-      if (!result.ok) {
-        setScaffoldPreview({
-          requestId: result.requestId,
-          patches: [],
-          warnings: result.warnings ?? [],
-          error: result.error ?? "Patch preview failed",
-        });
-        showToast("error", result.error || "Patch preview failed");
-        return;
-      }
-
-      setScaffoldPreview({
-        requestId: result.requestId,
-        patches: result.patches ?? [],
-        warnings: result.warnings ?? [],
-        error: null,
-      });
-      showToast("success", "Patch preview ready", 1200);
-    },
-  );
-
-  const handlePatchApplyResult = useEffectEvent(
-    (result: PatchApplyResultPayload) => {
-      setScaffoldApplyBusy(false);
-      if (!result.ok) {
-        showToast("error", result.error || "Patch apply failed");
-        return;
-      }
-
-      setScaffoldModalOpen(false);
-      const appliedCount = result.appliedFiles?.length ?? 0;
-      showToast(
-        "success",
-        appliedCount > 0
-          ? `Applied ${appliedCount} scaffold patch${appliedCount > 1 ? "es" : ""}`
-          : "Scaffold applied",
-      );
-    },
-  );
-
-  const getScaffoldAppRect = () => appRootRef.current?.getBoundingClientRect() ?? null;
-
-  const flushScaffoldPanelLayout = useCallback(() => {
-    const panel = scaffoldPanelRef.current;
-    const pending = pendingScaffoldPanelLayoutRef.current;
-    if (!panel || !pending) return;
-
-    if (pending.left !== undefined) panel.style.left = `${pending.left}px`;
-    if (pending.top !== undefined) panel.style.top = `${pending.top}px`;
-    if (pending.width !== undefined) panel.style.width = `${pending.width}px`;
-    if (pending.height !== undefined) panel.style.height = `${pending.height}px`;
-    pendingScaffoldPanelLayoutRef.current = null;
-  }, []);
-
-  const scheduleScaffoldPanelLayout = useCallback((layout: Partial<ScaffoldPanelLayout>) => {
-    pendingScaffoldPanelLayoutRef.current = {
-      ...(pendingScaffoldPanelLayoutRef.current ?? {}),
-      ...layout,
-    };
-    if (scaffoldPanelRafRef.current !== null) return;
-
-    scaffoldPanelRafRef.current = window.requestAnimationFrame(() => {
-      scaffoldPanelRafRef.current = null;
-      flushScaffoldPanelLayout();
-    });
-  }, [flushScaffoldPanelLayout]);
-
-  const openScaffoldPanelAt = useCallback((args: OpenScaffoldPanelArgs) => {
-    const appRect = getScaffoldAppRect();
-    const activeContextFilePath = activeFile ? uriToFsPath(activeFile.uri) : null;
-    const workspaceRootPath = workspaceFiles?.rootPath ?? null;
-    const resolvedTargetContext: ScaffoldContextKind = rootTarget?.kind ??
-      args.targetContext ??
-      "canvas";
-    const resolvedTargetFilePath =
-      rootTarget?.kind === "file"
-        ? rootTarget.path
-        : args.targetFilePath ?? activeContextFilePath;
-    const resolvedTargetFolderPath = rootTarget?.kind === "folder"
-      ? rootTarget.path
-      : rootTarget?.kind === "file"
-        ? dirName(rootTarget.path)
-      : args.targetFolderPath ??
-        (args.targetFilePath ? dirName(args.targetFilePath) : null) ??
-        workspaceRootPath ??
-        (activeContextFilePath ? dirName(activeContextFilePath) : null);
-
-    setScaffoldTargetContext({
-      targetContext: resolvedTargetContext,
-      targetFilePath: resolvedTargetFilePath,
-      targetFolderPath: resolvedTargetFolderPath,
-    });
-    setScaffoldPanelInactive(false);
-    if (!appRect) {
-      setScaffoldModalOpen(true);
-      return;
-    }
-
-    const nextSize = clampScaffoldPanelSize({
-      appRect,
-      width: scaffoldPanelSizeRef.current.width,
-      height: scaffoldPanelSizeRef.current.height,
-    });
-    setScaffoldPanelSize(nextSize);
-    setScaffoldPanelPosition(
-      placeScaffoldPanelAtPointer({
-        appRect,
-        clientX: args.clientX,
-        clientY: args.clientY,
-        panelWidth: nextSize.width,
-        panelHeight: nextSize.height,
-      }),
-    );
-    setScaffoldModalOpen(true);
-  }, [activeFile, rootTarget, workspaceFiles]);
 
   const graphRef = useRef<GraphPayload | undefined>(undefined);
   const activeGraphGenerationRef = useRef(-1);
@@ -1190,20 +922,15 @@ export default function App() {
     const root = appRootRef.current;
     if (!root || typeof ResizeObserver === "undefined") return;
 
-    const updateBounds = (nextWidth?: number, nextHeight?: number) => {
+    const updateBounds = (nextWidth?: number) => {
       const width = nextWidth ?? root.clientWidth;
-      const height = nextHeight ?? root.clientHeight;
       if (width > 0) setAppWidth(width);
-      if (height > 0) setAppHeight(height);
     };
 
     updateBounds();
 
     const observer = new ResizeObserver((entries) => {
-      updateBounds(
-        entries[0]?.contentRect.width,
-        entries[0]?.contentRect.height,
-      );
+      updateBounds(entries[0]?.contentRect.width);
     });
     observer.observe(root);
     return () => observer.disconnect();
@@ -1277,16 +1004,6 @@ export default function App() {
 
       if (msg.type === "flowExportResult") {
         handleFlowExportResult(msg.payload);
-        return;
-      }
-
-      if (msg.type === "patchPreviewResult") {
-        handlePatchPreviewResult(msg.payload);
-        return;
-      }
-
-      if (msg.type === "patchApplyResult") {
-        handlePatchApplyResult(msg.payload);
         return;
       }
 
@@ -1561,91 +1278,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  useEffect(() => {
-    scaffoldPanelPositionRef.current = scaffoldPanelPosition;
-    scheduleScaffoldPanelLayout(scaffoldPanelPosition);
-  }, [scaffoldPanelPosition, scheduleScaffoldPanelLayout]);
-
-  useEffect(() => {
-    scaffoldPanelSizeRef.current = scaffoldPanelSize;
-    scheduleScaffoldPanelLayout(scaffoldPanelSize);
-  }, [scaffoldPanelSize, scheduleScaffoldPanelLayout]);
-
-  useEffect(() => {
-    return () => {
-      if (scaffoldPanelRafRef.current !== null) {
-        window.cancelAnimationFrame(scaffoldPanelRafRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!scaffoldModalOpen) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setScaffoldModalOpen(false);
-      }
-    };
-
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (scaffoldPanelRef.current?.contains(target)) {
-        setScaffoldPanelInactive(false);
-        return;
-      }
-      setScaffoldPanelInactive(true);
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [scaffoldModalOpen]);
-
-  useEffect(() => {
-    if (!scaffoldModalOpen) return;
-    const appRect = getScaffoldAppRect();
-    if (!appRect) return;
-
-    const nextSize = clampScaffoldPanelSize({
-      appRect,
-      width: scaffoldPanelSize.width,
-      height: scaffoldPanelSize.height,
-      left: scaffoldPanelPosition.left,
-      top: scaffoldPanelPosition.top,
-    });
-    const nextPosition = clampScaffoldPanelPosition({
-      appRect,
-      left: scaffoldPanelPosition.left,
-      top: scaffoldPanelPosition.top,
-      panelWidth: nextSize.width,
-      panelHeight: nextSize.height,
-    });
-
-    if (
-      nextSize.width !== scaffoldPanelSize.width ||
-      nextSize.height !== scaffoldPanelSize.height
-    ) {
-      setScaffoldPanelSize(nextSize);
-    }
-    if (
-      nextPosition.left !== scaffoldPanelPosition.left ||
-      nextPosition.top !== scaffoldPanelPosition.top
-    ) {
-      setScaffoldPanelPosition(nextPosition);
-    }
-  }, [
-    appHeight,
-    appWidth,
-    scaffoldModalOpen,
-    scaffoldPanelPosition.left,
-    scaffoldPanelPosition.top,
-    scaffoldPanelSize.height,
-    scaffoldPanelSize.width,
-  ]);
 
   const clampInspectorWidth = (w: number) => Math.min(720, Math.max(260, w));
   const clampInspectorHeight = (h: number) => Math.min(520, Math.max(180, h));
@@ -1684,104 +1316,6 @@ export default function App() {
 
     const onUp = () => {
       setIsResizingInspector(false);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-  };
-
-  const beginDragScaffoldPanel = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest("button, input, textarea, select, a")) {
-      return;
-    }
-
-    const appRect = getScaffoldAppRect();
-    if (!appRect) return;
-
-    e.preventDefault();
-    setScaffoldPanelInactive(false);
-    setIsDraggingScaffoldPanel(true);
-
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const startLeft = scaffoldPanelPositionRef.current.left;
-    const startTop = scaffoldPanelPositionRef.current.top;
-    const panelWidth = scaffoldPanelSizeRef.current.width;
-    const panelHeight = scaffoldPanelSizeRef.current.height;
-
-    const onMove = (ev: PointerEvent) => {
-      const nextPosition = clampScaffoldPanelPosition({
-        appRect,
-        left: startLeft + (ev.clientX - startX),
-        top: startTop + (ev.clientY - startY),
-        panelWidth,
-        panelHeight,
-      });
-      scaffoldPanelPositionRef.current = nextPosition;
-      scheduleScaffoldPanelLayout(nextPosition);
-    };
-
-    const onUp = () => {
-      setIsDraggingScaffoldPanel(false);
-      setScaffoldPanelPosition((current) => {
-        const next = scaffoldPanelPositionRef.current;
-        if (current.left === next.left && current.top === next.top) {
-          return current;
-        }
-        return next;
-      });
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-  };
-
-  const beginResizeScaffoldPanel = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const appRect = getScaffoldAppRect();
-    if (!appRect) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-    setScaffoldPanelInactive(false);
-    setIsResizingScaffoldPanel(true);
-
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const startWidth = scaffoldPanelSizeRef.current.width;
-    const startHeight = scaffoldPanelSizeRef.current.height;
-    const panelLeft = scaffoldPanelPositionRef.current.left;
-    const panelTop = scaffoldPanelPositionRef.current.top;
-
-    const onMove = (ev: PointerEvent) => {
-      const nextSize = clampScaffoldPanelSize({
-        appRect,
-        width: startWidth + (ev.clientX - startX),
-        height: startHeight + (ev.clientY - startY),
-        left: panelLeft,
-        top: panelTop,
-      });
-      scaffoldPanelSizeRef.current = nextSize;
-      scheduleScaffoldPanelLayout(nextSize);
-    };
-
-    const onUp = () => {
-      setIsResizingScaffoldPanel(false);
-      setScaffoldPanelSize((current) => {
-        const next = scaffoldPanelSizeRef.current;
-        if (current.width === next.width && current.height === next.height) {
-          return current;
-        }
-        return next;
-      });
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -1907,24 +1441,12 @@ export default function App() {
 
   const activeFilePath = activeFile ? uriToFsPath(activeFile.uri) : null;
   const rootFilePath = rootTarget?.kind === "file" ? rootTarget.path : null;
-  const rootFolderPath = rootTarget?.kind === "folder" ? rootTarget.path : null;
   const graphFilePath =
     rootFilePath ??
     (traceMode && traceScope === "current-depth" ? traceAnchorFilePath : null) ??
     (graph && analysis?.uri ? uriToFsPath(analysis.uri) : null) ??
     activeFilePath;
   const workspaceRoot = workspaceFiles?.rootPath ?? null;
-  const scaffoldTargetFilePath =
-    rootFilePath ?? scaffoldTargetContext.targetFilePath ?? activeFilePath;
-  const scaffoldTargetFolderPath = rootFolderPath
-    ? rootFolderPath
-    : rootFilePath
-      ? dirName(rootFilePath)
-    : scaffoldTargetContext.targetFolderPath ??
-      workspaceRoot ??
-      (scaffoldTargetFilePath ? dirName(scaffoldTargetFilePath) : null);
-  const scaffoldTargetKind: ScaffoldContextKind = rootTarget?.kind ??
-    scaffoldTargetContext.targetContext;
   const projectName = graphFilePath ? shortBaseName(graphFilePath) : "Select file";
   const exportBaseName =
     shortBaseName(graphFilePath ?? activeFile?.fileName ?? "cogic")
@@ -2548,42 +2070,6 @@ export default function App() {
     setFocusedFlow(flow);
   };
 
-  const requestScaffoldPreview = (payload: {
-    design: DesignGraph;
-    workspaceRoot: string | null;
-  }) => {
-    setScaffoldPreviewBusy(true);
-    setScaffoldPreview((current) => ({
-      ...current,
-      error: null,
-    }));
-    postMessage("scaffold.preview", {
-      type: "requestPatchPreview",
-      payload: {
-        design: payload.design,
-        options: {
-          workspaceRoot: payload.workspaceRoot,
-        },
-      },
-    });
-  };
-
-  const applyScaffoldPreview = (
-    requestId: string,
-    selectedPatchIds: string[],
-    editedPatches: Array<{ patchId: string; content: string }>,
-  ) => {
-    setScaffoldApplyBusy(true);
-    postMessage("scaffold.apply", {
-      type: "applyPatchPreview",
-      payload: {
-        requestId,
-        selectedPatchIds,
-        editedPatches,
-      },
-    });
-  };
-
   const buildFlowExportPayload = () => {
     const graphPrimaryFilePath = getPrimaryGraphFilePath(graph);
     const exportFilePath =
@@ -2814,6 +2300,44 @@ export default function App() {
     );
   }, [postOpenLocation, traceEvents, tracePreviewTarget]);
 
+  // Trace scope (unchanged handler; the control moved from the header to the canvas trace controls in P17-G.1d).
+  const handleTraceScopeChange = (nextScope: TraceScope) => {
+    setTraceScope(nextScope);
+    syncTraceState(traceMode, nextScope);
+    setTraceAnchorFilePath(nextScope === "current-depth" ? (graphFilePath ?? activeFilePath) : null);
+    if (!traceMode) {
+      return;
+    }
+    resetGraph();
+    beginAnalysisLoading(
+      "Loading trace graph...",
+      nextScope === "current-depth"
+        ? `Tracing the current graph scope with ${describeDepth(graphDepth)}.`
+        : "Tracing a single file and preparing a step-by-step graph view.",
+    );
+    const traceFilePath = graphFilePath ?? activeFilePath;
+    if (traceFilePath) {
+      postMessage("topbar.traceScope.change.file", {
+        type: "selectWorkspaceFile",
+        payload: {
+          filePath: traceFilePath,
+          graphDepth: nextScope === "current-depth" ? graphDepth : 0,
+          traceMode: true,
+          traceScope: nextScope,
+        },
+      });
+      return;
+    }
+    postMessage("topbar.traceScope.change.active", {
+      type: "analyzeActiveFile",
+      payload: {
+        traceMode: true,
+        graphDepth: nextScope === "current-depth" ? graphDepth : 0,
+        traceScope: nextScope,
+      },
+    });
+  };
+
   return (
     <div className="appRoot" ref={appRootRef}>
       <Topbar
@@ -2884,11 +2408,6 @@ export default function App() {
             },
           });
         }}
-        onRefresh={() => {
-          postMessage("topbar.refresh", { type: "requestActiveFile" });
-          postMessage("topbar.refresh", { type: "requestWorkspaceFiles" });
-          postMessage("topbar.refresh", { type: "requestSelection" });
-        }}
         onGenerate={() => {
           resetGraph();
           if (!traceMode && graphFilePath) {
@@ -2928,45 +2447,8 @@ export default function App() {
             },
           });
         }}
-        rootSlot={rootSlot}
         traceMode={traceMode}
         traceScope={traceScope}
-        onTraceScopeChange={(nextScope) => {
-          setTraceScope(nextScope);
-          syncTraceState(traceMode, nextScope);
-          setTraceAnchorFilePath(nextScope === "current-depth" ? (graphFilePath ?? activeFilePath) : null);
-          if (!traceMode) {
-            return;
-          }
-          resetGraph();
-          beginAnalysisLoading(
-            "Loading trace graph...",
-            nextScope === "current-depth"
-              ? `Tracing the current graph scope with ${describeDepth(graphDepth)}.`
-              : "Tracing a single file and preparing a step-by-step graph view.",
-          );
-          const traceFilePath = graphFilePath ?? activeFilePath;
-          if (traceFilePath) {
-            postMessage("topbar.traceScope.change.file", {
-              type: "selectWorkspaceFile",
-              payload: {
-                filePath: traceFilePath,
-                graphDepth: nextScope === "current-depth" ? graphDepth : 0,
-                traceMode: true,
-                traceScope: nextScope,
-              },
-            });
-            return;
-          }
-          postMessage("topbar.traceScope.change.active", {
-            type: "analyzeActiveFile",
-            payload: {
-              traceMode: true,
-              graphDepth: nextScope === "current-depth" ? graphDepth : 0,
-              traceScope: nextScope,
-            },
-          });
-        }}
         onToggleTraceMode={toggleTraceMode}
         onExportJson={exportGraphAsJson}
         onExportJpg={exportGraphAsJpg}
@@ -3017,6 +2499,10 @@ export default function App() {
           runtimeSessionActive={Boolean(runtimeDebug && runtimeDebug.state !== "inactive")}
           inspectorFocusRequest={inspectorFocusRequest}
           notice={canvasNotice}
+          onShowDiagnostics={() => {
+            setInspectorOpen(true);
+            setDiagnosticsRequest((n) => n + 1);
+          }}
           traceVisible={Boolean(traceEvents && traceEvents.length > 0)}
           traceCursor={traceCursor}
           traceTotal={traceEvents?.length ?? 0}
@@ -3035,9 +2521,10 @@ export default function App() {
           edgeFocus={edgeFocusEnabled ? edgeFocus : undefined}
           onEdgeFocusChange={requestEdgeFocus}
           loadingState={analysisLoading}
-          onRootSlot={setRootSlot}
+          traceMode={traceMode}
+          traceScope={traceScope}
+          onTraceScopeChange={handleTraceScopeChange}
           workspaceRoot={workspaceRoot}
-          onOpenScaffoldModal={openScaffoldPanelAt}
           onRegisterSnapshotExporter={(exporter) => {
             snapshotExporterRef.current = exporter;
           }}
@@ -3101,6 +2588,7 @@ export default function App() {
               : null
           }
           notice={inspectorNotice}
+          diagnosticsRequest={diagnosticsRequest}
           onOpenDiagnostic={openDiagnostic}
           onSelectGraphNode={selectGraphNodeFromInspector}
           edgeFocus={edgeFocus}
@@ -3124,72 +2612,6 @@ export default function App() {
           onClearRoot={handleClearRoot}
         />
       </div>
-
-      {scaffoldModalOpen ? (
-        <div
-          ref={scaffoldPanelRef}
-          className={[
-            "scaffoldFloatingPanel",
-            isDraggingScaffoldPanel ? "isDragging" : "",
-            isResizingScaffoldPanel ? "isResizing" : "",
-            scaffoldPanelInactive ? "isInactive" : "",
-          ]
-            .join(" ")
-            .trim()}
-          style={{
-            left: scaffoldPanelPosition.left,
-            top: scaffoldPanelPosition.top,
-            width: scaffoldPanelSize.width,
-            height: scaffoldPanelSize.height,
-          }}
-          role="dialog"
-          aria-modal="false"
-          aria-label="Scaffold Lab"
-          onPointerDownCapture={() => setScaffoldPanelInactive(false)}
-          onFocusCapture={() => setScaffoldPanelInactive(false)}
-        >
-          <div
-            className="scaffoldFloatingHeader inspectorHeader"
-            onPointerDown={beginDragScaffoldPanel}
-          >
-            <div>
-              <h1>Scaffold Lab</h1>
-              <p>STRUCTURE GENERATOR</p>
-            </div>
-            <div className="inspectorHeaderActions">
-              <button
-                className="iconBtn subtle"
-                type="button"
-                onClick={() => setScaffoldModalOpen(false)}
-                aria-label="Close Scaffold Lab"
-                title="Close"
-              >
-                x
-              </button>
-            </div>
-          </div>
-
-          <div className="scaffoldFloatingBody">
-            <ScaffoldLab
-              targetContext={scaffoldTargetKind}
-              targetFilePath={scaffoldTargetFilePath}
-              targetFolderPath={scaffoldTargetFolderPath}
-              workspaceRoot={workspaceRoot}
-              previewState={scaffoldPreview}
-              isPreviewBusy={scaffoldPreviewBusy}
-              isApplyBusy={scaffoldApplyBusy}
-              onRequestPreview={requestScaffoldPreview}
-              onApplyPreview={applyScaffoldPreview}
-            />
-          </div>
-          <div
-            className="scaffoldResizeHandle"
-            onPointerDown={beginResizeScaffoldPanel}
-            role="presentation"
-            aria-hidden="true"
-          />
-        </div>
-      ) : null}
 
       {toast.open ? (
         <div className={`cgToast cgToast--${toast.kind}`}>{toast.message}</div>

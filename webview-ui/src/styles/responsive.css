@@ -1,14 +1,10 @@
-/* Responsive / container-query rules spanning multiple components */
+/* Responsive / container-query rules spanning multiple components.
+   P17-G.1d: the header's own responsiveness lives in Topbar.css (the search box shrinks first and is never hidden). */
 
 /* ---------- Responsive ---------- */
 
 /* Medium: reduce right panel width & tighten topbar */
 @media (max-width: 960px) {
-  .searchWrap {
-    max-width: 360px;
-    min-width: 140px;
-  }
-
   .main.main--placement-auto .inspector {
     width: 280px;
     min-width: 220px;
@@ -23,14 +19,6 @@
 @media (max-width: 720px) {
   .topbar {
     padding: 0 10px;
-  }
-
-  .searchWrap {
-    display: none;
-  }
-
-  .divider {
-    display: none;
   }
 
   .primaryBtn {
@@ -88,11 +76,6 @@
 
 /* 중간 폭: 검색/우측 패널 폭만 타이트하게 */
 @container app (max-width: 980px) {
-  .searchWrap {
-    min-width: 180px;
-    max-width: 360px;
-  }
-
   .main.main--placement-auto .inspector {
     width: 280px;
     min-width: 220px;
@@ -104,14 +87,6 @@
   .main.main--placement-auto {
     flex-direction: column;
     /* 핵심 */
-  }
-
-  .searchWrap {
-    display: none;
-  }
-
-  .divider {
-    display: none;
   }
 
   .filtersBar {

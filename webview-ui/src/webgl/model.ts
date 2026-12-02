@@ -5,7 +5,8 @@ import { controlSpan, groupAnchor } from "../../../src/shared/edgeAnchors";
 import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
-import { paintSymbolIcon, symbolIconKind } from "./symbolIcons";
+import { paintIcon, paintSymbolIcon, symbolIconKind } from "./symbolIcons";
+import { DIAG_ICONS, DIAG_ICON_GAP, DIAG_ICON_PX, DIAG_ICON_STROKE, type DiagKind } from "./diagIcons";
 
 export type FlowNode = {
   id: string;
@@ -110,10 +111,11 @@ type CodeData = {
 };
 
 /** `kindHidden`: the design hides the kind badge (the secondary line already names the kind). */
-function codeBadges(d: CodeData, kindHidden = false): Array<{ k: "e" | "w" | "k"; text: string }> {
-  const out: Array<{ k: "e" | "w" | "k"; text: string }> = [];
-  if ((d.diagnosticCount ?? 0) > 0) out.push({ k: "e", text: `ERROR ${d.diagnosticCount}` });
-  if ((d.warningCount ?? 0) > 0) out.push({ k: "w", text: `WARN ${d.warningCount}` });
+// P17-G.1d: diagnostic badges are a severity icon and the count (the React Flow card draws the same markup).
+function codeBadges(d: CodeData, kindHidden = false): Array<{ k: "e" | "w" | "k"; text: string; icon?: DiagKind }> {
+  const out: Array<{ k: "e" | "w" | "k"; text: string; icon?: DiagKind }> = [];
+  if ((d.diagnosticCount ?? 0) > 0) out.push({ k: "e", text: String(d.diagnosticCount), icon: "error" });
+  if ((d.warningCount ?? 0) > 0) out.push({ k: "w", text: String(d.warningCount), icon: "warning" });
   const badge = d.kind === "interface" ? d.subkind : d.kind === "external" ? "external" : undefined;
   if (badge && !kindHidden) out.push({ k: "k", text: badge.toUpperCase() });
   return out;
@@ -125,11 +127,13 @@ function codeStates(n: FlowNode, d: CodeData): string {
     d.highlighted ? "cgNode--connected" : "",
     d.searchHit ? "cgNode--searchHit" : "",
     selected ? "cgNode--selected" : "",
+    // P17-G.1d: a quiet severity ring (webgl.css); selection and search states take precedence there.
+    (d.diagnosticCount ?? 0) > 0 ? "cgNode--hasError" : (d.warningCount ?? 0) > 0 ? "cgNode--hasWarning" : "",
   ].filter(Boolean).join(" ");
 }
 
-function badgeWidth(slot: BadgeSlot, text: string) {
-  return measureText(text, slot.text) + 2 * slot.padX + 2 * slot.borderX;
+function badgeWidth(slot: BadgeSlot, text: string, icon?: DiagKind) {
+  return measureText(text, slot.text) + 2 * slot.padX + 2 * slot.borderX + (icon ? DIAG_ICON_PX + DIAG_ICON_GAP : 0);
 }
 
 /** Resolves boxes for every node (layout positions are relative to the parent node). */
@@ -183,7 +187,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     const h = num(n.style?.height) ?? geo.height;
     if (w === undefined) {
       const slots = { e: style.errorBadge, w: style.warnBadge, k: style.kindBadge };
-      const badgesW = badges.reduce((s, b, i) => s + badgeWidth(slots[b.k], b.text) + (i ? geo.badgeGap : 0), 0);
+      const badgesW = badges.reduce((s, b, i) => s + badgeWidth(slots[b.k], b.text, b.icon) + (i ? geo.badgeGap : 0), 0);
       const titleW = measureText(d.title ?? "", style.title);
       const subW = captionWidth(d.subtitle ?? "", style.caption);
       const content = Math.max(titleW + (badges.length ? geo.topGap + badgesW : 0), subW);
@@ -266,10 +270,15 @@ export function handleAnchor(v: VNode, handleId: string | null | undefined, prob
 
 // ---- painters (origin = the node's border box; the caller adds the margin translate) ----
 
-function paintBadge(ctx: CanvasRenderingContext2D, slot: BadgeSlot, text: string, x: number, top: number, height: number) {
-  const w = badgeWidth(slot, text);
+function paintBadge(ctx: CanvasRenderingContext2D, slot: BadgeSlot, text: string, x: number, top: number, height: number, icon?: DiagKind) {
+  const w = badgeWidth(slot, text, icon);
   paintBox(ctx, x, top, w, height, slot.box);
-  drawText(ctx, text, slot.text, x + slot.borderX + slot.padX, top + slot.borderY + slot.padY, height - 2 * (slot.borderY + slot.padY));
+  let tx = x + slot.borderX + slot.padX;
+  if (icon) {
+    paintIcon(ctx, DIAG_ICONS[icon], tx, top + (height - DIAG_ICON_PX) / 2, DIAG_ICON_PX, slot.text.color, DIAG_ICON_STROKE);
+    tx += DIAG_ICON_PX + DIAG_ICON_GAP;
+  }
+  drawText(ctx, text, slot.text, tx, top + slot.borderY + slot.padY, height - 2 * (slot.borderY + slot.padY));
   return w;
 }
 
@@ -328,12 +337,12 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   // badges, right-aligned
   const badges = codeBadges(d, st.kindBadge.hidden);
   const slots = { e: st.errorBadge, w: st.warnBadge, k: st.kindBadge };
-  const widths = badges.map((b) => badgeWidth(slots[b.k], b.text));
+  const widths = badges.map((b) => badgeWidth(slots[b.k], b.text, b.icon));
   const total = widths.reduce((s, w, i) => s + w + (i ? geo.badgeGap : 0), 0);
   let bx = innerRight - total;
   badges.forEach((b, i) => {
     const slot = geo.badges[i] ?? geo.badges[geo.badges.length - 1] ?? { top: 0, height: 0 };
-    paintBadge(ctx, slots[b.k], b.text, bx, slot.top, slot.height);
+    paintBadge(ctx, slots[b.k], b.text, bx, slot.top, slot.height, b.icon);
     bx += widths[i] + geo.badgeGap;
   });
   const titleMax = innerRight - innerLeft - (badges.length ? total + geo.topGap : 0);
@@ -372,18 +381,18 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
     paintBox(ctx, box.x, y, box.w, box.h, cs.box);
     paintHandle(ctx, cg.inHandle, box.x, y, box.w, box.h, cs.handleBox);
     paintHandle(ctx, cg.outHandle, box.x, y, box.w, box.h, cs.handleBox);
-    const badges: Array<{ slot: BadgeSlot; text: string }> = [];
-    if ((item.diagnosticCount ?? 0) > 0) badges.push({ slot: cs.errorBadge, text: `ERROR ${item.diagnosticCount}` });
-    if ((item.warningCount ?? 0) > 0) badges.push({ slot: cs.warnBadge, text: `WARN ${item.warningCount}` });
+    const badges: Array<{ slot: BadgeSlot; text: string; icon?: DiagKind }> = [];
+    if ((item.diagnosticCount ?? 0) > 0) badges.push({ slot: cs.errorBadge, text: String(item.diagnosticCount), icon: "error" });
+    if ((item.warningCount ?? 0) > 0) badges.push({ slot: cs.warnBadge, text: String(item.warningCount), icon: "warning" });
     if (!cs.kindBadge.hidden) badges.push({ slot: cs.kindBadge, text: item.kind.toUpperCase() });
-    const widths = badges.map((b) => badgeWidth(b.slot, b.text));
+    const widths = badges.map((b) => badgeWidth(b.slot, b.text, b.icon));
     const total = widths.reduce((s, w, i) => s + w + (i ? cg.badgeGap : 0), 0);
     const right = box.x + box.w - cs.box.right.width - cg.padR;
     let bx = right - total;
     badges.forEach((b, i) => {
       const h = b.slot.height;
       const top = y + cg.badge.top + (cg.badge.height - h) / 2;
-      paintBadge(ctx, b.slot, b.text, bx, top, h);
+      paintBadge(ctx, b.slot, b.text, bx, top, h, b.icon);
       bx += widths[i] + cg.badgeGap;
     });
     const left = box.x + cg.title.left;

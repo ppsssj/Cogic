@@ -1,3 +1,218 @@
+# P17-G.1d — Final product cleanup & UI refinement (handoff)
+
+Branch `feat/p17g1d-cleanup-ui` from #79 (Draft). Draft; do not merge. Flags stay off by default (enabled only in
+tests). No new analysis features; no P18 / P19 work. Raw data: `C:\dev\p13\p17-data\p17g1d-*`.
+
+## Verdict: **PASS**
+
+Everything required was implemented and verified in real VS Code on Hono and on a diagnostics fixture, except the
+items under "Not verified". One regression introduced in this step was found by the checks and fixed:
+- **Defect:** leaving Trace lost a manual group expansion.
+- **Evidence:** compared against #79's build.
+- **Status:** fixed and verified (§4).
+
+## 1. Header (G.1c's Root panel move reverted)
+
+The header holds exactly **Logo → File → Depth → Search → Download → Trace → Generate**.
+
+- **Removed from the header:** the "Cogic" text, Auto Layout (a duplicate of Fit), the separate Refresh button, the
+  Trace text and the Trace pill.
+- **Trace:** icon-only, with `aria-label="Trace mode"`, `aria-pressed` and the tooltip. When on, it is tinted
+  (background and icon colour).
+- **File dropdown:** shows the selected file, with its full path in the tooltip and an ellipsis for long names. The
+  same list, selection and analysis request as before.
+- **Depth:** the same values and handler. Still disabled for a single-file trace.
+- **Responsive behaviour:**
+  - the search box shrinks first, then the file dropdown;
+  - below about 560 px the row wraps; nothing moves to the canvas and nothing is clipped.
+
+  A pre-existing `responsive.css` rule hid the search box entirely below 720 / 760 px; it is removed. The
+  `@container app` rules in that file never applied, because the container is commented out in `AppLayout.css`.
+- **Refresh:** the header button's handler (re-request the active file, workspace files and selection) is removed
+  with the button. The Inspector's Refresh Active is unchanged.
+
+**Decisions I made, open to review:**
+- **Trace Scope:** it may not be an extra header control, so it moved into the existing canvas trace controls (same
+  handler and options). That area is now shown whenever Trace mode is on; before a trace is loaded it shows the scope
+  and "Load Trace to start". The stepper (Previous / count / Next / Finish) is unchanged.
+- **Depth caption:** the select has no visible "Depth" caption; it keeps `aria-label="Graph depth"` and the tooltip.
+
+## 2. Root banner (G.1b composition restored)
+
+"Root file / folder: **name** · Clear root", shown only while a root is set, top left: a minimal surface, a hairline
+ring and a Lucide icon. The G.1c Root panel and its picker, Depth and Refresh are gone from the canvas (checked: 0 of
+each).
+
+## 3. Scaffold Lab removed
+
+The last commit with it is **`cd0f619`** (#79 head).
+
+- **Deleted files:**
+  - `webview-ui/src/components/ScaffoldLab.tsx` (589 lines) and `ScaffoldLab.css` (159);
+  - `src/codegen/index.ts` (615, Scaffold-only);
+  - `src/test/codegen.test.ts` (121, 3 tests);
+  - `assets/Cogic_ScaffoldLab.gif` (2.0 MB, packaged in the VSIX).
+- **Removed code:**
+  - **App:** the floating panel, its drag, resize and clamp logic, Scaffold state, the preview and apply requests,
+    the result handlers, and the scaffold-only app-height tracking.
+  - **Protocol:** `requestPatchPreview`, `applyPatchPreview`, `patchPreviewResult`, `patchApplyResult`,
+    `DesignGraph`, `DesignNode`, `DesignEdge`, `PatchPreview`.
+  - **Extension:** the panel's handlers, request summaries, error replies and `applyEditedContent`.
+  - **Webview:** the message guard entries, the `.scaffold*` styles, and the README feature, screenshot and section.
+- **Totals:**
+  - code diff vs `cd0f619`, excluding the harness and handoff: 25 files, +737 / −2,867;
+  - 299 node-runnable unit tests pass (302 − 3 codegen).
+- **Kept:**
+  - every shared analyser, type, utility and file-handling path;
+  - JSON / SVG / JPG export and `saveExportFile`;
+  - `openLocation`.
+- **Context menu:** right-clicking the canvas still suppresses the browser menu (as before). Right-clicking a code
+  node still selects it; it only opened Scaffold Lab before.
+- **Docs:** `docs/graph-to-code-mvp.md` and `docs/codegraph-product-notes.md` got a one-line status note.
+- **Research material is unchanged:**
+  - `docs/thesis-experiments/baseline-audit.md` (row "Scaffold Lab") and `evidence-matrix.md` (A12) describe it;
+  - the exp-02 workload files list `ScaffoldLab.tsx` as a file.
+  - Those records stay valid against `cd0f619`. Re-running them on this branch would lose the codegen tests and that
+    file.
+- **Sizes**, same `npm run package:vsix` both times:
+
+  | | before (#79) | after |
+  |---|---|---|
+  | VSIX | 22,678,382 B | **20,723,887 B** |
+  | webview assets | 6,688,551 B | 6,629,687 B |
+  | main `index.js` | 557,377 B | 545,200 B |
+  | extension `out` (non-test) | 370,670 B | 347,350 B |
+
+  The stale compiled `out/codegen` was removed so it cannot ship.
+
+## 4. Trace and Runtime Debug kept
+
+**Trace:** mode, scope, Previous / Next, Finish, Load Trace, trace graph and exit are all kept, and the existing
+handlers are unchanged. Verified on Hono and the fixture:
+- on, then Load Trace (26 events on Hono);
+- stepping (2 / 26);
+- Current Depth reload (384 events), then back;
+- Finish ends Trace mode;
+- the graph and view mode are restored.
+
+**Regression found and fixed — Trace exit lost a manual expansion:**
+- **Symptom:** on Hono, `context.ts` (expanded by hand) came back collapsed, 49 → 20 nodes, although the exit took
+  the *restore* path.
+- **Proof it came from G.1d:** #79's build, the same steps in a temporary worktree, kept 49 → 49 with the same
+  collapse state. G.1d alone, the same check, gave 49 → 20.
+- **Fix:** collapse state is now kept **per layout key** (up to 8 recent keys) instead of one slot, so a trace's
+  automatic expansions can no longer overwrite the explored graph's manual state.
+- **Verified:** 49 → 49 with identical groups. Group expand / collapse is unaffected (check 3: group 0 px).
+- **Not identified:** the exact G.1d change that altered the timing so the old single slot got overwritten. The fix
+  makes the contract hold regardless.
+
+**Runtime Debug:** no Runtime Debug code was changed. There was no debug session in E2E, so it was not
+runtime-verified (Runtime Frame section present).
+
+## 5. Inspector design
+
+A scoped layer in `Inspector.css` (`.inspector`):
+- neutral solid surfaces from the theme (the old `rgba(255,255,255,…)` overlays were wrong on light themes);
+- one hairline per level, with inner rows flat instead of boxed;
+- radii of 4–8 px and weights of 500–600;
+- no hover translate, no gradient or decorative shadow;
+- monospace kept for code, paths and variables.
+
+Layout and behaviour are unchanged. Verified:
+- right and bottom placement; the bottom Inspector keeps its horizontal scrolling;
+- resize, close and reopen, with layout, profile and zoom unchanged;
+- Settings: enter and back;
+- section visibility (7 → 6 → 7) and order (moved and restored);
+- Selected Node evidence (4 cards) and the evidence focus buttons;
+- the Analysis cache toggle (unchanged).
+
+Before / after shots: `P17G1D-before-inspector-*` / `P17G1D-hono-inspector-*`, the same graph and state.
+
+## 6. Node diagnostics
+
+Existing data and attribution are reused (`pickDiagnosticOwner`, `buildDiagnosticSummaryByNode`, unchanged).
+
+- **Badges, both renderers:** a Lucide `circle-x` / `triangle-alert` icon and the count, instead of "ERROR 2". WebGL
+  reads the badge style from the same CSS through the style probe and paints the same icon (`diagIcons.ts`).
+- **Severity ring:** a quiet error / warning ring on the card. Selected and search states take precedence.
+- **Class member rows:** the same badge.
+- **Canvas summary:**
+  - the large "TypeScript reported…" overlay became a compact chip: severity icons and counts, the first message in
+    its tooltip;
+  - a click opens the Inspector's **Analysis** section, which lists every diagnostic, attributed to a node or not;
+  - it sits under the Root banner and is separate from the WebGL compatibility notice (bottom right).
+- **Inspector list:**
+  - each row has a severity icon, the code and severity, the message (wrapping) and the location with line:column;
+  - a click opens the source and selects the node;
+  - the list showed only the first 12 diagnostics without saying so; it now says "+N more (not listed)".
+
+Verified (fixture `p17-data\g1d-diag-fixture`: errors in two functions and one class member; Hono: one unattributed
+TS6504):
+- badges show an icon and count in both renderers, plus the class member `label()` badge;
+- **card heights are unchanged by a badge** (37.74 px with and without);
+- React Flow vs WebGL bounds are 0 / 0 / 0 / 0.29 px;
+- the summary shows 5;
+- the Inspector list has 5 rows, each with an icon and no overflow; a 205-character Hono message wraps;
+- a row opened `main.ts`;
+- dark and light shots for both renderers.
+
+## 7. G.1b / G.1c contracts (re-run on Hono)
+
+All pass:
+- levels (1);
+- group toggle (3);
+- focus fade (4);
+- stable exploration, including Re-layout (17);
+- context loss restored, fallback, Retry (19–21);
+- the dark / light design comparison (25);
+- Filters / View (covered in G.1c; the FiltersBar code is unchanged here).
+
+0 page errors in every run.
+
+## 8. Harness notes
+
+- **Command palette:** the old "maximize editor group" helper pressed Enter on whatever palette row was focused. On a
+  fresh workspace that closed the VS Code window twice. The helper now runs only on the exact command and is not used
+  in the new checks (window sizes instead).
+- **Check 30:** it now waits for the trace controls, and it records the exit action and collapse state even when it
+  fails.
+
+## 9. Not verified / open
+
+- **Warning badges with real data:** the analyser takes only TypeScript program diagnostics, and TypeScript emits no
+  Warning-category diagnostics for source code. The warning style exists in both renderers but was not seen with
+  real data.
+- **Diagnostics scope:** diagnostics are collected for the analysed root file only (existing contract). A
+  class-member error in another file shows no badge.
+- **Runtime Debug:** not exercised (no debug session).
+- **Not observed:** the root banner for a *folder* root.
+- **Header wide-check limit:** the widest measured header was 1,131 px (window 2,400); the editor-maximised width was
+  not measured (palette helper retired).
+- **Observed, not changed:** an aggregated edge label can sit over a class member row (edge-label placement). Carried
+  with "edges crossing cards".
+- **Carried to P17-G.2, with G.1c's unverified items:**
+  - 650-node fixture;
+  - full CSP;
+  - VS Code-hosted tests;
+  - long-run memory;
+  - full integration.
+
+## 10. Visual results — `Desktop\Cogic-Semantic-Zoom\P17-G1D\`
+
+- **Full UI and header:** `*-full-ui`, `*-header`, `*-header-wide`, `*-header-narrow`.
+- **Dropdowns, Root banner, Trace:** `*-file-dropdown`, `*-root-banner`, `*-trace-on-header`, `*-trace-controls`,
+  `*-trace-active`.
+- **Inspector:** `before-inspector-{right,settings,bottom}` vs `hono-inspector-*` and `diag-inspector-*`.
+- **Diagnostics:**
+  - `diag-diag-{webgl,reactflow}-{dark,light}`;
+  - `diag-inspector-diagnostics`, `hono-inspector-diagnostics-long`, `hono-diag-summary`;
+  - `diag-diag-selected`.
+
+E2E: about 28 of 30 minutes. Memory guard 500 MiB kept, no waits, no environment retries. VS Code closed twice
+through the palette helper (harness, fixed). No user processes stopped.
+
+---
+
 # P17-G.1c — Renderer recovery, compatibility renderer & final UI (handoff)
 
 Branch `feat/p17g1c-recovery-ui` from #78 (Draft). Draft; do not merge. Flags stay off by default (enabled only in
