@@ -28,6 +28,9 @@ Branch `docs/p17` from #84 (`81f627a`). Documentation and assets only.
   - **GIFs:** `cogic-demo`, `semantic-zoom`, `multi-focus`, `renderer-recovery`.
   - `renderer-recovery`: a real `WEBGL_lose_context`; phase captions; 4 s of waiting cut, and the caption says so.
   - Media are not packaged (`docs/**`); vsce rewrites the links to GitHub raw `HEAD`, so publishing must follow the merge.
+  - **Re-recorded after review (choppy frames):** Chromium screencast (40–60 fps captured) plus a separate pointer
+    track, a fixed 25 fps timeline and small wheel deltas. The GIFs now have 116–360 frames (before: 38–140) and are
+    1.1–5.0 MB. Product code and animation speed unchanged.
 - **assets/:**
   - **removed:** old README images and unused files (11 files, 15.8 MB);
   - **kept:** `icon.png`, `logo.svg`, `logo2.svg` (used by the extension).
