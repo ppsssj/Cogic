@@ -622,10 +622,6 @@
   transition: transform 140ms ease, background 140ms ease, color 140ms ease, opacity 140ms ease;
 }
 
-.iconBtn > svg {
-  transform: translateX(-1px);
-}
-
 .iconBtn:hover {
   transform: scale(1.14);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
@@ -1632,8 +1628,8 @@ body.vscode-light .canvas {
   color: color-mix(in srgb, var(--warning) 82%, var(--vscode-editor-foreground, #ccc));
 }
 
-/* P17-G.2 toolbar alignment: the canvas tool buttons had no padding of their own, so the browser's default button
-   padding applied, and the Lucide SVG sat inline. A box with no padding and a block SVG centres the icon by the
+/* P17-G.2 toolbar alignment: the canvas tool buttons had no padding of their own, so index.css's button padding
+   (0.6em 1.2em) applied, and the Lucide SVG sat inline (P17-G.2a: the same now holds for every .iconBtn, common.css). A box with no padding and a block SVG centres the icon by the
    grid alone (no pixel offsets). */
 .canvasControls .iconBtn {
   padding: 0;
