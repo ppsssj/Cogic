@@ -47,8 +47,16 @@
     opacity 140ms ease;
 }
 
+/* P17-G.2a icon alignment: index.css gives every button `padding: 0.6em 1.2em` (15.6 px at 13 px). In a 32-34 px
+   border-box icon button that left a ~3 px content box, so the 16 px icon overflowed to the right (5.6 px off centre;
+   the old translateX(-1px) only hid 1 px of it). Icon-only buttons have no padding; the grid centres a block SVG. */
+.iconBtn {
+  padding: 0;
+}
+
 .iconBtn > svg {
-  transform: translateX(-1px);
+  display: block;
+  flex: 0 0 auto;
 }
 
 .iconBtn:hover {

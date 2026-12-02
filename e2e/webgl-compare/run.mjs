@@ -914,7 +914,20 @@ async function verifyRuntime(depthChange) {
     // P17-B: the projected level and how many code nodes are drawn.
     projection: (() => { const p = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.projection; return p ? { level: p.level, codeNodes: p.display.codeNodes } : null; })(),
     secondaryHidden: window.__cogicWebglDebug.geometry().nodes.filter((n) => n.secondaryHidden).length,
+    focus: (() => { const f = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.edgeFocus; return f ? { applied: Boolean(f.applied), paused: f.paused ?? null } : null; })(),
   }));
+  // P17-G.2a (EDGE_FOCUS=1): a node focused through its keyboard control before debugging; the focus must be the same
+  // after the session ends.
+  const focusOf = () => exp(() => { const f = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.edgeFocus; return f ? { applied: Boolean(f.applied), paused: f.paused ?? null, nodes: [...(f.focus?.nodes ?? [])].sort(), edges: [...(f.focus?.edges ?? [])].sort() } : null; });
+  let focusBefore = null;
+  if (edgeFocusSetting && process.env.RUNTIME_STEP_INTO_FN) {
+    // The keyboard layer lists node controls once it has focus (as the motion checks' press helper does).
+    await frame.locator(".cgWebglKeyboard button").first().focus().catch(() => {}); await sleep(200);
+    const ctl = frame.locator('.cgWebglKeyboard button[value^="node:function:"]').first();
+    if (await ctl.count()) { await ctl.focus(); await page.keyboard.press("Enter"); await exp(() => document.activeElement?.blur?.()); await sleep(800); }
+    focusBefore = await focusOf();
+    if (!focusBefore?.applied) throw new Error(`harness precondition: no edge focus before debugging ${JSON.stringify(focusBefore)}`);
+  }
   // P17-A (SEMANTIC_ZOOM=1): zoom out to Overview first, so runtime debug has something it must not hide.
   let semanticBefore = null;
   if (semanticSetting) {
@@ -953,10 +966,39 @@ async function verifyRuntime(depthChange) {
   let pinned = null;
   if (vars.cards) { await frame.locator(".runtimeVarCard").first().click(); await sleep(400); pinned = await exp(() => document.querySelectorAll(".runtimeVarCard.isPinned").length); }
   await shot("webgl-runtime-inspector");
+  // P17-G.2a: Step Into. The line the debugger stopped on must hold a call that can be entered (G.2's fixture stopped on
+  // `return r2Local;`, which has none); RUNTIME_STEP_INTO_FN names the function expected after the step.
+  const stopLine = stepped.frame?.line ?? null;
+  const fileLines = (() => { try { return fs.readFileSync(stepped.frame.filePath, "utf8").split(/\r?\n/); } catch { return []; } })();
+  const lineText = stopLine !== null ? (fileLines[stopLine] ?? fileLines[stopLine - 1] ?? "") : "";
+  const intoFn = process.env.RUNTIME_STEP_INTO_FN ?? null;
+  const varsOf = () => exp(() => [...document.querySelectorAll(".runtimeVarCardName")].map((e) => e.textContent.trim()).slice(0, 8));
+  const varsBefore = await varsOf();
+  const changed = (line, name, ms) => frame.waitForFunction(([l, n]) => { const s = window.__p16Runtime.at(-1); return s?.state === "paused" && (s.frame?.line !== l || s.frame?.name !== n); }, [line, name], { timeout: ms }).then(() => true).catch(() => false);
+  // 1) F11 with the editor focused; 2) if no frame change, VS Code's own debug toolbar "Step Into" button (the same command).
   await page.locator(".monaco-editor .view-lines").first().click().catch(() => {});
   await page.keyboard.press("F11");
-  await frame.waitForFunction((line) => { const s = window.__p16Runtime.at(-1); return s?.state === "paused" && s.frame?.line !== line; }, stepped.frame.line, { timeout: 12000 }).catch(() => {});
+  let via = (await changed(stepped.frame.line, stepped.frame.name, 8000)) ? "F11" : null;
+  if (!via) {
+    const btn = page.locator(".debug-toolbar .action-label.codicon-debug-step-into").first();
+    if (await btn.count()) { await btn.click(); via = (await changed(stepped.frame.line, stepped.frame.name, 8000)) ? "debug toolbar Step Into" : null; }
+  }
+  await sleep(600);
   const into = await pause();
+  const varsInto = await varsOf();
+  await shot("webgl-runtime-step-into");
+  // Step Out (Shift+F11, then the toolbar button) back to the caller.
+  let outVia = null, out = null;
+  if (via) {
+    await page.locator(".monaco-editor .view-lines").first().click().catch(() => {});
+    await page.keyboard.press("Shift+F11");
+    outVia = (await changed(into.frame.line, into.frame.name, 8000)) ? "Shift+F11" : null;
+    if (!outVia) { const b2 = page.locator(".debug-toolbar .action-label.codicon-debug-step-out").first(); if (await b2.count()) { await b2.click(); outVia = (await changed(into.frame.line, into.frame.name, 8000)) ? "debug toolbar Step Out" : null; } }
+    await sleep(600);
+    out = await pause();
+  }
+  result.runtime.g2a = { stopLine, lineText: lineText.trim(), callOnLine: /\w+\s*\(/.test(lineText.replace(/^\s*(return|const|let|var)\b/, "")), into: { via, frame: into.frame, selected: into.selected, varsBefore, varsInto }, out: out ? { via: outVia, frame: out.frame, selected: out.selected } : null, expected: intoFn };
+  save();
   await page.keyboard.press("F5");
   await sleep(3000);
   const continued = await exp(() => ({ state: window.__p16Runtime.at(-1)?.state ?? null, line: window.__p16Runtime.at(-1)?.frame?.line ?? null }));
@@ -966,7 +1008,22 @@ async function verifyRuntime(depthChange) {
   await waitState("inactive");
   const after = await waitRenderer("webgl");
   if (after.nodes !== before.nodes) throw new Error("runtime exit changed graph nodes");
-  result.runtime = { paused, stepped, nodes: after.nodes, g2: result.runtime.g2 };
+  await sleep(800);
+  const focusEnded = focusBefore ? await focusOf() : null;
+  result.runtime = { paused, stepped, nodes: after.nodes, g2: result.runtime.g2, g2a: { ...result.runtime.g2a, focus: { before: focusBefore, paused: paused.focus ?? null, ended: focusEnded } } };
+  if (focusBefore && (!focusBefore.applied || JSON.stringify(focusEnded) !== JSON.stringify(focusBefore))) throw new Error(`edge focus not restored: ${JSON.stringify({ focusBefore, focusEnded })}`);
+  if (intoFn) {
+    const g = result.runtime.g2a; const p = [];
+    if (!g.into.via) p.push("Step Into produced no frame change (F11 and the debug toolbar)");
+    else {
+      if ((g.into.frame?.name ?? "").split(".").pop() !== intoFn) p.push(`frame after Step Into: ${g.into.frame?.name}`);
+      if (!g.into.selected.some((t) => t.startsWith(intoFn))) p.push(`graph highlight after Step Into: ${JSON.stringify(g.into.selected)}`);
+      if (JSON.stringify(g.into.varsInto) === JSON.stringify(g.into.varsBefore)) p.push(`Inspector variables not updated: ${JSON.stringify(g.into.varsInto)}`);
+      if (!g.out?.via || (g.out.frame?.name ?? "").split(".").pop() === intoFn) p.push(`Step Out: ${JSON.stringify(g.out)}`);
+    }
+    if (continued.state !== "inactive") p.push(`Continue left the session ${continued.state}`);
+    if (p.length) throw new Error("step into: " + p.join("; "));
+  }
   if (semanticSetting) {
     await settle();
     const ended = await pause();
@@ -4548,17 +4605,32 @@ async function verifyMotion(depthChange) {
   /** Frame times while `act` runs (rAF gaps), long tasks, and the share of frames over 16.7 ms. */
   const frames = async (act) => {
     await exp(() => {
-      const rec = { gaps: [], long: [], last: 0, on: true };
+      // P17-G.2a: per frame also the scene's transition rebuild time added in that frame, the last edge / label build
+      // split, whether a transition is active, and the JS heap (a drop of > 4 MiB between frames: a GC ran).
+      const rec = { gaps: [], long: [], per: [], last: 0, on: true, t0: performance.now() };
       window.__p17frec = rec;
-      const tick = (t) => { if (!rec.on) return; if (rec.last) rec.gaps.push(t - rec.last); rec.last = t; requestAnimationFrame(tick); };
+      const snap = () => { const w = window.__cogicWebglStats; return w ? { rb: w.transitions.rebuildMs, tf: w.transitions.frames, e: w.buildMs.edges, l: w.buildMs.labels, a: w.transitions.active } : null; };
+      let prev = snap(), heap = performance.memory?.usedJSHeapSize ?? 0;
+      const tick = (t) => {
+        if (!rec.on) return;
+        const now = snap(); const h = performance.memory?.usedJSHeapSize ?? 0;
+        if (rec.last) { rec.gaps.push(t - rec.last); rec.per.push({ at: +(t - rec.t0).toFixed(1), gap: +(t - rec.last).toFixed(1), rebuild: now && prev ? +(now.rb - prev.rb).toFixed(2) : null, trFrame: now && prev ? now.tf - prev.tf : null, edges: now ? +now.e.toFixed(2) : null, labels: now ? +now.l.toFixed(2) : null, active: now?.a ?? null, gc: heap - h > 4 * 1048576 }); }
+        prev = now; heap = h; rec.last = t; requestAnimationFrame(tick);
+      };
       requestAnimationFrame(tick);
-      try { rec.obs = new PerformanceObserver((l) => l.getEntries().forEach((e) => rec.long.push(e.duration))); rec.obs.observe({ type: "longtask" }); } catch { rec.obs = null; }
+      try { rec.obs = new PerformanceObserver((l) => l.getEntries().forEach((e) => rec.long.push({ at: +(e.startTime - rec.t0).toFixed(1), ms: +e.duration.toFixed(1) }))); rec.obs.observe({ type: "longtask" }); } catch { rec.obs = null; }
     });
     await act();
-    const r = await exp(() => { const rec = window.__p17frec; rec.on = false; rec.obs?.disconnect(); return { gaps: rec.gaps, long: rec.long }; });
+    const r = await exp(() => { const rec = window.__p17frec; rec.on = false; rec.obs?.disconnect(); return { gaps: rec.gaps, long: rec.long, per: rec.per }; });
     const g = [...r.gaps].sort((a, b) => a - b);
     const q = (f) => (g.length ? +g[Math.min(g.length - 1, Math.floor(f * g.length))].toFixed(1) : null);
-    return { frames: g.length, p50: q(0.5), p95: q(0.95), max: q(1), over16_7: g.length ? +(g.filter((x) => x > 16.7).length / g.length).toFixed(3) : null, fps: g.length ? +(1000 / (g.reduce((a, b) => a + b, 0) / g.length)).toFixed(1) : null, longTasks: r.long.length, longTaskMs: Math.round(r.long.reduce((a, b) => a + b, 0)) };
+    // Long tasks attributed to what the frame that ends after them was doing (a transition or not).
+    const longAt = r.long.map((l) => { const f = r.per.find((x) => x.at >= l.at + l.ms - 1) ?? r.per.at(-1); return { ...l, active: f?.active ?? null, rebuild: f?.rebuild ?? null, gc: f?.gc ?? false }; });
+    const slow = r.per.filter((x) => x.gap > 33.3);
+    const tf = r.per.filter((x) => x.trFrame > 0 && x.rebuild !== null).map((x) => x.rebuild / x.trFrame).sort((a, b) => a - b);
+    const tq = (f) => (tf.length ? +tf[Math.min(tf.length - 1, Math.floor(f * tf.length))].toFixed(2) : null);
+    (result.motion.frameRaw ??= []).push({ per: r.per, long: r.long });
+    return { frames: g.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1), over16_7: g.length ? +(g.filter((x) => x > 16.7).length / g.length).toFixed(3) : null, over33_3: g.filter((x) => x > 33.3).length, over100: g.filter((x) => x > 100).length, fps: g.length ? +(1000 / (g.reduce((a, b) => a + b, 0) / g.length)).toFixed(1) : null, longTasks: r.long.length, longTaskMs: Math.round(r.long.reduce((a, b) => a + b.ms, 0)), longTasksInTransition: longAt.filter((l) => l.active).length, longTasksWithGc: longAt.filter((l) => l.gc).length, slowFrames: slow.slice(0, 40).map((x) => ({ at: x.at, gap: x.gap, active: x.active, rebuild: x.rebuild, edges: x.edges, labels: x.labels, gc: x.gc })), transitionRebuildPerFrame: tf.length ? { n: tf.length, p50: tq(0.5), p95: tq(0.95), max: tq(1) } : null, gcFrames: r.per.filter((x) => x.gc).length };
   };
   const sequence = async (key, note, act, count = 8, gapMs = 110) => {
     if (process.env.MOTION_SHOTS === "0") { await act(); await idle(); return null; }
@@ -4734,7 +4806,19 @@ async function verifyMotion(depthChange) {
     const clickable = async (list) => { const ok = await exp((pts) => pts.map(([x, y]) => document.elementFromPoint(x, y)?.tagName === "CANVAS"), list.map((n) => [n.rect.x + n.rect.w / 2, n.rect.y + 14])); return list.filter((_, i) => ok[i]); };
     let cards = await clickable(inView4(await geometry()));
     if (cards.length < 2) { await cameraOnCards(); await page.keyboard.press("Escape"); await idle(); cards = await clickable(inView4(await geometry())); }
-    if (cards.length < 2) throw new Error("need two cards in view");
+    // P17-G.2a: on a dense graph (650 nodes, all open) a plain pan/zoom brings two clickable cards into view: real wheel
+    // steps at the pane centre, in while cards are too small, out while fewer than two fit.
+    const camera4 = [];
+    for (let i = 0; i < 10 && cards.length < 2; i++) {
+      const g4 = await geometry(); const codes = g4.nodes.filter((n) => n.kind === "code" && !n.children?.length);
+      const small = codes.length && codes.every((n) => n.rect.w <= 40);
+      const b4 = await paneBox(); await page.mouse.move(b4.x + b4.width / 2, b4.y + b4.height / 2);
+      await page.mouse.wheel(0, small ? -120 : 120); await sleep(150); await idle().catch(() => {}); await settle();
+      cards = await clickable(inView4(await geometry()));
+      camera4.push({ dir: small ? "in" : "out", zoom: +(await geometry()).viewport.zoom.toFixed(3), cards: cards.length });
+    }
+    if (camera4.length) log("check 4 camera", JSON.stringify(camera4));
+    if (cards.length < 2) throw new Error("need two cards in view " + JSON.stringify(camera4));
     const o = await frameOffset();
     const click = async (n, ctrl = false) => { const now = (await geometry()).nodes.find((x) => x.id === n.id) ?? n; if (ctrl) await page.keyboard.down("Control"); await page.mouse.click(now.rect.x + now.rect.w / 2 + o.dx, now.rect.y + 14 + o.dy, { delay: 30 }); if (ctrl) await page.keyboard.up("Control"); };
     const s0 = await stats();
@@ -5058,7 +5142,11 @@ async function verifyMotion(depthChange) {
     const m0 = await memory();
     const s0 = await stats();
     const p0 = (await raw()).projection.times.levelPasses;
-    const plain = await frames(async () => { await pan(); const box = await paneBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, i < 3 ? -40 : 40); await sleep(60); } await settle(); });
+    const panZoom = async () => { await pan(); const box = await paneBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, i < 3 ? -40 : 40); await sleep(60); } await settle(); };
+    const plain = await frames(panZoom);
+    // P17-G.2a (G2A_PAN_REPEAT=n): the same pan/zoom repeated, to see whether a single very long frame recurs.
+    const plainRepeats = [];
+    for (let i = 1; i < Number(process.env.G2A_PAN_REPEAT ?? 1); i++) plainRepeats.push(await frames(panZoom));
     const levels = await frames(async () => { for (let i = 0; i < 5; i++) { await choose("file"); await choose("symbol"); } });
     const list = await controls();
     const t = list.find((c) => c.value.startsWith("group:file:"));
@@ -5066,7 +5154,7 @@ async function verifyMotion(depthChange) {
     const s1 = await stats();
     const m1 = await memory();
     result.motion.perf = {
-      plainPanZoom: plain, levelChanges: levels, groupToggles: groups,
+      plainPanZoom: plain, plainRepeats, levelChanges: levels, groupToggles: groups,
       setData: s1.setData - s0.setData, nodeRebuilds: s1.nodeRebuilds - s0.nodeRebuilds, atlasPaints: s1.atlasPaints - s0.atlasPaints,
       transitions: { started: s1.tr.started - s0.tr.started, completed: s1.tr.completed - s0.tr.completed, interrupted: s1.tr.interrupted - s0.tr.interrupted, frames: s1.tr.frames - s0.tr.frames,
         // P17-F.1: what a transition frame costs (scene-side): edge re-route + label placement, and the step itself.
@@ -5879,6 +5967,24 @@ async function verifyMotion(depthChange) {
     return { title: b.title, dx: +(sr.left + sr.width / 2 - (r.left + r.width / 2)).toFixed(2), dy: +(sr.top + sr.height / 2 - (r.top + r.height / 2)).toFixed(2), glyph, w: +r.width.toFixed(1), svgW: +sr.width.toFixed(1), pad: `${cs.paddingLeft}/${cs.paddingRight}`, bg: cs.backgroundColor };
   }));
 
+  /** P17-G.2a: a check starts on WebGL, so a check that stopped in React Flow does not fail the next one's View control. */
+  const ensureWebgl = async () => { if ((await canvasState()).renderer !== "webgl") { writeRenderer("webgl"); await waitRenderer("webgl"); await idle().catch(() => {}); await settle(); } };
+  /** P17-G.2a: a real click on a React Flow node, only at a point where the frame's top element belongs to that node and
+   *  lies inside the canvas (Fit Graph from the canvas toolbar first, when it does not). */
+  const rfClick = async (id) => {
+    const point = () => exp((i) => {
+      const el = document.querySelector(`.react-flow__node[data-id="${CSS.escape(i)}"] .cgNode`); const pane = document.querySelector(".canvasFlow")?.getBoundingClientRect();
+      if (!el || !pane) return null; const r = el.getBoundingClientRect();
+      for (const [fx, fy] of [[0.5, 0.2], [0.3, 0.2], [0.7, 0.2], [0.5, 0.5]]) { const x = r.left + r.width * fx, y = r.top + Math.min(r.height * fy, 14); if (x < pane.left + 4 || x > pane.right - 4 || y < pane.top + 4 || y > pane.bottom - 4) continue; const top = document.elementFromPoint(x, y); if (top && el.contains(top)) return [x, y]; }
+      return null;
+    }, id);
+    let pt = await point();
+    if (!pt) { await frame.locator('.canvasControls button[title="Fit Graph"]').first().click().catch(() => {}); await sleep(700); pt = await point(); }
+    if (!pt) throw new Error(`React Flow node ${id} has no clickable point in the canvas`);
+    const o = await frameOffset();
+    await page.mouse.click(pt[0] + o.dx, pt[1] + o.dy, { delay: 30 }); await sleep(500);
+  };
+
   await check("40. canvas toolbar: icons centred in their buttons (box and drawn glyph), both renderers and themes, states and tooltips", async () => {
     const out = {}; const shots = [];
     for (const theme of ["Default Dark Modern", "Default Light Modern"]) {
@@ -5908,6 +6014,7 @@ async function verifyMotion(depthChange) {
   });
 
   await check("42. export: real JSON, SVG and JPG files from WebGL and React Flow; the exploration state is untouched", async () => {
+    await ensureWebgl();
     await choose("symbol"); await page.keyboard.press("Escape"); await idle();
     const out = {};
     const exportOne = async (format, tag) => {
@@ -5942,15 +6049,25 @@ async function verifyMotion(depthChange) {
       return { ...info, stateChanged: changed };
     };
     const analyzed = (await raw()).projection.analyzed;
-    for (const [r, tag] of [["webgl", "webgl-dark"], ["reactflow", "reactflow-dark"]].filter(([r]) => (process.env.G2_EXPORT_RENDERERS ?? "webgl,reactflow").split(",").includes(r))) {
-      writeRenderer(r); await waitRenderer(r); await sleep(600); await settle();
-      // G2_EXPORT_FORMATS (default all): Hono's SVG export tripped the 500 MiB memory guard on this machine.
-      for (const f of (process.env.G2_EXPORT_FORMATS ?? "json,svg,jpg").split(",")) out[`${tag}.${f}`] = await exportOne(f, tag);
+    // P17-G.2a: G2_EXPORT_THEMES (default dark) adds the light theme; memory sampled around each export (no forced GC).
+    for (const theme of (process.env.G2_EXPORT_THEMES ?? "dark").split(",")) {
+      themeSetting = theme === "light" ? "Default Light Modern" : "Default Dark Modern";
+      for (const [r, tag] of [["webgl", `webgl-${theme}`], ["reactflow", `reactflow-${theme}`]].filter(([r]) => (process.env.G2_EXPORT_RENDERERS ?? "webgl,reactflow").split(",").includes(r))) {
+        writeRenderer(r); await waitRenderer(r); await sleep(1200); await settle();
+        // G2_EXPORT_FORMATS (default all): Hono's SVG export tripped the 500 MiB memory guard on this machine.
+        for (const f of (process.env.G2_EXPORT_FORMATS ?? "json,svg,jpg").split(",")) {
+          const m0 = { ...(await memory()), free: freeMiB() };
+          out[`${tag}.${f}`] = await exportOne(f, tag);
+          const m1 = { ...(await memory()), free: freeMiB() }; await sleep(3000); const m2 = { ...(await memory()), free: freeMiB() };
+          out[`${tag}.${f}`].memory = { heapMB: [m0.heapMB, m1.heapMB, m2.heapMB], renderersMB: [m0.renderersMB, m1.renderersMB, m2.renderersMB], freeMiB: [m0.free, m1.free, m2.free], note: "before / right after / 3 s later" };
+        }
+      }
     }
+    themeSetting = "Default Dark Modern";
     writeRenderer("webgl"); await waitRenderer("webgl"); await settle();
     const p = [];
     for (const [k, v] of Object.entries(out)) if (v.stateChanged.length) p.push(`${k}: ${v.stateChanged.join(",")}`);
-    for (const k of ["webgl-dark.json", "reactflow-dark.json"].filter((k) => out[k])) if (out[k].nodes !== analyzed.nodes || out[k].edges !== analyzed.edges) p.push(`${k}: ${out[k].nodes}/${out[k].edges} vs analyzed ${analyzed.nodes}/${analyzed.edges}`);
+    for (const k of Object.keys(out).filter((k) => k.endsWith(".json"))) if (out[k].nodes !== analyzed.nodes || out[k].edges !== analyzed.edges) p.push(`${k}: ${out[k].nodes}/${out[k].edges} vs analyzed ${analyzed.nodes}/${analyzed.edges}`);
     if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify(out).slice(0, 800));
     return { analyzed, files: out };
   });
@@ -6002,15 +6119,21 @@ async function verifyMotion(depthChange) {
   });
 
   await check("44. flag combinations (Semantic Zoom / Edge Focus), switched live", async () => {
+    await ensureWebgl();
     const out = [];
     for (const [sz, ef] of [[false, false], [true, false], [false, true], [true, true]]) {
+      // P17-G.2a: a baseline per combination, so a fallback caused earlier in the session (check 43's deliberate context
+      // loss) is not counted against this combination; only fallbacks that start while it is applied are.
+      // (By sequence number: the debug log is a ring buffer, so a count could shrink when old entries are trimmed.)
+      const seq0 = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.nextSeq ?? 1) - 1);
+      const fb0 = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => x.event === "canvas.webgl.fallback").length);
       semanticSetting = sz; edgeFocusSetting = ef; writeRenderer("webgl"); await sleep(2500); await waitRenderer("webgl"); await settle();
       const view = await exp(() => ({ control: document.querySelectorAll(".viewControl").length, disabled: Boolean(document.querySelector(".viewControl--disabled")) }));
       const c = (await controls()).find((x) => /^node:(function|method):/.test(x.value));
       if (c) { await press(c.value); await idle().catch(() => {}); await settle(); }
       const s = await raw(); const st = await canvasState();
-      const fb = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => x.event === "canvas.webgl.fallback").length);
-      out.push({ semanticZoom: sz, edgeFocus: ef, view, semantic: s.semanticZoom ? { mode: s.semanticZoom.mode, applied: s.semanticZoom.applied, enabled: s.semanticZoom.enabled ?? null } : null, focus: s.edgeFocus ? { applied: Boolean(s.edgeFocus.applied), nodes: s.edgeFocus.focus?.nodes?.length ?? 0 } : null, selected: s.selectedNodeId === c?.value.slice(5), renderer: st.renderer, nodes: st.nodes, fallbacks: fb });
+      const fb = await exp((q) => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => x.event === "canvas.webgl.fallback" && x.seq > q).length, seq0);
+      out.push({ semanticZoom: sz, edgeFocus: ef, fallbacksBefore: fb0, view, semantic: s.semanticZoom ? { mode: s.semanticZoom.mode, applied: s.semanticZoom.applied, enabled: s.semanticZoom.enabled ?? null } : null, focus: s.edgeFocus ? { applied: Boolean(s.edgeFocus.applied), nodes: s.edgeFocus.focus?.nodes?.length ?? 0 } : null, selected: s.selectedNodeId === c?.value.slice(5), renderer: st.renderer, nodes: st.nodes, fallbacks: fb });
       await page.keyboard.press("Escape"); await sleep(300);
     }
     semanticSetting = true; edgeFocusSetting = true; writeRenderer("webgl"); await sleep(2500); await waitRenderer("webgl"); await settle();
@@ -6026,75 +6149,401 @@ async function verifyMotion(depthChange) {
   });
 
   await check("45. diagnostics: synthetic warnings (test hook), +N more, severity ring precedence; folder root banner", async () => {
-    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
-    const ws = (await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.webglRecovery ? true : true)) && await exp(() => typeof window.__cogicSyntheticDiagnostics === "function");
-    if (!ws) throw new Error("synthetic hook missing (needs FAULT=armable)");
-    const file = (await raw()).relations ? null : null;
-    // Synthetic (test only, not analyser output): a warning inside computeTotal, one on Cart.add, and 12 infos.
-    const main = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__.canvasSnapshot().edgeFocus?.relations ?? [])[0]?.[1] ?? null);
-    const filePath = (main ?? "").replace(/^[a-z]+:/, "").replace(/:\d+$/, "");
+    await ensureWebgl();
+    // P17-G.2a: every step first confirms the renderer that is actually drawing, then uses that renderer's own user input
+    // path (WebGL: keyboard controls / canvas clicks; React Flow: clicks on its DOM nodes). G.2 used WebGL keyboard
+    // controls while React Flow was active (a harness defect).
+    const active = async (want) => { const r = (await canvasState()).renderer; if (r !== want) throw new Error(`expected ${want}, ${r} is drawing`); return r; };
+    const steps = [];
+    const step = (name, detail) => { steps.push({ name, ...detail }); log("45 step", name); };
+    await active("webgl");
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle(); await clickFit(); await settle();
+    if (!(await exp(() => typeof window.__cogicSyntheticDiagnostics === "function"))) throw new Error("synthetic hook missing (needs FAULT=armable)");
+    const real = await exp(() => ({ text: document.querySelector(".cgDiagSummary")?.textContent.trim() ?? null, label: document.querySelector(".cgDiagSummary")?.getAttribute("aria-label") ?? null }));
+    // The analyser's own total before the synthetic list (rows listed + "+N more"), to check "+N more" exactly after it.
+    await frame.locator(".cgDiagSummary").click(); await sleep(900);
+    const realList = await exp(() => { const p = document.querySelector(".inspector .panel--analysis"); return { rows: p?.querySelectorAll(".analysisDiagRow").length ?? 0, more: Number(p?.querySelector(".analysisDiagMore")?.textContent?.match(/\+(\d+)/)?.[1] ?? 0) }; });
+    const realTotal = realList.rows + realList.more;
+    await hideInspectorG(); await quiet();
+    // Synthetic (test hook only; not TypeScript output): a warning inside computeTotal, one on the class member Cart.add, 12 infos.
+    const filePath = await exp(() => { const n = window.__cogicWebglDebug.geometry().nodes.find((x) => /^function:.*main\.ts:/.test(x.id)); return n ? n.id.replace(/^function:/, "").replace(/:\d+$/, "") : null; });
+    if (!filePath) throw new Error("main.ts function node not found");
     const at = (line) => ({ start: { line, character: 2 }, end: { line, character: 10 } });
     const list = [
       { code: 90001, source: "synthetic", severity: "warning", message: "Synthetic warning (test hook) inside computeTotal", filePath, range: at(4) },
       { code: 90002, source: "synthetic", severity: "warning", message: "Synthetic warning (test hook) on a class member", filePath, range: at(25) },
       ...Array.from({ length: 12 }, (_, i) => ({ code: 90100 + i, source: "synthetic", severity: "info", message: `Synthetic info ${i + 1} (test hook)`, filePath })),
     ];
-    const before = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__.canvasSnapshot().projection.analyzed);
-    await exp((l) => window.__cogicSyntheticDiagnostics(l), list); await sleep(800); await settle();
-    const summary = await exp(() => document.querySelector(".cgDiagSummary")?.textContent.trim() ?? null);
-    const shots = [await shotG2("synthetic-warning-webgl")];
-    writeRenderer("reactflow"); await rfReady();
-    const rf = await exp(() => ({ warn: [...document.querySelectorAll(".cgDiagBadge--warning, .cgChildDiagBadge--warning")].map((b) => ({ text: b.textContent.trim(), cls: b.className.split(" ")[0] })), err: document.querySelectorAll(".cgDiagBadge--error, .cgChildDiagBadge--error").length }));
-    // severity ring precedence: select an errored card; its ring must be the selection ring
+    await exp((l) => window.__cogicSyntheticDiagnostics(l), list); await sleep(800); await quiet();
+    const counts = await exp(() => {
+      const b = document.querySelector(".cgDiagSummary"); const parts = [...(b?.querySelectorAll(".cgDiagSummaryPart") ?? [])].map((x) => x.textContent.trim());
+      return { text: b?.textContent.trim() ?? null, label: b?.getAttribute("aria-label") ?? null, parts };
+    });
+    const wgl = await exp(() => window.__cogicWebglDebug.geometry().nodes.filter((n) => /cgNode--has(Error|Warning)/.test(n.states)).map((n) => ({ id: n.id.replace(/^.*main\.ts:/, "main:").replace(/^.*service\.ts:/, "service:"), title: n.title, states: n.states.split(" ").filter((c) => /has|selected|search/.test(c)).join(" ") })));
+    step("synthetic applied (WebGL)", { counts, webglMarked: wgl });
+    const shots = [await shotG2("synthetic-warning-webgl-dark")];
+    // React Flow: the same state, badge markup and the ring precedence measured through computed styles.
+    writeRenderer("reactflow"); await rfReady(); await active("reactflow");
+    const rf = await exp(() => ({
+      warn: [...document.querySelectorAll(".react-flow__node .cgDiagBadge--warning, .react-flow__node .cgChildDiagBadge--warning")].map((b) => ({ text: b.textContent.trim(), cls: b.className.split(" ")[0], row: b.closest(".cgChildNode")?.querySelector(".cgChildTitle")?.textContent ?? null, card: b.closest(".cgNode")?.querySelector(".cgTitle, .cgNodeTitle")?.textContent ?? null })),
+      err: [...document.querySelectorAll(".react-flow__node .cgDiagBadge--error, .react-flow__node .cgChildDiagBadge--error")].map((b) => b.textContent.trim()),
+    }));
+    const ringOf = (id) => exp((i) => { const n = document.querySelector(`.react-flow__node[data-id="${CSS.escape(i)}"] .cgNode`); if (!n) return null; const cs = getComputedStyle(n); return { classes: n.className.split(" ").filter((c) => /has|selected|search/.test(c)).join(" "), shadow: cs.boxShadow, border: cs.borderColor, outline: `${cs.outlineStyle} ${cs.outlineColor}` }; }, id);
     const errCard = await exp(() => document.querySelector(".react-flow__node .cgNode.cgNode--hasError")?.closest(".react-flow__node")?.getAttribute("data-id") ?? null);
-    let ring = null;
+    const plainCard = await exp(() => [...document.querySelectorAll(".react-flow__node .cgNode")].find((n) => !/cgNode--has|cgChildList/.test(n.className) && !n.querySelector(".cgChildList"))?.closest(".react-flow__node")?.getAttribute("data-id") ?? null);
+    const ring = {};
     if (errCard) {
-      const c = (await controls()).find((x) => x.value === `node:${errCard}`);
-      if (c) await press(c.value); else await exp((id) => document.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"]`)?.dispatchEvent(new MouseEvent("click", { bubbles: true })), errCard);
-      await sleep(500);
-      ring = await exp((id) => { const n = document.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"] .cgNode`); return n ? { classes: n.className, shadow: getComputedStyle(n).boxShadow.slice(0, 120) } : null; }, errCard);
+      // The errored card must not be selected while its own ring is measured (setup selected a function, which can be
+      // this card): a real click on a plain card first.
+      if (plainCard) await rfClick(plainCard);
+      ring.idleSelected = (await raw()).selectedNodeId;
+      ring.errorIdle = await ringOf(errCard);
+      // search: type part of the errored card's title into the header search box (the real input)
+      const title = await exp((i) => document.querySelector(`.react-flow__node[data-id="${CSS.escape(i)}"] .cgNode`)?.textContent?.match(/[A-Za-z_]\w{3,}/)?.[0] ?? null, errCard);
+      const search = frame.locator('input[placeholder="Search nodes, files, symbols..."]');
+      if (title && (await search.count())) { await search.fill(title); await sleep(900); await active("reactflow"); ring.errorSearchHit = await ringOf(errCard); ring.searchTerm = title; await search.fill(""); await sleep(700); }
+      // selection: a real click on the React Flow node
+      await rfClick(errCard); await active("reactflow");
+      ring.errorSelected = await ringOf(errCard);
+      ring.selectedId = (await raw()).selectedNodeId;
+      if (plainCard) { await rfClick(plainCard); ring.plainSelected = await ringOf(plainCard); await rfClick(errCard); }
+      if (/cgNode--selected/.test(ring.errorIdle?.classes ?? "")) throw new Error(`harness: errored card still selected while measuring its idle ring (${ring.idleSelected})`);
     }
-    shots.push(await shotG2("synthetic-warning-reactflow"));
-    writeRenderer("webgl"); await waitRenderer("webgl"); await settle();
+    step("React Flow badges and ring precedence", { rf, ring });
+    shots.push(await shotG2("synthetic-warning-reactflow-dark"));
+    themeSetting = "Default Light Modern"; writeRenderer("reactflow"); await sleep(1500); await settle(); await active("reactflow");
+    shots.push(await shotG2("synthetic-warning-reactflow-light"));
+    writeRenderer("webgl"); await waitRenderer("webgl"); await quiet(); await active("webgl");
+    const wglSel = await exp((i) => window.__cogicWebglDebug.geometry().nodes.find((n) => n.id === i)?.states ?? null, errCard);
+    shots.push(await shotG2("synthetic-warning-webgl-light"));
+    themeSetting = "Default Dark Modern"; writeRenderer("webgl"); await sleep(1500); await quiet(); await active("webgl");
+    step("WebGL selected errored card states", { states: wglSel });
+    // Summary chip -> Inspector Analysis: 12 rows and "+N more" exactly (total - 12).
     await frame.locator(".cgDiagSummary").click(); await sleep(900);
-    const list2 = await exp(() => { const p = document.querySelector(".inspector .panel--analysis"); return { rows: p?.querySelectorAll(".analysisDiagRow").length ?? 0, more: p?.querySelector(".analysisDiagMore")?.textContent ?? null, warnIcons: p?.querySelectorAll(".analysisDiagIcon--warning").length ?? 0 }; });
+    const list2 = await exp(() => { const p = document.querySelector(".inspector .panel--analysis"); const rows = [...(p?.querySelectorAll(".analysisDiagRow") ?? [])]; return { rows: rows.length, more: p?.querySelector(".analysisDiagMore")?.textContent?.trim() ?? null, warnIcons: p?.querySelectorAll(".analysisDiagIcon--warning").length ?? 0, firstSynthetic: rows.findIndex((r) => /Synthetic warning/.test(r.textContent)) }; });
+    const total = realTotal + list.length;
     shots.push(await shotG2("synthetic-inspector-more", ".inspector"));
-    // folder root banner through the real UI: select a folder group, "Use selected folder as root"
+    // Source navigation: a diagnostics row opens main.ts at that line (VS Code's status bar cursor position).
+    const navRow = frame.locator(".analysisDiagRow.analysisInteractiveRow").first();
+    let nav = null;
+    if (await navRow.count()) {
+      const rowText = (await navRow.innerText()).slice(0, 120);
+      await navRow.click(); await sleep(1500);
+      nav = { row: rowText, tab: await page.locator(".tabs-container .tab.active").first().innerText().catch(() => null), cursor: await page.locator("#status\\.editor\\.selection").first().innerText().catch(() => null) };
+    }
+    step("Inspector list and navigation", { list: list2, total, nav });
+    // Folder root through the real UI: select the folder group (a canvas click where the scene's own hit test returns
+    // the folder), then "Use selected folder as root".
+    await active("webgl");
+    await hideInspectorG(); await page.keyboard.press("Escape"); await quiet();
     let folderRoot = null;
     const g = await geometry();
-    const folder = g.nodes.find((n) => n.kind === "folder" && n.rect.w > 80);
+    const folder = g.nodes.find((n) => n.kind === "folder");
     if (folder) {
-      const o = await frameOffset();
-      await page.mouse.click(folder.rect.x + folder.rect.w - 20 + o.dx, folder.rect.y + folder.rect.h - 20 + o.dy); await sleep(600);
-      const use = frame.locator("button", { hasText: "Use selected folder as root" });
-      if (await use.count()) {
-        await use.click(); await sleep(1500); await waitRenderer("webgl", 60000).catch(() => {}); await settle();
-        folderRoot = await exp(() => ({ text: document.querySelector(".rootBanner")?.textContent.trim() ?? null, icon: Boolean(document.querySelector(".rootBanner .rootIcon")) }));
-        shots.push(await shotG2("folder-root-banner"));
-      } else folderRoot = { skipped: "clicking the folder did not offer 'Use selected folder as root'" };
-    } else folderRoot = { skipped: "no folder group in view" };
-    const total = before ? null : null;
+      const kids = g.nodes.filter((n) => n.id !== folder.id && n.rect.x >= folder.rect.x - 1 && n.rect.y >= folder.rect.y - 1 && n.rect.x + n.rect.w <= folder.rect.x + folder.rect.w + 1);
+      const free = (x, y) => !kids.some((k) => x >= k.rect.x - 4 && x <= k.rect.x + k.rect.w + 4 && y >= k.rect.y - 4 && y <= k.rect.y + k.rect.h + 4);
+      let pt = null;
+      for (let fy = 0.97; fy > 0.3 && !pt; fy -= 0.04) for (let fx = 0.97; fx > 0.03 && !pt; fx -= 0.04) { const x = folder.rect.x + folder.rect.w * fx, y = folder.rect.y + folder.rect.h * fy; if (free(x, y)) { const h = await exp(([a, b]) => window.__cogicWebglDebug.hitAt(a, b), [x, y]); const top = await exp(([a, b]) => document.elementFromPoint(a, b)?.tagName, [x, y]); if (h?.id === folder.id && top === "CANVAS") pt = [x, y]; } }
+      if (pt) {
+        const o = await frameOffset();
+        await page.mouse.click(pt[0] + o.dx, pt[1] + o.dy); await sleep(700);
+        const use = frame.locator("button", { hasText: "Use selected folder as root" });
+        if (await use.count()) {
+          await use.click(); await sleep(1500); await waitRenderer("webgl", 60000).catch(() => {}); await quiet();
+          folderRoot = await exp(() => ({ text: document.querySelector(".rootBanner")?.textContent.trim() ?? null, icon: Boolean(document.querySelector(".rootBanner .rootIcon")), clear: Boolean([...document.querySelectorAll(".rootBanner button")].find((b) => /Clear root/.test(b.textContent))) }));
+          shots.push(await shotG2("folder-root-banner"));
+        } else folderRoot = { failed: "the folder was clicked but no 'Use selected folder as root' action", selected: (await raw()).selectedNodeId };
+      } else folderRoot = { failed: "no free point of the folder group on the canvas" };
+    } else folderRoot = { failed: "no folder group drawn" };
+    step("folder root", { folderRoot });
     const p = [];
-    if (!rf.warn.length) p.push("no warning badge");
+    if (!rf.warn.length) p.push("no warning badge (React Flow)");
     if (!rf.warn.some((w) => w.cls === "cgChildDiagBadge")) p.push("no member warning badge");
-    if (list2.rows !== 12 || !/^\+\d+ more/.test(list2.more ?? "")) p.push(`list ${JSON.stringify(list2)}`);
-    if (ring && !/cgNode--selected/.test(ring.classes)) p.push("errored card not selected");
-    if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify({ summary, rf, list2, ring }));
-    return { synthetic: true, summary, rf, ring, list: list2, folderRoot, shots };
+    if (!rf.warn.some((w) => w.cls === "cgDiagBadge")) p.push("no node warning badge");
+    if (!wgl.some((n) => /hasWarning|hasError/.test(n.states))) p.push("WebGL: no card marked");
+    const errs = (t) => Number((t ?? "").match(/(\d+) errors?/)?.[1] ?? 0);
+    if (!/\b2 warnings\b/.test(counts.label ?? "") || errs(counts.label) !== errs(real.label)) p.push(`summary counts ${JSON.stringify(counts)} vs analyser ${JSON.stringify(real)}`);
+    if (list2.rows !== 12) p.push(`rows ${list2.rows}`);
+    const moreN = Number((list2.more ?? "").match(/\+(\d+)/)?.[1] ?? NaN);
+    if (moreN !== total - 12) p.push(`+N more ${list2.more} vs total ${total} (analyser ${realTotal} + synthetic ${list.length})`);
+    if (errCard) {
+      if (!/cgNode--selected/.test(ring.errorSelected?.classes ?? "")) p.push("errored card not selected by the click");
+      if (ring.plainSelected && ring.errorSelected && ring.errorSelected.shadow !== ring.plainSelected.shadow) p.push(`selected errored ring differs from the selection ring: ${ring.errorSelected.shadow} vs ${ring.plainSelected.shadow}`);
+      if (ring.errorIdle && ring.errorSelected && ring.errorIdle.shadow === ring.errorSelected.shadow) p.push("selection did not replace the error ring");
+      if (ring.errorSearchHit && ring.errorIdle && ring.errorSearchHit.shadow === ring.errorIdle.shadow && ring.errorSearchHit.border === ring.errorIdle.border) p.push("search hit did not replace the error ring");
+    } else p.push("no errored card in React Flow");
+    if (!nav?.tab || !/main\.ts/.test(nav.tab)) p.push(`navigation ${JSON.stringify(nav)}`);
+    if (!folderRoot?.text || !/Root folder/i.test(folderRoot.text) || !folderRoot.icon) p.push(`folder root ${JSON.stringify(folderRoot)}`);
+    result.motion.g2aDiag = { real, counts, rf, ring, wgl, list: list2, total, nav, folderRoot, steps }; save();
+    if (p.length) throw new Error(p.join("; ").slice(0, 1500));
+    return { synthetic: true, real, counts, rf, ring, list: list2, total, nav, folderRoot, shots };
   });
 
   await check("46. label legibility: aggregate badges over card titles and member rows (static Symbol level)", async () => {
+    await ensureWebgl();
+    // P17-G.2a: bounding boxes of every visible badge against code-card title strips and class member rows, with the
+    // overlap area and the covered row's symbol name; static (fit, zoomed), mid-transition, and the hit test at the
+    // centre of each covered area.
     await choose("symbol"); await page.keyboard.press("Escape"); await idle(); await clickFit(); await settle();
-    const measure = async () => { const g = await geometry(); const inter = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const measure = async () => exp(() => {
+      const g = window.__cogicWebglDebug.geometry(); const z = g.viewport.zoom || 1;
+      const ov = (a, b) => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return w > 0 && h > 0 ? { w, h, area: w * h, cx: Math.max(a.x, b.x) + w / 2, cy: Math.max(a.y, b.y) + h / 2 } : null; };
       const badges = g.badges.filter((b) => !b.covered);
-      const rows = g.nodes.flatMap((n) => (n.children ?? []).map((c) => ({ id: c.id, title: c.title, rect: c.rect })));
-      const titles = g.nodes.filter((n) => n.kind === "code").map((n) => ({ id: n.id, rect: { x: n.rect.x, y: n.rect.y, w: n.rect.w, h: Math.min(n.rect.h, 40 * (g.viewport.zoom || 1)) } }));
-      return { zoom: g.viewport.zoom, badges: badges.length, hiddenCovered: g.badges.length - badges.length, overRows: badges.filter((b) => rows.some((r) => inter(b.rect, r.rect))).map((b) => ({ id: b.id, count: b.count })), overTitles: badges.filter((b) => titles.some((r) => inter(b.rect, r.rect))).length };
-    };
+      const rows = g.nodes.flatMap((n) => (n.children ?? []).map((c) => ({ id: c.id, card: n.id, name: c.title, rect: c.rect })));
+      // A code card's title strip: its top 30 world px (title and caption line) for cards without member rows.
+      const titles = g.nodes.filter((n) => n.kind === "code" && !(n.children ?? []).length).map((n) => ({ id: n.id, name: n.title, rect: { x: n.rect.x, y: n.rect.y, w: n.rect.w, h: Math.min(n.rect.h, 30 * z) } }));
+      const hits = [];
+      for (const b of badges) for (const [kind, list] of [["row", rows], ["title", titles]]) for (const r of list) {
+        const o = ov(b.rect, r.rect);
+        if (!o) continue;
+        const hit = window.__cogicWebglDebug.hitAt(o.cx, o.cy);
+        hits.push({ badge: b.id.replace(/^.*\//, ""), kind: b.kind, count: b.count, over: kind, name: r.name, areaPx: +o.area.toFixed(1), shareOfBadge: +(o.area / (b.rect.w * b.rect.h)).toFixed(2), shareOfTarget: +(o.area / (r.rect.w * r.rect.h)).toFixed(2), hitAtCentre: hit ? `${hit.type}:${String(hit.id ?? "").replace(/^.*\//, "")}` : null });
+      }
+      return { zoom: +z.toFixed(3), badges: badges.length, hiddenCovered: g.badges.length - badges.length, overlaps: hits.length, overRows: hits.filter((h) => h.over === "row").length, overTitles: hits.filter((h) => h.over === "title").length, totalAreaPx: +hits.reduce((a, h) => a + h.areaPx, 0).toFixed(1), list: hits.slice(0, 30) };
+    });
     const fit = await measure(); const shots = [await shotG2("labels-fit")];
     const b = await paneBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -120); await sleep(120); } await idle().catch(() => {}); await settle();
     const zoomed = await measure(); shots.push(await shotG2("labels-zoomed"));
-    return { fit, zoomed, shots, note: "measurement only: no placement change in G.2 (hiding more badges would drop counts)" };
+    // mid-transition: Detail -> Symbol, sampled while the transition runs
+    await clickFit(); await settle(); await choose("detail");
+    await frame.locator('.viewOption[data-view="symbol"]').click();
+    const mid = [];
+    for (let i = 0; i < 4; i++) { await sleep(55); mid.push(await measure()); }
+    await idle(); await settle();
+    const after = await measure();
+    result.motion.g2aLabels = { fit, zoomed, mid, after }; save();
+    return { fit, zoomed, midTransition: mid.map((m) => ({ overlaps: m.overlaps, overRows: m.overRows, areaPx: m.totalAreaPx })), after: { overlaps: after.overlaps, overRows: after.overRows, areaPx: after.totalAreaPx }, shots };
+  });
+
+  await check("47. icon-only buttons across the UI: icon box and drawn glyph centred in the button (header, canvas, trace, Inspector, settings)", async () => {
+    await ensureWebgl();
+    // P17-G.2a: every visible button whose only content is one SVG icon. Structural offset = icon box centre vs button
+    // content-box centre; glyph offset = the drawn shape's bounding-box centre (getBBox) vs the button centre (the icon's
+    // own asymmetry is the difference between the two).
+    const audit = (label) => exp((lab) => {
+      const out = [];
+      for (const b of document.querySelectorAll("button")) {
+        const svgs = b.querySelectorAll(":scope > svg, :scope > span > svg");
+        if (svgs.length !== 1 || b.textContent.trim()) continue;
+        const r = b.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+        const cs = getComputedStyle(b); if (cs.visibility === "hidden" || cs.display === "none") continue;
+        const s = svgs[0]; const sr = s.getBoundingClientRect(); const ss = getComputedStyle(s);
+        let glyph = null;
+        try { const bb = s.getBBox(); const vb = s.viewBox.baseVal; const k = sr.width / (vb.width || 24); glyph = { dx: +(sr.left + (bb.x - vb.x + bb.width / 2) * k - (r.left + r.width / 2)).toFixed(2), dy: +(sr.top + (bb.y - vb.y + bb.height / 2) * k - (r.top + r.height / 2)).toFixed(2) }; } catch { glyph = null; }
+        const area = b.closest(".topbar") ? "header" : b.closest(".canvasControls") ? "canvas toolbar" : b.closest(".cgTraceDock, .traceControls") ? "trace" : b.closest(".inspector") ? "inspector" : b.closest(".cgWebglKeyboard") ? "keyboard" : "other";
+        if (area === "keyboard") continue;
+        out.push({ label: lab, area, title: b.title || b.getAttribute("aria-label") || b.className.split(" ").slice(0, 2).join("."), cls: b.className.split(" ").slice(0, 3).join("."), dx: +(sr.left + sr.width / 2 - (r.left + r.width / 2)).toFixed(2), dy: +(sr.top + sr.height / 2 - (r.top + r.height / 2)).toFixed(2), glyph, w: +r.width.toFixed(1), h: +r.height.toFixed(1), svg: +sr.width.toFixed(1), pad: `${cs.paddingLeft} ${cs.paddingRight}`, display: cs.display, svgDisplay: ss.display, svgTransform: ss.transform, pressed: b.getAttribute("aria-pressed") });
+      }
+      return out;
+    }, label);
+    const all = []; const shots = [];
+    const traceBtn = () => frame.locator("button.traceBtn");
+    const showIns = async () => { const x = frame.locator('button[title="Show Inspector (I)"]'); if (await x.count()) { await x.first().click(); await sleep(700); } };
+    await showIns();
+    for (const theme of ["Default Dark Modern", "Default Light Modern"]) {
+      themeSetting = theme; const t = theme.includes("Light") ? "light" : "dark";
+      for (const r of ["webgl", "reactflow"]) {
+        writeRenderer(r); await waitRenderer(r); await sleep(900); await settle();
+        all.push(...(await audit(`${r}-${t}`)));
+        if (r === "webgl") shots.push(await shotG2(`icons-header-${t}`, ".topbarRight"));
+      }
+    }
+    themeSetting = "Default Dark Modern"; writeRenderer("webgl"); await waitRenderer("webgl"); await sleep(900); await settle();
+    // Trace active: the header Trace button pressed, and the trace dock's Previous / Next / Finish.
+    let traceOn = false;
+    if (await traceBtn().count()) { await traceBtn().click(); await sleep(1200); traceOn = true; all.push(...(await audit("webgl-dark-trace-on"))); shots.push(await shotG2("icons-header-trace-on", ".topbarRight")); if (await frame.locator(".cgTraceDock").count()) shots.push(await shotG2("icons-trace-dock", ".cgTraceDock")); await traceBtn().click(); await sleep(1200); }
+    // Narrow window: the same audit at a narrow viewport width (the header's narrow layout).
+    const b0 = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
+    await windowBounds(900, b0.height); await settle(); all.push(...(await audit("webgl-dark-narrow"))); shots.push(await shotG2("icons-header-narrow", ".topbarRight"));
+    await app.evaluate(({ BrowserWindow }, b) => BrowserWindow.getAllWindows()[0].setBounds(b), b0); await sleep(1200); await settle();
+    const worst = (list, k) => +Math.max(0, ...list.map((x) => Math.max(Math.abs(x.dx), Math.abs(x.dy)))).toFixed(2);
+    const byButton = {};
+    for (const x of all) { const k = `${x.area} | ${x.title}`; const e = (byButton[k] ??= { area: x.area, title: x.title, worstBoxPx: 0, glyphDx: [], states: [], svgTransform: x.svgTransform, pad: x.pad, display: x.display }); e.worstBoxPx = Math.max(e.worstBoxPx, Math.abs(x.dx), Math.abs(x.dy)); if (x.glyph) e.glyphDx.push(x.glyph.dx); e.states.push(x.label); }
+    const off = Object.values(byButton).filter((x) => x.worstBoxPx > 0.5);
+    const frameAfter = { detached: frame.isDetached(), webviews: page.frames().filter((f) => f.url().startsWith("vscode-webview://")).length };
+    log("47 frame after", JSON.stringify(frameAfter));
+    result.motion.g2aIcons = { all, byButton, traceOn, frameAfter, tag: process.env.G2_TAG ?? null }; save();
+    const summary = Object.values(byButton).map((x) => ({ area: x.area, title: x.title.slice(0, 28), worstBoxPx: +x.worstBoxPx.toFixed(2), glyphDx: x.glyphDx.length ? [+Math.min(...x.glyphDx).toFixed(2), +Math.max(...x.glyphDx).toFixed(2)] : null, svgTransform: x.svgTransform, pad: x.pad, states: x.states.length }));
+    if (process.env.G2A_ICONS_EXPECT === "centred" && off.length) throw new Error(`off centre: ${JSON.stringify(off.map((x) => [x.area, x.title, x.worstBoxPx, x.svgTransform, x.pad]))}`);
+    return { buttons: summary.length, offCentre: off.length, worstBoxPx: worst(all), traceOn, summary, shots };
+  });
+
+  await check("48. Auto levels, hysteresis, search and result selection (real wheel, typing and clicks), projection intact", async () => {
+    await ensureWebgl();
+    // P17-G.2a (650 nodes): Auto driven only by wheel steps at the pane centre; each level's projection checked; the
+    // hysteresis bands compared with the shared policy; search typed into the header box and a hit card clicked.
+    const policy = require(path.join(REPO, "out", "shared", "semanticZoom.js"));
+    const T = policy.SEMANTIC_ZOOM_THRESHOLDS; const order = policy.SEMANTIC_LODS;
+    const tracked = async () => (await raw()).semanticZoom.lod;
+    const tick = async (dy, wait = 90) => { const b = await paneBox(); await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.45); await page.mouse.wheel(0, dy); if (wait) await sleep(wait); return (await canvasState()).viewport.zoom; };
+    const reach = async (target) => { for (let i = 0; i < 80; i++) { const lod = await tracked(); if (lod === target) { await idle().catch(() => {}); await settle(); return; } await tick(order.indexOf(target) > order.indexOf(lod ?? "symbol") ? -120 : 120); } throw new Error(`could not reach ${target}`); };
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle(); await clickFit(); await settle();
+    await choose("auto");
+    const levels = [];
+    for (const l of ["folder", "file", "symbol", "detail", "symbol", "folder"]) {
+      const t0 = performance.now(); await reach(l);
+      const s = await raw(); const pr = s.projection; const at = await atTarget();
+      levels.push({ level: l, applied: s.semanticZoom.applied, zoom: +(await canvasState()).viewport.zoom.toFixed(3), drawn: pr.drawnEdges, aggregated: pr.aggregated, internal: pr.internal, partition: Array.isArray(pr.partitionProblems) ? pr.partitionProblems.length : pr.partitionProblems, kind: Array.isArray(pr.kindProblems) ? pr.kindProblems.length : pr.kindProblems, worstPx: at.worstPx, ms: Math.round(performance.now() - t0) });
+    }
+    const hyst = [];
+    for (const [low, mid] of [["folder", "file"], ["file", "symbol"]]) {
+      await reach(mid);
+      let model = await tracked(); let changes = 0; const steps = [];
+      const step = async (dy) => { const before = await tracked(); const zoom = await tick(dy, 60); const lod = await tracked(); model = policy.nextSemanticLod(model, zoom, T); if (lod !== before) changes++; steps.push({ zoom: +zoom.toFixed(4), lod, model }); if (lod !== model) throw new Error(`${low}/${mid}: zoom ${zoom} gave ${lod}, policy ${model}`); return lod; };
+      for (let i = 0; i < 80 && (await step(40)) !== low; i++);
+      for (const dy of [-40, 40, -40, 40, -40, -40, 40, 40, -40, 40, -40, 40]) await step(dy);
+      for (let i = 0; i < 80 && (await step(-40)) !== mid; i++);
+      hyst.push({ band: `${low}/${mid}`, steps: steps.length, changes });
+      if (changes > 6) throw new Error(`${low}/${mid}: ${changes} level changes in ${steps.length} steps`);
+    }
+    await idle().catch(() => {}); await settle();
+    result.motion.g2aAuto = { levels, hysteresis: hyst }; save();
+    // Search: the title of a card in view typed into the header search; the card becomes a search hit; a real click on it selects it.
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle(); await settle();
+    const pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    const onCanvas = async (n) => exp(([x, y]) => document.elementFromPoint(x, y)?.tagName === "CANVAS", [n.rect.x + n.rect.w / 2, n.rect.y + 14]);
+    let target = null;
+    for (let i = 0; i < 10 && !target; i++) {
+      const g = await geometry();
+      for (const n of g.nodes.filter((x) => x.kind === "code" && !x.children?.length && x.rect.w > 60 && x.rect.x > pane.left + 10 && x.rect.x + x.rect.w < pane.right - 10 && x.rect.y > pane.top + 60 && x.rect.y + x.rect.h < pane.bottom - 60 && /[A-Za-z_]\w{2,}/.test(x.title))) { if (await onCanvas(n)) { target = n; break; } }
+      if (!target) { const codes = g.nodes.filter((x) => x.kind === "code"); await tick(codes.length && codes.every((x) => x.rect.w <= 60) ? -120 : 120, 150); await idle().catch(() => {}); await settle(); }
+    }
+    if (!target) throw new Error("no clickable card in view for the search step");
+    const term = target.title.replace(/\(.*$/, "");
+    const search = frame.locator('input[placeholder="Search nodes, files, symbols..."]');
+    const tS = Date.now(); await search.click(); await search.fill(term); await sleep(900); await settle();
+    const hits = await exp(() => window.__cogicWebglDebug.geometry().nodes.filter((n) => /cgNode--searchHit/.test(n.states)).map((n) => n.id));
+    const searchMs = Date.now() - tS;
+    const now = (await geometry()).nodes.find((x) => x.id === target.id) ?? target;
+    const o = await frameOffset();
+    await page.mouse.click(now.rect.x + now.rect.w / 2 + o.dx, now.rect.y + 14 + o.dy, { delay: 30 }); await idle().catch(() => {}); await settle();
+    const selectedAfter = (await raw()).selectedNodeId;
+    await search.fill(""); await sleep(700);
+    const hitsCleared = await exp(() => window.__cogicWebglDebug.geometry().nodes.filter((n) => /cgNode--searchHit/.test(n.states)).length);
+    const p = [];
+    for (const l of levels) if (l.applied !== l.level || l.partition || l.kind || l.worstPx > 1) p.push(`level ${JSON.stringify(l)}`);
+    if (!hits.includes(target.id)) p.push(`"${term}" did not mark ${target.id} (hits ${hits.length})`);
+    if (selectedAfter !== target.id) p.push(`click selected ${selectedAfter}, expected ${target.id}`);
+    if (hitsCleared) p.push(`${hitsCleared} search hits left after clearing`);
+    const out = { levels, hysteresis: hyst, search: { term, hits: hits.length, searchMs, selected: selectedAfter === target.id, hitsCleared } };
+    result.motion.g2aAuto = out; save();
+    if (p.length) throw new Error(p.join("; ").slice(0, 1500));
+    return out;
+  });
+
+  await check("49. editor maximised (Ctrl+K Ctrl+M, the default keybinding of View: Toggle Maximize Editor Group): header controls in order, nothing clipped", async () => {
+    // The exact command through its default keybinding: no command palette, no Enter. Focus is on the editor area first.
+    // P17-G.2a diagnosis: G.2a runs 1 and 5 found the webview frame closed when this check started. Record it, and find
+    // the Cogic webview again (the frame whose page has the depth control) so the check can still measure the header.
+    const frameState = { detached: frame.isDetached(), webviews: page.frames().filter((f) => f.url().startsWith("vscode-webview://")).map((f) => ({ detached: f.isDetached(), url: f.url().slice(0, 60) })) };
+    let probeOk = true; try { await exp(() => 1); } catch { probeOk = false; }
+    frameState.evaluateOk = probeOk;
+    if (!probeOk) {
+      frame = null;
+      for (let i = 0; i < 40 && !frame; i++) { for (const f of page.frames()) { if (!f.url().startsWith("vscode-webview://")) continue; if (await f.locator('select[aria-label="Graph depth"]').count().catch(() => 0)) frame = f; } if (!frame) await sleep(500); }
+      if (!frame) throw new Error("Cogic webview not found again " + JSON.stringify(frameState));
+      frameState.refound = true;
+      frameState.stateAfterRefind = await exp(() => { const s = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.(); return s ? { renderer: s.renderer, nodes: s.graph?.nodes ?? null, selected: s.selectedNodeId ?? null } : null; });
+    }
+    log("49 frame state", JSON.stringify(frameState));
+    const header = () => exp(() => { const t = document.querySelector(".topbar"); if (!t) return null; const tr = t.getBoundingClientRect(); const kids = [...t.querySelectorAll(":scope > *")].map((k) => { const r = k.getBoundingClientRect(); return { cls: String(k.className).split(" ")[0], x: Math.round(r.left), w: Math.round(r.width), clipped: r.right > tr.right + 1 || r.left < tr.left - 1 }; }); return { w: Math.round(tr.width), h: Math.round(tr.height), kids }; });
+    const sideVisible = () => page.locator(".part.sidebar").first().isVisible().catch(() => null);
+    const refind = async () => {
+      let ok = true; try { await exp(() => 1); } catch { ok = false; }
+      if (ok) return false;
+      frame = null;
+      for (let i = 0; i < 40 && !frame; i++) { for (const f of page.frames()) { if (!f.url().startsWith("vscode-webview://")) continue; if (await f.locator('select[aria-label="Graph depth"]').count().catch(() => 0)) frame = f; } if (!frame) await sleep(500); }
+      if (!frame) throw new Error("Cogic webview not found again");
+      return true;
+    };
+    const cogicState = () => exp(() => { const s = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.(); return s ? { renderer: s.renderer, nodes: Object.keys(s.layout?.positions ?? {}).length, selected: s.selectedNodeId ?? null, level: s.semanticZoom?.applied ?? null } : null; });
+    const chord = async () => { await page.keyboard.press("Control+K"); await page.keyboard.press("Control+M"); await sleep(1500); };
+    const before = { header: await header(), sidebar: await sideVisible(), state: await cogicState() };
+    // 1) The Cogic editor group maximised (its tab focused first): the header at the maximised width.
+    await page.locator(".tab", { hasText: "Cogic" }).first().click(); await sleep(300);
+    await chord();
+    const during = { header: await header(), sidebar: await sideVisible() };
+    const shots = [await shotG2("editor-maximised")];
+    await page.locator(".tab", { hasText: "Cogic" }).first().click(); await sleep(300);
+    await chord();
+    const after = { header: await header(), sidebar: await sideVisible(), state: await cogicState() };
+    // 2) The source editor group maximised, which hides Cogic; restored: the webview keeps its state (retainContextWhenHidden).
+    await page.locator(".tab", { hasText: path.basename(FILE) }).first().click(); await sleep(300);
+    await chord(); await chord();
+    const refound = await refind(); await sleep(800);
+    const hidden = { refoundFrame: refound, state: await cogicState() };
+    const p = [];
+    if (!during.header || during.header.kids.some((k) => k.clipped)) p.push(`header during ${JSON.stringify(during.header)}`);
+    if (JSON.stringify(during.header?.kids.map((k) => k.cls)) !== JSON.stringify(before.header?.kids.map((k) => k.cls))) p.push("header order changed");
+    if (during.header?.w === before.header?.w && during.sidebar === before.sidebar) p.push("the chord did not change the layout");
+    if (JSON.stringify(after.state) !== JSON.stringify(before.state)) p.push(`state after maximise ${JSON.stringify([before.state, after.state])}`);
+    if (JSON.stringify(hidden.state) !== JSON.stringify(before.state)) p.push(`state after hide/show ${JSON.stringify([before.state, hidden.state])}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { frameState, before, during, after, hidden, shots };
+  });
+
+  await check("50. React Flow parity: aggregate badges scale with the world at 100 / 75 / 50 / 25 %; diagnostics icon vertical position vs WebGL", async () => {
+    await ensureWebgl();
+    // Pixel profile of a screen region (decoded in the workbench page): the vertical centre of foreground pixels in the
+    // left part of the region (the icon), relative to the region's top. Background = the median of the border pixels.
+    const profile = async (clip, leftShare = 0.5) => {
+      const buf = await page.screenshot({ clip: { x: clip.x, y: clip.y, width: Math.max(2, clip.w), height: Math.max(2, clip.h) } });
+      return page.evaluate(async ([b64, share]) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bmp = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const c = new OffscreenCanvas(bmp.width, bmp.height); const ctx = c.getContext("2d"); ctx.drawImage(bmp, 0, 0);
+        const { data, width, height } = ctx.getImageData(0, 0, bmp.width, bmp.height);
+        const px = (x, y) => { const i = (y * width + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+        const border = []; for (let x = 0; x < width; x++) { border.push(px(x, 0), px(x, height - 1)); } for (let y = 0; y < height; y++) { border.push(px(0, y), px(width - 1, y)); }
+        const med = [0, 1, 2].map((k) => border.map((p) => p[k]).sort((a, b) => a - b)[Math.floor(border.length / 2)]);
+        let sy = 0, n = 0, minY = height, maxY = -1;
+        for (let y = 1; y < height - 1; y++) for (let x = 1; x < Math.floor(width * share); x++) { const p = px(x, y); const d = Math.abs(p[0] - med[0]) + Math.abs(p[1] - med[1]) + Math.abs(p[2] - med[2]); if (d > 90) { sy += y; n++; minY = Math.min(minY, y); maxY = Math.max(maxY, y); } }
+        return { w: width, h: height, fg: n, cy: n ? +(sy / n).toFixed(2) : null, top: n ? minY : null, bottom: n ? maxY : null, bg: med };
+      }, [buf.toString("base64"), leftShare]);
+    };
+    const out = { scaling: [], icon: null };
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle(); await clickFit(); await settle();
+    // Diagnostics icon: the same badge at the same camera in both renderers (the switch keeps the camera).
+    const rfBadge = async () => exp(() => { const b = document.querySelector(".react-flow__node .cgDiagBadge"); if (!b) return null; const r = b.getBoundingClientRect(); const i = b.querySelector(".cgDiagIcon svg")?.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, iconDy: i ? +((i.top + i.height / 2) - (r.top + r.height / 2)).toFixed(2) : null, node: b.closest(".react-flow__node")?.getAttribute("data-id") }; });
+    writeRenderer("reactflow"); await rfReady();
+    // wheel in until the badge is large enough to measure (at least 14 px tall)
+    for (let i = 0; i < 8; i++) { const b = await rfBadge(); if (!b || b.h >= 14) break; const pb = await paneBox(); await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await page.mouse.wheel(0, -120); await sleep(300); }
+    const b = await rfBadge();
+    if (b) {
+      const o = await frameOffset();
+      const clip = { x: b.x + o.dx, y: b.y + o.dy, w: b.w, h: b.h };
+      const rf = await profile(clip);
+      writeRenderer("webgl"); await waitRenderer("webgl"); await quiet(); await sleep(400);
+      const wg = await profile(clip);
+      out.icon = { node: b.node, badgePx: [Math.round(b.w), Math.round(b.h)], rfDomIconDy: b.iconDy, reactflow: rf, webgl: wg, centreDiffPx: rf.cy !== null && wg.cy !== null ? +(wg.cy - rf.cy).toFixed(2) : null };
+    } else { out.icon = { skipped: "no diagnostics badge" }; writeRenderer("webgl"); await waitRenderer("webgl"); await quiet(); }
+    // Aggregate badge scaling in React Flow: badge width / its edge's group width stays constant across zooms.
+    writeRenderer("reactflow"); await rfReady();
+    // (the View control is disabled in React Flow: the level chosen in WebGL is kept)
+    const rfState = async () => exp(() => {
+      const vp = document.querySelector(".react-flow__viewport"); const z = Number(vp?.style.transform.match(/scale\(([\d.]+)\)/)?.[1] ?? NaN);
+      const badge = [...document.querySelectorAll(".cgAggregateBadge")].find((x) => x.getBoundingClientRect().width > 0);
+      const group = [...document.querySelectorAll(".react-flow__node")].find((n) => /group|folder|file/.test(n.className) && n.getBoundingClientRect().width > 0);
+      return { zoom: z, badgeW: badge ? badge.getBoundingClientRect().width : null, badgeH: badge ? badge.getBoundingClientRect().height : null, groupW: group ? group.getBoundingClientRect().width : null, badge: badge?.textContent?.trim().slice(0, 30) ?? null };
+    });
+    const pb = await paneBox();
+    for (const zoom of [1, 0.75, 0.5, 0.25]) {
+      for (let i = 0; i < 40; i++) { const z = (await rfState()).zoom; if (Math.abs(z - zoom) / zoom < 0.04) break; await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await page.mouse.wheel(0, z > zoom ? 40 : -40); await sleep(60); }
+      await sleep(300);
+      const s = await rfState();
+      out.scaling.push({ target: zoom, zoom: +s.zoom.toFixed(3), badge: s.badge, badgeWorldW: s.badgeW ? +(s.badgeW / s.zoom).toFixed(1) : null, ratio: s.badgeW && s.groupW ? +(s.badgeW / s.groupW).toFixed(4) : null });
+      out.shots = out.shots ?? []; out.shots.push(await shotG2(`rf-badge-zoom-${Math.round(zoom * 100)}`, ".canvasFlow"));
+    }
+    writeRenderer("webgl"); await waitRenderer("webgl"); await quiet();
+    result.motion.g2aParity = out; save();
+    const ratios = out.scaling.filter((r) => r.ratio).map((r) => r.ratio);
+    const p = [];
+    if (ratios.length < 2) p.push("no aggregate badge measured in React Flow");
+    else if (Math.max(...ratios) / Math.min(...ratios) > 1.03) p.push(`React Flow badge/node ratio changes with zoom ${JSON.stringify(out.scaling)}`);
+    if (out.icon?.centreDiffPx !== null && out.icon?.centreDiffPx !== undefined && Math.abs(out.icon.centreDiffPx) > 1) p.push(`diagnostics icon vertical centre differs by ${out.icon.centreDiffPx}px`);
+    if (!out.icon || out.icon.skipped || out.icon.centreDiffPx === null) p.push(`icon not measured ${JSON.stringify(out.icon).slice(0, 300)}`);
+    if (p.length) throw new Error(p.join("; "));
+    return out;
   });
 
   if (process.env.MOTION_SHOTS !== "0") {
