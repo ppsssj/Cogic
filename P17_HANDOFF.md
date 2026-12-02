@@ -1,3 +1,162 @@
+# P17-RELEASE — Cogic 0.1.0 final release candidate (handoff)
+
+Branch `release/p17-0.1.0` from #86 (`de40a2b`); draft PR onto `docs/p17-r2`. **Not done:** merge, GitHub Release,
+Marketplace publish. RELEASE_READY asks for your merge and publish approval; it is not that approval.
+
+## Verdict: **RELEASE_READY**
+
+## 1. Changes
+
+| file | change |
+|---|---|
+| `src/shared/semanticZoom.ts`, `src/shared/edgeFocus.ts` | `DEFAULT_SEMANTIC_ZOOM_ENABLED` / `DEFAULT_EDGE_FOCUS_ENABLED = true`. The parsers are on unless the value is exactly `false`. |
+| `webview-ui/src/App.tsx` | initial state uses the same constants, so there is no "off" frame before the host sends the setting |
+| `package.json` | declares `cogic.experimental.semanticZoom` and `cogic.experimental.edgeFocus` (boolean, default `true`), and `cogic.experimental.renderer` (`webgl` \| `reactflow`, default `webgl`) in the Settings UI |
+| `src/panel/CodeGraphPanel.ts`, `protocol.ts`, `CanvasPane.tsx` / `.css` | comments only |
+| `src/test/semanticZoom.test.ts`, `src/test/edgeFocus.test.ts` | the default, explicit true / false, the 3 × 3 combinations, and the renderer default |
+| `e2e/webgl-compare/run.mjs` | the two flags are tri-state, because "off" now has to be written explicitly: env `1` / `0` / `default` (no key). Check 44 adds the unset combinations. |
+| `package.json`, `package-lock.json` | version **0.1.0** |
+| `CHANGELOG.md` | `[0.1.0] - Unreleased`; set the date at publish |
+| `README.md` | new defaults and how to turn each one off |
+
+**Unchanged:**
+- Dataflow motion (`safe` default; `legacy` / `focused` / `safe-marker`);
+- renderer behaviour, recovery and Retry WebGL;
+- GIFs and media, edge code, P14 material.
+
+## 2. Final defaults
+
+| setting | default | off / alternative |
+|---|---|---|
+| renderer | WebGL (PixiJS) | `"reactflow"`; automatic React Flow fallback on WebGL failure, with Retry WebGL |
+| Semantic Zoom | **on** | `false` |
+| Edge Focus / Multi-Focus | **on** | `false` (independent of Semantic Zoom) |
+| dataflow motion | `safe` | unchanged |
+
+The setting keys keep the `experimental.` prefix so that existing settings keep working.
+
+## 3. Package
+
+| | |
+|---|---|
+| File | `Desktop\Cogic-Semantic-Zoom\P17-RELEASE\cogic-0.1.0-54715fb.vsix` |
+| Version | 0.1.0 (manifest checked) |
+| Commit | `54715fb` (later commits on this branch touch only the harness and this file; neither is packaged) |
+| SHA-256 | `39c90423f6ebc3ed5385b0b0fec879b7e97b92a0dc2c4f67007636c300f0e735` |
+| Size / files | 5,055,542 bytes (4.82 MB) / 196 — the same as P17-DOCS (4.82 MB, 196); no increase |
+| Build | `out/` and `media/webview/` deleted, then `npm run package:vsix` (vsce 4.1.1, verifier passed: runtime dependencies and the TypeScript 5.9.3 library) |
+| Contents | no `docs/`, GIFs, videos, demo workspace, scripts, e2e, sources, maps or handoffs (packaging stages only `package.json`, README, CHANGELOG, LICENSE, `assets`, `media`, `out`) |
+
+## 4. Tests
+
+| test | result |
+|---|---|
+| build:all, lint:all | pass |
+| hosted test suite | **310 passing, 0 failing**, including the 3 new default tests |
+
+**Installed VSIX** (harness `VSIX=` mode; fresh user-data and extensions; no Cogic keys unless stated):
+
+| run | result | covers |
+|---|---|---|
+| `p17rel-small` (flags unset) | **8 / 8** | View levels (1); single and multi focus (4); context loss → React Flow (20) → Retry WebGL (21); Inspector (31); JSON / SVG / JPG export in both renderers (42); flag combinations, switched live (44) |
+| `p17rel-hono` (flags unset) | **5 / 5** | wheel level change and cursor anchor (2); dark and light in both renderers (25); header (28); Trace (30) |
+| `p17rel-runtime-default` | **PASS** | breakpoint and frame mapping; variables; Step Into `scale()` / Out / Continue; Semantic Zoom suspended and restored; focus kept |
+| `p17rel-runtime-off` (both `false`, fresh session) | **PASS** | the same runtime path with both features off: settings changed and restarted |
+
+**Check 44 detail** (7 combinations, all with the expected result):
+- unset / unset → both on;
+- `false` / `false` → no View control and no focus;
+- each feature on its own;
+- unset with the other one explicitly off.
+
+No fallbacks. 0 webview page errors. The lowest free memory was 1,593 MiB, so the 500 MiB guard was never reached.
+
+**Review window** (left open): installed 0.1.0, fresh profile, `docs/demo-workspace`. Checked by hand:
+- WebGL is drawing, and the View control is there (Auto · File);
+- a click on `priceCart()` shows "Focus 1 node";
+- Param Flow shows `cart <- cart` and `couponCode <- couponCode`;
+- a double-click selects lines 30–35 in the editor.
+
+## 5. README and GIFs
+
+- The GIFs from #86 are kept as approved: 1280 px, 24 fps, about 44 MB.
+- **Lossless optimisation:** not tested. Installing gifsicle was blocked in this environment, and no other lossless GIF
+  optimiser was available. The files are unchanged; ffmpeg already writes only the changed rectangle of each frame.
+- **Paths:** all 13 README images exist.
+- **GitHub** renders all of them; checked in headless Edge with `naturalWidth` above 0.
+- **Marketplace links** (vsce rewrites them to `github.com/ppsssj/Cogic/raw/HEAD/docs/media/...`) decode in Edge.
+  - `raw.githubusercontent` serves `cogic-demo.gif` (14 MB) and `trace.gif` (10.8 MB) as `application/octet-stream`
+    with `nosniff`, but Chromium still decodes them as images.
+  - **`HEAD` = `main`, which does not contain `docs/media` yet: publish only after the merge to `main`.**
+- **Wording:** Trace is described as static analysis; the recovery GIF and README say the context loss is forced and
+  the waiting time is cut; there is no Scaffold Lab text.
+
+## 6. Merge plan (not done)
+
+- **Chain:** `main` (`f231457`) ← #67 … #84 ← #85 (`docs/p17`) ← #86 (`docs/p17-r2`) ← this PR.
+- **State of #67–#86:** all open drafts. Each base branch is an ancestor of its head. The head is 43 commits ahead of
+  `main` and merges cleanly (`git merge-tree`).
+- **CI:** the only check is GitGuardian, which passes. There is no build CI on GitHub, so the local build, tests and
+  VSIX smoke above are the gate.
+
+**Steps:**
+1. Mark #67 ready and merge it into `main` with a **merge commit** (no squash or rebase, so the stacked branches stay
+   ancestors).
+2. Retarget the next PR to `main`, or let GitHub retarget it when the base branch is deleted. Repeat through #86, then
+   this PR.
+   - Alternative: one PR from `release/p17-0.1.0` to `main`, closing #67–#86 as superseded.
+3. On `main`: a clean `npm ci`, then `npm run package:vsix`, the hosted tests, and the same VSIX smoke. Its SHA will
+   differ from this RC because of timestamps.
+4. Set the CHANGELOG date; tag `v0.1.0`; create the GitHub Release with the VSIX attached.
+5. Run `npm run publish:marketplace` (publisher token). Check the Marketplace page images after publishing.
+
+**Not in this chain:** #62 (P14-E research) and the older drafts.
+
+**Nothing is lost by merging the chain.** Each step's code and handoff are kept in its merge commit.
+
+## 7. Known limitations (unchanged, plus one new observation)
+
+**From README / RC:**
+- Large fully expanded graphs can stutter during level changes.
+- Edges can cross cards.
+- Badge size differs between WebGL and React Flow.
+- The editor panel reloads when its tab is hidden.
+- Repeated WebGL load failures need *Reload Window*.
+- Large exports need memory.
+- A fresh profile opens folders in Restricted Mode (Cogic needs a trusted folder).
+
+## 8. Edge follow-ups (recorded only; nothing implemented)
+
+**New: edge anchor semantics (your observation, cause not confirmed).** A relation from a method inside a class can look
+as if it starts at the class node instead of the method row.
+
+To investigate layer by layer:
+1. the analyzer's actual source / target IDs;
+2. the representative-node substitution in the Semantic Projection;
+3. anchor resolution between the class header and the method rows;
+4. edge routing and the renderer's final path.
+
+**Principle:** when a method is drawn, its relations start or end at that method. Keep separate:
+- relations of the class itself;
+- collapsed classes;
+- aggregated relations at the Semantic Zoom levels.
+
+**Existing follow-ups:**
+- edges passing through nodes and groups;
+- edges crossing other method rows of a class;
+- spreading anchors when many edges share a node;
+- bidirectional and parallel edges;
+- edge labels overlapping aggregate badges;
+- WebGL vs React Flow badge size;
+- edge Inspector and panel improvements;
+- edge geometry recompute cost on large graphs;
+- edge geometry caching and partial updates.
+
+Report and raw results: `Desktop\Cogic-Semantic-Zoom\P17-RELEASE\`.
+
+---
+
+
 # P17-DOCS — Documentation & Marketplace asset renewal (handoff)
 
 Branch `docs/p17` from #84 (`81f627a`). Documentation and assets only.

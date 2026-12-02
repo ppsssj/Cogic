@@ -62,7 +62,8 @@ const baseSettings = {
 // P17-A / P17-G.2 / P17-RELEASE: the Semantic Zoom and Edge Focus settings, tri-state. null writes no key, so the
 // extension's own default applies (on since 0.1.0); true / false are written explicitly. SEMANTIC_ZOOM / EDGE_FOCUS:
 // "1" = true, "0" = false, unset = no key. MODE=semantic starts explicitly off because it switches Semantic Zoom on live.
-const flagEnv = (v, forced) => (forced || v === "1" ? true : v === "0" ? false : null);
+// "default" writes no key even in a mode that forces the flag on (to test the shipped default in those modes).
+const flagEnv = (v, forced) => (v === "default" ? null : forced || v === "1" ? true : v === "0" ? false : null);
 const flagOn = (v) => v !== false;
 let semanticSetting = MODE === "semantic" && process.env.SEMANTIC_ZOOM === undefined ? false
   : flagEnv(process.env.SEMANTIC_ZOOM, MODE === "sz4" || MODE === "focus" || MODE === "layout" || MODE === "motion");
