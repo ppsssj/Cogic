@@ -1,4 +1,4 @@
-import type { Order } from "../models/order";
+import type { Order } from "./order";
 
 export class OrderRepository {
   private orders = new Map<string, Order>();

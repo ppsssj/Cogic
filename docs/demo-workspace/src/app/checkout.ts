@@ -1,22 +1,41 @@
-import type { CartItem, Order } from "../models/order";
+import type { Cart } from "../cart/cart";
+import { createOrder, type Order } from "../orders/order";
+import { OrderRepository } from "../orders/orderRepository";
 import { calculateSubtotal } from "../pricing/subtotal";
 import { applyDiscount } from "../pricing/discount";
 import { addTax } from "../pricing/tax";
-import { formatReceipt } from "../receipt/formatReceipt";
-import { OrderRepository } from "../orders/orderRepository";
+import { estimateShipping } from "../shipping/shipping";
+import { PaymentGateway } from "../payments/paymentGateway";
+import { reserveStock } from "../inventory/stock";
+import { sendReceipt } from "../notifications/mailer";
 
 const TAX_RATE = 0.1;
-const repository = new OrderRepository();
 
-export function checkout(items: CartItem[], couponCode: string): string {
-  const subtotal = calculateSubtotal(items);
-  const discounted = applyDiscount(subtotal, couponCode);
-  const total = addTax(discounted, TAX_RATE);
-  const order = createOrder(items, total);
-  repository.save(order);
-  return formatReceipt(order);
+export class CheckoutService {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly payments: PaymentGateway,
+  ) {}
+
+  placeOrder(cart: Cart, couponCode: string): Order {
+    reserveStock(cart.items);
+    const total = this.priceCart(cart, couponCode);
+    const payment = this.payments.charge(cart.customerId, total);
+    const order = createOrder(cart, total, payment.id);
+    this.orders.save(order);
+    sendReceipt(order);
+    return order;
+  }
+
+  private priceCart(cart: Cart, couponCode: string): number {
+    const subtotal = calculateSubtotal(cart.items);
+    const discounted = applyDiscount(subtotal, couponCode);
+    const shipping = estimateShipping(cart.items, cart.region);
+    return addTax(discounted + shipping, TAX_RATE);
+  }
 }
 
-function createOrder(items: CartItem[], total: number): Order {
-  return { id: `order-${Date.now()}`, items, total };
+export function checkout(cart: Cart, couponCode: string): Order {
+  const service = new CheckoutService(new OrderRepository(), new PaymentGateway());
+  return service.placeOrder(cart, couponCode);
 }

@@ -15,7 +15,7 @@
   <a href="https://github.com/ppsssj/Cogic">GitHub</a>
 </p>
 
-![Cogic: generate a graph from the open file, zoom in to its functions, select one and inspect it](docs/media/cogic-demo.gif)
+![Cogic: generate a graph from checkout.ts, zoom into CheckoutService, inspect priceCart(), jump to its source, follow an edge to calculateSubtotal(), Ctrl+click a second focus, zoom out to folders and back in](docs/media/cogic-demo.gif)
 
 ---
 
@@ -76,7 +76,7 @@ selection and re-lays out the graph for the current canvas shape.
 
 ## Semantic Zoom
 
-![Semantic Zoom: zooming out collapses symbols into files and folders; zooming in brings back symbols and signatures](docs/media/semantic-zoom.gif)
+![Semantic Zoom: zooming out collapses symbols into files and folders; zooming back in brings the symbols back](docs/media/semantic-zoom.gif)
 
 Zoom changes what the graph shows, not just its size:
 
@@ -93,7 +93,7 @@ to stay on one level while you zoom. Your own collapsed / expanded groups are ke
 
 ## Multi-Focus
 
-![Multi-Focus: select a function to keep only its relations, Ctrl+click another to combine both](docs/media/multi-focus.gif)
+![Multi-Focus: with calculateSubtotal() focused, Ctrl+click applyDiscount() to combine both focuses](docs/media/multi-focus.gif)
 
 - Click a node: only its direct incoming and outgoing relations stay highlighted; everything else fades.
 - **Ctrl / Cmd + click** adds more nodes — the focus becomes the union of their relations.
@@ -116,7 +116,7 @@ The Inspector (right, bottom or left of the canvas; resizable) shows for the sel
 
 ## Runtime Debug & Diagnostics
 
-![Runtime Debug: the paused frame inside calculateSubtotal() is highlighted in the graph with its key variables](docs/media/runtime-debug.png)
+![Runtime Debug: a breakpoint in checkout(), F5, Step Into calculateSubtotal() and Step Over the loop — the graph highlight follows the frame and the Inspector shows subtotal growing; Step Out and Continue](docs/media/runtime-debug.gif)
 
 **Runtime Debug** connects Cogic to the VS Code debugger. When execution pauses (a breakpoint, `debugger;`, Step Over /
 Into / Out), the current frame is mapped to its graph node and highlighted, and the Inspector shows the frame and its
@@ -131,7 +131,7 @@ source line.
 
 ## Trace
 
-![Trace: step 2 of 6 of how the analyzer built the graph, with the matching source range highlighted](docs/media/trace.png)
+![Trace (static analysis): select placeOrder(), turn Trace on, Load Trace and step through how the analyzer added each symbol and call, with the matching source range highlighted; turning Trace off restores the graph](docs/media/trace.gif)
 
 Trace replays **how the analyzer built the current graph**, step by step: which file and symbol it visited and which
 relations it added. It is a visualization of the static analysis — **not** a recording of your program running.
@@ -164,7 +164,7 @@ These are single measurements on those graphs; other projects and machines will 
 
 ## Rendering & compatibility
 
-![Renderer recovery: after a WebGL context loss Cogic switches to React Flow, then Retry WebGL returns with the same state](docs/media/renderer-recovery.gif)
+![Renderer recovery: a WebGL context loss (forced for the demo) switches to React Flow with the same graph, camera and selection; the graph still pans and zooms; Retry WebGL returns to WebGL with the same state](docs/media/renderer-recovery.gif)
 
 Cogic draws the graph with a **WebGL renderer** (PixiJS) for smooth pan, zoom and animated transitions on large graphs.
 **React Flow** remains as the compatibility renderer.
