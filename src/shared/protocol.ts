@@ -181,6 +181,8 @@ export type JsxSite = {
 export type GraphEdge = {
   id: string;
   kind: GraphEdgeKind;
+  /** P18-B, display graph only (never sent by the extension): an endpoint resolved from an external duplicate. */
+  resolvedFrom?: { source?: string; target?: string };
   source: string;
   target: string;
   label?: string;

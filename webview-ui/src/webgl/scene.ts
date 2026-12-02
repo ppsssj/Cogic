@@ -18,13 +18,15 @@ import { getViewportForBounds } from "reactflow";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
+import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
+import type { EdgePortData } from "../components/routedEdge";
 import { easeOutCubic, edgeFade, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
 import { Atlas, resolutionBucket } from "./atlas";
 import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
 import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
-import { edgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
+import { routedEdgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
   badgeParts,
   buildVNodes,
@@ -839,17 +841,25 @@ export class GraphScene {
       const ghost = role === "exiting";
       const fade = tr ? edgeFade(role, tr.t) : 1;
       const isDataflow = e.type === "dataflow";
-      const sa = handleAnchor(s, e.sourceHandle ?? (isDataflow ? "out-dataflow" : "out-control"), this.probe);
-      const ta = handleAnchor(t, e.targetHandle ?? (isDataflow ? "in-dataflow" : "in-control"), this.probe);
+      // P18-B: the right-side target handles of same-card relations resolve through the source handle at that place.
+      const sHandle = e.sourceHandle ?? (isDataflow ? "out-dataflow" : "out-control");
+      const tHandle = e.targetHandle ?? (isDataflow ? "in-dataflow" : "in-control");
+      const sa = handleAnchor(s, rightSideSourceOf(sHandle) ?? sHandle, this.probe);
+      const ta = handleAnchor(t, rightSideSourceOf(tHandle) ?? tHandle, this.probe);
       if (!sa || !ta) continue;
-      const data = (e.data ?? {}) as { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; marker?: boolean; aggregate?: AggregateData };
+      const data = (e.data ?? {}) as EdgePortData & { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; marker?: boolean; aggregate?: AggregateData };
       const lane = data.lane ?? 0;
+      // P18-B semantic anchors (src/shared/edgeRoute.ts): ports, member-row ends leaving the class card, same-card brackets.
+      const sw = s.card?.w ?? s.w, tw = t.card?.w ?? t.w;
+      const se: RouteEnd = { ...sa, dy: data.sourceDy, exitX: data.sourceMember ? exitXFor(s.x, sw, sa.pos) : undefined };
+      const te: RouteEnd = { ...ta, dy: data.targetDy, exitX: data.targetMember ? exitXFor(t.x, tw, ta.pos) : undefined };
+      const sameCardX = data.sameCardLane !== undefined ? sameCardXFor(s.x, sw, data.sameCardLane) : undefined;
       let route = mesh ? this.routes.get(e.id) : undefined;
       if (mesh && !labelsOnly) {
-        const key = JSON.stringify([e.type, sa.x, sa.y, sa.pos, ta.x, ta.y, ta.pos, lane]);
+        const key = JSON.stringify([e.type, se.x, se.y, se.pos, se.dy, se.exitX, te.x, te.y, te.pos, te.dy, te.exitX, lane, sameCardX]);
         if (route?.key === key) work.routesReused++;
         else {
-          const geometry = edgePath(e.type, sa, ta, lane);
+          const geometry = routedEdgePath(e.type, se, te, lane, sameCardX);
           const commands = parsePath(geometry.d);
           route = { key, geometry, commandCount: commands.length, path: tessellateEdge(commands) };
           this.routes.set(e.id, route);
@@ -857,7 +867,7 @@ export class GraphScene {
         }
         seenRoutes.add(e.id);
       }
-      const geo = route?.geometry ?? edgePath(e.type, sa, ta, lane);
+      const geo = route?.geometry ?? routedEdgePath(e.type, se, te, lane, sameCardX);
       if (!labelsOnly && !ghost && (data.aggregate || data.label)) this.labelEdges.push(e);
       if (!labelsOnly) {
         const stroke = toPixi(e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));

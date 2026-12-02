@@ -14,6 +14,69 @@ import { aggregateEdges, type DrawnEdge, type VisualEdge } from "./edgeAggregati
 import type { GraphEdge, GraphNode, GraphPayload } from "./protocol";
 
 export const MODULE_CONTROL_HANDLE = "out-module";
+
+// ---------- P18-B (Q3): external duplicates of analyzed declarations ----------
+
+/**
+ * At Depth >= 2 one declaration can appear twice: as the analyzed node of its own file (`method:<file>:<pos>`,
+ * `class:…`, `function:…`) and as an `external:<file>:<pos>` node created by another file's analysis (both IDs are
+ * kind + file + declaration start, `analyze.ts` mkId / declLocation). An external node is resolved to the analyzed
+ * node only when that is PROVEN to be the same declaration: same normalized file, same declaration start offset,
+ * same start and end range, and exactly one analyzed (non-external) node there. Names are never compared. The
+ * analyzer payload is not changed; the display graph drops the duplicate and points its relations at the analyzed
+ * node, recording the original endpoint in `resolvedFrom`.
+ */
+export type ExternalResolution = {
+  /** external node ID -> analyzed node ID */
+  aliases: Map<string, string>;
+  /** externals that matched more than one analyzed node (left as they are) */
+  ambiguous: string[];
+};
+
+const declPos = (id: string) => {
+  const i = id.lastIndexOf(":");
+  return i >= 0 ? id.slice(i + 1) : "";
+};
+const rangeKey = (n: GraphNode) => `${n.range.start.line}:${n.range.start.character}-${n.range.end.line}:${n.range.end.character}`;
+
+export function findExternalDuplicates(graph: GraphPayload | undefined): ExternalResolution {
+  const out: ExternalResolution = { aliases: new Map(), ambiguous: [] };
+  if (!graph) {return out;}
+  const analyzed = new Map<string, GraphNode[]>();
+  for (const n of graph.nodes) {
+    if (n.kind === "external" || n.kind === "file") {continue;}
+    const key = `${normalizePath(n.file)}|${declPos(n.id)}|${rangeKey(n)}`;
+    const list = analyzed.get(key);
+    if (list) {list.push(n);} else {analyzed.set(key, [n]);}
+  }
+  for (const n of graph.nodes) {
+    if (n.kind !== "external" || declPos(n.id) === "-1") {continue;}
+    const matches = analyzed.get(`${normalizePath(n.file)}|${declPos(n.id)}|${rangeKey(n)}`);
+    if (!matches) {continue;}
+    if (matches.length === 1) {out.aliases.set(n.id, matches[0].id);}
+    else {out.ambiguous.push(n.id);}
+  }
+  return out;
+}
+
+/** The display graph without the proven duplicates (relations kept, by ID, with `resolvedFrom`). */
+export function resolveExternalDuplicates(graph: GraphPayload | undefined): { graph: GraphPayload | undefined; resolution: ExternalResolution } {
+  const resolution = findExternalDuplicates(graph);
+  if (!graph || !resolution.aliases.size) {return { graph, resolution };}
+  const a = resolution.aliases;
+  return {
+    graph: {
+      ...graph,
+      nodes: graph.nodes.filter((n) => !a.has(n.id)),
+      edges: graph.edges.map((e) => {
+        const s = a.get(e.source), t = a.get(e.target);
+        if (!s && !t) {return e;}
+        return { ...e, source: s ?? e.source, target: t ?? e.target, resolvedFrom: { ...(s ? { source: e.source } : {}), ...(t ? { target: e.target } : {}) } };
+      }),
+    },
+    resolution,
+  };
+}
 export const MODULE_DATAFLOW_HANDLE = "out-module-dataflow";
 
 // ---------- paths (moved unchanged from CanvasPane) ----------
@@ -223,9 +286,14 @@ export function projectEdges(
     };
     // Distinct members of one class share a rendered parent node but use separate child handles. Keep those
     // edges; suppress true self-loops and collapsed groups that map both endpoints to the same visual anchor.
+    // P18-B (Q4): a member and its own class are two real symbols with different anchors (member row vs class
+    // header), so member -> own class and class -> own member are drawn too; only one symbol to itself, or two
+    // symbols that share one anchor (collapsed group), is a self-loop.
+    const memberEnd = (h?: string) => Boolean(h?.startsWith("out-child-") || h?.startsWith("in-child-"));
     const keep = edge.source !== edge.target || (
       edge.originalSource !== edge.originalTarget &&
-      Boolean(edge.sourceHandleId?.startsWith("out-child-") && edge.targetHandleId?.startsWith("in-child-"))
+      (memberEnd(edge.sourceHandleId) || memberEnd(edge.targetHandleId)) &&
+      (edge.sourceHandleId ?? "") !== (edge.targetHandleId ?? "")
     );
     if (!keep) {
       if (!classified.has(e.id)) {out.excluded.push({ id: e.id, kind: e.kind, reason: "self-loop" });}

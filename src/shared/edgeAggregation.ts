@@ -7,6 +7,8 @@ export type VisualEdge = {
   source: string;
   target: string;
   label?: string;
+  /** P18-B: endpoints resolved from external duplicates (display graph). */
+  resolvedFrom?: { source?: string; target?: string };
   originalSource: string;
   originalTarget: string;
   sourceHandleId?: string;
@@ -21,6 +23,8 @@ export type EdgeMember = {
   source: string;
   target: string;
   label?: string;
+  /** P18-B: the analyzer's original endpoint when it was an external duplicate of the drawn analyzed node. */
+  resolvedFrom?: { source?: string; target?: string };
 };
 
 export type DrawnEdge = VisualEdge & {
@@ -56,6 +60,7 @@ export function aggregateEdges(edges: readonly VisualEdge[]): DrawnEdge[] {
         source: edge.originalSource,
         target: edge.originalTarget,
         label: edge.label,
+        ...(edge.resolvedFrom ? { resolvedFrom: edge.resolvedFrom } : {}),
       });
     }
   }

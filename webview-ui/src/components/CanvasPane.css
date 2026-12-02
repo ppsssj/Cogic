@@ -210,12 +210,29 @@
   z-index: 4;
 }
 
+/* P18-B: a member row's handle sits ON the row's border (centred), so its relation visibly starts / ends at the
+   row; the line then runs straight out of the class card (src/shared/edgeRoute.ts). Until P18-B it sat 14 px out,
+   exactly on the class card's border, and member relations looked like class relations (P18-A R-1). */
 .cgHandle--child.react-flow__handle-left {
-  left: -14px;
+  left: -4px;
 }
 
 .cgHandle--child.react-flow__handle-right {
-  right: -14px;
+  right: -4px;
+}
+
+/* P18-B: target handles of same-card relations, at the same place as the right-side source handle: logical only. */
+.react-flow__handle.cgHandle--sameCard {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* P18-B: a class card's own relations attach in its header, at CLASS_HEADER_ANCHOR_Y (graphSizeSpec.ts, 44 px; a unit
+   test keeps the two equal), as in WebGL. The React Flow default was the middle of the whole card, over its rows. */
+.cgNode:has(> .cgChildList) > .react-flow__handle[data-handleid="in-control"],
+.cgNode:has(> .cgChildList) > .react-flow__handle[data-handleid="out-control"],
+.cgNode:has(> .cgChildList) > .react-flow__handle[data-handleid="in-control-right"] {
+  top: 44px;
 }
 
 .cgHandle--group {
@@ -224,12 +241,22 @@
   z-index: 2;
 }
 
-/* Module top-level relations leave from just under the file header (centered). The anchor is
-   not a visual element: it is transparent and takes no pointer events. */
+/* P18-B: a group's own control relations meet its side border at the header row (WebGL groupAnchor). */
+.react-flow__handle.cgHandle--group.react-flow__handle-left,
+.react-flow__handle.cgHandle--group.react-flow__handle-right,
+.react-flow__handle.cgHandle--folder.react-flow__handle-left,
+.react-flow__handle.cgHandle--folder.react-flow__handle-right {
+  top: var(--cg-header-mid, 50%);
+}
+
+/* Module top-level relations leave from the file header box itself (P18-B, as WebGL's groupAnchor): control at the
+   header's right edge, dataflow at its bottom centre. Not visual: transparent, no pointer events. */
 .react-flow__handle.cgHandle--module {
-  top: 28px;
+  top: 50%;
   bottom: auto;
-  left: calc(50% - 6px);
+  right: 0;
+  left: auto;
+  transform: translateY(-50%);
   width: 2px;
   height: 2px;
   min-width: 0;
@@ -238,11 +265,14 @@
   background: transparent;
   opacity: 0;
   pointer-events: none;
-  transform: none;
 }
 
 .react-flow__handle.cgHandle--moduleDataflow {
-  left: calc(50% + 6px);
+  top: auto;
+  bottom: 0;
+  right: auto;
+  left: calc(50% - 1px);
+  transform: none;
 }
 
 .cgNodeTop {

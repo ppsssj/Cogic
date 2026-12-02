@@ -25,7 +25,6 @@ import ReactFlow, {
   Position,
   EdgeLabelRenderer,
   BaseEdge,
-  getSmoothStepPath,
   getNodesBounds,
   useReactFlow,
   useStoreApi,
@@ -80,7 +79,9 @@ import {
   isFocusPaused,
   type FocusNeighborhood,
 } from "../../../src/shared/focusNeighborhood";
-import { classCardHeight, CODE_CARD } from "../../../src/shared/graphSizeSpec";
+import { classCardHeight, CLASS_ROWS, CODE_CARD } from "../../../src/shared/graphSizeSpec";
+import { isMemberHandle, portOffset, SAME_CARD_CLASS_TARGET, sameCardMemberTarget } from "../../../src/shared/edgeRoute";
+import { useRoutedPath, type EdgePortData } from "./routedEdge";
 import { splitSymbolCaption, CAPTION_SEPARATOR } from "../../../src/shared/symbolCaption";
 import { ICON_STROKE_PX, symbolIconKind } from "../webgl/symbolIcons";
 import { SYMBOL_ICONS, type SymbolIconKind } from "../webgl/symbolIconSets";
@@ -107,6 +108,7 @@ import {
   levelGroupState,
   projectEdges,
   projectNodes,
+  resolveExternalDuplicates,
   semanticallyHidden,
   summarizeFile,
   summarizeFolder,
@@ -841,6 +843,10 @@ function CodeNode({
         position={Position.Bottom}
         className="cgHandle"
       />
+      {/* P18-B: right-side target for a member -> own class relation (drawn beside the card, never across it). */}
+      {data.childItems?.length ? (
+        <Handle id="in-control-right" type="target" position={Position.Right} className="cgHandle cgHandle--sameCard" />
+      ) : null}
 
       <div className="cgNodeTop">
         <div className="cgNodeTitle">{data.title}</div>
@@ -892,6 +898,13 @@ function CodeNode({
                 position={Position.Right}
                 className="cgHandle cgHandle--child"
               />
+              {/* P18-B: right-side target of a same-card relation (at the out handle; not drawn twice). */}
+              <Handle
+                id={`in-child-right-${child.id}`}
+                type="target"
+                position={Position.Right}
+                className="cgHandle cgHandle--child cgHandle--sameCard"
+              />
               <div className="cgChildTop">
                 <div className="cgChildTitle">{child.title}</div>
                 <div className="cgChildBadgeWrap">
@@ -911,6 +924,24 @@ function CodeNode({
 
 /** Handles on an expanded file group for relations whose source is the file node (top-level code). */
 
+/**
+ * P18-B: the y of a group's header row, relative to the group, as --cg-header-mid: a group's own control relations
+ * meet its side border there, as in WebGL (edgeAnchors.ts groupAnchor). offsetTop ignores the header's CSS
+ * translate, so the resolved translate is read from the computed matrix (zoom-independent).
+ */
+function useGroupHeaderMid(headerSelector: string, deps: unknown[]) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const root = ref.current;
+    const header = root?.querySelector<HTMLElement>(`:scope > ${headerSelector}`);
+    if (!root || !header) return;
+    const m = new DOMMatrixReadOnly(getComputedStyle(header).transform === "none" ? undefined : getComputedStyle(header).transform);
+    root.style.setProperty("--cg-header-mid", `${(header.offsetTop + m.f + header.offsetHeight / 2).toFixed(2)}px`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return ref;
+}
+
 function FileGroupNode({
   data,
   selected,
@@ -918,8 +949,10 @@ function FileGroupNode({
   data: FileGroupData;
   selected?: boolean;
 }) {
+  const ref = useGroupHeaderMid(".cgGroupHeader", [data.title, data.subtitle, data.count, data.collapsed, data.summary]);
   return (
     <div
+      ref={ref}
       className={[
         "cgGroup",
         selected ? "cgGroup--selected" : "",
@@ -951,21 +984,6 @@ function FileGroupNode({
         position={Position.Bottom}
         className="cgHandle cgHandle--group"
       />
-      {/* Invisible anchors under the header for relations of the module's top-level code. */}
-      <Handle
-        id={MODULE_CONTROL_HANDLE}
-        type="source"
-        position={Position.Bottom}
-        isConnectable={false}
-        className="cgHandle cgHandle--module"
-      />
-      <Handle
-        id={MODULE_DATAFLOW_HANDLE}
-        type="source"
-        position={Position.Bottom}
-        isConnectable={false}
-        className="cgHandle cgHandle--module cgHandle--moduleDataflow"
-      />
       <button
         className="cgGroupHeader"
         type="button"
@@ -976,6 +994,22 @@ function FileGroupNode({
         }}
         title={data.collapsed ? "Select and expand file group" : "Select and collapse file group"}
       >
+        {/* P18-B: invisible anchors ON the header box for the module's top-level code, as in WebGL (groupAnchor):
+            control at the header's right edge, dataflow at its bottom centre. */}
+        <Handle
+          id={MODULE_CONTROL_HANDLE}
+          type="source"
+          position={Position.Right}
+          isConnectable={false}
+          className="cgHandle cgHandle--module"
+        />
+        <Handle
+          id={MODULE_DATAFLOW_HANDLE}
+          type="source"
+          position={Position.Bottom}
+          isConnectable={false}
+          className="cgHandle cgHandle--module cgHandle--moduleDataflow"
+        />
         <div className="cgGroupTitle">{data.title}</div>
         <div className="cgGroupMeta">
           <span className="cgGroupPath" title={data.subtitleTitle ?? data.subtitle}>
@@ -997,8 +1031,10 @@ function FolderGroupNode({
   data: FolderGroupData;
   selected?: boolean;
 }) {
+  const ref = useGroupHeaderMid(".cgFolderHeader", [data.title, data.subtitle, data.count, data.collapsed, data.summary]);
   return (
     <div
+      ref={ref}
       className={[
         "cgFolder",
         selected ? "cgFolder--selected" : "",
@@ -1059,7 +1095,7 @@ const nodeTypes = {
   fileGroup: FileGroupNode,
   folderGroup: FolderGroupNode,
 };
-type DataflowEdgeData = {
+type DataflowEdgeData = EdgePortData & {
   label?: string;
   highlighted?: boolean;
   muted?: boolean;
@@ -1104,34 +1140,17 @@ function FlowMarker({ path }: { path: string }) {
 // Call and dataflow aggregates between the same groups meet at the same midpoint.
 const AGGREGATE_LABEL_OFFSET = 26;
 
-function DataflowEdge({
-  id,
-  sourceX,
-  sourceY,
-  targetX,
-  targetY,
-  sourcePosition,
-  targetPosition,
-  markerEnd,
-  style,
-  data,
-}: EdgeProps<DataflowEdgeData>) {
-  const lane = data?.lane ?? 0;
-  const laneOffset = 30 + Math.abs(lane) * 22;
-  const laneShiftY = lane * 18;
-  const sourceYLaned = sourceY + laneShiftY;
-  const targetYLaned = targetY + laneShiftY;
+/** P18-B: a control relation (calls, constructs, references, updates) on the shared route (src/shared/edgeRoute.ts). */
+function ControlEdge(props: EdgeProps<DataflowEdgeData>) {
+  const { d } = useRoutedPath(props, "bezier");
+  return <BaseEdge id={props.id} path={d} markerEnd={props.markerEnd} style={props.style} />;
+}
 
-  const [edgePath, labelX, labelY] = getSmoothStepPath({
-    sourceX,
-    sourceY: sourceYLaned,
-    targetX,
-    targetY: targetYLaned,
-    sourcePosition,
-    targetPosition,
-    borderRadius: 18,
-    offset: laneOffset,
-  });
+function DataflowEdge(props: EdgeProps<DataflowEdgeData>) {
+  const { id, markerEnd, style, data } = props;
+  // P18-B: the shared route: ports, member-row stubs, and lanes spread ALONG the border as in WebGL (P17-G.1a).
+  // Until P18-B React Flow shifted every lane vertically, also at top / bottom handles (P18-A R-10).
+  const { d: edgePath, labelX, labelY } = useRoutedPath(props, "smoothstep");
 
   return (
     <>
@@ -1167,7 +1186,7 @@ function DataflowEdge({
   );
 }
 
-const edgeTypes = { dataflow: DataflowEdge, aggregate: AggregateEdge };
+const edgeTypes = { dataflow: DataflowEdge, aggregate: AggregateEdge, control: ControlEdge };
 
 const LOW_DETAIL_EDGES_CLASS = "canvasFlow--lowDetailEdges";
 
@@ -1307,6 +1326,10 @@ function toReactFlowEdges(
   motionPolicy: DataflowMotionPolicy = DEFAULT_DATAFLOW_MOTION_POLICY,
   /** P17-D.1: relations focused one by one; their edges are drawn stronger than other focus relations. */
   explicitEdgeIds?: ReadonlySet<string>,
+  /** P18-B: the layout y of an end (node + handle), to order ports so lines leave in the order of their targets. */
+  endY?: (nodeId: string, handleId: string) => number,
+  /** P18-B: cards with member rows (a class's own relations, dataflow included, attach at its header). */
+  cardHasRows?: (nodeId: string) => boolean,
 ): Array<Edge<DataflowEdgeData>> {
   const selectedNodeIdSet = new Set(selectedNodeIds ?? []);
   const nameOf = (id: string) => {
@@ -1323,7 +1346,59 @@ function toReactFlowEdges(
   }
   const dataflowSeenByPair = new Map<string, number>();
 
-  return visibleEdges.map((e) => {
+  // ---------- P18-B semantic anchors: handles, ports and same-card relations (shared by both renderers) ----------
+  // Same-card relations (member -> member, member -> own class, class -> own member) end on the card's RIGHT side,
+  // through the right-side target handles, and are drawn as a bracket beside the card.
+  const ends = visibleEdges.map((e) => {
+    const isDataflow = e.kind === "dataflow";
+    const sameCard = e.source === e.target;
+    // A class card's top / bottom dataflow handles lie above / below its member rows; its own dataflow uses the
+    // header ports instead (the class's own relations attach at its header).
+    const classOwnSource = cardHasRows?.(e.source) ?? false;
+    const classOwnTarget = cardHasRows?.(e.target) ?? false;
+    const sourceHandle = e.sourceHandleId ?? (sameCard || !isDataflow || classOwnSource ? "out-control" : "out-dataflow");
+    const targetHandle = sameCard
+      ? (e.targetHandleId?.startsWith("in-child-") ? sameCardMemberTarget(e.targetHandleId.slice("in-child-".length)) : SAME_CARD_CLASS_TARGET)
+      : (e.targetHandleId ?? (isDataflow && !classOwnTarget ? "in-dataflow" : "in-control"));
+    return { sameCard, sourceHandle, targetHandle };
+  });
+  // A port segment: one side of one member row, or one side of a card / group header. Top / bottom (dataflow)
+  // handles keep their lanes; module handles stay single points.
+  const portSide = (h: string): string | null => {
+    const m = h.match(/^(in|out)-child-(right-)?(.+)$/);
+    if (m) {return `row:${m[3]}:${m[1] === "out" || m[2] ? "right" : "left"}`;}
+    if (h === "out-control" || h === SAME_CARD_CLASS_TARGET) {return "card:right";}
+    if (h === "in-control") {return "card:left";}
+    return null;
+  };
+  const yOf = (node: string, handle: string) => (endY ? endY(node, handle) : 0);
+  const segments = new Map<string, Array<{ i: number; end: "s" | "t"; key: number; id: string }>>();
+  visibleEdges.forEach((e, i) => {
+    const { sourceHandle, targetHandle } = ends[i];
+    for (const [end, node, handle, otherNode, otherHandle] of [["s", e.source, sourceHandle, e.target, targetHandle], ["t", e.target, targetHandle, e.source, sourceHandle]] as const) {
+      const side = portSide(handle);
+      if (!side) {continue;}
+      const k = `${node}|${side}`;
+      const list = segments.get(k) ?? [];
+      list.push({ i, end, key: yOf(otherNode, otherHandle), id: e.id });
+      segments.set(k, list);
+    }
+  });
+  const dy = visibleEdges.map(() => ({ s: 0, t: 0 }));
+  for (const list of segments.values()) {
+    list.sort((a, b) => a.key - b.key || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) || (a.end < b.end ? -1 : 1));
+    list.forEach((x, k) => { dy[x.i][x.end] = portOffset(k, list.length); });
+  }
+  // Same-card lanes: per card, the shortest brackets innermost.
+  const sameCardLane = new Map<number, number>();
+  const byCard = new Map<string, number[]>();
+  visibleEdges.forEach((e, i) => { if (ends[i].sameCard) {byCard.set(e.source, [...(byCard.get(e.source) ?? []), i]);} });
+  for (const idx of byCard.values()) {
+    const span = (i: number) => Math.abs(yOf(visibleEdges[i].source, ends[i].sourceHandle) - yOf(visibleEdges[i].target, ends[i].targetHandle));
+    idx.sort((a, b) => span(a) - span(b) || (visibleEdges[a].id < visibleEdges[b].id ? -1 : 1)).forEach((i, lane) => sameCardLane.set(i, lane));
+  }
+
+  return visibleEdges.map((e, edgeIndex) => {
     const label = e.label ?? e.kind;
     const isDataflow = e.kind === "dataflow";
     const focusedMember = highlightedEdgeId
@@ -1410,12 +1485,10 @@ function toReactFlowEdges(
             ? "cgFocus--related"
             : "cgFocus--context"
           : undefined,
-      type: isDataflow ? "dataflow" : aggregate ? "aggregate" : undefined,
+      type: isDataflow ? "dataflow" : aggregate ? "aggregate" : "control",
       zIndex: isDataflow ? 3000 : isCollapsedBridge ? 1200 : 1,
-      sourceHandle:
-        e.sourceHandleId ?? (isDataflow ? "out-dataflow" : "out-control"),
-      targetHandle:
-        e.targetHandleId ?? (isDataflow ? "in-dataflow" : "in-control"),
+      sourceHandle: ends[edgeIndex].sourceHandle,
+      targetHandle: ends[edgeIndex].targetHandle,
       markerEnd: isDataflow
         ? {
             type: MarkerType.ArrowClosed,
@@ -1449,19 +1522,27 @@ function toReactFlowEdges(
               }
             : undefined,
       animated: shouldAnimateDataflow(motion),
-      data: isDataflow
-        ? {
-            label: showDataflowLabel ? label : undefined,
-            highlighted: isFocusedFlow || isSelectedFlow,
-            muted,
-            lane,
-            collapsedBridge: isCollapsedBridge,
-            aggregate,
-            marker: shouldShowFlowMarker(motion) || undefined,
-          }
-        : aggregate
-          ? { aggregate, collapsedBridge: isCollapsedBridge }
-          : undefined, // ✅ dataflow 라벨은 data.label로
+      data: {
+        // P18-B anchors (both renderers): port offsets, member-row ends, same-card bracket lane.
+        sourceDy: dy[edgeIndex].s || undefined,
+        targetDy: dy[edgeIndex].t || undefined,
+        sourceMember: !ends[edgeIndex].sameCard && isMemberHandle(ends[edgeIndex].sourceHandle) ? true : undefined,
+        targetMember: !ends[edgeIndex].sameCard && isMemberHandle(ends[edgeIndex].targetHandle) ? true : undefined,
+        sameCardLane: sameCardLane.get(edgeIndex),
+        ...(isDataflow
+          ? {
+              label: showDataflowLabel ? label : undefined,
+              highlighted: isFocusedFlow || isSelectedFlow,
+              muted,
+              lane,
+              collapsedBridge: isCollapsedBridge,
+              aggregate,
+              marker: shouldShowFlowMarker(motion) || undefined,
+            }
+          : aggregate
+            ? { aggregate, collapsedBridge: isCollapsedBridge }
+            : {}),
+      },
       label: undefined, // keep non-dataflow labels hidden to prevent clutter
     };
   });
@@ -2241,10 +2322,15 @@ export const CanvasPane = memo(function CanvasPane({
   const suppressTopologyFit = useCallback((ms = 320) => {
     setTopologyFitSuppressedUntil(Date.now() + ms);
   }, []);
-  const filteredGraph = useMemo(
-    () => filterGraph(graph, activeFilter),
-    [graph, activeFilter],
-  );
+  // P18-B (Q3): the display graph resolves proven external duplicates of analyzed declarations (Depth >= 2) to the
+  // analyzed node (semanticProjection.ts resolveExternalDuplicates). Trace replays the analyzer's own steps, so
+  // it keeps the payload as it is.
+  const { filteredGraph, externalResolution } = useMemo(() => {
+    const filtered = filterGraph(graph, activeFilter);
+    if (traceVisible) return { filteredGraph: filtered, externalResolution: null };
+    const r = resolveExternalDuplicates(filtered);
+    return { filteredGraph: r.graph, externalResolution: r.resolution };
+  }, [graph, activeFilter, traceVisible]);
   // Tells an intended empty trace step (before the first event, or only the file so far) apart
   // from a filter that hides the step and from a real rendering problem.
   const traceStepView = traceVisible
@@ -2745,7 +2831,9 @@ export const CanvasPane = memo(function CanvasPane({
   );
 
   const resolveVisibleNodeId = useCallback(
-    (nodeId: string | null | undefined) => {
+    (requestedId: string | null | undefined) => {
+      // P18-B: an external duplicate is drawn as its analyzed declaration.
+      const nodeId = (requestedId && externalResolution?.aliases.get(requestedId)) || requestedId;
       if (!graph || !nodeId) return nodeId ?? null;
       const target = graph.nodes.find((node) => node.id === nodeId);
       if (!target) return nodeId;
@@ -2774,7 +2862,7 @@ export const CanvasPane = memo(function CanvasPane({
       );
       return hasParent ? (target.parentId as string) : target.id;
     },
-    [displayCollapsedFilePathSet, displayCollapsedFolderPathSet, fileGroupIdByFile, graph, workspaceRoot],
+    [displayCollapsedFilePathSet, displayCollapsedFolderPathSet, externalResolution, fileGroupIdByFile, graph, workspaceRoot],
   );
   const searchHitIds = useMemo(
     () => getSearchHitIds(filteredGraph, searchQuery),
@@ -3197,6 +3285,34 @@ export const CanvasPane = memo(function CanvasPane({
     const next = new Set(visibleEdges.map((e) => e.id));
     visibleEdgeHistoryRef.current = { previous: visibleEdgeHistoryRef.current.next, next };
   }, [visibleEdges]);
+  // P18-B: the layout y of an edge end (a card, or one of its member rows), to order ports along a border.
+  const edgeEndY = useMemo(() => {
+    const byId = new Map(displayNodes.map((n) => [n.id, n]));
+    const abs = new Map<string, number>();
+    const absY = (id: string): number => {
+      const known = abs.get(id);
+      if (known !== undefined) return known;
+      let y = 0;
+      let n = byId.get(id);
+      for (let guard = 0; n && guard < 64; guard++) { y += n.position.y; n = n.parentNode ? byId.get(n.parentNode) : undefined; }
+      abs.set(id, y);
+      return y;
+    };
+    const rowIndex = new Map<string, number>();
+    for (const n of displayNodes) {
+      const items = (n.data as { childItems?: Array<{ id: string }> } | undefined)?.childItems;
+      items?.forEach((c, i) => rowIndex.set(c.id, i));
+    }
+    return (nodeId: string, handleId: string) => {
+      const m = handleId.match(/^(?:in|out)-child-(?:right-)?(.+)$/);
+      const row = m ? rowIndex.get(m[1]) : undefined;
+      return absY(nodeId) + (row !== undefined ? CLASS_ROWS.firstTop + row * CLASS_ROWS.pitch + CLASS_ROWS.rowHeight / 2 : 40);
+    };
+  }, [displayNodes]);
+  const cardHasRows = useMemo(() => {
+    const withRows = new Set(displayNodes.filter((n) => ((n.data as { childItems?: unknown[] } | undefined)?.childItems?.length ?? 0) > 0).map((n) => n.id));
+    return (id: string) => withRows.has(id);
+  }, [displayNodes]);
   const edges = useMemo<Array<Edge<DataflowEdgeData>>>(
     () =>
       measureProfile(
@@ -3211,12 +3327,16 @@ export const CanvasPane = memo(function CanvasPane({
             activeFocus,
             dataflowMotion,
             edgeFocusScope?.explicitEdgeIds,
+            edgeEndY,
+            cardHasRows,
           ),
         (duration) => { profileTimes.current.edgesMs = duration; },
       ),
     [
       activeFocus,
       dataflowMotion,
+      edgeEndY,
+      cardHasRows,
       edgeFocusScope,
       highlightedEdgeId,
       nodeNameById,

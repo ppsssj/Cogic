@@ -2,6 +2,7 @@
 // <ReactFlow>, resolved to absolute boxes, z order, handle anchors and Canvas2D painters.
 import { groupCountText } from "../../../src/shared/semanticProjection";
 import { controlSpan, groupAnchor } from "../../../src/shared/edgeAnchors";
+import { CLASS_HEADER_ANCHOR_Y } from "../../../src/shared/graphSizeSpec";
 import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
@@ -256,8 +257,11 @@ export function handleAnchor(v: VNode, handleId: string | null | undefined, prob
     const hb = geo.handles[id as keyof CodeGeometry["handles"]];
     if (!hb) return null;
     // P17-F.1: the class's own relations attach at its header; members keep their row handles (above).
+    // P18-B: at CLASS_HEADER_ANCHOR_Y (shared with React Flow's CSS), not at half a probed plain card.
     const H = v.card?.h ?? v.h;
-    return fromBox(hb, posOf(id), v.x, v.y, v.card?.w ?? v.w, id.endsWith("control") ? controlSpan({ h: H, members: v.children?.length ?? 0 }, geo.height) : H);
+    const p = fromBox(hb, posOf(id), v.x, v.y, v.card?.w ?? v.w, id.endsWith("control") ? controlSpan({ h: H, members: v.children?.length ?? 0 }, geo.height) : H);
+    if (p && id.endsWith("control") && v.children?.length) return { ...p, y: v.y + CLASS_HEADER_ANCHOR_Y };
+    return p;
   }
   // P17-F.1 semantic anchors on groups, from the drawn header:
   //   - the file's top-level (module) code starts at its file header: control to the right of the header box, dataflow
@@ -329,7 +333,11 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   }
   for (const id of ["in-control", "out-control", "in-dataflow", "out-dataflow"] as const) {
     // P17-F.1: a class card's own control points sit at its header (where its relations attach), not mid-card.
-    paintHandle(ctx, geo.handles[id], 0, 0, W, id.endsWith("control") ? controlSpan({ h: H, members: v.children?.length ?? 0 }, geo.height) : H, st.handleBox);
+    const span = id.endsWith("control") ? controlSpan({ h: H, members: v.children?.length ?? 0 }, geo.height) : H;
+    const hb = geo.handles[id];
+    // P18-B: on a class card the dot is drawn where its relations attach (CLASS_HEADER_ANCHOR_Y, as handleAnchor).
+    const oy = id.endsWith("control") && v.children?.length ? CLASS_HEADER_ANCHOR_Y - (hb.ya * span + hb.yb + hb.h / 2) : 0;
+    paintHandle(ctx, hb, 0, oy, W, span, st.handleBox);
   }
   if (geo.icon) paintSymbolIcon(ctx, symbolIconKind(v.tone, d.kind), geo.icon.left, geo.icon.top, geo.icon.size, st.iconColor);
   const innerLeft = geo.borderL + geo.padL;

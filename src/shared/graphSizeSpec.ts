@@ -17,6 +17,13 @@ export const CODE_CARD = {
   rowSlack: 32,
 } as const;
 
+/**
+ * P18-B: where a class card's OWN relations meet its left / right border, from the card top (world px): the middle of
+ * the header (caption and name) above the member list. One constant for both renderers, so the class header anchor
+ * cannot drift between them (it was the height of a probed plain card in WebGL and the card middle in React Flow).
+ */
+export const CLASS_HEADER_ANCHOR_Y = 44;
+
 export const CLASS_ROWS = {
   firstTop: 104,
   rowHeight: 56.5,
