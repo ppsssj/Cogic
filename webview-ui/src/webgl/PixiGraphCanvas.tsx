@@ -2,6 +2,7 @@
 // existing CanvasPane code an object with the React Flow instance methods it uses, and keeps React state out
 // of the render loop: data changes call scene.setData; zoom and pan never touch React.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { SemanticZoom } from "../../../src/shared/semanticZoom";
 import type { Edge, Node, ReactFlowInstance } from "reactflow";
 import { GraphScene, type Viewport } from "./scene";
 import type { FlowEdge, FlowNode } from "./model";
@@ -21,6 +22,8 @@ type Props = {
   onSnapshotReady?: (snapshot: WebglSnapshot | null) => void;
   onError?: (error: unknown) => void;
   children?: ReactNode;
+  /** P17-A: the canvas's shared Semantic Zoom controller (kept across renderer switches). */
+  semanticZoom?: SemanticZoom | null;
 };
 
 declare global {
@@ -84,6 +87,7 @@ export function PixiGraphCanvas(props: Props) {
         }
         scene = s;
         sceneRef.current = s;
+        s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
         window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), headerAt: (x, y) => s.debugHeaderAt(x, y) };
@@ -105,6 +109,10 @@ export function PixiGraphCanvas(props: Props) {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (ready) sceneRef.current?.setSemanticZoom(props.semanticZoom ?? null);
+  }, [ready, props.semanticZoom]);
 
   // Data changes go straight to the scene; the first data also frames the graph (React Flow's `fitView`).
   const fittedRef = useRef(false);

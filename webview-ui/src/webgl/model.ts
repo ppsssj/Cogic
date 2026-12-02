@@ -264,7 +264,8 @@ function paintHandle(ctx: CanvasRenderingContext2D, hb: HandleBox, ox: number, o
   paintBox(ctx, ox + hb.xa * W + hb.xb, oy + hb.ya * H + hb.yb, hb.w, hb.h, hb.box);
 }
 
-export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null) {
+/** `hideSecondary` (P17-A Semantic Zoom Overview) leaves out the secondary text of the card and its rows. */
+export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false) {
   const d = v.flow.data as CodeData;
   const geo = probe.codeGeometry(v.badgeSig ?? "");
   const st = probe.codeStyle(v.tone ?? "cgNode--default", v.states ?? "");
@@ -299,11 +300,11 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   });
   const titleMax = innerRight - innerLeft - (badges.length ? total + geo.topGap : 0);
   drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, geo.title.top, geo.title.height);
-  drawText(ctx, ellipsize(d.subtitle ?? "", st.sub, innerRight - innerLeft), st.sub, innerLeft, geo.sub.top, geo.sub.height);
-  if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId);
+  if (!hideSecondary) drawText(ctx, ellipsize(d.subtitle ?? "", st.sub, innerRight - innerLeft), st.sub, innerLeft, geo.sub.top, geo.sub.height);
+  if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId, hideSecondary);
 }
 
-function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null) {
+function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false) {
   const cg: ChildGeometry = probe.childGeometry();
   const W = v.card?.w ?? v.w;
   const tone = v.tone ?? "cgNode--class";
@@ -349,7 +350,7 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
     });
     const left = box.x + cg.title.left;
     drawText(ctx, ellipsize(item.title, cs.title, right - left - total - 8), cs.title, left, y + cg.title.top, cg.title.height);
-    drawText(ctx, ellipsize(item.subtitle, cs.sub, right - left), cs.sub, box.x + cg.sub.left, y + cg.sub.top, cg.sub.height);
+    if (!hideSecondary) drawText(ctx, ellipsize(item.subtitle, cs.sub, right - left), cs.sub, box.x + cg.sub.left, y + cg.sub.top, cg.sub.height);
     ctx.restore();
   }
 }

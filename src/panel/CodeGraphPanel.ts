@@ -33,6 +33,7 @@ import { activationFingerprint, shouldAutoAnalyzeEditorChange, shouldRetainPendi
 import { pipelineProfile, pipelineProfileEnabled } from "./pipelineProfile";
 import { SelectionOrder } from "./selectionOrder";
 import { DATAFLOW_MOTION_SETTING, parseDataflowMotionPolicy } from "../shared/dataflowMotion";
+import { parseSemanticZoomEnabled, SEMANTIC_ZOOM_SETTING } from "../shared/semanticZoom";
 
 type AnalysisCacheEntry = {
   result: DepthAnalysisResult;
@@ -86,6 +87,11 @@ function getCanvasRenderer(): "reactflow" | "webgl" {
   return vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(CANVAS_RENDERER_SETTING) === "webgl"
     ? "webgl"
     : "reactflow";
+}
+
+/** Hidden experimental key (P17-A), like the renderer: Semantic Zoom stays off unless set to true. */
+function getSemanticZoomEnabled() {
+  return parseSemanticZoomEnabled(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SEMANTIC_ZOOM_SETTING));
 }
 
 function clampGraphDepth(depth: number | undefined) {
@@ -365,6 +371,7 @@ export class CodeGraphPanel {
           if (msg.type === "requestAnalysisCacheState") {
             this.postDataflowMotion();
             this.postCanvasRenderer();
+            this.postSemanticZoom();
             return this.postAnalysisCacheState();
           }
           if (msg.type === "switchHost") {
@@ -518,6 +525,7 @@ export class CodeGraphPanel {
     this.postAnalysisCacheState();
     this.postDataflowMotion();
     this.postCanvasRenderer();
+    this.postSemanticZoom();
     const runtimePayload = this.runtimeDebugBridge?.getLastPayload();
     if (runtimePayload) {
       this.panel.webview.postMessage({
@@ -694,6 +702,9 @@ export class CodeGraphPanel {
       if (e.affectsConfiguration(`${CONFIG_SECTION}.${CANVAS_RENDERER_SETTING}`)) {
         this.postCanvasRenderer();
       }
+      if (e.affectsConfiguration(`${CONFIG_SECTION}.${SEMANTIC_ZOOM_SETTING}`)) {
+        this.postSemanticZoom();
+      }
       if (!e.affectsConfiguration("cogic.analysisCache.enabled")) {
         return;
       }
@@ -798,6 +809,13 @@ export class CodeGraphPanel {
     this.panel.webview.postMessage({
       type: "canvasRenderer",
       payload: { renderer: getCanvasRenderer() },
+    } satisfies ExtToWebviewMessage);
+  }
+
+  private postSemanticZoom() {
+    this.panel.webview.postMessage({
+      type: "semanticZoom",
+      payload: { enabled: getSemanticZoomEnabled() },
     } satisfies ExtToWebviewMessage);
   }
 

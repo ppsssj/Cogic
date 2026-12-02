@@ -691,6 +691,8 @@ export default function App() {
   const [dataflowMotion, setDataflowMotion] = useState<DataflowMotionPolicy>(DEFAULT_DATAFLOW_MOTION_POLICY);
   // Hidden setting cogic.experimental.renderer (P16 prototype); React Flow until told otherwise.
   const [canvasRenderer, setCanvasRenderer] = useState<"reactflow" | "webgl">("reactflow");
+  // Hidden setting cogic.experimental.semanticZoom (P17-A); off until told otherwise.
+  const [semanticZoomEnabled, setSemanticZoomEnabled] = useState(false);
   const [profileRequestId, setProfileRequestId] = useState<string | null>(null);
 
   const [graphState, setGraphState] = useState<GraphPayload | undefined>(
@@ -1197,6 +1199,11 @@ export default function App() {
 
       if (msg.type === "dataflowMotion") {
         setDataflowMotion(parseDataflowMotionPolicy(msg.payload.policy));
+        return;
+      }
+
+      if (msg.type === "semanticZoom") {
+        setSemanticZoomEnabled(msg.payload.enabled === true);
         return;
       }
 
@@ -2956,6 +2963,7 @@ export default function App() {
           onClearAggregate={clearAggregate}
           dataflowMotion={dataflowMotion}
           renderer={canvasRenderer}
+          semanticZoomEnabled={semanticZoomEnabled}
           loadingState={analysisLoading}
           autoLayoutTick={autoLayoutTick}
           workspaceRoot={workspaceRoot}

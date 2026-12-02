@@ -18,6 +18,7 @@ import {
 } from "pixi.js";
 import { getViewportForBounds } from "reactflow";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
+import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { Atlas, resolutionBucket } from "./atlas";
 import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
@@ -148,6 +149,8 @@ export type SceneStats = {
   viewport: Viewport;
   /** Collapsed file/folder groups currently drawn. */
   collapsed: number;
+  /** P17-A Semantic Zoom: applied level (null = existing representation), changes heard, node rebuilds. */
+  semantic: { applied: SemanticLod | null; changes: number; nodeRebuilds: number };
 };
 
 const MIN_ZOOM = 0.1;
@@ -248,6 +251,7 @@ export class GraphScene {
         routesBuilt: 0, routesReused: 0, labelRefreshes: 0, mesh: null },
       motion: { dash: false, markers: 0 },
       contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
+      semantic: { applied: null, changes: 0, nodeRebuilds: 0 },
     };
   }
 
@@ -378,7 +382,42 @@ export class GraphScene {
     this.requestRender();
   }
 
+  // ---------- semantic zoom (P17-A) ----------
+
+  private semanticZoom: SemanticZoom | null = null;
+  private semanticLod: SemanticLod | null = null;
+  private unsubscribeSemantic: (() => void) | null = null;
+
+  /**
+   * Shares the canvas's Semantic Zoom controller. The scene reports its zoom (the controller ignores it until
+   * CanvasPane attaches WebGL) and repaints visible card textures when the applied level changes: the level is
+   * part of the texture key, so nodes, edges and geometry are not rebuilt.
+   */
+  setSemanticZoom(semanticZoom: SemanticZoom | null) {
+    if (semanticZoom === this.semanticZoom) return;
+    this.unsubscribeSemantic?.();
+    this.unsubscribeSemantic = null;
+    this.semanticZoom = semanticZoom;
+    const apply = (lod: SemanticLod | null) => {
+      if (lod === this.semanticLod) return;
+      this.semanticLod = lod;
+      this.stats.semantic.applied = lod;
+      this.stats.semantic.changes++;
+      this.requestRender();
+    };
+    if (semanticZoom) {
+      apply(semanticZoom.applied);
+      this.unsubscribeSemantic = semanticZoom.subscribe(apply);
+    } else apply(null);
+  }
+
+  /** Secondary card text is left out at Overview, never while exporting (export keeps the full representation). */
+  private hideSecondaryText() {
+    return !this.exporting && this.semanticLod === "overview";
+  }
+
   private rebuildNodes() {
+    this.stats.semantic.nodeRebuilds++;
     this.keyboardDirty = true;
     const t0 = performance.now();
     this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides);
@@ -565,7 +604,9 @@ export class GraphScene {
   private nodeTexKey(v: VNode) {
     const hoverChild = this.hover?.kind === "child" && v.children?.some((c) => c.item.id === this.hover!.id) ? this.hover.id : "";
     const hoverHeader = this.hover?.kind === "header" && this.hover.id === v.id ? "h" : "";
-    return `${v.key}|${hoverChild}|${hoverHeader}`;
+    // The semantic token comes before the hover parts, which ensureNodeTexture reads from the end of the key.
+    const semantic = v.kind === "code" && this.hideSecondaryText() ? "sz:overview" : "";
+    return `${v.key}|${semantic}|${hoverChild}|${hoverHeader}`;
   }
 
   private ensureNodeTexture(v: VNode, d: NodeDisplay) {
@@ -577,7 +618,7 @@ export class GraphScene {
       const hoverChild = key.split("|").at(-2) || null;
       d.sprite.texture = this.atlas.get(key, (v.card?.w ?? v.w) + 2 * m, (v.card?.h ?? v.h) + 2 * m, (ctx) => {
         ctx.translate(m, m);
-        paintCode(ctx, v, this.probe, hoverChild);
+        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:overview|"));
       });
     } else {
       const hb = v.header!;
@@ -1053,6 +1094,7 @@ export class GraphScene {
     this.vp = { x: vp.x, y: vp.y, zoom: clamp(vp.zoom, MIN_ZOOM, MAX_ZOOM) };
     this.stats.viewport = { ...this.vp };
     if (zoomChanged) {
+      this.semanticZoom?.updateZoom("webgl", this.vp.zoom);
       this.placeLabels();
       const next = this.lowDetail.update(this.vp.zoom);
       if (next !== null) {
@@ -1261,6 +1303,8 @@ export class GraphScene {
         rect: toScreen(v.x, v.y, v.w, v.h),
         header: v.header ? toScreen(v.x + v.header.x, v.y + v.header.y, v.header.w, v.header.h) : null,
         children: (v.children ?? []).map((c) => ({ id: c.item.id, title: c.item.title, rect: toScreen(v.x + c.box.x, v.y + c.box.y, c.box.w, c.box.h) })),
+        // P17-A: the texture this card is currently drawn with leaves out the secondary text (null: not painted yet).
+        secondaryHidden: v.kind === "code" ? (this.displays.get(v.id)?.texKey?.includes("|sz:overview|") ?? null) : null,
       })),
       badges: this.labels.filter((l) => l.badge).map((l) => {
         const b = this.labelScreenRect(l);
@@ -1580,6 +1624,8 @@ export class GraphScene {
   };
 
   destroy() {
+    this.unsubscribeSemantic?.();
+    this.unsubscribeSemantic = null;
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
     window.clearTimeout(this.contextTimer);

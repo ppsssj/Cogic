@@ -311,6 +311,16 @@
   white-space: nowrap;
 }
 
+/*
+ * P17-A Semantic Zoom (experimental, off by default): at Overview the secondary text of code cards and class rows
+ * (kind, file:line) is not drawn. visibility keeps its box, so card size, layout and hit areas are unchanged; the
+ * text stays in the DOM and in the Inspector. Export, trace and runtime debug remove the attribute.
+ */
+.canvasFlow[data-semantic-lod="overview"] .cgNodeSub,
+.canvasFlow[data-semantic-lod="overview"] .cgChildSub {
+  visibility: hidden;
+}
+
 .cgChildList {
   margin-top: 12px;
   display: flex;
