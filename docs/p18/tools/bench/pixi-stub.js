@@ -1,0 +1,1 @@
+export class Buffer {} export const BufferUsage = {}; export class Container {} export class Geometry {} export class GlProgram {} export class Mesh {} export class Shader {} export class UniformGroup {} export class Graphics {}
