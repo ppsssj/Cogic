@@ -582,6 +582,22 @@ export default function App() {
     useState<WorkspaceFilesPayload | null>(null);
   const [selection, setSelection] = useState<SelectionPayload>(null);
   const [analysis, setAnalysis] = useState<AnalysisPayload>(null);
+  // P17-G.2 test hook, only with COGIC_WEBGL_FAULT=armable (the same meta guard as the WebGL fault hook): appends
+  // synthetic diagnostics to the current analysis, so display contracts (warnings, "+N more") can be checked where
+  // TypeScript produces no such input. Never present in a normal session.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="cogic-webgl-fault"]')?.getAttribute("content") ?? "";
+    if (!meta.split(",").map((s) => s.trim()).includes("armable")) return;
+    const w = window as unknown as Record<string, unknown>;
+    w.__cogicSyntheticDiagnostics = (list: CodeDiagnostic[]) =>
+      setAnalysis((prev) => {
+        if (!prev) return prev;
+        const diagnostics = [...(prev.diagnostics ?? []), ...list];
+        queueMicrotask(() => setCanvasNotice(summarizeDiagnostics(diagnostics)));
+        return { ...prev, diagnostics };
+      });
+    return () => { delete w.__cogicSyntheticDiagnostics; };
+  }, []);
   // Hidden setting cogic.experimental.dataflowMotion; safe (static dashes) until told otherwise (P15-RC).
   const [dataflowMotion, setDataflowMotion] = useState<DataflowMotionPolicy>(DEFAULT_DATAFLOW_MOTION_POLICY);
   // Hidden setting cogic.experimental.renderer: WebGL is primary (P17-C); React Flow only when chosen explicitly.

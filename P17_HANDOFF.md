@@ -1,3 +1,261 @@
+# P17-G.2 — Final integration, performance & release gate (handoff)
+
+Branch `verify/p17g2-release-gate` from #80 (`8f68808`). Draft; do not merge. Features and design frozen; flags stay
+off by default. No RC, P18, P19 or Marketplace work.
+
+## Verdict: **BLOCKED_ENV**
+
+The release-safety core passes on the final code:
+- build, lint, all unit tests (including the real Extension Host);
+- CSP;
+- renderer recovery, including a real chunk-load retry;
+- a real debug session with suspend and restore;
+- Trace restore;
+- 650-node projection integrity, layout determinism and 10-round-trip memory;
+- JSON / JPG / SVG export in the default Hono state.
+
+**No release-blocking product defect was found.**
+
+Several required items could not be completed within the 30-minute real-VS-Code budget and the 500 MiB memory guard
+on this 8 GB machine (§10). Per the rules they are not marked PASS. Three are measured product **risks** for the RC
+(§9).
+
+## 1. Environment
+
+| | |
+|---|---|
+| Machine | Windows 11 Pro, 8 GB RAM, NVIDIA GeForce GT 710 (ANGLE / D3D11) |
+| E2E VS Code | 1.147.0 (installed) |
+| Hosted unit tests | VS Code 1.148.0 (`.vscode-test` cache) |
+| Node | v24.12.0 |
+| Memory guard | 500 MiB abort (kept); launch gate 2,000 MiB (2,100 MiB for the 650-node fixture) |
+| E2E time | about 28.5 of 30 minutes; no environment retries; no user processes stopped |
+
+Raw data: `C:\dev\p13\p17-data\p17g2-*`, and copies in `Desktop\Cogic-Semantic-Zoom\P17-G2\raw\`.
+
+## 2. Verification matrix
+
+| area | result | evidence |
+|---|---|---|
+| TypeScript compile, webview build, lint | **PASS** | clean build of `out/` |
+| Node-runnable unit tests | **PASS** 299 / 299 | 31 files; same count as G.1d |
+| VS Code-hosted unit tests (real Extension Host) | **PASS** 303 / 303 | the 299 above plus 4 in `extension.test.js` and `webviewBundle.test.js`; `raw/p17g2-hosted-tests.log` |
+| Scaffold leftovers | **PASS** | sources, `out/`, `media/webview`, README: only an explanatory comment (and its source map, excluded from the VSIX) |
+| CSP (`MODE=csp`, eval probe, small) | **PASS** 7 / 7 | details below the table |
+| Renderer recovery (small) | **PASS** 9 / 9 | checks 19–24 and 41; details below the table |
+| Real debug session (ON / ON) | **PASS**, Step Into not verified | details below the table |
+| Trace (Hono, check 30) | **PASS** | on, Load (26), steps, Current Depth reload (384), Finish, restore **49 → 49**, collapse state identical (G.1d regression stays fixed) |
+| Hono real clicks (check 13) | **PASS** | the 3 cases G.1a skipped (after a semantic zoom, after a pan, Inspector open) now deliver real events (canvas on top, 4 events) and select the card |
+| Export | **partial** | §5 |
+| 650-node integrity, determinism, memory (check 43, all groups expanded) | **PASS** | §6 |
+| 650-node performance | **measured: risk** | §6 |
+| Flag combinations (check 44, live, 650 nodes) | behaviour correct; the check failed on its own accounting | §7 |
+| Canvas toolbar alignment (check 40) | **PASS, 0 px** | §8 |
+| Synthetic warnings, "+N more", ring precedence, folder Root banner (check 45) | **NOT VERIFIED** | harness defect; partial visual evidence |
+| Label overlap measurement (check 46) | **NOT VERIFIED** (did not run); overlap **reproduced visually** | §9 |
+
+Details for the rows above:
+- **CSP:**
+  - the nonce policy is served;
+  - React Flow and WebGL load (chunk, workers, shaders);
+  - JPG / SVG export from both renderers;
+  - 0 product violations, 0 console CSP errors;
+  - inline, remote and nonce-less scripts, remote fetch, `eval` and `new Function` are all blocked.
+- **Renderer recovery:**
+  - context loss restored and not restored;
+  - a failure during a transition (empty-view safeguard 0 times, so normal restore, not a forced fit);
+  - render error; retry failing in a frame and at start-up; a double-click gives 1 attempt;
+  - explicit React Flow vs failure; 3 cycles with flat memory; renderer ledger alive = 1;
+  - the **chunk load failure at start → Retry really fetches and loads the chunk** (§4).
+- **Real debug session:**
+  - breakpoint `server.js:5`; the frame is received and mapped, and `compute()` highlighted;
+  - Semantic Zoom suspended ("runtime"), so 4 code cards are drawn at Folder;
+  - Step Over;
+  - Inspector key variables (5); a pin;
+  - Continue → the session ends;
+  - Semantic Zoom restored exactly (Folder, 0 code cards).
+
+## 3. Test changes and why
+
+No assertion was relaxed and no test skipped or removed.
+
+- **Runtime check precondition:** written for P17-A, where twelve wheel-outs reached "Overview" (today's File). Since
+  P17-D they can reach Folder. The intent, starting at a level that hides code cards, is unchanged; it now accepts
+  File or Folder with 0 code cards.
+- **Check 43** toggled groups an odd number of times, so its determinism comparison compared different states. It
+  now toggles an even number.
+- **Check 13** now also requires the canvas to be on top at the click point, and moves the camera with real wheel
+  steps when no card is large enough.
+- **New G.2 checks:** 40–46.
+- **Selectable options:** export formats and renderers, and expand-all.
+
+## 4. Recovery: chunk-load failure policy
+
+The session starts with the WebGL chunk fault armed (`FAULT=armable,chunk`):
+1. React Flow draws, with the notice stage "chunk".
+2. A Retry with the fault still armed stays on React Flow ("retry failed").
+3. Once the fault is lifted, Retry runs a **new** `import()`. The chunk is fetched (it was not before) and loads in
+   35 ms; Retry completes in 346 ms.
+
+`loadWebglRenderer` clears its shared promise on failure, so a retry is a fresh import, not a cached rejection.
+
+**Limit:** the injected fault fires before `import()`. A *real* fetch failure of the same module URL may be cached by
+the browser's module map, and a Retry would then fail again until the webview reloads. Not reproducible here (the
+chunk is a local file); recorded as a limitation.
+
+## 5. Export (real files)
+
+Formats supported in code: JSON, SVG, JPG. No new format was added.
+
+| graph | format | result |
+|---|---|---|
+| small, CSP | JPG / SVG, both renderers | **PASS** |
+| Hono, `context.ts` open | JSON, both renderers | 107 nodes / 277 edges = the analysed graph; identical from both renderers |
+| Hono, `context.ts` open | WebGL JPG | valid 2,574 × 3,107 |
+| Hono, default state | WebGL SVG | **PASS**; details below |
+| Hono, `context.ts` open | WebGL SVG | **memory guard** (482 MiB free; started at 3,439) |
+| Hono, `context.ts` open | React Flow JPG | **memory guard** (400 MiB free; min 130) |
+
+- **Hono SVG (default state):**
+  - 19.3 MB, 20 nodes, 56 edge paths, 9 Lucide icons, 48 aggregate badges;
+  - the exploration state is untouched (camera, selection, collapse, focus, search);
+  - the export still took about 1.9 GB of free memory.
+- **React Flow JPG on Hono:** P16 recorded the same guard ("NOT VERIFIED, host pressure vs product requirement
+  unresolved"). Pre-existing and still open.
+- **Large SVG:** P16 passed it only without an expanded large class. Whether P17's card markup (icons and caption
+  parts in the SVG) increased the cost is **not determined**; there is no like-for-like baseline.
+- **Not exported:** the light theme, and diagnostics badges in an exported file.
+
+## 6. 650-node fixture (P15 generator, depth 3, every group opened through the keyboard controls)
+
+**GraphPayload:** 650 nodes, 1,266 relations (1,266 distinct). Drawn at Symbol: 659 boxes (593 code cards).
+
+**Integrity per level:**
+
+| level | drawn | aggregated | internal | partition / kind problems | drawn = layout |
+|---|---|---|---|---|---|
+| Folder | 128 | 112 | 98 | 0 / 0 | 0 px |
+| File | 1,264 | 0 | 2 | 0 / 0 | 0 px |
+| Symbol | 1,266 | 0 | 0 | 0 / 0 | 0 px |
+| Detail | 1,266 | 0 | 0 | 0 / 0 | 0 px |
+
+Layout: 0 overlaps, 0 containment problems, 2.9 ms, **identical** after every round trip.
+
+**Memory:** 10 Folder → File → Symbol → Detail → Folder round trips, 6 × 3 group toggles, 6 × 4 selection changes, a
+renderer switch, a real fallback and retry, then 6 s idle. No forced GC.
+
+| sample | JS heap (MiB) | renderer WS (MB) | GPU (MB) | atlas pages / entries | renderers alive |
+|---|---|---|---|---|---|
+| start | 94 | 718 | 146 | 2 / 82 | 1 |
+| rounds 1–10 | 128–183, no trend (r7 128, r10 183) | 680–801, oscillating | 142–153 | 2 / 91–92, stable | 1 |
+| after toggles / focus / switch / retry | 80–136 | 697–789 | 145–183 | 1–3 | 1 |
+| idle 6 s | 123 | 781 | 152 | 1 / 10 | 1 |
+
+- **No sustained growth** over the window: atlas entries and the ledger are constant; heap and working set move
+  without a trend.
+- This is not proof that there is no leak (short window, no GC control).
+- P17-B's 103 → 138 MiB was measured under a different pipeline; the trend has not reappeared here.
+
+**Performance** (one run each; rAF gaps, not display FPS; p99 and the 33 / 100 ms counts were not computed):
+
+| | collapsed (11 drawn) | expanded (659 drawn) |
+|---|---|---|
+| pan / zoom p50 / p95 / max | 9.5 / 10.3 / 38 ms | 9.6 / 10.4 / **643 ms** (one frame) |
+| level changes p50 / p95 / max | 9.7 / 10.4 / 20 ms | 9.8 / 10.6 / **155 ms**; 2.6 % over 16.7 ms; **40 long tasks, 3.4 s** |
+| group toggles | 9.7 / 10.3 / 11 ms | 9.6 / 10.4 / 30 ms |
+| edge + label rebuild per transition frame | 4.75 ms (max 19) | **14.96 ms (max 77)** |
+
+The expanded-graph transitions are the main performance risk (§9). No optimisation was made in G.2: no evidence for
+a specific fix, and a fix must keep relation and animation contracts.
+
+## 7. Flag combinations (live settings, 650 nodes)
+
+| Semantic Zoom / Edge Focus | View control | Semantic Zoom applied | focus applied | selection, WebGL, nodes |
+|---|---|---|---|---|
+| OFF / OFF | none | — | no | ok, 659 |
+| ON / OFF | shown | Symbol | no | ok, 659 |
+| OFF / ON | none | — | yes (1 node) | ok, 659 |
+| ON / ON | shown | Symbol | yes (1 node) | ok, 659 |
+
+The check reported failure only because it counted the session's one *deliberate* fallback from check 43 (constant
+1 in every combination): a harness accounting defect, not a product failure. Defaults unchanged.
+
+## 8. Canvas toolbar alignment (your request)
+
+- **Investigated:**
+  - the canvas tool buttons set no padding of their own, so the browser's default button padding applied (6 px
+    either side, symmetric in Chromium);
+  - the Lucide SVG was an inline element;
+  - two old `translateX(-1px)` rules on `.iconBtn > svg` exist (`common.css`, `CanvasPane.css`); G.1c cancels them
+    for this toolbar.
+- **Fix:** the box is normalised (`padding: 0`, block-level SVG). No pixel offsets were added.
+- **Measured after the fix:**
+  - icon box centre vs button centre: **0 px** for all 6 buttons, in WebGL and React Flow, dark and light;
+  - the drawn glyph's centre (from `getBBox`) is also 0 px;
+  - hover tint, keyboard focus ring, Zoom in and tooltips all work.
+- **Design:** the current design is **kept**; no switch to icon-only was needed by this measurement.
+- **Honest limit:** the offset was not measured before the fix, so its original cause is **not confirmed**. If the
+  right shift is still seen at a particular display scale, the icon-only fallback is the pre-G.1c `.canvasControls`
+  CSS in git.
+
+## 9. Product risks for the RC (not blockers by the evidence here)
+
+1. **Large export memory:** SVG export of Hono with a large class open, and React Flow JPG export of Hono, drive free
+   memory below 500 MiB on this 8 GB machine. Even the default-state SVG used about 1.9 GB. React Flow JPG is
+   pre-existing (P16); large SVG is undetermined.
+2. **650-node expanded transitions:** 40 long tasks (155 ms max) during level changes; the transition-frame rebuild
+   averages 15 ms and peaks at 77 ms; one 643 ms pan frame.
+3. **Aggregate label over class member rows:** reproduced (diagnostics fixture, Symbol level, static):
+   `dataflow ×2` / `calls ×2` cover the `label()` row's caption. Placement avoids group headers and other badges
+   only. Fixing it under the same rule would hide counts, which is not allowed. Needs a placement change; follow-up.
+   Screenshot: `P17G2-diag-synthetic-warning-and-label-overlap.png`.
+
+## 10. Not verified (G.2 supplement plan)
+
+- **Check 45:** synthetic warning badges, "+N more", the precedence of the selection ring over the severity ring, and
+  the folder Root banner. It failed in the harness: the keyboard controls were used while React Flow was active.
+  - **Partial visual evidence**, synthetic and not analyser data: summary `⊗5 ⚠2`, warning badges on
+    `computeTotal()` and the member `add()`.
+- **Check 46:** label overlap numbers (did not run after 45).
+- **Step Into:** no frame change within 12 s at line 6.
+- **650 nodes:**
+  - not run: multi-focus (check 4 found no two clickable cards), Auto zoom / hysteresis, search, rapid retarget;
+  - not computed: p99 and the 33 / 100 ms frame counts.
+- **React Flow parity, not run:** aggregate-badge world-space scaling at 100 / 75 / 50 / 25 %, and the icon's
+  vertical position against WebGL.
+- **Editor-maximised header:** not run (no exact-command palette path verified).
+- **Export:** the light theme, and diagnostics badges inside an exported file.
+- **Long-run memory** beyond 10 round trips.
+
+**Plan:**
+1. Fix check 45: use WebGL-only steps before switching, and count fallbacks per combination.
+2. Then one run each: diagnostics fixture (45, 46); 650 nodes (4, 6, Auto); Hono (badge scaling).
+3. A larger-memory machine for the large exports.
+
+## 11. Changes in this branch
+
+- **Product (small):**
+  - toolbar box normalisation (§8);
+  - a test-only synthetic-diagnostics hook in App, present only with `COGIC_WEBGL_FAULT=armable`, the same guard as
+    the fault hook.
+- **Harness:** checks 40–46, plus the test changes in §3.
+
+## 12. Analysis and research contracts
+
+- The analyser, diagnostics scope (root file only) and the 12-row list limit are unchanged.
+- P14 accuracy contracts and research stimuli are untouched.
+- Scaffold's removal (G.1d, last present at `cd0f619`) is as recorded.
+
+## 13. For you at the RC
+
+- **Exports:** large exports on your own machine — Hono SVG with a large class open, React Flow JPG.
+- **650 nodes:** how level changes feel on the fully expanded graph.
+- **Toolbar:** at your display scale.
+- **Labels:** the label-over-member-row placement.
+- **Flags:** whether to enable them by default; that decision stays with you.
+
+---
+
 # P17-G.1d — Final product cleanup & UI refinement (handoff)
 
 Branch `feat/p17g1d-cleanup-ui` from #79 (Draft). Draft; do not merge. Flags stay off by default (enabled only in

@@ -61,6 +61,8 @@ const baseSettings = {
 };
 // P17-A: the hidden Semantic Zoom setting; SEMANTIC_ZOOM=1 starts with it on, MODE=semantic toggles it live.
 let semanticSetting = process.env.SEMANTIC_ZOOM === "1" || MODE === "sz4" || MODE === "focus" || MODE === "layout" || MODE === "motion";
+// P17-G.2: the Edge Focus flag as a variable too, so a check can switch flag combinations live.
+let edgeFocusSetting = process.env.EDGE_FOCUS === "1" || MODE === "focus" || MODE === "layout" || MODE === "motion";
 // P17-C: RENDERER=default (or r null) writes no renderer key, so the extension's own default applies; THEME sets
 // workbench.colorTheme (MODE=design switches it live).
 let themeSetting = process.env.THEME ?? null;
@@ -68,7 +70,7 @@ const writeRenderer = (r, policy = baseSettings["cogic.experimental.dataflowMoti
   ...baseSettings, ...(r && r !== "default" ? { "cogic.experimental.renderer": r } : {}), "cogic.experimental.dataflowMotion": policy,
   ...(semanticSetting ? { "cogic.experimental.semanticZoom": true } : {}),
   // P17-E: Edge Focus is behind its own flag; MODE=focus (and EDGE_FOCUS=1) turn it on.
-  ...(process.env.EDGE_FOCUS === "1" || MODE === "focus" || MODE === "layout" || MODE === "motion" ? { "cogic.experimental.edgeFocus": true } : {}),
+  ...(edgeFocusSetting ? { "cogic.experimental.edgeFocus": true } : {}),
   ...(themeSetting ? { "workbench.colorTheme": themeSetting } : {}),
 }, null, 2));
 writeRenderer(MODE === "visual" ? "reactflow" : RENDERER);
@@ -923,7 +925,10 @@ async function verifyRuntime(depthChange) {
     semanticBefore = await pause();
     // P17-B: Overview draws fewer nodes; compare the graph after debugging with the same level before it.
     before = await waitRenderer("webgl");
-    if (semanticBefore.semantic?.applied !== "file" || semanticBefore.projection?.level !== "file" || semanticBefore.projection.codeNodes !== 0) throw new Error("Overview not applied before debugging: " + JSON.stringify([semanticBefore.semantic, semanticBefore.projection]));
+    // P17-G.2: written for P17-A, where this zoom-out reached "Overview" (today's File). Since P17-D the same zoom-out
+    // can reach Folder. The intent is unchanged: debugging starts at a level that hides code cards (File or Folder).
+    const hidingLevel = ["file", "folder"].includes(semanticBefore.semantic?.applied) && semanticBefore.projection?.level === semanticBefore.semantic?.applied;
+    if (!hidingLevel || semanticBefore.projection.codeNodes !== 0) throw new Error("no code-hiding level before debugging: " + JSON.stringify([semanticBefore.semantic, semanticBefore.projection]));
   }
   await page.locator(".monaco-editor .view-lines").first().click();
   await page.keyboard.press("F5");
@@ -941,11 +946,27 @@ async function verifyRuntime(depthChange) {
   const stepped = await pause();
   result.runtime.stepped = stepped;
   save();
-  await page.keyboard.press("Shift+F5");
+  // P17-G.2: the Inspector's runtime frame and key variables, a pin (click on a variable card), Step Into, Continue.
+  const showIns = frame.locator('button[title="Show Inspector (I)"]');
+  if (await showIns.count()) { await showIns.first().click(); await sleep(700); }
+  const vars = await exp(() => ({ cards: document.querySelectorAll(".runtimeVarCard").length, names: [...document.querySelectorAll(".runtimeVarCardName")].slice(0, 6).map((e) => e.textContent.trim()) }));
+  let pinned = null;
+  if (vars.cards) { await frame.locator(".runtimeVarCard").first().click(); await sleep(400); pinned = await exp(() => document.querySelectorAll(".runtimeVarCard.isPinned").length); }
+  await shot("webgl-runtime-inspector");
+  await page.locator(".monaco-editor .view-lines").first().click().catch(() => {});
+  await page.keyboard.press("F11");
+  await frame.waitForFunction((line) => { const s = window.__p16Runtime.at(-1); return s?.state === "paused" && s.frame?.line !== line; }, stepped.frame.line, { timeout: 12000 }).catch(() => {});
+  const into = await pause();
+  await page.keyboard.press("F5");
+  await sleep(3000);
+  const continued = await exp(() => ({ state: window.__p16Runtime.at(-1)?.state ?? null, line: window.__p16Runtime.at(-1)?.frame?.line ?? null }));
+  result.runtime.g2 = { vars, pinned, stepInto: { line: into.frame?.line ?? null, selected: into.selected }, continued };
+  save();
+  if (continued.state !== "inactive") await page.keyboard.press("Shift+F5");
   await waitState("inactive");
   const after = await waitRenderer("webgl");
   if (after.nodes !== before.nodes) throw new Error("runtime exit changed graph nodes");
-  result.runtime = { paused, stepped, nodes: after.nodes };
+  result.runtime = { paused, stepped, nodes: after.nodes, g2: result.runtime.g2 };
   if (semanticSetting) {
     await settle();
     const ended = await pause();
@@ -4470,7 +4491,8 @@ async function verifyMotion(depthChange) {
     log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
   };
   await generate(depthChange);
-  await waitRenderer("webgl");
+  const chunkFault = (process.env.FAULT ?? "").split(",").includes("chunk");
+  await waitRenderer(chunkFault ? "reactflow" : "webgl");
   await settle();
   const raw = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
   const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
@@ -4571,6 +4593,7 @@ async function verifyMotion(depthChange) {
     }, { capture: true });
   });
   await check("setup", async () => {
+    if (chunkFault) return { renderer: (await canvasState()).renderer, note: "WebGL chunk fault armed from load; React Flow until check 41 retries" };
     await installInputLog();
     await hideInspector();
     await choose("symbol");
@@ -4582,6 +4605,16 @@ async function verifyMotion(depthChange) {
     if (process.env.MOTION_OPEN) {
       const o = (await controls()).find((x) => x.value.startsWith("group:file:") && x.value.includes(process.env.MOTION_OPEN) && x.expanded === "false");
       if (o) { await press(o.value); await idle(); await settle(); await press(c.value); await idle(); }
+    }
+    // P17-G.2 (G2_EXPAND_ALL=1): every folder and file group opened through its keyboard control (the full graph).
+    if (process.env.G2_EXPAND_ALL === "1") {
+      for (let pass = 0; pass < 12; pass++) {
+        const closed = (await controls()).filter((x) => x.value.startsWith("group:") && x.expanded === "false");
+        if (!closed.length) break;
+        for (const g of closed.slice(0, 40)) await press(g.value);
+        await idle().catch(() => {}); await settle();
+      }
+      await press(c.value); await idle().catch(() => {});
     }
     await frame.locator('button[title="Focus Selection"]').press("Enter");
     await sleep(900);
@@ -4851,8 +4884,11 @@ async function verifyMotion(depthChange) {
     const pick = async (except = null) => {
       const g = await geometry();
       const r = await pane();
-      return g.nodes.find((n) => n.kind === "code" && !n.children?.length && n.id !== except && n.rect.w > 60
-        && n.rect.x > r.left + 10 && n.rect.x + n.rect.w < r.right - 10 && n.rect.y > r.top + 40 && n.rect.y + n.rect.h < r.bottom - 40) ?? null;
+      const cands = g.nodes.filter((n) => n.kind === "code" && !n.children?.length && n.id !== except && n.rect.w > 60
+        && n.rect.x > r.left + 10 && n.rect.x + n.rect.w < r.right - 10 && n.rect.y > r.top + 40 && n.rect.y + n.rect.h < r.bottom - 40);
+      // the canvas must be on top at the click point (an overlay would take the click)
+      const onTop = await exp((pts) => pts.map(([x, y]) => document.elementFromPoint(x, y)?.tagName === "CANVAS"), cands.map((n) => [n.rect.x + n.rect.w / 2, n.rect.y + Math.min(14, n.rect.h / 2)]));
+      return cands.find((_, i) => onTop[i]) ?? null;
     };
     /** Check 8's original rule: no right bound (a card may extend past the canvas's right edge). */
     const pickOld = async () => {
@@ -4870,6 +4906,8 @@ async function verifyMotion(depthChange) {
       // A very tall graph (Hono with context.ts open) fits at the minimum zoom: move the camera with the real Focus
       // Selection button so cards are large enough to click.
       if (!card && !opts.during) { await cameraOnCards(); refit = "focus selection"; card = await pick(opts.except ?? null); }
+      // P17-G.2: still none (Hono's tall graph): real wheel-in steps at the canvas centre until a card is large enough.
+      for (let k = 0; !card && !opts.during && k < 5; k++) { const pb = await paneBox(); await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await page.mouse.wheel(0, -120); await sleep(200); await idle().catch(() => {}); await settle(); card = await pick(opts.except ?? null); refit = `wheel in x${k + 1}`; }
       if (!card) return { name, skipped: "no card fully inside the canvas" };
       const x = card.rect.x + card.rect.w / 2, y = card.rect.y + Math.min(14, card.rect.h / 2);
       const under = await exp(({ x, y }) => document.elementsFromPoint(x, y).slice(0, 4).map((e) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === "string" ? "." + e.className.split(" ").join(".") : ""}`), { x, y });
@@ -5274,6 +5312,27 @@ async function verifyMotion(depthChange) {
   const rfReady = async () => { await waitRenderer("reactflow", 15000); await sleep(600); await settle(); };
   const webglBack = async () => { await waitRecovery(() => { const r = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.webglRecovery; return r?.active === "webgl" && r?.retry === "idle" && !r?.failure; }); await waitRenderer("webgl", 15000); await idle().catch(() => {}); await settle(); };
   const lastLog = async (event) => (await recovery())?.log.filter((e) => e.event === event).slice(-1)[0] ?? null;
+
+  await check("41. recovery: the WebGL chunk fails to load at start; a failed Retry stays on React Flow; Retry then really loads it", async () => {
+    if (!chunkFault) return { skipped: "needs FAULT=armable,chunk" };
+    const notice = await exp(() => { const n = document.querySelector(".cgCompatNotice"); return n ? { state: n.dataset.state, stage: n.dataset.stage } : null; });
+    const content0 = await rfContent();
+    const chunk0 = await exp(() => ({ timing: window.__cogicWebglChunk ? { ...window.__cogicWebglChunk } : null, fetched: performance.getEntriesByType("resource").some((r) => /webglChunk-/.test(r.name)) }));
+    await retryClick(); await sleep(1500);
+    const r1 = await recovery(); const still = (await canvasState()).renderer;
+    await faults("disarm", "chunk");
+    await retryClick(); await webglBack();
+    const chunk1 = await exp(() => ({ timing: { ...window.__cogicWebglChunk }, fetched: performance.getEntriesByType("resource").some((r) => /webglChunk-/.test(r.name)) }));
+    const ok = await lastLog("retry-ok");
+    const p = [];
+    if (notice?.stage !== "chunk") p.push(`notice ${JSON.stringify(notice)}`);
+    if (!content0.nodes || !content0.edges) p.push("React Flow empty after the chunk failure");
+    if (still !== "reactflow" || !r1.failure?.retryFailed) p.push(`retry with the fault armed: ${still}, ${JSON.stringify(r1.failure)}`);
+    if (chunk0.fetched) p.push("chunk was fetched before the fault was lifted");
+    if (!chunk1.fetched || !chunk1.timing?.loadedAt) p.push(`chunk not loaded by the retry ${JSON.stringify(chunk1)}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { notice, content0, failedRetry: { renderer: still, stage: r1.failure.stage }, chunkBefore: chunk0, chunkAfter: { fetched: chunk1.fetched, loadMs: chunk1.timing.loadMs }, retryMs: ok?.ms ?? null };
+  });
 
   await check("19. recovery: a context loss that is restored stays on WebGL", async () => {
     await choose("symbol"); await page.keyboard.press("Escape"); await idle();
@@ -5804,6 +5863,238 @@ async function verifyMotion(depthChange) {
     shots.push(await shot("inspector-diagnostics-long", ".inspector"));
     if (!list.rows || list.overflow) throw new Error(`list ${JSON.stringify(list)}`);
     return { chip, list, shots };
+  });
+  // ---------- P17-G.2: release gate checks ----------
+  const shotG2 = async (name, target = "app") => {
+    if (process.env.MOTION_SHOTS === "0" || !process.env.MOTION_DEST) return null;
+    const file = path.join(OUT, `P17G2-${process.env.G2_TAG ? process.env.G2_TAG + "-" : ""}${name}.png`);
+    if (target === "app") await page.screenshot({ path: file }); else await frame.locator(target).first().screenshot({ path: file });
+    fs.mkdirSync(process.env.MOTION_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.MOTION_DEST, path.basename(file)));
+    return path.basename(file);
+  };
+  const toolbar = () => exp(() => [...document.querySelectorAll(".canvasControls .iconBtn")].map((b) => {
+    const r = b.getBoundingClientRect(); const s = b.querySelector("svg"); const sr = s.getBoundingClientRect(); const cs = getComputedStyle(b);
+    let glyph = null;
+    try { const bb = s.getBBox(); const vb = s.viewBox.baseVal; const k = sr.width / (vb.width || 24); glyph = { dx: +(sr.left + (bb.x - vb.x + bb.width / 2) * k - (r.left + r.width / 2)).toFixed(2), dy: +(sr.top + (bb.y - vb.y + bb.height / 2) * k - (r.top + r.height / 2)).toFixed(2) }; } catch { glyph = null; }
+    return { title: b.title, dx: +(sr.left + sr.width / 2 - (r.left + r.width / 2)).toFixed(2), dy: +(sr.top + sr.height / 2 - (r.top + r.height / 2)).toFixed(2), glyph, w: +r.width.toFixed(1), svgW: +sr.width.toFixed(1), pad: `${cs.paddingLeft}/${cs.paddingRight}`, bg: cs.backgroundColor };
+  }));
+
+  await check("40. canvas toolbar: icons centred in their buttons (box and drawn glyph), both renderers and themes, states and tooltips", async () => {
+    const out = {}; const shots = [];
+    for (const theme of ["Default Dark Modern", "Default Light Modern"]) {
+      themeSetting = theme; const t = theme.includes("Light") ? "light" : "dark";
+      for (const r of ["webgl", "reactflow"]) {
+        writeRenderer(r); await waitRenderer(r); await sleep(800); await settle();
+        out[`${r}-${t}`] = await toolbar(); shots.push(await shotG2(`toolbar-${r}-${t}`, ".canvasControls"));
+      }
+    }
+    themeSetting = "Default Dark Modern"; writeRenderer("webgl"); await waitRenderer("webgl"); await sleep(800); await settle();
+    // states: hover tint, keyboard focus ring, a real click (Zoom in), tooltips
+    const btn = frame.locator(".canvasControls .iconBtn").first();
+    const bb = await btn.boundingBox(); await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await sleep(250);
+    const hover = await exp(() => getComputedStyle(document.querySelector(".canvasControls .iconBtn")).backgroundColor);
+    const z0 = (await canvasState()).viewport.zoom; await btn.click(); await sleep(500); const z1 = (await canvasState()).viewport.zoom;
+    await page.keyboard.press("Tab"); await sleep(150);
+    const focus = await exp(() => { const a = document.activeElement; return a?.closest?.(".canvasControls") ? getComputedStyle(a).outlineStyle + " " + getComputedStyle(a).outlineWidth : null; });
+    const worst = Math.max(...Object.values(out).flat().map((b) => Math.max(Math.abs(b.dx), Math.abs(b.dy))));
+    const worstGlyph = Math.max(...Object.values(out).flat().filter((b) => b.glyph).map((b) => Math.abs(b.glyph.dx)));
+    const titles = Object.values(out)[0].map((b) => b.title);
+    const p = [];
+    if (worst > 0.5) p.push(`icon box off centre by ${worst} px`);
+    if (!(z1 > z0)) p.push("Zoom in did not zoom");
+    if (titles.some((x) => !x)) p.push("a button has no tooltip");
+    if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify(out["webgl-dark"]));
+    return { worstBoxPx: worst, worstGlyphPx: worstGlyph, perRenderer: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.map((b) => ({ t: b.title.slice(0, 18), dx: b.dx, glyph: b.glyph?.dx ?? null, pad: b.pad }))])), hover, focus, zoom: [z0, z1], titles, shots };
+  });
+
+  await check("42. export: real JSON, SVG and JPG files from WebGL and React Flow; the exploration state is untouched", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const out = {};
+    const exportOne = async (format, tag) => {
+      const file = path.join(OUT, `export-${tag}.${format}`);
+      await app.evaluate(({ dialog }, fp) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: fp }); }, file);
+      const before = await exploreState();
+      await frame.locator('button[aria-label="Download"]').click(); await sleep(200);
+      await frame.locator(".exportMenuItem", { hasText: format === "json" ? "JSON export" : `${format.toUpperCase()} snapshot` }).click();
+      for (let i = 0; i < 300 && !fs.existsSync(file); i++) await sleep(100);
+      if (!fs.existsSync(file)) throw new Error(`${tag}.${format}: no file`);
+      await sleep(500); await settle();
+      const after = await exploreState();
+      const data = fs.readFileSync(file);
+      let info;
+      if (format === "jpg") {
+        if (data[0] !== 0xff || data[1] !== 0xd8 || data.at(-2) !== 0xff || data.at(-1) !== 0xd9) throw new Error("jpg: not a complete JPEG");
+        let i = 2, size = null;
+        while (i < data.length) { if (data[i] !== 0xff) break; const m = data[i + 1], len = data.readUInt16BE(i + 2); if (m === 0xc0 || m === 0xc2) { size = { h: data.readUInt16BE(i + 5), w: data.readUInt16BE(i + 7) }; break; } i += 2 + len; }
+        info = { bytes: data.length, ...size };
+      } else if (format === "svg") {
+        const t = data.toString("utf8");
+        info = { bytes: data.length, nodes: (t.match(/react-flow__node /g) ?? []).length, edgePaths: (t.match(/react-flow__edge-path/g) ?? []).length, icons: (t.match(/cgNodeIcon/g) ?? []).length, diagBadges: (t.match(/cgDiagBadge /g) ?? []).length, aggregateBadges: (t.match(/cgAggregateBadge/g) ?? []).length, background: (/<rect[^>]*fill="([^"]+)"/.exec(t) ?? [])[1] ?? null };
+        if (!info.edgePaths || !info.nodes) throw new Error(`svg: ${JSON.stringify(info)}`);
+      } else {
+        const j = JSON.parse(data.toString("utf8"));
+        const find = (o) => (o && Array.isArray(o.nodes) && Array.isArray(o.edges) ? o : o && typeof o === "object" ? Object.values(o).map(find).find(Boolean) : null);
+        const g = find(j);
+        info = { bytes: data.length, keys: Object.keys(j).slice(0, 12), nodes: g?.nodes.length ?? null, edges: g?.edges.length ?? null };
+      }
+      const changed = sameExplore(before, after);
+      if (process.env.MOTION_DEST) { fs.mkdirSync(process.env.MOTION_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.MOTION_DEST, `P17G2-export-${tag}.${format}`)); }
+      return { ...info, stateChanged: changed };
+    };
+    const analyzed = (await raw()).projection.analyzed;
+    for (const [r, tag] of [["webgl", "webgl-dark"], ["reactflow", "reactflow-dark"]].filter(([r]) => (process.env.G2_EXPORT_RENDERERS ?? "webgl,reactflow").split(",").includes(r))) {
+      writeRenderer(r); await waitRenderer(r); await sleep(600); await settle();
+      // G2_EXPORT_FORMATS (default all): Hono's SVG export tripped the 500 MiB memory guard on this machine.
+      for (const f of (process.env.G2_EXPORT_FORMATS ?? "json,svg,jpg").split(",")) out[`${tag}.${f}`] = await exportOne(f, tag);
+    }
+    writeRenderer("webgl"); await waitRenderer("webgl"); await settle();
+    const p = [];
+    for (const [k, v] of Object.entries(out)) if (v.stateChanged.length) p.push(`${k}: ${v.stateChanged.join(",")}`);
+    for (const k of ["webgl-dark.json", "reactflow-dark.json"].filter((k) => out[k])) if (out[k].nodes !== analyzed.nodes || out[k].edges !== analyzed.edges) p.push(`${k}: ${out[k].nodes}/${out[k].edges} vs analyzed ${analyzed.nodes}/${analyzed.edges}`);
+    if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify(out).slice(0, 800));
+    return { analyzed, files: out };
+  });
+
+  await check("43. integrity and memory: projection per level, layout soundness and determinism; 10 level round trips, toggles, focus, renderer switches, fallback", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const sample = async (label) => {
+      const m = await memory();
+      const st = await exp(() => { const s = window.__cogicWebglStats; return s ? { atlasPages: s.atlas.pages, atlasMB: +(s.atlas.bytes / 1048576).toFixed(1), atlasEntries: s.atlas.entries, edges: s.edges, nodes: s.nodes, drawCalls: s.lastDrawCalls, meshes: s.edgeWork?.mesh?.meshes ?? null } : null; });
+      const led = await ledger();
+      return { label, heapMB: m.heapMB, renderersMB: m.renderersMB, gpuMB: m.gpuMB, ...st, alive: led ? led.created - led.destroyed : null };
+    };
+    const levels = {};
+    for (const l of ["folder", "file", "symbol", "detail"]) {
+      await choose(l); const s = await raw(); const pr = s.projection; const at = await atTarget();
+      levels[l] = { analyzed: pr.analyzed, display: pr.display, drawn: pr.drawnEdges, aggregated: pr.aggregated, internal: pr.internal, excluded: pr.excluded, partitionProblems: Array.isArray(pr.partitionProblems) ? pr.partitionProblems.length : pr.partitionProblems, kindProblems: Array.isArray(pr.kindProblems) ? pr.kindProblems.length : pr.kindProblems, worstPx: at.worstPx };
+    }
+    await choose("symbol");
+    const sound = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__.layoutCompare({}));
+    const sig0 = JSON.stringify(Object.entries((await raw()).layout.positions).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+    const samples = [await sample("start")];
+    const rounds = Number(process.env.G2_ROUNDS ?? 10);
+    for (let i = 0; i < rounds; i++) { for (const l of ["folder", "file", "symbol", "detail", "folder"]) await choose(l); samples.push(await sample(`round ${i + 1}`)); }
+    await choose("symbol");
+    const groups = (await controls()).filter((c) => c.value.startsWith("group:file:")).slice(0, 3);
+    // an even number of toggles per group, so the state (and the layout) returns to where it started
+    for (let i = 0; i < 6; i++) for (const gc of groups) { await press(gc.value); await idle(); }
+    samples.push(await sample("group toggles"));
+    const nodesC = (await controls()).filter((c) => c.value.startsWith("node:")).slice(0, 4);
+    for (let i = 0; i < 6; i++) for (const nc of nodesC) { await press(nc.value); await idle().catch(() => {}); }
+    await page.keyboard.press("Escape"); await idle().catch(() => {});
+    samples.push(await sample("focus/selection"));
+    writeRenderer("reactflow"); await waitRenderer("reactflow"); await settle(); writeRenderer("webgl"); await waitRenderer("webgl"); await settle();
+    samples.push(await sample("renderer switch"));
+    await exp(() => document.querySelector(".cgWebgl canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+    await rfReady(); await retryClick(); await webglBack();
+    samples.push(await sample("fallback + retry"));
+    await sleep(6000); samples.push(await sample("idle 6 s"));
+    await choose("symbol");
+    const sig1 = JSON.stringify(Object.entries((await raw()).layout.positions).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+    const p = [];
+    for (const [l, v] of Object.entries(levels)) if (v.partitionProblems || v.kindProblems || v.worstPx > 1) p.push(`${l}: ${JSON.stringify(v)}`);
+    if (sound?.session && (sound.session.overlaps || sound.session.containment)) p.push(`layout ${JSON.stringify(sound.session)}`);
+    if (sig1 !== sig0) p.push("layout differs after the round trips (same state)");
+    const last = samples.at(-1); if (last.alive !== 1) p.push(`renderers alive ${last.alive}`);
+    result.motion.g2memory = samples; save();
+    if (p.length) throw new Error(p.join("; ").slice(0, 1500));
+    return { levels, layout: sound?.session ?? null, deterministic: sig1 === sig0, samples };
+  });
+
+  await check("44. flag combinations (Semantic Zoom / Edge Focus), switched live", async () => {
+    const out = [];
+    for (const [sz, ef] of [[false, false], [true, false], [false, true], [true, true]]) {
+      semanticSetting = sz; edgeFocusSetting = ef; writeRenderer("webgl"); await sleep(2500); await waitRenderer("webgl"); await settle();
+      const view = await exp(() => ({ control: document.querySelectorAll(".viewControl").length, disabled: Boolean(document.querySelector(".viewControl--disabled")) }));
+      const c = (await controls()).find((x) => /^node:(function|method):/.test(x.value));
+      if (c) { await press(c.value); await idle().catch(() => {}); await settle(); }
+      const s = await raw(); const st = await canvasState();
+      const fb = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => x.event === "canvas.webgl.fallback").length);
+      out.push({ semanticZoom: sz, edgeFocus: ef, view, semantic: s.semanticZoom ? { mode: s.semanticZoom.mode, applied: s.semanticZoom.applied, enabled: s.semanticZoom.enabled ?? null } : null, focus: s.edgeFocus ? { applied: Boolean(s.edgeFocus.applied), nodes: s.edgeFocus.focus?.nodes?.length ?? 0 } : null, selected: s.selectedNodeId === c?.value.slice(5), renderer: st.renderer, nodes: st.nodes, fallbacks: fb });
+      await page.keyboard.press("Escape"); await sleep(300);
+    }
+    semanticSetting = true; edgeFocusSetting = true; writeRenderer("webgl"); await sleep(2500); await waitRenderer("webgl"); await settle();
+    const p = [];
+    for (const o of out) {
+      if (Boolean(o.view.control) !== o.semanticZoom) p.push(`view control with SZ=${o.semanticZoom}: ${o.view.control}`);
+      if (!o.edgeFocus && o.focus?.applied) p.push("focus applied with Edge Focus off");
+      if (o.edgeFocus && !o.focus?.applied) p.push("focus not applied with Edge Focus on");
+      if (o.renderer !== "webgl" || !o.nodes || o.fallbacks || !o.selected) p.push(`combo ${o.semanticZoom}/${o.edgeFocus}: ${o.renderer} ${o.nodes} fb ${o.fallbacks} selected ${o.selected}`);
+    }
+    if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify(out));
+    return out;
+  });
+
+  await check("45. diagnostics: synthetic warnings (test hook), +N more, severity ring precedence; folder root banner", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const ws = (await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.webglRecovery ? true : true)) && await exp(() => typeof window.__cogicSyntheticDiagnostics === "function");
+    if (!ws) throw new Error("synthetic hook missing (needs FAULT=armable)");
+    const file = (await raw()).relations ? null : null;
+    // Synthetic (test only, not analyser output): a warning inside computeTotal, one on Cart.add, and 12 infos.
+    const main = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__.canvasSnapshot().edgeFocus?.relations ?? [])[0]?.[1] ?? null);
+    const filePath = (main ?? "").replace(/^[a-z]+:/, "").replace(/:\d+$/, "");
+    const at = (line) => ({ start: { line, character: 2 }, end: { line, character: 10 } });
+    const list = [
+      { code: 90001, source: "synthetic", severity: "warning", message: "Synthetic warning (test hook) inside computeTotal", filePath, range: at(4) },
+      { code: 90002, source: "synthetic", severity: "warning", message: "Synthetic warning (test hook) on a class member", filePath, range: at(25) },
+      ...Array.from({ length: 12 }, (_, i) => ({ code: 90100 + i, source: "synthetic", severity: "info", message: `Synthetic info ${i + 1} (test hook)`, filePath })),
+    ];
+    const before = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__.canvasSnapshot().projection.analyzed);
+    await exp((l) => window.__cogicSyntheticDiagnostics(l), list); await sleep(800); await settle();
+    const summary = await exp(() => document.querySelector(".cgDiagSummary")?.textContent.trim() ?? null);
+    const shots = [await shotG2("synthetic-warning-webgl")];
+    writeRenderer("reactflow"); await rfReady();
+    const rf = await exp(() => ({ warn: [...document.querySelectorAll(".cgDiagBadge--warning, .cgChildDiagBadge--warning")].map((b) => ({ text: b.textContent.trim(), cls: b.className.split(" ")[0] })), err: document.querySelectorAll(".cgDiagBadge--error, .cgChildDiagBadge--error").length }));
+    // severity ring precedence: select an errored card; its ring must be the selection ring
+    const errCard = await exp(() => document.querySelector(".react-flow__node .cgNode.cgNode--hasError")?.closest(".react-flow__node")?.getAttribute("data-id") ?? null);
+    let ring = null;
+    if (errCard) {
+      const c = (await controls()).find((x) => x.value === `node:${errCard}`);
+      if (c) await press(c.value); else await exp((id) => document.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"]`)?.dispatchEvent(new MouseEvent("click", { bubbles: true })), errCard);
+      await sleep(500);
+      ring = await exp((id) => { const n = document.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"] .cgNode`); return n ? { classes: n.className, shadow: getComputedStyle(n).boxShadow.slice(0, 120) } : null; }, errCard);
+    }
+    shots.push(await shotG2("synthetic-warning-reactflow"));
+    writeRenderer("webgl"); await waitRenderer("webgl"); await settle();
+    await frame.locator(".cgDiagSummary").click(); await sleep(900);
+    const list2 = await exp(() => { const p = document.querySelector(".inspector .panel--analysis"); return { rows: p?.querySelectorAll(".analysisDiagRow").length ?? 0, more: p?.querySelector(".analysisDiagMore")?.textContent ?? null, warnIcons: p?.querySelectorAll(".analysisDiagIcon--warning").length ?? 0 }; });
+    shots.push(await shotG2("synthetic-inspector-more", ".inspector"));
+    // folder root banner through the real UI: select a folder group, "Use selected folder as root"
+    let folderRoot = null;
+    const g = await geometry();
+    const folder = g.nodes.find((n) => n.kind === "folder" && n.rect.w > 80);
+    if (folder) {
+      const o = await frameOffset();
+      await page.mouse.click(folder.rect.x + folder.rect.w - 20 + o.dx, folder.rect.y + folder.rect.h - 20 + o.dy); await sleep(600);
+      const use = frame.locator("button", { hasText: "Use selected folder as root" });
+      if (await use.count()) {
+        await use.click(); await sleep(1500); await waitRenderer("webgl", 60000).catch(() => {}); await settle();
+        folderRoot = await exp(() => ({ text: document.querySelector(".rootBanner")?.textContent.trim() ?? null, icon: Boolean(document.querySelector(".rootBanner .rootIcon")) }));
+        shots.push(await shotG2("folder-root-banner"));
+      } else folderRoot = { skipped: "clicking the folder did not offer 'Use selected folder as root'" };
+    } else folderRoot = { skipped: "no folder group in view" };
+    const total = before ? null : null;
+    const p = [];
+    if (!rf.warn.length) p.push("no warning badge");
+    if (!rf.warn.some((w) => w.cls === "cgChildDiagBadge")) p.push("no member warning badge");
+    if (list2.rows !== 12 || !/^\+\d+ more/.test(list2.more ?? "")) p.push(`list ${JSON.stringify(list2)}`);
+    if (ring && !/cgNode--selected/.test(ring.classes)) p.push("errored card not selected");
+    if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify({ summary, rf, list2, ring }));
+    return { synthetic: true, summary, rf, ring, list: list2, folderRoot, shots };
+  });
+
+  await check("46. label legibility: aggregate badges over card titles and member rows (static Symbol level)", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle(); await clickFit(); await settle();
+    const measure = async () => { const g = await geometry(); const inter = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      const badges = g.badges.filter((b) => !b.covered);
+      const rows = g.nodes.flatMap((n) => (n.children ?? []).map((c) => ({ id: c.id, title: c.title, rect: c.rect })));
+      const titles = g.nodes.filter((n) => n.kind === "code").map((n) => ({ id: n.id, rect: { x: n.rect.x, y: n.rect.y, w: n.rect.w, h: Math.min(n.rect.h, 40 * (g.viewport.zoom || 1)) } }));
+      return { zoom: g.viewport.zoom, badges: badges.length, hiddenCovered: g.badges.length - badges.length, overRows: badges.filter((b) => rows.some((r) => inter(b.rect, r.rect))).map((b) => ({ id: b.id, count: b.count })), overTitles: badges.filter((b) => titles.some((r) => inter(b.rect, r.rect))).length };
+    };
+    const fit = await measure(); const shots = [await shotG2("labels-fit")];
+    const b = await paneBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -120); await sleep(120); } await idle().catch(() => {}); await settle();
+    const zoomed = await measure(); shots.push(await shotG2("labels-zoomed"));
+    return { fit, zoomed, shots, note: "measurement only: no placement change in G.2 (hiding more badges would drop counts)" };
   });
 
   if (process.env.MOTION_SHOTS !== "0") {
