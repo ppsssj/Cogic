@@ -2,8 +2,8 @@
 // points; the port offsets, member-row stubs and same-card brackets come from the edge data computed once in
 // CanvasPane (toReactFlowEdges), and the card borders from React Flow's own node store.
 import { useCallback } from "react";
-import { getBezierPath, getSmoothStepPath, useStore, type EdgeProps, type ReactFlowState } from "reactflow";
-import { exitXFor, routeEdge, sameCardXFor, type PathFn, type RouteEnd, type RouteSpec, type Side } from "../../../src/shared/edgeRoute";
+import { useStore, type EdgeProps, type ReactFlowState } from "reactflow";
+import { exitXFor, routeEdge, sameCardXFor, type RouteEnd, type RouteSpec, type Side } from "../../../src/shared/edgeRoute";
 
 /** Per-edge anchor data shared by both renderers (set in toReactFlowEdges). */
 export type EdgePortData = {
@@ -16,8 +16,6 @@ export type EdgePortData = {
   sameCardLane?: number;
 };
 
-export const bezierFn = getBezierPath as unknown as PathFn;
-export const smoothStepFn = getSmoothStepPath as unknown as PathFn;
 
 const spanOf = (id: string) => (s: ReactFlowState) => {
   const n = s.nodeInternals.get(id);
@@ -37,5 +35,5 @@ export function useRoutedPath(p: EdgeProps<EdgePortData & { lane?: number }>, ki
   const s: RouteEnd = { x: p.sourceX, y: p.sourceY, pos: sPos, dy: d?.sourceDy, exitX: d?.sourceMember && Number.isFinite(sx) ? exitXFor(sx, sw, sPos) : undefined };
   const t: RouteEnd = { x: p.targetX, y: p.targetY, pos: tPos, dy: d?.targetDy, exitX: d?.targetMember && Number.isFinite(tx) ? exitXFor(tx, tw, tPos) : undefined };
   const spec: RouteSpec = { kind, lane: d?.lane ?? 0, sameCardX: d?.sameCardLane !== undefined && Number.isFinite(sx) ? sameCardXFor(sx, sw, d.sameCardLane) : undefined };
-  return routeEdge(s, t, spec, bezierFn, smoothStepFn);
+  return routeEdge(s, t, spec);
 }

@@ -19,6 +19,7 @@ import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
+import { measureGeometry, type MetricEdge, type Obstacle } from "../../../src/shared/geometryMetrics";
 import type { EdgePortData } from "../components/routedEdge";
 import { easeOutCubic, edgeFade, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
 import { Atlas, resolutionBucket } from "./atlas";
@@ -26,7 +27,7 @@ import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
 import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
-import { routedEdgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
+import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
   badgeParts,
   buildVNodes,
@@ -158,8 +159,20 @@ export type SceneStats = {
   /** P17-A Semantic Zoom: applied level (null = existing representation), changes heard, node rebuilds. */
   semantic: { applied: SemanticLod | null; changes: number; nodeRebuilds: number };
   /** P17-F transitions: counts, the running kind, the last one's plan size. */
-  transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number };
+  transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number; breakdown: EdgeBreakdown };
 };
+
+/**
+ * P18-C1: where a transition frame's edge rebuild goes (accumulated over transition rebuilds; ms and counts).
+ * anchor: handle anchors and route ends; route: canonical route (src/shared/edgeRoute.ts); tessellate: stroke and
+ * arrow meshes; mesh: chunk buffers (allocation, in-place writes, GPU upload scheduling); other: style, labels, the rest.
+ */
+export type EdgeBreakdown = {
+  rebuilds: number; edges: number; routesBuilt: number; routesReused: number;
+  anchorMs: number; routeMs: number; tessellateMs: number; meshMs: number; otherMs: number;
+  chunkInPlace: number; chunkRebuilt: number;
+};
+const emptyBreakdown = (): EdgeBreakdown => ({ rebuilds: 0, edges: 0, routesBuilt: 0, routesReused: 0, anchorMs: 0, routeMs: 0, tessellateMs: 0, meshMs: 0, otherMs: 0, chunkInPlace: 0, chunkRebuilt: 0 });
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 2.2;
@@ -259,7 +272,7 @@ export class GraphScene {
       motion: { dash: false, markers: 0 },
       contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
       semantic: { applied: null, changes: 0, nodeRebuilds: 0 },
-      transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null, rebuildMs: 0, rebuildMaxMs: 0, stepMs: 0 },
+      transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null, rebuildMs: 0, rebuildMaxMs: 0, stepMs: 0, breakdown: emptyBreakdown() },
     };
   }
 
@@ -793,6 +806,9 @@ export class GraphScene {
     const t0 = performance.now();
     const work = this.stats.edgeWork;
     const mesh = this.edgeMeshes;
+    // P18-C1: fixed subdivision while a transition runs; exact adaptive subdivision at rest (incl. its last frame).
+    const tessMode: "exact" | "motion" = this.trans ? "motion" : "exact";
+    const timing = emptyBreakdown();
     if (labelsOnly) work.labelRefreshes++;
     else work.rebuilds++;
     if (!labelsOnly && !mesh) {
@@ -841,6 +857,7 @@ export class GraphScene {
       const ghost = role === "exiting";
       const fade = tr ? edgeFade(role, tr.t) : 1;
       const isDataflow = e.type === "dataflow";
+      const tA = performance.now();
       // P18-B: the right-side target handles of same-card relations resolve through the source handle at that place.
       const sHandle = e.sourceHandle ?? (isDataflow ? "out-dataflow" : "out-control");
       const tHandle = e.targetHandle ?? (isDataflow ? "in-dataflow" : "in-control");
@@ -854,19 +871,28 @@ export class GraphScene {
       const se: RouteEnd = { ...sa, dy: data.sourceDy, exitX: data.sourceMember ? exitXFor(s.x, sw, sa.pos) : undefined };
       const te: RouteEnd = { ...ta, dy: data.targetDy, exitX: data.targetMember ? exitXFor(t.x, tw, ta.pos) : undefined };
       const sameCardX = data.sameCardLane !== undefined ? sameCardXFor(s.x, sw, data.sameCardLane) : undefined;
+      timing.anchorMs += performance.now() - tA;
       let route = mesh ? this.routes.get(e.id) : undefined;
       if (mesh && !labelsOnly) {
-        const key = JSON.stringify([e.type, se.x, se.y, se.pos, se.dy, se.exitX, te.x, te.y, te.pos, te.dy, te.exitX, lane, sameCardX]);
-        if (route?.key === key) work.routesReused++;
+        // P18-C1: the canonical route (numeric commands) and its mesh, rebuilt only when an input changed. During a
+        // transition the stroke uses fixed subdivision (stable vertex count, in-place chunk updates); the last frame
+        // (no transition) rebuilds with the exact adaptive subdivision.
+        const key = `${e.type}|${tessMode}|${se.x}|${se.y}|${se.pos}|${se.dy ?? ""}|${se.exitX ?? ""}|${te.x}|${te.y}|${te.pos}|${te.dy ?? ""}|${te.exitX ?? ""}|${lane}|${sameCardX ?? ""}`;
+        if (route?.key === key) { work.routesReused++; timing.routesReused++; }
         else {
+          const tR = performance.now();
           const geometry = routedEdgePath(e.type, se, te, lane, sameCardX);
-          const commands = parsePath(geometry.d);
-          route = { key, geometry, commandCount: commands.length, path: tessellateEdge(commands) };
+          const tT = performance.now();
+          route = { key, geometry, commandCount: geometry.cmds.length, path: tessellateEdge(geometry.cmds, tessMode) };
+          timing.routeMs += tT - tR;
+          timing.tessellateMs += performance.now() - tT;
           this.routes.set(e.id, route);
           work.routesBuilt++;
+          timing.routesBuilt++;
         }
         seenRoutes.add(e.id);
       }
+      timing.edges++;
       const geo = route?.geometry ?? routedEdgePath(e.type, se, te, lane, sameCardX);
       if (!labelsOnly && !ghost && (data.aggregate || data.label)) this.labelEdges.push(e);
       if (!labelsOnly) {
@@ -880,7 +906,9 @@ export class GraphScene {
           const markerStyle = toPixi(marker?.color ?? css.color ?? DEFAULT_MARKER);
           const markerScale = ((marker?.width ?? 12.5) * width) / 20;
           if (marker && route.path.end && route.arrowScale !== markerScale) {
+            const tW = performance.now();
             route.arrow = tessellateArrow(route.path.end, route.path.angle, markerScale);
+            timing.tessellateMs += performance.now() - tW;
             route.arrowScale = markerScale;
           }
           if (data.marker && route.path.length > 0) {
@@ -901,7 +929,7 @@ export class GraphScene {
           });
           vertices += route.commandCount;
         } else {
-          const cmds = parsePath(geo.d);
+          const cmds = geo.cmds;
           const L = layer(e.zIndex ?? 0);
           const style = { width, color: stroke.color, alpha, cap: "butt" as const, join: "miter" as const };
           if (dash) {
@@ -995,7 +1023,11 @@ export class GraphScene {
     if (!labelsOnly) {
       if (mesh) {
         for (const id of this.routes.keys()) if (!seenRoutes.has(id)) this.routes.delete(id);
-        mesh.update(meshEntries);
+        const tM = performance.now();
+        const chunks = mesh.update(meshEntries);
+        timing.meshMs += performance.now() - tM;
+        timing.chunkInPlace += chunks.inPlace;
+        timing.chunkRebuilt += chunks.rebuilt;
         work.mesh = { ...mesh.stats(), visible: work.mesh?.visible ?? 0 };
       }
       for (const [id, marker] of this.flowMarkers) {
@@ -1010,6 +1042,15 @@ export class GraphScene {
     this.rebuildLabels(labelSpecs);
     this.stats.buildMs.labels = performance.now() - t1;
     if (!labelsOnly) this.stats.buildMs.edges = t1 - t0;
+    if (!labelsOnly && this.trans) {
+      const b = this.stats.transitions.breakdown;
+      const total = performance.now() - t0;
+      b.rebuilds++;
+      b.edges += timing.edges; b.routesBuilt += timing.routesBuilt; b.routesReused += timing.routesReused;
+      b.anchorMs += timing.anchorMs; b.routeMs += timing.routeMs; b.tessellateMs += timing.tessellateMs; b.meshMs += timing.meshMs;
+      b.otherMs += Math.max(0, total - timing.anchorMs - timing.routeMs - timing.tessellateMs - timing.meshMs);
+      b.chunkInPlace += timing.chunkInPlace; b.chunkRebuilt += timing.chunkRebuilt;
+    }
   }
 
   private rebuildLabels(specs: Array<Omit<LabelDisplay, "sprite">>) {
@@ -1521,6 +1562,33 @@ export class GraphScene {
   debugHeaderAt(x: number, y: number) {
     const hit = this.hitTest(x, y);
     return hit.type === "header" ? hit.node.id : null;
+  }
+
+  /** P18-C1: each drawn edge's canonical route (world-space M/L/Q/C commands) and label point, for parity checks. */
+  debugRoutes() {
+    return this.edges.map((e) => {
+      const r = this.routes.get(e.id);
+      return { id: e.id, source: e.source, target: e.target, cmds: r ? r.geometry.cmds.map((c) => ({ c: c.c, p: [...c.p] })) : null, labelX: r?.geometry.labelX ?? null, labelY: r?.geometry.labelY ?? null };
+    });
+  }
+
+  /** P18-C1 (for P18-C2 / C3): geometry metrics of the drawn routes in world space (src/shared/geometryMetrics.ts). */
+  debugMetrics() {
+    const obstacles: Obstacle[] = [];
+    for (const v of this.vnodes.values()) {
+      if (v.kind === "code") {
+        obstacles.push({ id: v.id, box: { x: v.x, y: v.y, w: v.card?.w ?? v.w, h: v.card?.h ?? v.h } });
+        for (const c of v.children ?? []) obstacles.push({ id: `row:${c.item.id}`, owner: v.id, box: { x: v.x + c.box.x, y: v.y + c.box.y, w: c.box.w, h: c.box.h } });
+      } else if (v.header) {
+        obstacles.push({ id: `header:${v.id}`, owner: v.id, box: { x: v.x + v.header.x, y: v.y + v.header.y, w: v.header.w, h: v.header.h } });
+      }
+    }
+    const edges: MetricEdge[] = [];
+    for (const e of this.edges) {
+      const r = this.routes.get(e.id);
+      if (r) edges.push({ id: e.id, cmds: r.geometry.cmds, ends: [e.source, e.target] });
+    }
+    return measureGeometry(edges, obstacles);
   }
 
   debugGeometry() {

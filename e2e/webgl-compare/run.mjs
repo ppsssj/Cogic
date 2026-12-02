@@ -5164,6 +5164,8 @@ async function verifyMotion(depthChange) {
       transitions: { started: s1.tr.started - s0.tr.started, completed: s1.tr.completed - s0.tr.completed, interrupted: s1.tr.interrupted - s0.tr.interrupted, frames: s1.tr.frames - s0.tr.frames,
         // P17-F.1: what a transition frame costs (scene-side): edge re-route + label placement, and the step itself.
         rebuildMsTotal: +((s1.tr.rebuildMs ?? 0) - (s0.tr.rebuildMs ?? 0)).toFixed(1), rebuildMsPerFrame: +(((s1.tr.rebuildMs ?? 0) - (s0.tr.rebuildMs ?? 0)) / Math.max(1, s1.tr.frames - s0.tr.frames)).toFixed(2), rebuildMaxMs: +(s1.tr.rebuildMaxMs ?? 0).toFixed(2), stepMsPerFrame: +(((s1.tr.stepMs ?? 0) - (s0.tr.stepMs ?? 0)) / Math.max(1, s1.tr.frames - s0.tr.frames)).toFixed(3) },
+      // P18-C1: where the transition edge rebuild went (scene breakdown, delta over this check).
+      breakdown: s1.tr.breakdown && s0.tr.breakdown ? Object.fromEntries(Object.keys(s1.tr.breakdown).map((k) => [k, +((s1.tr.breakdown[k] ?? 0) - (s0.tr.breakdown[k] ?? 0)).toFixed(2)])) : null,
       labelsReused: s1.labelsReused - s0.labelsReused, meshUploads: s1.meshUploads - s0.meshUploads,
       levelPasses: (await raw()).projection.times.levelPasses - p0,
       atlas: { before: s0.atlas, after: s1.atlas },

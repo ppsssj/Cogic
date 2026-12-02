@@ -1,17 +1,17 @@
-// Edge geometry for the WebGL renderer (P16): React Flow's own path functions, so curves match exactly.
+// Edge geometry for the WebGL renderer: the canonical route (src/shared/edgeRoute.ts, P18-C1), the same as React Flow draws.
 import { Graphics } from "pixi.js";
-import { getBezierPath, getSmoothStepPath } from "reactflow";
 import { dashSegments, type Cmd, type Pt } from "../../../src/shared/pathGeometry";
-import { routeEdge, type PathFn, type RouteEnd } from "../../../src/shared/edgeRoute";
+import { routeEdgeCommands, type RouteCommands, type RouteEnd } from "../../../src/shared/edgeRoute";
 
 export { endAngle, flatten, parseDash, parsePath } from "../../../src/shared/pathGeometry";
 export type { Pt } from "../../../src/shared/pathGeometry";
 
-export type EdgeGeometry = { d: string; labelX: number; labelY: number };
+/** P18-C1: the canonical route (numeric commands) and its label point. */
+export type EdgeGeometry = RouteCommands;
 
 /** P18-B: the shared route (src/shared/edgeRoute.ts) with React Flow's path functions — the same as React Flow draws. */
 export function routedEdgePath(type: string | undefined, s: RouteEnd, t: RouteEnd, lane: number, sameCardX?: number): EdgeGeometry {
-  return routeEdge(s, t, { kind: type === "dataflow" ? "smoothstep" : "bezier", lane, sameCardX }, getBezierPath as unknown as PathFn, getSmoothStepPath as unknown as PathFn);
+  return routeEdgeCommands(s, t, { kind: type === "dataflow" ? "smoothstep" : "bezier", lane, sameCardX });
 }
 
 /** Traces the path as is (curves kept for Pixi to tessellate). */
