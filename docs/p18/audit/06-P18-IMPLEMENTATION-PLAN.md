@@ -1,5 +1,24 @@
 # 06 — P18 implementation plan (proposal for your review)
 
+> **Updated in P18-B (your decisions):**
+> - Q1 approved: keep C1, review a visual cue. P18-B report §5.
+> - Q2 on hold for a contract review before FSE.
+> - Q3 and Q4 approved and implemented in P18-B.
+> - The phases are now:
+>   1. B anchors (done);
+>   2. **C1** shared geometry service, incremental geometry and tessellation cache;
+>   3. **C2** relationship-aware layout (new);
+>   4. **C3** obstacle-aware routing engine;
+>   5. D labels and badges;
+>   6. E interaction;
+>   7. F performance;
+>   8. G gate.
+> - C1 invalidation includes obstacles in the route's corridor, group bounds, collapse state and projection changes.
+> - Layout and routing effects are measured separately with a 2 × 2 design (current / new layout × current / new
+>   routing, on the same graphs and relation sets).
+> - Details: `docs/p18/p18b/REPORT.md` §7.
+
+
 ## Changes to the requested sequence, and why
 
 The requested order was B anchors → C routing → D labels → E interaction → F performance → G gate.
