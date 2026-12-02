@@ -4,11 +4,14 @@ All notable changes to the "cogic" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [Unreleased]
+## [0.1.0] - Unreleased
 
-Version to be decided at release (0.1.0 is the candidate). Semantic Zoom and Edge Focus are experimental settings in
-this build (`cogic.experimental.semanticZoom`, `cogic.experimental.edgeFocus`); whether they are on by default is
-decided at release.
+Release candidate. The date is set when the release is published.
+
+Semantic Zoom and Edge Focus are **on by default**. Each can be turned off on its own with
+`"cogic.experimental.semanticZoom": false` or `"cogic.experimental.edgeFocus": false` (the names keep the
+`experimental.` prefix so existing settings keep working). The renderer is WebGL by default; React Flow is the
+compatibility renderer (`"cogic.experimental.renderer": "reactflow"`) and the automatic fallback.
 
 ### Added
 - Semantic Zoom: four levels — Folder (folders with aggregated, counted relations), File, Symbol, Detail (signatures).
@@ -26,6 +29,8 @@ decided at release.
   the full list (with source navigation) in the Inspector.
 
 ### Changed
+- Settings: `cogic.experimental.semanticZoom` and `cogic.experimental.edgeFocus` now default to `true` (previously off
+  unless set to `true`); they and `cogic.experimental.renderer` are listed in the Settings UI.
 - Header: logo · File · Depth · Search · Download · Trace · Generate; Trace is an icon toggle; Root and trace scope sit
   on the canvas.
 - Inspector redesign: right / bottom / left placement and resizing, relation evidence with per-relation focus, Param Flow

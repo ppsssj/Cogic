@@ -3,10 +3,12 @@ import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
 import {
   classifyDrawnEdge,
   computeFocusScope,
+  DEFAULT_EDGE_FOCUS_ENABLED,
   diffVisibleEdges,
   EMPTY_EDGE_FOCUS,
   focusOnly,
   isFocusEmpty,
+  parseEdgeFocusEnabled,
   pruneFocus,
   toggleFocusEdge,
   toggleFocusNode,
@@ -14,6 +16,8 @@ import {
   type EdgeFocus,
 } from "../shared/edgeFocus";
 import { checkEdgePartition, levelGroupState, projectEdges } from "../shared/semanticProjection";
+import { DEFAULT_SEMANTIC_ZOOM_ENABLED, parseSemanticZoomEnabled } from "../shared/semanticZoom";
+import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../shared/canvasRenderer";
 
 const R = "/w";
 const at = (line: number) => ({ start: { line, character: 0 }, end: { line, character: 1 } });
@@ -179,5 +183,32 @@ suite("P17-D.1 edge focus: data changes", () => {
 
   test("visible edge changes are recorded as added and removed (for a later transition engine)", () => {
     assert.deepStrictEqual(diffVisibleEdges(new Set(["a", "b"]), new Set(["b", "c"])), { added: ["c"], removed: ["a"] });
+  });
+});
+
+suite("0.1.0 release defaults: settings", () => {
+  test("Edge Focus is on unless the setting is explicitly false", () => {
+    assert.strictEqual(DEFAULT_EDGE_FOCUS_ENABLED, true);
+    for (const v of [undefined, null, true, "true", "false", 0, 1, {}]) {assert.strictEqual(parseEdgeFocusEnabled(v), true, String(v));}
+    assert.strictEqual(parseEdgeFocusEnabled(false), false);
+  });
+
+  test("Semantic Zoom and Edge Focus are read independently (every combination)", () => {
+    for (const sz of [undefined, true, false]) {
+      for (const ef of [undefined, true, false]) {
+        assert.deepStrictEqual(
+          [parseSemanticZoomEnabled(sz), parseEdgeFocusEnabled(ef)],
+          [sz !== false, ef !== false],
+          `semanticZoom=${String(sz)} edgeFocus=${String(ef)}`,
+        );
+      }
+    }
+    assert.strictEqual(DEFAULT_SEMANTIC_ZOOM_ENABLED, true);
+  });
+
+  test("renderer: WebGL by default, React Flow only when chosen explicitly", () => {
+    assert.strictEqual(DEFAULT_CANVAS_RENDERER, "webgl");
+    for (const v of [undefined, null, "webgl", "WebGL", "", 1]) {assert.strictEqual(parseCanvasRenderer(v), "webgl", String(v));}
+    assert.strictEqual(parseCanvasRenderer("reactflow"), "reactflow");
   });
 });

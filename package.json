@@ -3,7 +3,7 @@
   "publisher": "ppsssj",
   "displayName": "Cogic",
   "description": "Explore TypeScript and JavaScript code as an interactive graph: structure, calls, data flow and framework routes, from folders down to signatures.",
-  "version": "0.0.6",
+  "version": "0.1.0",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "assets/icon.png",
   "engines": {
@@ -80,6 +80,29 @@
           "type": "boolean",
           "default": true,
           "description": "Enable in-memory caching for repeated Cogic analysis and TypeScript SourceFile parsing."
+        },
+        "cogic.experimental.semanticZoom": {
+          "type": "boolean",
+          "default": true,
+          "description": "Semantic Zoom: the graph changes its level of detail with the zoom (Folder, File, Symbol, Detail). Set to false to turn it off."
+        },
+        "cogic.experimental.edgeFocus": {
+          "type": "boolean",
+          "default": true,
+          "description": "Edge Focus / Multi-Focus: selecting a node keeps only its direct relations in view; Ctrl/Cmd+click combines several nodes. Set to false to turn it off. Independent of Semantic Zoom."
+        },
+        "cogic.experimental.renderer": {
+          "type": "string",
+          "enum": [
+            "webgl",
+            "reactflow"
+          ],
+          "enumDescriptions": [
+            "WebGL (PixiJS), the default. Falls back to React Flow automatically if WebGL fails.",
+            "React Flow, the compatibility renderer."
+          ],
+          "default": "webgl",
+          "description": "The graph renderer."
         }
       }
     }

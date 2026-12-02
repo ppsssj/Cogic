@@ -47,16 +47,17 @@ Framework-aware analysis adds React hooks, Vue reactivity, Express routes and Ne
 Then pan by dragging the canvas, zoom with the mouse wheel, and click a node to select it (double-click opens its
 source).
 
-> **Semantic Zoom and Edge Focus are experimental settings in this version.** To try them, add to your `settings.json`:
+> **Semantic Zoom and Edge Focus are on by default.** Each can be turned off on its own in Settings (search for
+> "Cogic") or in `settings.json`:
 >
 > ```json
 > {
->   "cogic.experimental.semanticZoom": true,
->   "cogic.experimental.edgeFocus": true
+>   "cogic.experimental.semanticZoom": false,
+>   "cogic.experimental.edgeFocus": false
 > }
 > ```
 >
-> The demos below are recorded with both enabled.
+> The setting names keep the `experimental.` prefix so that existing settings keep working.
 
 ---
 
@@ -228,8 +229,8 @@ limitations: [docs/thesis-experiments](docs/thesis-experiments).
 | `Cogic: Open Editor Panel` (`codegraph.open`) | open Cogic as an editor tab |
 | `Cogic: Focus Sidebar View` (`codegraph.openSidebar`) | open the Cogic sidebar view |
 | `cogic.analysisCache.enabled` | analysis cache (default `true`) |
-| `cogic.experimental.semanticZoom` | Semantic Zoom (experimental) |
-| `cogic.experimental.edgeFocus` | Edge Focus / Multi-Focus fading (experimental) |
+| `cogic.experimental.semanticZoom` | Semantic Zoom (default `true`; `false` turns it off) |
+| `cogic.experimental.edgeFocus` | Edge Focus / Multi-Focus (default `true`; `false` turns it off; independent of Semantic Zoom) |
 | `cogic.experimental.renderer` | `"webgl"` (default) or `"reactflow"` |
 | `cogic.experimental.dataflowMotion` | `"safe"` (default, static dashes), `"focused"` or `"legacy"` (moving dashes) |
 

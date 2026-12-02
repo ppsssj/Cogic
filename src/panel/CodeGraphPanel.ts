@@ -88,12 +88,12 @@ function getCanvasRenderer(): "reactflow" | "webgl" {
   return parseCanvasRenderer(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(CANVAS_RENDERER_SETTING));
 }
 
-/** Hidden experimental key (P17-A), like the renderer: Semantic Zoom stays off unless set to true. */
+/** cogic.experimental.semanticZoom (P17-A): Semantic Zoom is on unless the setting is explicitly false (0.1.0). */
 function getSemanticZoomEnabled() {
   return parseSemanticZoomEnabled(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SEMANTIC_ZOOM_SETTING));
 }
 
-/** Hidden experimental key (P17-E): Edge Focus stays off unless set to true. */
+/** cogic.experimental.edgeFocus (P17-E): Edge Focus is on unless the setting is explicitly false (0.1.0). */
 function getEdgeFocusEnabled() {
   return parseEdgeFocusEnabled(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(EDGE_FOCUS_SETTING));
 }

@@ -4344,7 +4344,7 @@ export const CanvasPane = memo(function CanvasPane({
   const committedSceneRef = useRef<{ lod: SemanticLod | null; layoutKey: string; graph: string; focus: string } | null>(null);
   const transitionKind: TransitionKind = (() => {
     const h = committedSceneRef.current;
-    // Experimental until verified in VS Code (P17-F): only with Semantic Zoom or Edge Focus on (both off by default).
+    // P17-F: only with Semantic Zoom or Edge Focus on (both on by default since 0.1.0; each can be set to false).
     if (!semanticZoomEnabled && edgeFocus === undefined) return "none";
     if (!h || !activeWebgl || traceVisible || renderAllForExport || h.graph !== filteredGraphSignature) return "none";
     if (h.lod !== semanticLod) return "level";
@@ -4728,7 +4728,7 @@ type Props = {
   dataflowMotion?: DataflowMotionPolicy;
   /** Experimental renderer (P16): React Flow by default; "webgl" draws the same nodes and edges with PixiJS. */
   renderer?: CanvasRenderer;
-  /** Hidden setting cogic.experimental.semanticZoom (P17-A); off by default. */
+  /** Setting cogic.experimental.semanticZoom (P17-A); on unless explicitly false (0.1.0). */
   semanticZoomEnabled?: boolean;
   /** P17-D View control: Auto follows the camera, a level is kept whatever the zoom. */
   semanticViewMode?: SemanticViewMode;

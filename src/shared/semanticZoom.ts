@@ -55,11 +55,15 @@ export const SEMANTIC_ZOOM_THRESHOLDS: SemanticZoomThresholds = {
   detailExit: 1.4,
 };
 
-/** The hidden experimental setting cogic.experimental.semanticZoom; off unless set to true. */
+/** The setting cogic.experimental.semanticZoom. From 0.1.0 Semantic Zoom is on unless the setting is explicitly
+ * `false`. */
 export const SEMANTIC_ZOOM_SETTING = "experimental.semanticZoom";
 
+/** The default when the setting is not set (also the webview's state before the host sends the setting). */
+export const DEFAULT_SEMANTIC_ZOOM_ENABLED = true;
+
 export function parseSemanticZoomEnabled(value: unknown): boolean {
-  return value === true;
+  return value === false ? false : DEFAULT_SEMANTIC_ZOOM_ENABLED;
 }
 
 function usableZoom(zoom: number): boolean {
