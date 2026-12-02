@@ -267,6 +267,8 @@ export function computeCanvasLayout(
   collapsedFiles: ReadonlySet<string>,
   collapsedFolders: ReadonlySet<string>,
   workspaceRoot?: string | null,
+  /** P17-G.1b: the session's layout profile; without one the earlier fixed-width layout is used (baseline). */
+  profile?: LayoutProfile | null,
 ): CanvasLayout {
   const L = CANVAS_LAYOUT;
   const chainCache = new Map<string, string[]>();
@@ -305,9 +307,15 @@ export function computeCanvasLayout(
     const collapsed = collapsedFiles.has(normalizePath(file));
     // P17-C: row and class card heights from the shared size spec (what the cards actually draw).
     const childRowH = Math.max(CODE_CARD.minRowHeight, ...children.map((n) => codeRowHeight((childItemsByParentId.get(n.id) ?? []).length)));
+    const sizeOf = (n: GraphNode) => {
+      const members = (childItemsByParentId.get(n.id) ?? []).length;
+      return members ? { w: CODE_CARD.classWidth, h: classCardHeight(members) } : { w: CODE_CARD.classWidth, h: PLAIN_CARD_HEIGHT };
+    };
     const layout = collapsed
       ? { positions: new Map<string, Positioned>(), width: L.collapsedFile.width, height: L.headerH + L.pad * 2 + L.collapsedFile.extraH }
-      : layoutChildrenByFlow(children, graph, {
+      : profile
+        ? layoutChildrenAdaptive(children, graph, sizeOf, fileTargetAspect(profile))
+        : layoutChildrenByFlow(children, graph, {
           pad: L.pad, headerH: L.headerH, colW: CODE_CARD.columnWidth, rowH: childRowH,
           // Drawn sizes: class cards from the size spec, plain cards at most the card width cap and a plain card's height.
           sizeOf: (n) => {
@@ -352,8 +360,11 @@ export function computeCanvasLayout(
         ...directFileGroups.map((g) => ({ kind: "file" as const, key: g.file, width: g.width, height: g.height })),
         ...childFolderPaths.map((p) => ({ kind: "folder" as const, key: p, width: folders.get(p)?.width ?? 360, height: folders.get(p)?.height ?? 188 })),
       ];
+      // P17-G.1b: with a profile, the row width comes from a deterministic search over candidate widths (aspect and
+      // area of the packed content) instead of the fixed 1800 px.
+      const rowWidth = profile ? chooseRowWidth(items, L.local.gapX, L.local.gapY, folderTargetAspect(profile)) : L.local.maxRowWidth;
       for (const item of items) {
-        if (cursorX > 0 && cursorX + item.width > L.local.maxRowWidth) {
+        if (cursorX > 0 && cursorX + item.width > rowWidth) {
           cursorX = 0;
           cursorY += rowH + L.local.gapY;
           rowH = 0;
@@ -383,10 +394,14 @@ export function computeCanvasLayout(
 
   const topLevel: CanvasLayout["topLevel"] = [];
   let x = 0, y = 0, rowH = 0;
-  for (const folderPath of [...folderPathSet].filter((p) => !parentOf.get(p)).sort((a, b) => a.localeCompare(b))) {
+  const tops = [...folderPathSet].filter((p) => !parentOf.get(p)).sort((a, b) => a.localeCompare(b));
+  const topRow = profile
+    ? chooseRowWidth(tops.map((p) => ({ width: folders.get(p)?.width ?? 0, height: folders.get(p)?.height ?? 0 })), L.top.gapX, L.top.gapY, profile.aspect)
+    : L.top.maxRowWidth;
+  for (const folderPath of tops) {
     const f = folders.get(folderPath);
     if (!f) {continue;}
-    if (x > 0 && x + f.width > L.top.maxRowWidth) {
+    if (x > 0 && x + f.width > topRow) {
       x = 0;
       y += rowH + L.top.gapY;
       rowH = 0;
@@ -439,4 +454,193 @@ export function canvasLayoutBoxes(graph: GraphPayload, layout: CanvasLayout, pla
   };
   for (const t of layout.topLevel) {placeFolder(t.folderPath, t.x, t.y, null);}
   return out;
+}
+
+// ---------- P17-G.1b adaptive layout ----------
+
+/**
+ * The layout profile of an exploration session: the aspect (width / height) the layout aims for, taken once from the
+ * canvas when the first graph is drawn and kept until the user asks for a re-layout. It fixes the layout's rules,
+ * not node positions: the same graph state and profile always give the same positions.
+ */
+export type LayoutProfile = { aspect: number; revision: number };
+
+/** A profile for a canvas of this size, or null while the canvas has no usable size yet. */
+export function layoutProfileFor(width: number, height: number, revision = 1): LayoutProfile | null {
+  if (!(width > 0 && height > 0) || !Number.isFinite(width / height)) {return null;}
+  return { aspect: Math.min(3, Math.max(0.45, width / height)), revision };
+}
+
+/** Folders aim for the canvas shape, but milder (a sub-folder is not forced into a long strip). */
+export function folderTargetAspect(p: LayoutProfile): number {
+  return Math.min(2.2, Math.max(0.8, p.aspect));
+}
+
+/** Files aim for a balanced shape slightly towards the canvas. */
+export function fileTargetAspect(p: LayoutProfile): number {
+  return Math.min(1.8, Math.max(0.9, Math.sqrt(p.aspect * 1.3)));
+}
+
+const aspectMiss = (w: number, h: number, target: number) => Math.abs(Math.log(Math.max(1, w) / Math.max(1, h) / target));
+
+/** Packs items row by row (path order kept) within owWidth; returns the packed size. */
+function packSize(items: ReadonlyArray<{ width: number; height: number }>, rowWidth: number, gapX: number, gapY: number) {
+  let x = 0, y = 0, rowH = 0, w = 0;
+  for (const it of items) {
+    if (x > 0 && x + it.width > rowWidth) {
+      y += rowH + gapY;
+      x = 0;
+      rowH = 0;
+    }
+    w = Math.max(w, x + it.width);
+    x += it.width + gapX;
+    rowH = Math.max(rowH, it.height);
+  }
+  return { w, h: y + rowH };
+}
+
+/**
+ * The row width for order-preserving packing, chosen among deterministic candidates (from the widest item to one
+ * row): the packed box's aspect closest to 	arget, then the smaller area. No iteration beyond the candidates.
+ */
+export function chooseRowWidth(items: ReadonlyArray<{ width: number; height: number }>, gapX: number, gapY: number, target: number): number {
+  if (items.length <= 1) {return Math.max(1, ...items.map((i) => i.width));}
+  const widest = Math.max(...items.map((i) => i.width));
+  const oneRow = items.reduce((s, i) => s + i.width, 0) + gapX * (items.length - 1);
+  const candidates = new Set<number>([widest, oneRow]);
+  for (let k = 1; k <= 14; k++) {candidates.add(Math.round(widest + ((oneRow - widest) * k) / 15));}
+  let best = { width: oneRow, score: Infinity };
+  for (const width of [...candidates].sort((a, b) => a - b)) {
+    const s = packSize(items, width, gapX, gapY);
+    // Aspect first; area as a tie-breaker (log scale, so it cannot dominate the shape).
+    const score = aspectMiss(s.w, s.h, target) + 0.08 * Math.log(Math.max(1, s.w * s.h));
+    if (score < best.score - 1e-9) {best = { width, score };}
+  }
+  return best.width;
+}
+
+/**
+ * P17-G.1b in-file layout with real card sizes.
+ *  - No structural relations: a grid whose column count gives the file the target aspect; each row is as tall as
+ *    its tallest card (not the file's tallest).
+ *  - Structural relations: the same depth levels as before, left to right; each level column stacks its cards by
+ *    their real heights, and a crowded level is split into adjacent sub-columns (order kept) when that brings the
+ *    file closer to the target aspect. Relations keep their direction (depth increases to the right).
+ * Cards never overlap: every slot is at least the card's height plus CODE_CARD.rowSlack, and never less than the
+ * minimum row height.
+ */
+export function layoutChildrenAdaptive(
+  children: GraphNode[],
+  graph: GraphPayload,
+  sizeOf: (n: GraphNode) => { w: number; h: number },
+  target: number,
+): { positions: Map<string, Positioned>; width: number; height: number } {
+  const { pad, headerH } = CANVAS_LAYOUT;
+  const colW = CODE_CARD.columnWidth;
+  const positions = new Map<string, Positioned>();
+  if (children.length === 0) {return { positions, width: pad * 2 + colW, height: headerH + pad * 2 + CODE_CARD.minRowHeight };}
+  const pitch = (n: GraphNode) => Math.max(CODE_CARD.minRowHeight, sizeOf(n).h + CODE_CARD.rowSlack);
+  const order = [...children].sort((a, b) => a.range.start.line - b.range.start.line || a.name.localeCompare(b.name));
+  const ids = new Set(children.map((n) => n.id));
+  const structural = graph.edges.filter((e) => e.kind !== "dataflow" && ids.has(e.source) && ids.has(e.target) && e.source !== e.target);
+
+  // Columns: arrays of nodes, placed left to right; each column stacks its nodes top-down.
+  const place = (columns: GraphNode[][]) => {
+    positions.clear();
+    let maxH = 0;
+    columns.forEach((col, ci) => {
+      let y = 0;
+      for (const n of col) {
+        positions.set(n.id, { x: pad + ci * colW, y: headerH + pad + y });
+        y += pitch(n);
+      }
+      maxH = Math.max(maxH, y);
+    });
+    return { width: pad * 2 + columns.length * colW, height: headerH + pad * 2 + Math.max(CODE_CARD.minRowHeight, maxH) };
+  };
+
+  if (structural.length === 0) {
+    // Grid: row-major in source order, rows as tall as their tallest card.
+    let best: { cols: number; score: number } | null = null;
+    for (let cols = 1; cols <= Math.min(order.length, 12); cols++) {
+      const rows = Math.ceil(order.length / cols);
+      let h = 0;
+      for (let r = 0; r < rows; r++) {h += Math.max(...order.slice(r * cols, r * cols + cols).map(pitch));}
+      const score = aspectMiss(pad * 2 + cols * colW, headerH + pad * 2 + h, target);
+      if (!best || score < best.score - 1e-9) {best = { cols, score };}
+    }
+    const cols = best!.cols;
+    const rowTops: number[] = [];
+    let y = 0;
+    for (let r = 0; r * cols < order.length; r++) {
+      rowTops.push(y);
+      y += Math.max(...order.slice(r * cols, r * cols + cols).map(pitch));
+    }
+    order.forEach((n, i) => positions.set(n.id, { x: pad + (i % cols) * colW, y: headerH + pad + rowTops[Math.floor(i / cols)] }));
+    return { positions, width: pad * 2 + cols * colW, height: headerH + pad * 2 + Math.max(CODE_CARD.minRowHeight, y) };
+  }
+
+  // Depth levels (longest-path from sources over structural relations, as layoutChildrenByFlow; cycles at level 0).
+  const out = new Map(order.map((n) => [n.id, new Set<string>()]));
+  const indeg = new Map(order.map((n) => [n.id, 0]));
+  for (const e of structural) {
+    const s = out.get(e.source)!;
+    if (s.has(e.target)) {continue;}
+    s.add(e.target);
+    indeg.set(e.target, (indeg.get(e.target) ?? 0) + 1);
+  }
+  const level = new Map<string, number>();
+  const idx = new Map(order.map((n, i) => [n.id, i]));
+  const ready = order.filter((n) => (indeg.get(n.id) ?? 0) === 0).map((n) => n.id);
+  const seen = new Set<string>();
+  while (ready.length) {
+    ready.sort((a, b) => (idx.get(a) ?? 0) - (idx.get(b) ?? 0));
+    const id = ready.shift()!;
+    if (seen.has(id)) {continue;}
+    seen.add(id);
+    for (const t of out.get(id) ?? []) {
+      level.set(t, Math.max(level.get(t) ?? 0, (level.get(id) ?? 0) + 1));
+      indeg.set(t, (indeg.get(t) ?? 0) - 1);
+      if ((indeg.get(t) ?? 0) === 0) {ready.push(t);}
+    }
+  }
+  const byNode = new Map(order.map((n) => [n.id, n]));
+  const levels: GraphNode[][] = [];
+  for (const n of order) {
+    const lv = level.get(n.id) ?? 0;
+    (levels[lv] ??= []).push(n);
+  }
+  const dense = levels.filter(Boolean).map((l) => l.map((n) => byNode.get(n.id)!));
+  // Split crowded levels into sub-columns at a common height cap; candidates from the tallest level down.
+  const levelH = dense.map((l) => l.reduce((s, n) => s + pitch(n), 0));
+  const tallest = Math.max(...levelH);
+  const tallestCard = Math.max(...order.map(pitch));
+  let bestCols: GraphNode[][] = dense;
+  let bestScore = Infinity;
+  for (let k = 1; k <= 6; k++) {
+    const cap = Math.max(tallestCard, tallest / k);
+    const cols: GraphNode[][] = [];
+    for (const l of dense) {
+      let cur: GraphNode[] = [];
+      let h = 0;
+      for (const n of l) {
+        if (cur.length && h + pitch(n) > cap + 0.5) {
+          cols.push(cur);
+          cur = [];
+          h = 0;
+        }
+        cur.push(n);
+        h += pitch(n);
+      }
+      if (cur.length) {cols.push(cur);}
+    }
+    const maxColH = Math.max(...cols.map((c) => c.reduce((s, n) => s + pitch(n), 0)));
+    const score = aspectMiss(pad * 2 + cols.length * colW, headerH + pad * 2 + maxColH, target);
+    if (score < bestScore - 1e-9) {
+      bestScore = score;
+      bestCols = cols;
+    }
+  }
+  const size = place(bestCols);
+  return { positions, ...size };
 }
