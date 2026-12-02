@@ -1,3 +1,89 @@
+# P17-RC — Release candidate packaging & manual acceptance (handoff)
+
+Branch `rc/p17` from #83 (`a0f75a2`). Documentation only. **No merge, no flag-default change, no version change, no
+Marketplace upload.** RC_READY is not release approval: release follows the user's hands-on review.
+
+## Verdict: **RC_READY**
+
+The RC VSIX was built with the official script from a clean build, and passed the VSIX verifier. Smoke tests on the
+**installed** VSIX (not the Extension Development Host) pass. A review window with the RC is left open for the user.
+
+## 1. Package
+
+| | |
+|---|---|
+| File | `Desktop\Cogic-Semantic-Zoom\P17-RC\cogic-0.0.6-p17-rc1-a0f75a2.vsix` |
+| Size / files | 20,725,844 bytes / 207 |
+| SHA-256 | `1313897b54cfa67a5697331a4c9175ccecb22f1ff2d57c2415421e8ad1aca8c7` |
+| Source commit | `a0f75a2` |
+| Manifest version | 0.0.6 (unchanged; the Marketplace also has 0.0.6, published 2026-11-22) |
+| Build | `out/` and `media/webview/` deleted; `npm run package:vsix` (prepublish lint + builds, `npm ci --omit=dev` staging, vsce 4.1.1, `verify-vsix.mjs` passed); `npm ls --all` clean |
+| Environment | Windows 11 Pro, Node 24.12.0, npm 11.6.2; smoke on VS Code 1.147.0 |
+
+**Contents audit:**
+- **Present:** entry `out/extension.js`; webview index, entry bundles, CSS, WebGL lazy chunk and Pixi chunks; assets;
+  README, CHANGELOG, LICENSE; runtime `typescript`.
+- **Absent:**
+  - Scaffold Lab code and GIF;
+  - test data, raw performance data, harness, sources, maps, handoffs.
+- **Dormant test hooks** (fault / synthetic) are compiled in, but are active only with the `COGIC_WEBGL_FAULT` process
+  environment variable.
+- **Pre-existing unused extras:** `assets/debug_demo.gif` (4 MB), `logo1.svg`, `logo3.svg`, `media/webview/vite.svg`.
+
+## 2. Smoke tests on the installed VSIX
+
+Harness `VSIX=` mode: the VSIX is installed into per-run extensions and user-data folders, with no development path. No
+test hooks; flags on.
+
+| run | result | covers |
+|---|---|---|
+| `p17rc-smoke-small` | **7 / 7** | activation, Generate, WebGL render, every View level (1), single and multi focus (4), context loss → React Flow → Retry (20, 21), Inspector (31), JSON / SVG / JPG both renderers dark and light (42) |
+| `p17rc-smoke-hono` (`context.ts` open) | **6 / 6** | Auto wheel and cursor anchor (2), design dark / light both renderers (25), header (28), Trace (30), WebGL SVG 8.9 MB (49 nodes / 183 relations) and React Flow JPG 7,952 × 9,598 (42) |
+| `p17rc-smoke-runtime` | **PASS** | breakpoint, mapping, Step Over / Into / Out, variables, Continue, Semantic Zoom and Edge Focus restore |
+
+**Errors:**
+- 0 webview page errors.
+- Extension Host log: only `Canceled` after "Extension host terminating" (shutdown).
+
+**Confirmed RC build:** the installed folder has `out/shared/exportStyles.js` (G.2b) and the RC's bundle hashes.
+
+**Budget:** about 7 minutes of real VS Code time; no retries; no user processes stopped.
+
+## 3. Review window (left open)
+
+- **Process:** 14892.
+- **Profile:** user data `C:\dev\p13\p17-rc-review\user-data`, extensions `C:\dev\p13\p17-rc-review\extensions`.
+- **Project:** Hono, with `src/context.ts` and the Cogic panel generated at Depth 2.
+- **Settings:** Semantic Zoom and Edge Focus on, renderer WebGL; auto-update off.
+- **Changes made in that profile:** the workspace trusted; both side bars hidden.
+- **Debug port:** started with `--remote-debugging-port=9333` (localhost) to prepare the panel. A restart removes it.
+
+**Found while preparing:**
+- a fresh profile opens folders in **Restricted Mode**, where Cogic is not activated (the extension declares no
+  untrusted-workspace support);
+- users need to trust the folder. Noted in the install guide and the release notes.
+
+## 4. Release (not done; see `P17-RC\05-RELEASE-PLAN.md`)
+
+- **Flags:** `parseSemanticZoomEnabled` / `parseEdgeFocusEnabled` → `value !== false`; update
+  `semanticZoom.test.ts:118` and add an Edge Focus default test; optionally declare the settings in `package.json`.
+- **Version:** proposed **0.0.7** (patch policy so far); 0.1.0 as the alternative.
+- **Merge:** bottom-up merge commits #67 → #83 (each retargets to `main`), then the RC documentation commit. `main` is
+  unchanged since `f231457`, and the RC merges without conflicts (38 commits ahead).
+
+## 5. Deliverables
+
+`Desktop\Cogic-Semantic-Zoom\P17-RC\`:
+- `00-INDEX.md` … `05-RELEASE-PLAN.md`;
+- the VSIX and `SHA256.txt`;
+- `screenshots\`;
+- `raw\` (smoke results, logs, package log, Extension Host logs).
+
+Known Limitations (`04-KNOWN-LIMITATIONS.md`): unchanged from G.2a / G.2b. Edge items go to the Edge Routing stage.
+
+---
+
+
 # P17-G.2b — Export memory stabilization & final gate (handoff)
 
 Branch `fix/p17g2b-export-memory` from #82 (`72f9bc4`). Draft; do not merge. The feature freeze was lifted for
