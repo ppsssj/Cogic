@@ -4,9 +4,7 @@ All notable changes to the "cogic" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [0.1.0] - Unreleased
-
-Release candidate. The date is set when the release is published.
+## [0.1.0] - 2026-12-02
 
 Semantic Zoom and Edge Focus are **on by default**. Each can be turned off on its own with
 `"cogic.experimental.semanticZoom": false` or `"cogic.experimental.edgeFocus": false` (the names keep the
