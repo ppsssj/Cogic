@@ -497,3 +497,79 @@ body.vscode-light .cgDesign {
   border-color: color-mix(in srgb, var(--fg) 34%, transparent);
   background: var(--cg-card-surface);
 }
+
+/*
+ * P17-G.1c: React Flow as the compatibility renderer (and the SVG export canvas) uses this design too. Its cards carry
+ * a real .cgNodeIcon (inline Lucide SVG) placed on the caption + name block (--cg-icon-top, measured once from the
+ * first card). Hover maps to the probe's hover states; no lift, no glow, no CSS transitions on cards (no extra blur,
+ * shadow or animation cost).
+ */
+.cgDesign .react-flow__node .cgNodeIcon {
+  top: var(--cg-icon-top, 12px);
+  pointer-events: none;
+}
+
+.cgDesign .cgNodeIcon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cgCompat.cgCompat .cgNode {
+  transition: none;
+}
+
+.cgCompat.cgCompat .cgNode:hover:not(.cgNode--selected) {
+  background: color-mix(in srgb, var(--cg-card-surface) 94%, var(--fg) 6%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 30%, transparent), var(--cg-lift);
+}
+
+.cgCompat.cgCompat .cgNode:hover > .cgHandle {
+  border-color: color-mix(in srgb, var(--fg) 34%, transparent);
+  background: var(--cg-card-surface);
+}
+
+.cgCompat.cgCompat .cgChildNode--interactive:hover {
+  transform: none;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--cg-row-surface) 92%, var(--fg) 8%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 28%, transparent);
+}
+
+.cgCompat.cgCompat .cgChildNode--interactive:hover > .cgHandle--child {
+  border-color: color-mix(in srgb, var(--fg) 34%, transparent);
+  background: var(--cg-card-surface);
+}
+
+.cgCompat.cgCompat .cgGroupHeader:hover {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  border-color: transparent;
+}
+
+.cgCompat.cgCompat .cgFolderHeader:hover {
+  background: color-mix(in srgb, var(--cg-folder) 9%, transparent);
+  border-color: transparent;
+}
+
+.cgCompat.cgCompat .cgAggregateBadge:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--cg-card-surface) 84%, var(--accent) 16%);
+}
+
+/* The hidden kind badge keeps its height (the row height depends on it) but, as in WebGL, takes no width, and the
+   title row has no gap before an empty badge slot: React Flow cards get WebGL's widths. */
+.cgDesign .react-flow__node .cgNodeBadges > .cgBadge {
+  width: 0;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-left-width: 0;
+  border-right-width: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.cgDesign .react-flow__node .cgNodeTop:not(:has(.cgDiagBadge)) {
+  gap: 0;
+}

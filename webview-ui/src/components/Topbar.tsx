@@ -2,14 +2,15 @@ import {
   Check,
   ChevronDown,
   Download,
+  FileCode2,
   GitBranch,
-  LayoutGrid,
   Loader2,
   Play,
   RefreshCw,
   Search,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import logoLightUrl from "../../../assets/logo.svg";
 import logoDarkUrl from "../../../assets/logo2.svg";
 import "./Topbar.css";
@@ -31,7 +32,8 @@ type Props = {
   onGraphDepthChange: (depth: number) => void;
   onRefresh: () => void;
   onGenerate: () => void;
-  onAutoLayout: () => void;
+  /** P17-G.1c: where the root controls (file, depth, refresh) are drawn: the canvas Root panel. */
+  rootSlot?: HTMLElement | null;
   traceMode: boolean;
   traceScope: TraceScope;
   onTraceScopeChange: (scope: TraceScope) => void;
@@ -56,7 +58,7 @@ export function Topbar({
   onGraphDepthChange,
   onRefresh,
   onGenerate,
-  onAutoLayout,
+  rootSlot,
   traceMode,
   traceScope,
   onTraceScopeChange,
@@ -151,6 +153,113 @@ export function Topbar({
     };
   }, [exportMenuOpen, pickerOpen]);
 
+  // P17-G.1c: the root controls (which file is analysed, how deep, refresh) live in the canvas Root panel, next to the
+  // root they set. Same elements and handlers as before, drawn through a portal; nothing is drawn until the slot exists.
+  const rootControls = (
+    <div className="cgRootControls">
+      <div className="projectPickerWrap" ref={pickerRef}>
+        <button
+          className={[
+            "projectPicker",
+            pickerOpen ? "projectPicker--open" : "",
+          ].join(" ")}
+          type="button"
+          onClick={togglePicker}
+          aria-expanded={pickerOpen}
+          title="Root file: the file the graph is built from"
+        >
+          <FileCode2 className="icon projectPickerIcon" />
+          <span className="projectName">
+            {activeWorkspaceFile?.label ?? projectName}
+          </span>
+          <ChevronDown className="icon" />
+        </button>
+
+        {pickerOpen ? (
+          <div className="projectMenu">
+            <div className="projectMenuHeader">
+              <span className="projectMenuTitle">Workspace</span>
+              <span className="projectMenuRoot">
+                {workspaceRootName ?? "No root"}
+              </span>
+            </div>
+
+            <div className="projectMenuSearch">
+              <Search className="icon" />
+              <input
+                className="projectMenuSearchInput"
+                placeholder="Search files..."
+                value={pickerQuery}
+                onChange={(e) => setPickerQuery(e.target.value)}
+                autoFocus
+              />
+            </div>
+
+            <div className="projectMenuList" role="listbox">
+              {filteredWorkspaceFiles.length > 0 ? (
+                filteredWorkspaceFiles.map((file) => {
+                  const active = file.path === activeFilePath;
+                  return (
+                    <button
+                      key={file.path}
+                      className={[
+                        "projectMenuItem",
+                        active ? "projectMenuItem--active" : "",
+                      ].join(" ")}
+                      type="button"
+                      onClick={() => {
+                        closePicker();
+                        onPickFile(file.path);
+                      }}
+                    >
+                      <span className="projectMenuItemLabel">{file.label}</span>
+                      {active ? <Check className="icon" /> : null}
+                    </button>
+                  );
+                })
+              ) : (
+                <div className="projectMenuEmpty">No matching files</div>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <label className="depthControl" title="How many additional external hops to preload into the graph">
+        <span className="depthCaption">Depth</span>
+        <select
+          className="depthSelect"
+          value={String(graphDepth)}
+          disabled={traceMode && traceScope === "single-file"}
+          onChange={(e) => onGraphDepthChange(Number(e.target.value))}
+          aria-label="Graph depth"
+          title={
+            traceMode
+              ? traceScope === "single-file"
+                ? "Single-file trace ignores graph depth."
+                : "Trace follows the current graph depth."
+              : "How many additional external hops to preload into the graph"
+          }
+        >
+          <option value="0">0 · file only</option>
+          <option value="1">1 · direct</option>
+          <option value="2">2 · one more</option>
+          <option value="3">3 · two more</option>
+        </select>
+      </label>
+
+      <button
+        className="iconBtn cgRootRefresh"
+        title="Refresh (active file)"
+        aria-label="Refresh (active file)"
+        type="button"
+        onClick={onRefresh}
+      >
+        <RefreshCw className="icon" />
+      </button>
+    </div>
+  );
+
   return (
     <header
       className={[
@@ -159,143 +268,28 @@ export function Topbar({
         traceMode ? `topbar--trace-${traceScope}` : "",
       ].join(" ")}
     >
-      <div className="topbarLeft">
-        <div className="brand">
-          <img
-            className="brandLogoIcon logoLight"
-            src={logoLightUrl}
-            alt="Cogic"
+      {/* P17-G.1c header: logo, search (takes the free width), Download, Trace, Generate. */}
+      <div className="brand" title="Cogic">
+        <img className="brandLogoIcon logoLight" src={logoLightUrl} alt="Cogic" />
+        <img className="brandLogoIcon logoDark" src={logoDarkUrl} alt="Cogic" />
+      </div>
+
+      <div className="searchWrap">
+        <div className="searchBox">
+          <span className="searchIcon">
+            <Search className="icon" />
+          </span>
+          <input
+            className="searchInput"
+            placeholder="Search nodes, files, symbols..."
+            value={searchQuery}
+            onChange={(e) => onSearchQueryChange(e.target.value)}
+            aria-label="Search nodes, files, symbols"
           />
-          <img
-            className="brandLogoIcon logoDark"
-            src={logoDarkUrl}
-            alt="Cogic"
-          />
-          <h1 className="brandTitle">Cogic</h1>
-        </div>
-
-        <div className="projectPickerWrap" ref={pickerRef}>
-          <button
-            className={[
-              "projectPicker",
-              pickerOpen ? "projectPicker--open" : "",
-            ].join(" ")}
-            type="button"
-            onClick={togglePicker}
-            aria-expanded={pickerOpen}
-          >
-            <span className="projectName">
-              {activeWorkspaceFile?.label ?? projectName}
-            </span>
-            <ChevronDown className="icon" />
-          </button>
-
-          {pickerOpen ? (
-            <div className="projectMenu">
-              <div className="projectMenuHeader">
-                <span className="projectMenuTitle">Workspace</span>
-                <span className="projectMenuRoot">
-                  {workspaceRootName ?? "No root"}
-                </span>
-              </div>
-
-              <div className="projectMenuSearch">
-                <Search className="icon" />
-                <input
-                  className="projectMenuSearchInput"
-                  placeholder="Search files..."
-                  value={pickerQuery}
-                  onChange={(e) => setPickerQuery(e.target.value)}
-                  autoFocus
-                />
-              </div>
-
-              <div className="projectMenuList" role="listbox">
-                {filteredWorkspaceFiles.length > 0 ? (
-                  filteredWorkspaceFiles.map((file) => {
-                    const active = file.path === activeFilePath;
-                    return (
-                      <button
-                        key={file.path}
-                        className={[
-                          "projectMenuItem",
-                          active ? "projectMenuItem--active" : "",
-                        ].join(" ")}
-                        type="button"
-                        onClick={() => {
-                          closePicker();
-                          onPickFile(file.path);
-                        }}
-                      >
-                        <span className="projectMenuItemLabel">{file.label}</span>
-                        {active ? <Check className="icon" /> : null}
-                      </button>
-                    );
-                  })
-                ) : (
-                  <div className="projectMenuEmpty">No matching files</div>
-                )}
-              </div>
-            </div>
-          ) : null}
-        </div>
-
-        <label className="depthControl" title="How many additional external hops to preload into the graph">
-          <select
-            className="depthSelect"
-            value={String(graphDepth)}
-            disabled={traceMode && traceScope === "single-file"}
-            onChange={(e) => onGraphDepthChange(Number(e.target.value))}
-            aria-label="Graph depth"
-            title={
-              traceMode
-                ? traceScope === "single-file"
-                  ? "Single-file trace ignores graph depth."
-                  : "Trace follows the current graph depth."
-                : "How many additional external hops to preload into the graph"
-            }
-          >
-            <option value="0">0 · file only</option>
-            <option value="1">1 · direct</option>
-            <option value="2">2 · one more</option>
-            <option value="3">3 · two more</option>
-          </select>
-        </label>
-
-        <div className="searchWrap">
-          <div className="searchBox">
-            <span className="searchIcon">
-              <Search className="icon" />
-            </span>
-            <input
-              className="searchInput"
-              placeholder="Search nodes, files, symbols..."
-              value={searchQuery}
-              onChange={(e) => onSearchQueryChange(e.target.value)}
-            />
-          </div>
         </div>
       </div>
 
       <div className="topbarRight">
-        <button
-          className="iconBtn"
-          title="Refresh (active file)"
-          type="button"
-          onClick={onRefresh}
-        >
-          <RefreshCw className="icon" />
-        </button>
-
-        <button
-          className="iconBtn"
-          title="Auto Layout"
-          type="button"
-          onClick={onAutoLayout}
-        >
-          <LayoutGrid className="icon" />
-        </button>
-
         <div className="exportMenuWrap" ref={exportRef}>
           <button
             className={[
@@ -317,6 +311,7 @@ export function Topbar({
             onClick={toggleExportMenu}
             aria-disabled={!exportEnabled || isExporting}
             aria-expanded={exportMenuOpen}
+            aria-label="Download"
           >
             {isExporting ? (
               <Loader2 className="icon spin" />
@@ -364,17 +359,15 @@ export function Topbar({
           ) : null}
         </div>
 
-        <div className="divider" />
-
         <button
-          className={["iconBtn", traceMode ? "iconBtn--traceOn" : ""].join(" ")}
+          className={["traceBtn", traceMode ? "traceBtn--on" : ""].join(" ")}
           title={traceMode ? "Trace mode ON" : "Trace mode OFF"}
           type="button"
           onClick={onToggleTraceMode}
           aria-pressed={traceMode}
         >
           <GitBranch className="icon" />
-          {traceMode ? <span className="traceDot" /> : null}
+          <span>Trace</span>
         </button>
 
         {traceMode ? (
@@ -394,17 +387,12 @@ export function Topbar({
           </label>
         ) : null}
 
-        {traceMode ? (
-          <span className="tracePill">
-            {traceScope === "current-depth" ? "TRACE · CURRENT DEPTH" : "TRACE · SINGLE FILE"}
-          </span>
-        ) : null}
-
         <button className="primaryBtn" type="button" onClick={onGenerate}>
           <Play className="icon primaryBtnIcon" />
           {traceMode ? "Load Trace" : "Generate"}
         </button>
       </div>
+      {rootSlot ? createPortal(rootControls, rootSlot) : null}
     </header>
   );
 }

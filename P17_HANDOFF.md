@@ -1,3 +1,183 @@
+# P17-G.1c — Renderer recovery, compatibility renderer & final UI (handoff)
+
+Branch `feat/p17g1c-recovery-ui` from #78 (Draft). Draft; do not merge. Flags stay off by default (enabled only in
+tests). No new analysis or exploration features. Raw data: `C:\dev\p13\p17-data\p17g1c-*`.
+
+## Verdict: **PASS**
+
+Every required item was implemented and verified in real VS Code on Hono and the small fixture, except the items
+listed under "Not verified". The long-open **React Flow 0-node fallback** was reproduced, its cause found, fixed, and
+verified.
+
+## 1. Renderer recovery
+
+The policy is unchanged:
+- a context loss waits up to 5 s for a restore, then falls back;
+- a fatal render error falls back at once.
+
+**Fallback notice** (`CompatibilityNotice`, CanvasPane):
+- small, non-modal, bottom right, `role="status"`;
+- text: "Compatibility mode" plus one plain sentence per cause (context lost, rendering error, could not start,
+  could not load);
+- the error and its stack stay in the diagnostics log (`canvas.webgl.fallback`, `canvas.webgl.retry`);
+- not shown when React Flow is chosen in settings (choosing a renderer clears any failure).
+
+**Retry WebGL:**
+- reinitialises WebGL with the same GraphPayload: no analysis request (counted), no fit, and the profile is kept;
+- the camera is the one React Flow showed;
+- success requires the new scene to have drawn frames with the graph; a failure before that returns to React Flow;
+- one attempt at a time: a ref guard plus a disabled button, so a double-click starts one attempt;
+- never automatic.
+
+**State:** selection, Inspector, collapse, level and mode, layout profile, focus set, search and filters all live in
+CanvasPane / App state, so they are untouched by the renderer change. React Flow keeps what it does not draw (Edge
+Focus, View) and WebGL applies it again on return.
+
+**0-node fallback, root cause:** on failure, the fallback read the WebGL camera *mid-animation*. A level change
+animates its anchor camera; React Flow draws the final layout at once, so that camera looked at an empty part of it.
+- **Reproduced** in run `p17g1c-hono-1`: a failure during a level change gave React Flow 0 nodes at
+  `y −2339 @ 0.73`. This matches the old record, `y −4664`.
+- **Fixed:**
+  - the fallback uses the scene's camera **destination** (`getTargetViewport`);
+  - a failed retry uses the camera saved when the retry started;
+  - only the first failure report of a scene counts (a failing scene reported again from later frames and replaced
+    the saved camera).
+- **Safeguard:** a restored camera that shows no layout box at all is not kept. The graph is framed instead and
+  `canvas.reactflow.emptyView` is logged. It fired **0 times** in the verification runs: the root-cause fix alone
+  kept the graph in view.
+
+**Test hook:** `COGIC_WEBGL_FAULT=armable` (the same test-only meta guard, so no hook without the env) arms faults at
+run time. The new `frame` point throws inside the real frame-render catch path. A lost context uses
+`WEBGL_lose_context`; a failed start uses the existing `scene` point.
+
+**Also fixed:** the `package` (external) icon's third stroke was an invalid path (`M3.29L7L12…`, P17-C.1's generator
+joined every number with L). WebGL silently dropped it, and in SVG it was a console error. The generator now pairs
+the points.
+
+## 2. React Flow as the compatibility renderer
+
+- The main React Flow canvas is `.cgDesign.cgCompat`: the WebGL design (`webgl.css`), now loaded with the main
+  bundle; it used to come only with the WebGL chunk.
+- Cards show the same Lucide icon (inline SVG from `symbolIconSets`, same kind mapping) and the kind · location
+  caption parts.
+- Hover follows the probe's hover states, with no lift, glow or CSS transitions.
+- No transition engine, Edge Focus rendering, View UI or separate layout was added.
+- **Width fix:** the hidden kind badge kept its width (and the title-row gap) in React Flow but not in WebGL; now it
+  keeps only its height.
+- **Measured bounds** — React Flow card vs WebGL card at the same camera and state:
+
+  | | cards | dx / dy / dw / dh (px) |
+  |---|---|---|
+  | Hono, dark | 7 | 0 / 0 / 0 / 0 |
+  | Hono, light | 38 | 0 / 0 / 0 / 0 |
+  | small | 3 | 0 / 0 / 0 / 0 |
+
+  Icons: 18 px, at the card's left padding.
+- So **G.1b's adaptive layout is what React Flow draws** (same positions, 0 px).
+
+## 3. Background
+
+- The WebGL dot tile (TilingSprite, its texture and mipmaps) and React Flow's `<Background>` are removed. Both show
+  the theme's solid `--canvasBg` (editor background), in dark and light.
+- The SVG export canvas keeps its own `<Background>`.
+- The WebGL JPG export used to draw the dots from the scene; it no longer does. Its background colour and transparency
+  parameters are unchanged.
+- **Frame time:** no change is claimed. Hono p50 / p95 8.3 / 8.4–8.5 ms, the same as G.1a. Frames over 16.7 ms: 0.1 %
+  pan, 1.6 % level changes (G.1a: 0.7 %), 0.4 % group toggles. One run each; within noise.
+
+## 4. Overlays and header
+
+**Overlays** share one neutral surface, a hairline ring and a minimal shadow:
+- the control column (28 px buttons, no scale-on-hover, accent only when active);
+- the Root panel;
+- the analyzer notice: compact, under the Root panel, 2 lines;
+- the trace stepper (no inline blue styles);
+- the selection banner;
+- the compatibility notice.
+
+The Root panel covers 3 % of the canvas.
+
+**Header:** logo (no "Cogic" text; existing logo files) → search (takes the free width; 49 % of the header) →
+Download (icon) → Trace (icon and label, tinted when on) → Generate (the only filled button).
+- **Auto Layout removed:** it only called Fit Graph (500 ms vs 400 ms), a duplicate. Fit stays, and Re-layout
+  (different: it changes the layout profile) stays.
+- **File picker, Depth and Refresh:** the required order has no slot for them, and the spec lists the Root File panel
+  and the Depth control as canvas overlays. So they moved into the canvas **Root panel**, with the current root and
+  Clear root. Same elements and handlers, drawn by the Topbar through a portal; no function was dropped.
+
+## 5. FiltersBar
+
+- Filters and View share a line when both fit. Otherwise the whole View group moves to the next line and its divider
+  is hidden. Very narrow widths also wrap buttons inside a group.
+- The decision uses the groups' own content widths, so it cannot oscillate.
+- Kinds, labels, the radiogroup and the Auto level label are unchanged.
+
+Measured, zoomed in (1.2) on a selected node:
+
+| width | View | divider | overflow / clipped | layout, profile, zoom, selection |
+|---|---|---|---|---|
+| 1,502 px (editor maximised) | same line | shown | none | unchanged |
+| 902 px | same line | shown | none | unchanged |
+| 731 px | next line | hidden | none | unchanged |
+| 542 px | next line | hidden | none | unchanged |
+
+## 6. Verification (real VS Code; Hono with `context.ts` open, and the small fixture)
+
+| check | Hono | small |
+|---|---|---|
+| 19 context loss restored: stays WebGL, no notice, camera 0 px, drawn = layout | pass | pass |
+| 20 lost context → React Flow: state identical, camera 0 px, 12 nodes / 43 edges (small 5 / 12), notice, renderers released | pass | pass |
+| 21 Retry WebGL: **~140 ms**, camera 0 px vs before the fallback, no analysis, notice gone | pass | pass |
+| 22 render error → fallback; retry fails in a frame, then at init (renderers released each time); double-click = 1 attempt; then success | pass | pass |
+| 23 failure during a level animation: React Flow shows the chosen level (not empty), WebGL resumes it after Retry | pass | pass |
+| 24 explicit React Flow: no notice; 3 more fail / retry cycles (124–171 ms); renderers 1 alive; memory flat | pass | pass |
+| 25 dark / light, WebGL vs React Flow bounds 0 px | pass | pass |
+| 26 header order, Download menu, Trace on / off, Root panel, FiltersBar widths, stable exploration | pass | pass |
+| 27 Generate: a new analysis, profile kept | pass | not run |
+
+- 0 page errors after the icon fix.
+- Memory over 3 cycles (Hono): heap 25 → 26 MiB, renderers 609 → 562 MB, GPU 169 → 140 MB.
+- Renderer ledger: created − destroyed = 1 throughout.
+
+**Layout profile across a webview reload (policy, recorded):**
+- the Cogic panel has `retainContextWhenHidden: true`, so hiding or switching tabs keeps the profile;
+- a real reload (Reload Webviews, moving Cogic, a restart) builds a new webview, which takes a new profile from its
+  first canvas;
+- nothing is persisted, and no persistence was added.
+
+## 7. Visual results — `Desktop\Cogic-Semantic-Zoom\P17-G1C\`
+
+- WebGL and React Flow, dark and light: `webgl-dark`, `reactflow-dark`, `webgl-light`, `reactflow-light`;
+- the final header, also with Trace on: `header`, `header-trace-on`;
+- the FiltersBar at three widths: `filters-wide`, `filters-narrow`, `filters-very-narrow`;
+- the Root panel: `root-panel`;
+- the fallback notice: `fallback-notice`;
+- Retry WebGL: `retry-success`, `retry-failed`.
+
+`fallback-notice` and `retry-success` are the same camera and selection before and after the switch.
+
+## 8. Not verified / carried over to P17-G.2
+
+- **Not verified:**
+  - a Retry after a *chunk* load failure (that fault is fixed at load);
+  - a real export file after the background change (only the Download menu was opened);
+  - aggregate badge world-space scaling on React Flow (existing `AggregateBadgeScale`, not measured here);
+  - the icon's vertical position against WebGL's painted icon (left and size match; the top was checked visually);
+  - G.1b's Inspector resize and move check was not re-run here. Canvas resizes from the window and the editor were
+    re-verified in check 26.
+- **Carried to P17-G.2:**
+  - 650-node fixture;
+  - CSP full regression;
+  - VS Code-hosted unit tests;
+  - long-run memory;
+  - full integration;
+  - Hono's unverified click scenarios;
+  - edge and label rebuild cost (a transition frame now costs 5.7 ms, at most 21 ms).
+
+E2E: about 17 of 30 minutes. Memory guard 500 MiB kept, no waits, no retries; no user processes stopped.
+
+---
+
 # P17-G.1b — Adaptive initial layout & stable exploration (handoff)
 
 Branch `feat/p17g1b-adaptive-layout` from #77 (Draft). Draft; do not merge. Flags stay off by default (enabled only in

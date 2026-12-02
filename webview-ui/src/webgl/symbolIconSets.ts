@@ -153,7 +153,7 @@ export const SYMBOL_ICONS: Record<SymbolIconKind, SymbolIcon> = {
     "mode": "stroke"
    },
    {
-    "d": "M3.29L7L12L12L20.71L7",
+    "d": "M3.29 7L12 12L20.71 7",
     "mode": "stroke"
    },
    {

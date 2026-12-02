@@ -35,10 +35,33 @@
 
 .viewControl {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
   min-width: 0;
+}
+
+/* P17-G.1c: the View group moves as a unit; its divider only separates groups on the same line */
+.filtersGroup {
+  width: max-content;
+  max-width: 100%;
+}
+
+.viewGroup {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filtersBar[data-view-wrapped="true"] .viewGroup {
+  flex-basis: 100%;
+}
+
+.filtersBar[data-view-wrapped="true"] .filtersDivider {
+  display: none;
 }
 
 .viewControl .filtersLabel {

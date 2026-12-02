@@ -1,6 +1,9 @@
 // import "./../App.css";
 import "reactflow/dist/style.css";
 import "./CanvasPane.css";
+// P17-G.1c: the graph design (.cgDesign) is shared with React Flow, the compatibility renderer, so it loads with the
+// main bundle (it used to arrive with the WebGL chunk only).
+import "../webgl/webgl.css";
 import {
   memo,
   useCallback,
@@ -38,6 +41,8 @@ import {
   Crosshair,
   Focus as FocusIcon,
   Loader2,
+  RotateCcw,
+  TriangleAlert,
   Network,
   Sigma,
   ZoomIn,
@@ -71,6 +76,9 @@ import {
   type FocusNeighborhood,
 } from "../../../src/shared/focusNeighborhood";
 import { classCardHeight, CODE_CARD } from "../../../src/shared/graphSizeSpec";
+import { splitSymbolCaption, CAPTION_SEPARATOR } from "../../../src/shared/symbolCaption";
+import { ICON_STROKE_PX, symbolIconKind } from "../webgl/symbolIcons";
+import { SYMBOL_ICONS, type SymbolIconKind } from "../webgl/symbolIconSets";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
@@ -658,6 +666,43 @@ function buildDiagnosticSummaryByNode(
   return summaries;
 }
 
+/**
+ * P17-G.1c: the symbol icon of a React Flow card, from the same Lucide glyph data and kind mapping WebGL paints
+ * (symbolIconSets / symbolIconKind): one small inline SVG, strokes only. Its square is placed by webgl.css
+ * (.cgNodeIcon) inside the card's left padding; the vertical slot is measured once from the first card
+ * (--cg-icon-top), not per card.
+ */
+let iconTopMeasured = false;
+function SymbolIconSvg({ kind }: { kind: SymbolIconKind }) {
+  const icon = SYMBOL_ICONS[kind];
+  const [vx, vy, vw, vh] = icon.viewBox;
+  const stroke = (ICON_STROKE_PX * vw) / 18;
+  return (
+    <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} focusable="false" aria-hidden="true">
+      {icon.parts.map((part, i) =>
+        part.mode === "stroke" ? (
+          <path key={i} d={part.d} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" opacity={part.alpha ?? 1} />
+        ) : (
+          <path key={i} d={part.d} fill="currentColor" opacity={part.alpha ?? 1} />
+        ),
+      )}
+    </svg>
+  );
+}
+
+/** Kind · location as separate parts (styled by .cgDesign), the same split WebGL paints. */
+function Caption({ text, prefix }: { text: string; prefix: "cgNode" | "cgChild" }) {
+  const { kind, location } = splitSymbolCaption(text);
+  if (!kind) return <>{text}</>;
+  return (
+    <>
+      <span className={`${prefix}Kind`}>{kind}</span>
+      <span className={`${prefix}Sep`}>{CAPTION_SEPARATOR}</span>
+      <span className={`${prefix}Loc`}>{location}</span>
+    </>
+  );
+}
+
 function CodeNode({
   data,
   selected,
@@ -666,6 +711,20 @@ function CodeNode({
   selected?: boolean;
 }) {
   const isSelected = Boolean(selected || data.selected);
+  const iconRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (iconTopMeasured) return;
+    const card = iconRef.current?.parentElement;
+    if (!card?.closest(".cgDesign")) return;
+    const sub = card.querySelector<HTMLElement>(":scope > .cgNodeSub");
+    const top = card.querySelector<HTMLElement>(":scope > .cgNodeTop");
+    if (!sub || !top || !sub.offsetHeight) return;
+    // Centre of the caption + name block, in the card's padding box (offsetTop ignores the zoom transform).
+    const a = Math.min(sub.offsetTop, top.offsetTop);
+    const b = Math.max(sub.offsetTop + sub.offsetHeight, top.offsetTop + top.offsetHeight);
+    document.documentElement.style.setProperty("--cg-icon-top", `${((a + b) / 2 - 9).toFixed(2)}px`);
+    iconTopMeasured = true;
+  }, []);
   const badge =
     data.kind === "interface"
       ? data.subkind
@@ -744,7 +803,10 @@ function CodeNode({
           {badge ? <div className="cgBadge">{badge.toUpperCase()}</div> : null}
         </div>
       </div>
-      <div className="cgNodeSub" title={data.subtitle}>{data.subtitle}</div>
+      <div className="cgNodeSub" title={data.subtitle}><Caption text={data.subtitle} prefix="cgNode" /></div>
+      <div className="cgNodeIcon" ref={iconRef} aria-hidden="true">
+        <SymbolIconSvg kind={symbolIconKind(getNodeToneClass(data), data.kind)} />
+      </div>
       {data.childItems?.length ? (
         <div className="cgChildList">
           <div className="cgChildListHeader">
@@ -809,7 +871,7 @@ function CodeNode({
                   <div className="cgChildBadge">{child.kind.toUpperCase()}</div>
                 </div>
               </div>
-              <div className="cgChildSub">{child.subtitle}</div>
+              <div className="cgChildSub"><Caption text={child.subtitle} prefix="cgChild" /></div>
             </div>
           ))}
         </div>
@@ -1939,7 +2001,7 @@ export const CanvasPane = memo(function CanvasPane({
   onTracePrev,
   onTraceNext,
   onTraceFinish,
-  autoLayoutTick,
+  onRootSlot,
   workspaceRoot,
   onOpenScaffoldModal,
   onRegisterSnapshotExporter,
@@ -1974,13 +2036,74 @@ export const CanvasPane = memo(function CanvasPane({
   }
   const webglSnapshotRef = useRef<WebglSnapshot | null>(null);
   const fallbackViewportRef = useRef<Viewport | null>(null);
-  const [webglFailed, setWebglFailed] = useState(false);
+  // P17-G.1c: why WebGL stopped (null while it runs). A fallback keeps every exploration state here and in App; only
+  // the drawing moves to React Flow, the compatibility renderer, until the user retries.
+  const [webglFailure, setWebglFailure] = useState<WebglFailure | null>(null);
+  const webglFailed = webglFailure !== null;
   const activeWebgl = renderer === "webgl" && !webglFailed;
+  /** Retry WebGL: pending until the new scene has drawn; one attempt at a time; never retried automatically. */
+  const [retryState, setRetryState] = useState<"idle" | "pending">("idle");
+  const retryRef = useRef<{ startedAt: number; viewport: Viewport | null } | null>(null);
+  const webglErrorHandledRef = useRef(false);
+  const recoveryLogRef = useRef<Array<{ event: string; reason?: string; ms?: number; at: number }>>([]);
+  const failWebgl = useCallback((error: unknown, stage: WebglFailure["stage"]) => {
+    const retry = retryRef.current;
+    retryRef.current = null;
+    setRetryState("idle");
+    const failure: WebglFailure = {
+      stage,
+      message: describeWebglFailure(error, stage),
+      retryFailed: Boolean(retry),
+      at: Date.now(),
+    };
+    recoveryLogRef.current.push({ event: retry ? "retry-failed" : "fallback", reason: String(error).slice(0, 200), ms: retry ? Math.round(performance.now() - retry.startedAt) : undefined, at: failure.at });
+    // A failing frame can report more than once before the scene unmounts: keep the first report.
+    setWebglFailure((current) => current ?? failure);
+  }, []);
+  /** The retried scene counts as recovered once it has drawn frames with the graph in it; a failure before that
+   *  (init, first frames) goes back to React Flow through failWebgl. */
+  const confirmRetry = useCallback((retry: { startedAt: number }) => {
+    let frames = 0;
+    const tick = () => {
+      if (retryRef.current !== retry) return; // failed meanwhile, or superseded
+      const s = window.__cogicWebglStats;
+      if (s && s.frames > 1 && (s.nodes > 0 || !hasData)) {
+        retryRef.current = null;
+        const ms = Math.round(performance.now() - retry.startedAt);
+        recoveryLogRef.current.push({ event: "retry-ok", ms, at: Date.now() });
+        pushWebviewDebugEvent("canvas.webgl.retry", { ok: true, ms });
+        setRetryState("idle");
+        return;
+      }
+      if (++frames > 600) {
+        failWebgl(new Error("WebGL did not draw after a retry"), "init");
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, [failWebgl, hasData]);
+  /** Retry WebGL: the same graph (no new analysis), the camera React Flow shows now, every exploration state kept. */
+  const retryWebgl = useCallback(() => {
+    if (retryRef.current || !webglFailure) return; // one attempt at a time; repeated clicks are ignored
+    retryRef.current = { startedAt: performance.now(), viewport: rfRef.current?.getViewport() ?? null };
+    recoveryLogRef.current.push({ event: "retry", reason: webglFailure.stage, at: Date.now() });
+    pushWebviewDebugEvent("canvas.webgl.retry", { stage: webglFailure.stage });
+    setRetryState("pending");
+    webglErrorHandledRef.current = false;
+    setWebglFailure(null);
+  }, [webglFailure]);
   const exportFlowRef = useRef<HTMLDivElement | null>(null);
   const [exportFlow, setExportFlow] = useState<{ onInit: (instance: ReactFlowInstance) => void } | null>(null);
 
   useEffect(() => {
-    if (renderer !== "webgl") setWebglFailed(false);
+    // Choosing React Flow (or WebGL again) in settings is not a failure: no notice, no pending retry.
+    webglErrorHandledRef.current = false;
+    if (renderer !== "webgl") {
+      setWebglFailure(null);
+      retryRef.current = null;
+      setRetryState("idle");
+    }
   }, [renderer]);
   // P16-D: the WebGL chunk loads on demand. Until it arrives the canvas area stays empty (the graph and its
   // React state live here, not in the renderer); a failed load uses the existing fallback to React Flow.
@@ -2005,13 +2128,13 @@ export const CanvasPane = memo(function CanvasPane({
       (error: unknown) => {
         if (cancelled) return;
         pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error), stage: "chunk" });
-        setWebglFailed(true);
+        failWebgl(error, "chunk");
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [activeWebgl, webglModule, hasData]);
+  }, [activeWebgl, webglModule, hasData, failWebgl]);
   const PixiGraphCanvas = webglModule?.PixiGraphCanvas ?? null;
   const profileTimes = useRef({ nodesMs: 0, drawnEdgesMs: 0, edgesMs: 0 });
   const explorationViewportRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
@@ -3322,6 +3445,8 @@ export const CanvasPane = memo(function CanvasPane({
         // The analyzed relations of the current (filtered) graph, so a harness can check the scope independently.
         relations: (filteredGraph?.edges ?? []).map((e) => [e.id, e.source, e.target, e.kind]),
       },
+      // P17-G.1c: renderer recovery (why WebGL stopped, a pending retry, and the fallback / retry history).
+      webglRecovery: { renderer, active: activeWebgl ? "webgl" : "reactflow", failure: webglFailure, retry: retryState, log: [...recoveryLogRef.current] },
       // P17-G.1b (profile-only): the current profile, and a comparison of layouts for the current state.
       layoutProfile,
       // P17-E layout: canonical boxes of the current state, their consistency, and the last layout change (the
@@ -3929,12 +4054,6 @@ export const CanvasPane = memo(function CanvasPane({
 
   useEffect(() => {
     if (!ENABLE_AUTO_VIEWPORT_EFFECTS) return;
-    // Auto layout keeps its own role, but finishes by reframing the full graph.
-    fitGraphView(rfRef.current, 500);
-  }, [autoLayoutTick]);
-
-  useEffect(() => {
-    if (!ENABLE_AUTO_VIEWPORT_EFFECTS) return;
     const inst = rfRef.current;
     if (!inst || !traceVisible || !traceFocusEvent || traceCursor <= 0) return;
 
@@ -4172,47 +4291,22 @@ export const CanvasPane = memo(function CanvasPane({
       </div>
     );
 
+  // P17-G.1c: the trace stepper on the shared overlay surface (no inline colours). The button texts stay ("<-", "->",
+  // "끝"): they are its accessible names.
   const renderTraceControls = () => (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "8px 10px",
-        borderRadius: 12,
-        border: "1px solid rgba(56,189,248,0.35)",
-        background: "rgba(8,18,38,0.82)",
-      }}
-    >
-      <button
-        className="btnGhost"
-        onClick={onTracePrev}
-        disabled={traceCursor <= 0}
-        style={{ padding: "6px 10px", opacity: traceCursor <= 0 ? 0.45 : 1 }}
-      >
+    <div className="cgTraceControls">
+      <button className="btnGhost cgTraceStep" onClick={onTracePrev} disabled={traceCursor <= 0}>
         {"<-"}
       </button>
-      <div className="mono" style={{ fontSize: 12, minWidth: 90, textAlign: "center" }}>
+      <div className="mono cgTraceCount">
         {traceCursor} / {traceTotal}
       </div>
       {isTraceAtEnd ? (
-        <button
-          className="btnGhost"
-          onClick={onTraceFinish}
-          style={{ padding: "6px 10px" }}
-        >
+        <button className="btnGhost cgTraceStep" onClick={onTraceFinish}>
           끝
         </button>
       ) : (
-        <button
-          className="btnGhost"
-          onClick={onTraceNext}
-          disabled={traceCursor >= traceTotal}
-          style={{
-            padding: "6px 10px",
-            opacity: traceCursor >= traceTotal ? 0.45 : 1,
-          }}
-        >
+        <button className="btnGhost cgTraceStep" onClick={onTraceNext} disabled={traceCursor >= traceTotal}>
           {"->"}
         </button>
       )}
@@ -4326,17 +4420,10 @@ export const CanvasPane = memo(function CanvasPane({
                 ) : null}
               </div>
 
-              {/* Root bar (kept; currently not applied to layout in this file) */}
-              {rootTarget ? (
-                <div className="rootBanner canvasOverlay">
-                  <div className="rootText">
-                    Root {rootTarget.kind}: <b>{baseName(rootTarget.path)}</b>
-                  </div>
-                  <button className="btnGhost" onClick={onClearRoot}>
-                    Clear root
-                  </button>
-                </div>
+              {renderer === "webgl" && (webglFailure || retryState === "pending") ? (
+                <CompatibilityNotice failure={webglFailure} pending={retryState === "pending"} onRetry={retryWebgl} />
               ) : null}
+
 
               {notice ? (
                 <div
@@ -4390,23 +4477,7 @@ export const CanvasPane = memo(function CanvasPane({
               ) : null}
 
               {traceVisible ? (
-                <div
-                  className="canvasOverlay"
-                  style={{
-                    position: "absolute",
-                    left: "50%",
-                    bottom: 14,
-                    transform: "translateX(-50%)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "8px 10px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(56,189,248,0.35)",
-                    background: "rgba(8,18,38,0.82)",
-                    zIndex: 5000,
-                  }}
-                >
+                <div className="cgTraceDock canvasOverlay">
                   {renderTraceControls()}
                 </div>
               ) : null}
@@ -4416,6 +4487,21 @@ export const CanvasPane = memo(function CanvasPane({
 
   return (
     <section className="canvas" onContextMenu={handleCanvasContextMenu}>
+      {/* P17-G.1c Root panel: the root file, depth and refresh (drawn here by the Topbar) and the current root. One
+          compact panel at the top left for both renderers and the empty state. */}
+      <div className="cgRootPanel canvasOverlay">
+        <div className="cgRootPanelSlot" ref={onRootSlot} />
+        {rootTarget ? (
+          <div className="rootBanner">
+            <span className="rootText">
+              <span className="cgRootCaption">Root {rootTarget.kind}</span> <b>{baseName(rootTarget.path)}</b>
+            </span>
+            <button className="btnGhost" onClick={onClearRoot}>
+              Clear root
+            </button>
+          </div>
+        ) : null}
+      </div>
       {!hasData ? (
         loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
       ) : (
@@ -4430,10 +4516,18 @@ export const CanvasPane = memo(function CanvasPane({
               transitionKind={transitionKind}
               onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
               onError={(error) => {
-                fallbackViewportRef.current = rfRef.current?.getViewport() ?? null;
+                // P17-G.1c: only the first report of a failure counts. A failing scene can report again from later
+                // frames before it unmounts; that must not replace the camera saved for React Flow.
+                if (webglErrorHandledRef.current) return;
+                webglErrorHandledRef.current = true;
+                // P17-G.1c: the camera's destination, not a frame of its animation: React Flow draws the final layout at
+                // once, and a mid-animation camera of a level change could look at an empty part of it (the 0-node fallback).
+                // A failed retry returns to the camera React Flow showed when the retry started (the new scene may have
+                // failed before it took that camera over).
+                fallbackViewportRef.current = retryRef.current?.viewport ?? (rfRef.current as { getTargetViewport?: () => Viewport } | null)?.getTargetViewport?.() ?? rfRef.current?.getViewport() ?? null;
                 // P17-F.1: the stack and the scene's context-loss count say whether this was an exception or a lost context.
-                pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error), stack: error instanceof Error ? (error.stack ?? null)?.slice(0, 2000) : null, contextLost: window.__cogicWebglStats?.contextLost ?? null, transitions: window.__cogicWebglStats?.transitions ?? null });
-                setWebglFailed(true);
+                pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error), stack: error instanceof Error ? (error.stack ?? null)?.slice(0, 2000) : null, contextLost: window.__cogicWebglStats?.contextLost ?? null, transitions: window.__cogicWebglStats?.transitions ?? null, retry: Boolean(retryRef.current) });
+                failWebgl(error, /did not recover/.test(String(error)) ? "context" : retryRef.current && !window.__cogicWebglStats ? "init" : "render");
               }}
               nodes={displayNodes}
               edges={edges}
@@ -4454,10 +4548,13 @@ export const CanvasPane = memo(function CanvasPane({
                   renderedEdges: edges.length,
                   visibleHasData,
                 });
-                const kept = takeSwitchViewport();
+                // P17-G.1c: a retry returns to the camera React Flow showed (no fit, no new analysis).
+                const retry = retryRef.current;
+                const kept = retry?.viewport ?? takeSwitchViewport();
                 if (kept) void inst.setViewport(kept);
                 else if (ENABLE_AUTO_VIEWPORT_EFFECTS) fitGraphView(inst, 0);
                 semanticZoom.attach("webgl", kept?.zoom ?? inst.getZoom());
+                if (retry) confirmRetry(retry);
               }}
             >
               {canvasOverlays}
@@ -4466,6 +4563,9 @@ export const CanvasPane = memo(function CanvasPane({
           <ReactFlowProvider key={`provider:recovery:${recoveryTick}`}>
             <ReactFlow
               key={`flow:recovery:${recoveryTick}`}
+              // P17-G.1c: React Flow is the compatibility renderer: the WebGL graph design (webgl.css .cgDesign), its
+              // symbol icons and captions; no transition engine, Edge Focus rendering or View UI here.
+              className="cgDesign cgCompat"
               nodes={displayNodes}
               edges={edges}
               nodeTypes={nodeTypes}
@@ -4501,7 +4601,14 @@ export const CanvasPane = memo(function CanvasPane({
                 const fallbackViewport = fallbackViewportRef.current;
                 fallbackViewportRef.current = null;
                 const kept = takeSwitchViewport();
-                const restored = fallbackViewport ?? kept;
+                let restored = fallbackViewport ?? kept;
+                // P17-G.1c safeguard: a restored camera that shows no node of the layout at all is not kept (it would
+                // leave an empty canvas); the graph is framed instead and the event logged.
+                const pane = canvasFlowRef.current?.getBoundingClientRect();
+                if (restored && pane && layoutBoxes.size && !viewShowsAnyBox(restored, pane.width, pane.height, layoutBoxes)) {
+                  pushWebviewDebugEvent("canvas.reactflow.emptyView", { viewport: restored, boxes: layoutBoxes.size });
+                  restored = null;
+                }
                 if (restored) {
                   void inst.setViewport(restored);
                   restoredCameraArmRef.current?.(restored);
@@ -4517,7 +4624,6 @@ export const CanvasPane = memo(function CanvasPane({
               <KeepRestoredCamera armRef={restoredCameraArmRef} restoringRef={restoringCameraRef} />
               <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} />
               <AggregateBadgeScale containerRef={canvasFlowRef} suspended={renderAllForExport} />
-              <Background gap={24} size={1} />
               {canvasOverlays}
             </ReactFlow>
           </ReactFlowProvider>
@@ -4600,7 +4706,8 @@ type Props = {
   onTracePrev: () => void;
   onTraceNext: () => void;
   onTraceFinish: () => void;
-  autoLayoutTick: number;
+  /** P17-G.1c: receives the Root panel slot, where the Topbar draws the file, depth and refresh controls. */
+  onRootSlot?: (element: HTMLElement | null) => void;
   workspaceRoot?: string | null;
   onOpenScaffoldModal?: (args: {
     clientX: number;
@@ -4628,6 +4735,43 @@ type Props = {
   onEdgeFocusChange?: (next: EdgeFocus) => void;
   onRegisterSnapshotExporter?: (exporter: ((format: SnapshotFormat) => Promise<string>) | null) => void;
 };
+
+/** P17-G.1c: whether a camera shows any part of any layout box (world boxes, screen size in px). */
+function viewShowsAnyBox(vp: Viewport, width: number, height: number, boxes: ReadonlyMap<string, LayoutBox>): boolean {
+  const x0 = -vp.x / vp.zoom, y0 = -vp.y / vp.zoom, x1 = x0 + width / vp.zoom, y1 = y0 + height / vp.zoom;
+  for (const b of boxes.values()) if (b.x < x1 && b.x + b.w > x0 && b.y < y1 && b.y + b.h > y0) return true;
+  return false;
+}
+
+/** P17-G.1c: why WebGL stopped. The message is for people; the error and its stack stay in the diagnostics log. */
+export type WebglFailure = { stage: "context" | "render" | "init" | "chunk"; message: string; retryFailed: boolean; at: number };
+
+function describeWebglFailure(error: unknown, stage: WebglFailure["stage"]): string {
+  void error;
+  switch (stage) {
+    case "context": return "The graphics context was lost and did not come back.";
+    case "chunk": return "The WebGL renderer could not be loaded.";
+    case "init": return "WebGL could not start.";
+    default: return "WebGL stopped after a rendering error.";
+  }
+}
+
+/** P17-G.1c: compact, non-modal notice while React Flow draws because WebGL failed (never for a chosen React Flow). */
+function CompatibilityNotice({ failure, pending, onRetry }: { failure: WebglFailure | null; pending: boolean; onRetry: () => void }) {
+  return (
+    <div className="cgCompatNotice canvasOverlay" role="status" aria-live="polite" data-state={pending ? "retrying" : failure?.retryFailed ? "retry-failed" : "fallback"} data-stage={failure?.stage ?? ""}>
+      {pending ? <Loader2 size={14} className="spin cgCompatNoticeIcon" /> : <TriangleAlert size={14} className="cgCompatNoticeIcon" />}
+      <div className="cgCompatNoticeText">
+        <span className="cgCompatNoticeTitle">{pending ? "Restarting WebGL…" : failure?.retryFailed ? "Retry failed · compatibility mode" : "Compatibility mode"}</span>
+        {!pending && failure ? <span className="cgCompatNoticeDetail">{failure.message}</span> : null}
+      </div>
+      <button type="button" className="cgCompatRetry" onClick={onRetry} disabled={pending} aria-disabled={pending} title="Start the WebGL renderer again with the same graph">
+        <RotateCcw size={13} />
+        Retry WebGL
+      </button>
+    </div>
+  );
+}
 
 export type SemanticViewStatus = {
   applied: SemanticLod | null;

@@ -1270,3 +1270,360 @@
 .cgFocusBar--paused .cgFocusBarChips {
   opacity: 0.6;
 }
+
+/*
+ * P17-G.1c canvas overlays, on the WebGL graph design: one neutral surface a step off the canvas, a hairline ring, a
+ * minimal contact shadow; compact 28 px buttons; accent only for active states. Function and meaning unchanged.
+ */
+.canvas {
+  --cg-ov-surface: color-mix(in srgb, var(--vscode-editor-background, #1e1e1e) 92%, var(--vscode-editor-foreground, #ccc) 8%);
+  --cg-ov-ring: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 14%, transparent);
+  --cg-ov-shadow: 0 1px 3px color-mix(in srgb, black 18%, transparent);
+  --cg-ov-hover: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 8%, transparent);
+  --cg-ov-muted: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 58%, transparent);
+}
+
+body.vscode-light .canvas {
+  --cg-ov-ring: color-mix(in srgb, var(--vscode-editor-foreground, #333) 18%, transparent);
+  --cg-ov-shadow: 0 1px 3px color-mix(in srgb, black 10%, transparent);
+}
+
+/* zoom, focus, fit and re-layout: one slim column */
+.canvasControls {
+  right: 12px;
+  top: 12px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--cg-ov-surface);
+  box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
+}
+
+.canvasControls .iconBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 80%, transparent);
+  transition: background 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.canvasControls .iconBtn > svg {
+  transform: none;
+}
+
+.canvasControls .iconBtn:hover {
+  transform: none;
+  background: var(--cg-ov-hover);
+  color: var(--vscode-editor-foreground, #ccc);
+}
+
+.canvasControls .iconBtn--active,
+.canvasControls .iconBtn--active:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: color-mix(in srgb, var(--accent) 72%, var(--vscode-editor-foreground, #ccc));
+}
+
+/* Root panel: root file, depth, refresh, and the current root */
+.cgRootPanel {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 72px);
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--cg-ov-surface);
+  box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
+  color: var(--vscode-editor-foreground, #ccc);
+  font-size: 12px;
+}
+
+.cgRootPanel:not(:has(.cgRootControls)):not(:has(.rootBanner)) {
+  display: none;
+}
+
+.cgRootPanelSlot,
+.cgRootControls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cgRootPanel .projectPicker,
+.cgRootPanel .depthControl {
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vscode-editor-foreground, #ccc);
+}
+
+.cgRootPanel .projectPicker:hover,
+.cgRootPanel .projectPicker--open,
+.cgRootPanel .depthControl:hover {
+  filter: none;
+  background: var(--cg-ov-hover);
+}
+
+.cgRootPanel .projectPicker {
+  gap: 6px;
+  padding: 0 8px;
+  max-width: 280px;
+}
+
+.cgRootPanel .projectPickerIcon {
+  width: 14px;
+  height: 14px;
+  color: var(--cg-ov-muted);
+  flex: 0 0 auto;
+}
+
+.cgRootPanel .projectName {
+  max-width: 200px;
+}
+
+.cgRootPanel .depthControl {
+  gap: 6px;
+  padding: 0 4px 0 10px;
+  box-shadow: -1px 0 0 var(--cg-ov-ring);
+  border-radius: 0 6px 6px 0;
+}
+
+.cgRootPanel .depthSelect {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--vscode-editor-foreground, #ccc);
+}
+
+.depthCaption,
+.cgRootCaption {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cg-ov-muted);
+}
+
+.cgRootPanel .cgRootRefresh {
+  width: 28px;
+  height: 28px;
+  color: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 80%, transparent);
+}
+
+.cgRootPanel .cgRootRefresh:hover {
+  background: var(--cg-ov-hover);
+}
+
+.cgRootPanel .rootBanner {
+  position: static;
+  gap: 6px;
+  padding: 0 2px 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: -1px 0 0 var(--cg-ov-ring);
+}
+
+/* shared compact buttons on the canvas */
+.canvas .btnGhost {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--cg-ov-surface);
+  box-shadow: 0 0 0 1px var(--cg-ov-ring);
+  color: var(--vscode-editor-foreground, #ccc);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.canvas .btnGhost:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--cg-ov-surface) 88%, var(--vscode-editor-foreground, #ccc) 12%);
+}
+
+.canvas .btnGhost:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cgRootPanel .btnGhost {
+  box-shadow: none;
+  background: transparent;
+}
+
+.cgRootPanel .btnGhost:hover {
+  background: var(--cg-ov-hover);
+}
+
+.selectionBanner {
+  left: 12px;
+  bottom: 12px;
+}
+
+.selectionBanner .btnGhost {
+  box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
+}
+
+/* analysis notices: compact, under the Root panel, so the top centre of the graph stays clear */
+.canvasNotice:not(.canvasNotice--inline) {
+  left: 12px;
+  top: 50px;
+  transform: none;
+  min-width: 0;
+  max-width: min(440px, calc(100% - 72px));
+}
+
+.canvasNotice {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--cg-ov-surface);
+  box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
+}
+
+.canvasNotice--warning {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warning) 45%, transparent), var(--cg-ov-shadow);
+}
+
+.canvasNotice--error {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--error) 50%, transparent), var(--cg-ov-shadow);
+}
+
+.canvasNoticeTitle {
+  font-weight: 600;
+}
+
+.canvasNoticeDetail {
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--cg-ov-muted);
+}
+
+.canvasLoading {
+  border: 0;
+  border-radius: 8px;
+  background: var(--cg-ov-surface);
+  box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
+}
+
+.canvasLoadingIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+}
+
+.canvasLoadingTitle {
+  font-weight: 600;
+}
+
+/* trace stepper */
+.cgTraceDock {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--cg-ov-surface);
+  box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
+}
+
+.cgTraceControls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.canvas .cgTraceStep {
+  padding: 4px 10px;
+  box-shadow: none;
+  background: transparent;
+}
+
+.canvas .cgTraceStep:hover:not(:disabled) {
+  background: var(--cg-ov-hover);
+}
+
+.cgTraceCount {
+  min-width: 72px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--vscode-editor-foreground, #ccc);
+}
+
+/* compatibility mode (WebGL failed; never shown for a chosen React Flow) */
+.cgCompatNotice {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, calc(100% - 24px));
+  padding: 5px 5px 5px 10px;
+  border-radius: 8px;
+  background: var(--cg-ov-surface);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warning) 40%, var(--cg-ov-ring)), var(--cg-ov-shadow);
+  color: var(--vscode-editor-foreground, #ccc);
+  font-size: 12px;
+}
+
+.cgCompatNoticeIcon {
+  flex: 0 0 auto;
+  color: color-mix(in srgb, var(--warning) 80%, var(--vscode-editor-foreground, #ccc));
+}
+
+.cgCompatNotice[data-state="retrying"] .cgCompatNoticeIcon {
+  color: var(--cg-ov-muted);
+}
+
+.cgCompatNoticeText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cgCompatNoticeTitle {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cgCompatNoticeDetail {
+  font-size: 11px;
+  color: var(--cg-ov-muted);
+}
+
+.cgCompatRetry {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--cg-ov-hover);
+  color: var(--vscode-editor-foreground, #ccc);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.cgCompatRetry:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vscode-editor-foreground, #ccc) 14%, transparent);
+}
+
+.cgCompatRetry:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

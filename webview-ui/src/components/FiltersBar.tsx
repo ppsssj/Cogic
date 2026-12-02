@@ -1,5 +1,5 @@
 // import "./../App.css";
-import type { KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Check } from "lucide-react";
 import "./FiltersBar.css";
 import type { SemanticLod, SemanticViewMode } from "../../../src/shared/semanticZoom";
@@ -107,6 +107,34 @@ function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
 }
 
 export function FiltersBar({ active, onChange, view }: Props) {
+  // P17-G.1c: Filters and View share one line when both fit; otherwise the whole View group (with its divider) moves
+  // to the next line and the divider is hidden. Decided from the groups' own content widths (max-content, capped at
+  // the bar), which do not depend on where the groups sit, so the decision cannot oscillate.
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const filtersRef = useRef<HTMLDivElement | null>(null);
+  const viewRef = useRef<HTMLDivElement | null>(null);
+  const [viewWrapped, setViewWrapped] = useState(false);
+  const hasView = Boolean(view);
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar || !hasView) return;
+    const measure = () => {
+      const cs = getComputedStyle(bar);
+      const available = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const gap = parseFloat(cs.columnGap) || 0;
+      const f = filtersRef.current?.getBoundingClientRect().width ?? 0;
+      const v = viewRef.current?.querySelector(".viewControl")?.getBoundingClientRect().width ?? 0;
+      const divider = 13; // 1 px line + 6 px margin either side
+      setViewWrapped(f + gap + divider + gap + v > available + 0.5);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    if (filtersRef.current) ro.observe(filtersRef.current);
+    const vc = viewRef.current?.querySelector(".viewControl");
+    if (vc) ro.observe(vc);
+    return () => ro.disconnect();
+  }, [hasView]);
   const toggleChip = (chip: ChipKey) => {
     if (chip === "all") {
       onChange(["all"]);
@@ -124,8 +152,8 @@ export function FiltersBar({ active, onChange, view }: Props) {
   };
 
   return (
-    <div className="filtersBar">
-      <div className="filtersGroup">
+    <div className="filtersBar" ref={barRef} data-view-wrapped={hasView ? String(viewWrapped) : undefined}>
+      <div className="filtersGroup" ref={filtersRef}>
         <span className="filtersLabel">Filters:</span>
 
         {chips.map((c) => {
@@ -150,10 +178,10 @@ export function FiltersBar({ active, onChange, view }: Props) {
         })}
       </div>
       {view ? (
-        <>
+        <div className="viewGroup" ref={viewRef}>
           <span className="filtersDivider" aria-hidden="true" />
           <ViewControl {...view} />
-        </>
+        </div>
       ) : null}
     </div>
   );

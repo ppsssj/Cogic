@@ -5186,6 +5186,333 @@ async function verifyMotion(depthChange) {
     out.contextControl = ctl?.value ?? null;
     return out;
   });
+  // ---------- P17-G.1c: renderer recovery, compatibility design, header and FiltersBar ----------
+  // Fault checks need FAULT=armable (the test-only meta hook): faults are armed in the page, then fail in the real
+  // scene code paths (a lost context with WEBGL_lose_context, a frame that throws, a scene that fails to start).
+  const shotG1c = async (name, target = "app") => {
+    if (process.env.MOTION_SHOTS === "0" || !process.env.MOTION_DEST) return null;
+    const file = path.join(OUT, `P17G1C-${name}.png`);
+    if (target === "app") await page.screenshot({ path: file });
+    else if (target === "header") { const a = await frame.locator("header.topbar").boundingBox(); const b = await frame.locator(".filtersBar").boundingBox(); await page.screenshot({ path: file, clip: { x: a.x, y: a.y, width: a.width, height: b.y + b.height - a.y } }); }
+    else await frame.locator(target).first().screenshot({ path: file });
+    fs.mkdirSync(process.env.MOTION_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.MOTION_DEST, path.basename(file)));
+    return path.basename(file);
+  };
+  // Arming "frame" also asks the live scene for a frame: an idle scene draws nothing, so the fault would never be reached.
+  const faults = (op, point) => exp(([o, p]) => { const f = window.__cogicWebglFaults; if (!f) return "no hook"; f[o](p); if (o === "arm") window.__cogicWebglDebug?.requestRender?.(); return f.armed(); }, [op, point]);
+  const disarmAll = async () => { await faults("disarm", "frame"); await faults("disarm", "scene"); };
+  const recovery = async () => (await raw())?.webglRecovery ?? null;
+  const ledger = () => exp(() => (window.__cogicWebglLedger ? { ...window.__cogicWebglLedger } : null));
+  const exploreState = async () => {
+    const s = await raw(); const c = await canvasState();
+    return {
+      renderer: c.renderer, viewport: c.viewport, selected: s.selectedNodeId ?? null,
+      layoutSig: JSON.stringify(Object.entries(s.layout.positions).sort((a, b) => (a[0] < b[0] ? -1 : 1))), boxes: Object.keys(s.layout.positions).length,
+      revision: s.layoutProfile?.revision ?? null, mode: s.semanticZoom?.mode ?? null, groups: JSON.stringify(s.groups ?? null), effective: JSON.stringify(s.effective ?? null),
+      focus: JSON.stringify(s.edgeFocus?.focus ?? null), relations: (s.edgeFocus?.relations ?? []).map((r) => r[0]).sort().join("|"),
+      search: await exp(() => document.querySelector(".searchInput")?.value ?? null), chips: await exp(() => [...document.querySelectorAll(".chip--active")].map((e) => e.textContent.trim()).join(",")),
+      inspector: await exp(() => document.querySelector(".selectedNodeView .kvVal")?.textContent ?? null), requests: sentRequests().size,
+    };
+  };
+  const sameExplore = (a, b, { camera = true } = {}) => {
+    const p = [];
+    for (const k of ["selected", "layoutSig", "revision", "mode", "groups", "effective", "focus", "relations", "search", "chips", "inspector"]) if (a[k] !== b[k]) p.push(`${k} changed`);
+    if (a.requests !== b.requests) p.push(`analysis ran (${a.requests} -> ${b.requests})`);
+    if (camera && a.viewport && b.viewport) {
+      const d = Math.max(Math.abs(a.viewport.x - b.viewport.x), Math.abs(a.viewport.y - b.viewport.y)), z = Math.abs(a.viewport.zoom - b.viewport.zoom);
+      if (d > 1 || z > 1e-3) p.push(`camera ${JSON.stringify(a.viewport)} -> ${JSON.stringify(b.viewport)}`);
+    }
+    return p;
+  };
+  const camErr = (a, b) => (a.viewport && b.viewport ? { px: +Math.max(Math.abs(a.viewport.x - b.viewport.x), Math.abs(a.viewport.y - b.viewport.y)).toFixed(2), zoom: +Math.abs(a.viewport.zoom - b.viewport.zoom).toFixed(5) } : null);
+  /** What React Flow draws: nodes and edges in the DOM, icons, captions, the compatibility design, no dot background. */
+  const rfContent = () => exp(() => ({
+    nodes: document.querySelectorAll(".react-flow__node").length, edges: document.querySelectorAll(".react-flow__edge").length,
+    codeCards: document.querySelectorAll(".react-flow__node .cgNode").length, icons: document.querySelectorAll(".react-flow__node .cgNodeIcon svg").length,
+    captions: document.querySelectorAll(".react-flow__node .cgNodeKind").length, compat: Boolean(document.querySelector(".react-flow.cgCompat.cgDesign")),
+    dots: document.querySelectorAll(".canvasFlow .react-flow__background").length, badges: document.querySelectorAll(".react-flow__node .cgAggregateBadge, .cgAggregateBadge").length,
+  }));
+  /** WebGL card boxes fully inside the pane (screen px), to compare with React Flow at the same camera. */
+  const webglCards = async () => {
+    const g = await geometry(); const pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    return g.nodes.filter((n) => n.kind === "code" && n.rect.w > 20 && n.rect.x > pane.left && n.rect.y > pane.top && n.rect.x + n.rect.w < pane.right && n.rect.y + n.rect.h < pane.bottom).map((n) => ({ id: n.id, rect: n.rect }));
+  };
+  const rfBounds = (cards) => exp((list) => list.map(({ id, rect }) => {
+    const el = document.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"] .cgNode`);
+    if (!el) return { id, missing: true };
+    const r = el.getBoundingClientRect();
+    const icon = el.querySelector(":scope > .cgNodeIcon")?.getBoundingClientRect() ?? null;
+    return { id, dx: +(r.x - rect.x).toFixed(2), dy: +(r.y - rect.y).toFixed(2), dw: +(r.width - rect.w).toFixed(2), dh: +(r.height - rect.h).toFixed(2), icon: icon ? { left: +(icon.x - r.x).toFixed(1), top: +(icon.y - r.y).toFixed(1), size: +icon.width.toFixed(1) } : null };
+  }), cards);
+  const waitRecovery = (pred, timeout = 15000) => frame.waitForFunction(pred, null, { timeout });
+  const retryClick = async (dbl = false) => {
+    const btn = frame.locator(".cgCompatRetry");
+    const box = await btn.boundingBox();
+    const top = await exp(() => { const b = document.querySelector(".cgCompatRetry").getBoundingClientRect(); const e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return Boolean(e?.closest(".cgCompatRetry")); });
+    if (!box || !top) throw new Error("Retry WebGL is not clickable (covered or missing)");
+    if (dbl) await btn.dblclick(); else await btn.click();
+  };
+  const rfReady = async () => { await waitRenderer("reactflow", 15000); await sleep(600); await settle(); };
+  const webglBack = async () => { await waitRecovery(() => { const r = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.webglRecovery; return r?.active === "webgl" && r?.retry === "idle" && !r?.failure; }); await waitRenderer("webgl", 15000); await idle().catch(() => {}); await settle(); };
+  const lastLog = async (event) => (await recovery())?.log.filter((e) => e.event === event).slice(-1)[0] ?? null;
+
+  await check("19. recovery: a context loss that is restored stays on WebGL", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const a = await exploreState();
+    const fb0 = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => x.event === "canvas.webgl.fallback").length);
+    await exp(() => { const gl = document.querySelector(".cgWebgl canvas").getContext("webgl2"); window.__g1cLose = gl.getExtension("WEBGL_lose_context"); window.__g1cLose.loseContext(); });
+    await frame.waitForFunction(() => window.__cogicWebglStats?.contextLost >= 1, null, { timeout: 5000 });
+    await sleep(400);
+    await exp(() => window.__g1cLose.restoreContext());
+    const f0 = await exp(() => window.__cogicWebglStats.frames);
+    await frame.waitForFunction((n) => window.__cogicWebglStats?.frames > n, f0, { timeout: 5000 });
+    await sleep(5600); // past the 5 s recovery timer: a restored context must have cancelled it
+    const b = await exploreState(); const r = await recovery(); const at = await atTarget();
+    const fb1 = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => x.event === "canvas.webgl.fallback").length);
+    const notice = await frame.locator(".cgCompatNotice").count();
+    const p = sameExplore(a, b);
+    if (b.renderer !== "webgl" || fb1 !== fb0 || notice || r.failure) p.push(`fell back (renderer ${b.renderer}, fallbacks +${fb1 - fb0}, notice ${notice})`);
+    if (at.worstPx > 1) p.push(`drawn != layout ${at.worstPx}px`);
+    if (p.length) throw new Error(p.join("; "));
+    return { renderer: b.renderer, camera: camErr(a, b), worstPx: at.worstPx };
+  });
+
+  let preFallback = null;
+  await check("20. recovery: a lost context falls back to React Flow with the exploration state", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    if (!(await cameraOnCards())) throw new Error("no node to explore");
+    await frame.locator(".searchInput").fill("cookie"); await sleep(500); await idle().catch(() => {}); await settle();
+    const a = await exploreState();
+    if (!a.selected) throw new Error("no selection to keep");
+    const cards = await webglCards();
+    const led0 = await ledger();
+    const t0 = Date.now();
+    await exp(() => document.querySelector(".cgWebgl canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+    await rfReady();
+    const fallbackMs = Date.now() - t0;
+    const b = await exploreState(); const r = await recovery(); const content = await rfContent(); const led1 = await ledger();
+    const notice = await exp(() => { const n = document.querySelector(".cgCompatNotice"); return n ? { state: n.dataset.state, stage: n.dataset.stage, text: n.textContent.trim().slice(0, 160) } : null; });
+    const bounds = await rfBounds(cards.slice(0, 40));
+    const found = bounds.filter((x) => !x.missing);
+    const worst = (k) => +Math.max(0, ...found.map((x) => Math.abs(x[k]))).toFixed(2);
+    const shots = [await shotG1c("fallback-notice")];
+    const p = sameExplore(a, b);
+    if (b.renderer !== "reactflow") p.push(`renderer ${b.renderer}`);
+    if (!content.nodes || !content.edges) p.push(`React Flow drew ${content.nodes} nodes, ${content.edges} edges (the 0-node defect)`);
+    if (found.length < cards.length * 0.8) p.push(`only ${found.length}/${cards.length} WebGL cards in React Flow`);
+    if (!notice || notice.state !== "fallback" || notice.stage !== "context") p.push(`notice ${JSON.stringify(notice)}`);
+    if (!content.compat || content.dots) p.push(`design: compat ${content.compat}, dot backgrounds ${content.dots}`);
+    if (led1 && led1.created !== led1.destroyed) p.push(`renderers alive after fallback ${JSON.stringify(led1)}`);
+    if (worst("dx") > 1.5 || worst("dy") > 1.5 || worst("dh") > 1.5 || worst("dw") > 2) p.push(`card bounds differ from WebGL: ${JSON.stringify({ dx: worst("dx"), dy: worst("dy"), dw: worst("dw"), dh: worst("dh") })} ${JSON.stringify([...found].sort((x, y) => Math.abs(y.dw) - Math.abs(x.dw)).slice(0, 3).map((x) => [x.id.split("/").pop(), x.dw]))}`);
+    preFallback = a;
+    if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify({ content, bounds: bounds.slice(0, 4) }));
+    return { fallbackMs, camera: camErr(a, b), content, notice, ledger: { before: led0, after: led1 }, compared: found.length, worst: { dx: worst("dx"), dy: worst("dy"), dw: worst("dw"), dh: worst("dh") }, icon: found[0]?.icon ?? null, shots };
+  });
+
+  await check("21. recovery: Retry WebGL returns to WebGL with the same state, camera and no new analysis", async () => {
+    const a = await exploreState();
+    if (a.renderer !== "reactflow") throw new Error("not in the fallback");
+    const m0 = await memory();
+    await retryClick();
+    const pendingSeen = await exp(() => document.querySelector(".cgCompatNotice")?.dataset.state ?? null);
+    await webglBack();
+    const b = await exploreState(); const ok = await lastLog("retry-ok"); const at = await atTarget(); const led = await ledger(); const m1 = await memory();
+    const shots = [await shotG1c("retry-success")];
+    const p = sameExplore(a, b);
+    if (preFallback) p.push(...sameExplore(preFallback, b).map((x) => `vs before the fallback: ${x}`));
+    if (b.renderer !== "webgl" || !ok) p.push(`not back on WebGL (${b.renderer})`);
+    if (await frame.locator(".cgCompatNotice").count()) p.push("notice still shown");
+    if (at.worstPx > 1) p.push(`drawn != layout ${at.worstPx}px`);
+    if (led && led.created - led.destroyed !== 1) p.push(`renderers alive ${JSON.stringify(led)}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { retryMs: ok.ms, pendingSeen, camera: camErr(a, b), cameraVsBeforeFallback: preFallback ? camErr(preFallback, b) : null, worstPx: at.worstPx, ledger: led, heapMB: [m0.heapMB, m1.heapMB], shots };
+  });
+
+  await check("22. recovery: render error, failed retries (frame, init), double-click, then success", async () => {
+    const a = await exploreState();
+    const armed = await faults("arm", "frame");
+    if (armed === "no hook") throw new Error("FAULT=armable is not set");
+    await rfReady();
+    const r1 = await recovery();
+    const steps = { renderError: { stage: r1.failure?.stage, renderer: (await canvasState()).renderer, content: await rfContent() } };
+    // Retry while the frame still fails: the new scene starts, its first frame throws, back to React Flow.
+    await retryClick(); await sleep(300); await rfReady();
+    await waitRecovery(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.webglRecovery?.failure?.retryFailed === true);
+    const r2 = await recovery();
+    steps.retryFailsInFrame = { stage: r2.failure.stage, retryFailed: r2.failure.retryFailed, state: await exp(() => document.querySelector(".cgCompatNotice")?.dataset.state), content: await rfContent(), ledger: await ledger() };
+    const shots = [await shotG1c("retry-failed")];
+    // Retry while the scene cannot start (init path).
+    await faults("disarm", "frame"); await faults("arm", "scene");
+    await retryClick(); await sleep(300);
+    await waitRecovery(() => { const r = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.webglRecovery; return r?.failure?.retryFailed === true && r?.failure?.stage === "init"; });
+    await rfReady();
+    steps.retryFailsAtInit = { stage: (await recovery()).failure.stage, content: await rfContent(), ledger: await ledger() };
+    // A double click starts one attempt only.
+    await faults("disarm", "scene");
+    const retries0 = (await recovery()).log.filter((e) => e.event === "retry").length;
+    await retryClick(true);
+    await webglBack();
+    const retries1 = (await recovery()).log.filter((e) => e.event === "retry").length;
+    const b = await exploreState(); const at = await atTarget(); const led = await ledger();
+    const p = sameExplore(a, b);
+    if (steps.renderError.stage !== "render") p.push(`render error stage ${steps.renderError.stage}`);
+    for (const k of ["renderError", "retryFailsInFrame", "retryFailsAtInit"]) if (!steps[k].content.nodes || !steps[k].content.edges) p.push(`${k}: React Flow empty`);
+    if (steps.retryFailsInFrame.state !== "retry-failed") p.push(`failed retry notice ${steps.retryFailsInFrame.state}`);
+    if (steps.retryFailsAtInit.stage !== "init") p.push(`init failure stage ${steps.retryFailsAtInit.stage}`);
+    for (const k of ["retryFailsInFrame", "retryFailsAtInit"]) { const l = steps[k].ledger; if (l && l.created !== l.destroyed) p.push(`${k}: renderers alive ${JSON.stringify(l)}`); }
+    if (retries1 - retries0 !== 1) p.push(`double click started ${retries1 - retries0} attempts`);
+    if (b.renderer !== "webgl" || at.worstPx > 1) p.push(`final ${b.renderer} ${at.worstPx}px`);
+    if (led && led.created - led.destroyed !== 1) p.push(`renderers alive at the end ${JSON.stringify(led)}`);
+    if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify(steps).slice(0, 900));
+    return { steps, doubleClickAttempts: retries1 - retries0, ledger: led, shots };
+  });
+
+  await check("23. recovery: a failure during a level animation keeps the chosen level", async () => {
+    await disarmAll();
+    if ((await canvasState()).renderer !== "webgl" && (await recovery())?.failure) { await retryClick(); await webglBack(); }
+    await choose("symbol"); await idle();
+    await choose("file", false);
+    await sleep(50);
+    const active = (await stats()).tr.active;
+    await faults("arm", "frame");
+    await rfReady();
+    const s = await raw(); const content = await rfContent();
+    await faults("disarm", "frame");
+    await retryClick(); await webglBack();
+    const s2 = await raw(); const at = await atTarget();
+    const p = [];
+    if (s.semanticZoom?.mode !== "file") p.push(`mode in fallback ${s.semanticZoom?.mode}`);
+    if (!content.nodes) p.push("React Flow empty");
+    if (s2.semanticZoom?.mode !== "file" || at.worstPx > 1) p.push(`after retry mode ${s2.semanticZoom?.mode}, ${at.worstPx}px`);
+    await choose("symbol");
+    if (p.length) throw new Error(p.join("; "));
+    // Whether the fallback camera (the transition's destination) showed the graph, or the empty-view safeguard framed it.
+    const emptyViewFits = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => x.event === "canvas.reactflow.emptyView").length);
+    return { activeAtFailure: active, fallbackMode: s.semanticZoom?.mode, applied: s.semanticZoom?.applied ?? null, content, emptyViewFits, worstPx: at.worstPx };
+  });
+
+  await check("24. explicit React Flow is not a failure; repeated switches keep state and release renderers", async () => {
+    await disarmAll();
+    if ((await canvasState()).renderer !== "webgl" && (await recovery())?.failure) { await retryClick(); await webglBack(); }
+    const a = await exploreState();
+    const m0 = await memory(); const l0 = await ledger();
+    writeRenderer("reactflow"); await rfReady();
+    const notice = await frame.locator(".cgCompatNotice").count(); const r = await recovery(); const content = await rfContent();
+    const shots = [await shotG1c("reactflow-dark")];
+    writeRenderer("webgl"); await waitRenderer("webgl"); await idle().catch(() => {}); await settle();
+    shots.push(await shotG1c("webgl-dark"));
+    // Repeated cycles through the real failure path (lost context) and Retry.
+    const cycles = [];
+    for (let i = 0; i < 3; i++) {
+      await exp(() => document.querySelector(".cgWebgl canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+      await rfReady(); await retryClick(); await webglBack();
+      cycles.push({ ...(await lastLog("retry-ok")), ledger: await ledger() });
+    }
+    const m1 = await memory(); const b = await exploreState(); const l1 = await ledger();
+    const p = sameExplore(a, b, { camera: false });
+    if (notice || r.failure) p.push("explicit React Flow showed the failure notice");
+    if (!content.nodes || !content.compat) p.push(`explicit React Flow content ${JSON.stringify(content)}`);
+    if (l1 && l1.created - l1.destroyed !== 1) p.push(`renderers alive ${JSON.stringify(l1)}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { explicit: { notice, content }, cycles: cycles.map((c) => ({ ms: c.ms, alive: c.ledger ? c.ledger.created - c.ledger.destroyed : null })), memory: { before: { heapMB: m0.heapMB, renderersMB: m0.renderersMB, gpuMB: m0.gpuMB }, after: { heapMB: m1.heapMB, renderersMB: m1.renderersMB, gpuMB: m1.gpuMB } }, ledger: { before: l0, after: l1 }, camera: camErr(a, b), shots };
+  });
+
+  await check("25. design: dark and light, WebGL and React Flow at the same state", async () => {
+    await disarmAll();
+    if ((await canvasState()).renderer !== "webgl" && (await recovery())?.failure) { await retryClick(); await webglBack(); }
+    await frame.locator(".searchInput").fill(""); await sleep(400); await settle();
+    const shots = [];
+    themeSetting = "Default Light Modern"; writeRenderer("webgl"); await sleep(1800); await settle();
+    shots.push(await shotG1c("webgl-light"));
+    const cards = await webglCards();
+    writeRenderer("reactflow"); await rfReady();
+    shots.push(await shotG1c("reactflow-light"));
+    const bounds = (await rfBounds(cards.slice(0, 40))).filter((x) => !x.missing);
+    const lightContent = await rfContent();
+    themeSetting = "Default Dark Modern"; writeRenderer("webgl"); await waitRenderer("webgl"); await sleep(1200); await settle();
+    const worst = (k) => +Math.max(0, ...bounds.map((x) => Math.abs(x[k]))).toFixed(2);
+    const widest = [...bounds].sort((x, y) => Math.abs(y.dw) - Math.abs(x.dw)).slice(0, 3).map((x) => [x.id.split(":").slice(0, 1)[0] + ":" + x.id.split("/").pop(), x.dw]);
+    if (worst("dx") > 1.5 || worst("dy") > 1.5 || worst("dh") > 1.5 || worst("dw") > 2) throw new Error(`React Flow card bounds differ from WebGL: ${JSON.stringify({ dx: worst("dx"), dy: worst("dy"), dw: worst("dw"), dh: worst("dh"), widest })}`);
+    return { light: { compared: bounds.length, worst: { dx: worst("dx"), dy: worst("dy"), dw: worst("dw"), dh: worst("dh") }, widest, content: lightContent, icon: bounds[0]?.icon ?? null }, shots };
+  });
+
+  await check("26. header order and actions, Root panel, FiltersBar wide and narrow, stable exploration", async () => {
+    await disarmAll();
+    if ((await canvasState()).renderer !== "webgl" && (await recovery())?.failure) { await retryClick(); await webglBack(); }
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const header = await exp(() => {
+      const h = document.querySelector("header.topbar");
+      const order = [...h.querySelectorAll(".brand, .searchWrap, .exportMenuWrap > button, .traceBtn, .primaryBtn")].map((e) => e.classList[0]);
+      const search = h.querySelector(".searchWrap").getBoundingClientRect().width / h.getBoundingClientRect().width;
+      return { order, brandText: h.querySelector(".brand").textContent.trim(), autoLayoutButtons: document.querySelectorAll('button[title="Auto Layout"]').length, headerHasPicker: Boolean(h.querySelector(".projectPicker")), searchShare: +search.toFixed(2) };
+    });
+    const rootPanel = await exp(() => {
+      const r = document.querySelector(".cgRootPanel"); const c = document.querySelector(".canvasFlow").getBoundingClientRect(); const b = r.getBoundingClientRect();
+      return { picker: Boolean(r.querySelector(".projectPicker")), depth: Boolean(r.querySelector('select[aria-label="Graph depth"]')), refresh: Boolean(r.querySelector('button[title="Refresh (active file)"]')), areaShare: +((b.width * b.height) / (c.width * c.height)).toFixed(4), rect: [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)] };
+    });
+    const shots = [await shotG1c("header", "header"), await shotG1c("root-panel", ".cgRootPanel")];
+    // Download opens its menu (no export here); Trace toggles on and off.
+    await frame.locator('button[aria-label="Download"]').click(); await sleep(300);
+    const downloadItems = await frame.locator(".exportMenuItem").count();
+    await page.keyboard.press("Escape"); await sleep(200);
+    const nodes0 = (await canvasState()).nodes;
+    await frame.locator(".traceBtn").click(); await sleep(1500);
+    const traceOn = await exp(() => ({ pressed: document.querySelector(".traceBtn").getAttribute("aria-pressed"), cls: document.querySelector(".traceBtn").className }));
+    shots.push(await shotG1c("header-trace-on", "header"));
+    await frame.locator(".traceBtn").click(); await sleep(1500); await waitRenderer("webgl"); await settle();
+    const traceOff = await exp(() => document.querySelector(".traceBtn").getAttribute("aria-pressed"));
+    // FiltersBar at several widths, zoomed in on a selected node: canvas resizes keep the layout, profile and zoom.
+    if (!(await cameraOnCards())) throw new Error("no node to zoom on");
+    const bz = await paneBox(); await page.mouse.move(bz.x + bz.width / 2, bz.y + bz.height / 2);
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -120); await sleep(120); }
+    await idle(); await settle();
+    const base = await layoutState();
+    const bar = () => exp(() => {
+      const b = document.querySelector(".filtersBar"); const br = b.getBoundingClientRect();
+      const btns = [...b.querySelectorAll("button")]; const clipped = btns.filter((x) => { const r = x.getBoundingClientRect(); return r.right > br.right + 0.5 || r.left < br.left - 0.5 || r.width < 8; }).length;
+      const fg = b.querySelector(".filtersGroup").getBoundingClientRect(); const vg = b.querySelector(".viewControl")?.getBoundingClientRect();
+      const div = b.querySelector(".filtersDivider"); const lines = new Set(btns.map((x) => Math.round(x.getBoundingClientRect().top))).size;
+      return { width: Math.round(br.width), wrapped: b.dataset.viewWrapped, viewOnSecondLine: vg ? vg.top > fg.top + 4 : null, dividerVisible: div ? getComputedStyle(div).display !== "none" : null, overflowX: b.scrollWidth > b.clientWidth + 1, clipped, buttonRows: lines, auto: document.querySelector('.viewOption[data-view="auto"]')?.textContent ?? null };
+    });
+    const widths = [];
+    const toggleMax = async () => { await page.keyboard.press("Control+Shift+P"); const input = page.locator(".quick-input-widget input.input"); await input.waitFor({ state: "visible" }); await input.fill(">View: Toggle Maximize Editor Group"); await page.locator(".quick-input-list .monaco-list-row", { hasText: "Maximize Editor Group" }).first().waitFor({ timeout: 20_000 }).catch(() => {}); await sleep(300); await page.keyboard.press("Enter"); await sleep(1200); };
+    const probe = async (name) => { await quiet(); const s = await layoutState(); widths.push({ name, ...(await bar()), canvas: s.canvas, sameLayout: s.sig === base.sig, revision: s.revision, zoom: +s.zoom.toFixed(5), selected: s.selected === base.selected }); };
+    await probe("default");
+    await toggleMax(); await probe("editor maximized"); shots.push(await shotG1c("filters-wide", "header"));
+    await windowBounds(1000, 1000); await probe("window 1000"); shots.push(await shotG1c("filters-narrow", "header"));
+    await windowBounds(640, 1000); await probe("window 640"); shots.push(await shotG1c("filters-very-narrow", "header"));
+    await windowBounds(1600, 1000); await toggleMax(); await probe("restored");
+    const p = [];
+    if (JSON.stringify(header.order) !== JSON.stringify(["brand", "searchWrap", "iconBtn", "traceBtn", "primaryBtn"])) p.push(`header order ${header.order}`);
+    if (header.brandText || header.autoLayoutButtons || header.headerHasPicker) p.push(`header ${JSON.stringify(header)}`);
+    if (!rootPanel.picker || !rootPanel.depth || !rootPanel.refresh) p.push(`root panel ${JSON.stringify(rootPanel)}`);
+    if (downloadItems !== 3) p.push(`download menu ${downloadItems}`);
+    if (traceOn.pressed !== "true" || traceOff !== "false") p.push(`trace ${JSON.stringify(traceOn)} / ${traceOff}`);
+    for (const w of widths) {
+      if (w.overflowX || w.clipped) p.push(`${w.name}: overflow ${w.overflowX}, clipped ${w.clipped}`);
+      if (w.viewOnSecondLine && w.dividerVisible) p.push(`${w.name}: divider shown on a wrapped View`);
+      if (!w.sameLayout || w.revision !== base.revision || Math.abs(w.zoom - base.zoom) > 1e-6 || !w.selected) p.push(`${w.name}: exploration changed ${JSON.stringify(w)}`);
+    }
+    if (!widths.some((w) => w.wrapped === "false")) p.push("Filters and View never shared one line");
+    if (!widths.some((w) => w.wrapped === "true")) p.push("View never wrapped");
+    if (p.length) throw new Error(p.join("; ") + " | " + JSON.stringify(widths));
+    return { header, rootPanel, downloadItems, trace: { on: traceOn.pressed, off: traceOff, nodesBefore: nodes0 }, widths, shots };
+  });
+
+  await check("27. Generate runs a new analysis; the layout profile is kept", async () => {
+    await disarmAll();
+    if ((await canvasState()).renderer !== "webgl" && (await recovery())?.failure) { await retryClick(); await webglBack(); }
+    const r0 = sentRequests().size; const s0 = await raw();
+    await frame.locator(".primaryBtn").click();
+    for (let i = 0; i < 120 && sentRequests().size === r0; i++) await sleep(250);
+    await sleep(1500); await waitRenderer("webgl", 60000); await idle().catch(() => {}); await settle();
+    const s1 = await raw();
+    const p = [];
+    if (sentRequests().size <= r0) p.push("no analysis request");
+    if ((s1.layoutProfile?.revision ?? null) !== (s0.layoutProfile?.revision ?? null)) p.push("profile reset");
+    if (p.length) throw new Error(p.join("; "));
+    return { requests: sentRequests().size - r0, revision: s1.layoutProfile?.revision, nodes: (await canvasState()).nodes };
+  });
 
   if (process.env.MOTION_SHOTS !== "0") {
     await check("15. frame sequences (slowed x6 for recording only)", async () => {
