@@ -1,0 +1,772 @@
+[
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C0 baseline",
+  "mode": "recompute",
+  "pairs": 69,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C2 barycenter+swap",
+  "mode": "recompute",
+  "pairs": 69,
+  "orderKept": 0.362,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C2 barycenter+swap",
+  "mode": "sticky",
+  "pairs": 69,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C1 layered",
+  "mode": "recompute",
+  "pairs": 69,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C1 layered",
+  "mode": "sticky",
+  "pairs": 69,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C3 force",
+  "mode": "recompute",
+  "pairs": 69,
+  "orderKept": 0.333,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C3 force",
+  "mode": "sticky",
+  "pairs": 69,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C4 force degreeNorm",
+  "mode": "recompute",
+  "pairs": 69,
+  "orderKept": 0.754,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C4 force degreeNorm",
+  "mode": "sticky",
+  "pairs": 69,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C5 hybrid balanced",
+  "mode": "recompute",
+  "pairs": 69,
+  "orderKept": 0.667,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "hono-context",
+  "candidate": "C5 hybrid balanced",
+  "mode": "sticky",
+  "pairs": 69,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C0 baseline",
+  "mode": "recompute",
+  "pairs": 41,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C2 barycenter+swap",
+  "mode": "recompute",
+  "pairs": 41,
+  "orderKept": 0.512,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C2 barycenter+swap",
+  "mode": "sticky",
+  "pairs": 41,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C1 layered",
+  "mode": "recompute",
+  "pairs": 41,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C1 layered",
+  "mode": "sticky",
+  "pairs": 41,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C3 force",
+  "mode": "recompute",
+  "pairs": 41,
+  "orderKept": 0.293,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C3 force",
+  "mode": "sticky",
+  "pairs": 41,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C4 force degreeNorm",
+  "mode": "recompute",
+  "pairs": 41,
+  "orderKept": 0.878,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C4 force degreeNorm",
+  "mode": "sticky",
+  "pairs": 41,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C5 hybrid balanced",
+  "mode": "recompute",
+  "pairs": 41,
+  "orderKept": 0.463,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "Symbol → File (level)",
+  "graph": "demo-d2",
+  "candidate": "C5 hybrid balanced",
+  "mode": "sticky",
+  "pairs": 41,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 24
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C0 baseline",
+  "mode": "recompute",
+  "pairs": 1425,
+  "orderKept": 1,
+  "meanDisp": 826,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C2 barycenter+swap",
+  "mode": "recompute",
+  "pairs": 1425,
+  "orderKept": 0.689,
+  "meanDisp": 3766,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C2 barycenter+swap",
+  "mode": "sticky",
+  "pairs": 1425,
+  "orderKept": 1,
+  "meanDisp": 67,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C1 layered",
+  "mode": "recompute",
+  "pairs": 1425,
+  "orderKept": 1,
+  "meanDisp": 2398,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C1 layered",
+  "mode": "sticky",
+  "pairs": 1425,
+  "orderKept": 1,
+  "meanDisp": 2398,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C3 force",
+  "mode": "recompute",
+  "pairs": 1425,
+  "orderKept": 0.562,
+  "meanDisp": 4095,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C3 force",
+  "mode": "sticky",
+  "pairs": 1425,
+  "orderKept": 1,
+  "meanDisp": 182,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C4 force degreeNorm",
+  "mode": "recompute",
+  "pairs": 1425,
+  "orderKept": 0.651,
+  "meanDisp": 2529,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C4 force degreeNorm",
+  "mode": "sticky",
+  "pairs": 1425,
+  "orderKept": 1,
+  "meanDisp": 4349,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C5 hybrid balanced",
+  "mode": "recompute",
+  "pairs": 1425,
+  "orderKept": 0.985,
+  "meanDisp": 2149,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "hono-context",
+  "candidate": "C5 hybrid balanced",
+  "mode": "sticky",
+  "pairs": 1425,
+  "orderKept": 1,
+  "meanDisp": 556,
+  "nodes": 149
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C0 baseline",
+  "mode": "recompute",
+  "pairs": 903,
+  "orderKept": 1,
+  "meanDisp": 271,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C2 barycenter+swap",
+  "mode": "recompute",
+  "pairs": 903,
+  "orderKept": 0.453,
+  "meanDisp": 4208,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C2 barycenter+swap",
+  "mode": "sticky",
+  "pairs": 903,
+  "orderKept": 1,
+  "meanDisp": 213,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C1 layered",
+  "mode": "recompute",
+  "pairs": 903,
+  "orderKept": 1,
+  "meanDisp": 271,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C1 layered",
+  "mode": "sticky",
+  "pairs": 903,
+  "orderKept": 1,
+  "meanDisp": 271,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C3 force",
+  "mode": "recompute",
+  "pairs": 903,
+  "orderKept": 0.54,
+  "meanDisp": 3902,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C3 force",
+  "mode": "sticky",
+  "pairs": 903,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C4 force degreeNorm",
+  "mode": "recompute",
+  "pairs": 903,
+  "orderKept": 0.771,
+  "meanDisp": 1199,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C4 force degreeNorm",
+  "mode": "sticky",
+  "pairs": 903,
+  "orderKept": 1,
+  "meanDisp": 255,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C5 hybrid balanced",
+  "mode": "recompute",
+  "pairs": 903,
+  "orderKept": 0.877,
+  "meanDisp": 5048,
+  "nodes": 356
+ },
+ {
+  "scenario": "collapse largest file",
+  "graph": "synthetic-650",
+  "candidate": "C5 hybrid balanced",
+  "mode": "sticky",
+  "pairs": 903,
+  "orderKept": 1,
+  "meanDisp": 26,
+  "nodes": 356
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C0 baseline",
+  "mode": "recompute",
+  "pairs": 2919,
+  "orderKept": 0.853,
+  "meanDisp": 1326,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C2 barycenter+swap",
+  "mode": "recompute",
+  "pairs": 2919,
+  "orderKept": 0.819,
+  "meanDisp": 3743,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C2 barycenter+swap",
+  "mode": "sticky",
+  "pairs": 2919,
+  "orderKept": 1,
+  "meanDisp": 1975,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C1 layered",
+  "mode": "recompute",
+  "pairs": 2919,
+  "orderKept": 0.8,
+  "meanDisp": 1093,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C1 layered",
+  "mode": "sticky",
+  "pairs": 2919,
+  "orderKept": 1,
+  "meanDisp": 2234,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C3 force",
+  "mode": "recompute",
+  "pairs": 2919,
+  "orderKept": 0.524,
+  "meanDisp": 3815,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C3 force",
+  "mode": "sticky",
+  "pairs": 2919,
+  "orderKept": 1,
+  "meanDisp": 3167,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C4 force degreeNorm",
+  "mode": "recompute",
+  "pairs": 2919,
+  "orderKept": 0.664,
+  "meanDisp": 3121,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C4 force degreeNorm",
+  "mode": "sticky",
+  "pairs": 2919,
+  "orderKept": 1,
+  "meanDisp": 1171,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C5 hybrid balanced",
+  "mode": "recompute",
+  "pairs": 2919,
+  "orderKept": 0.781,
+  "meanDisp": 3864,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "hono-context",
+  "candidate": "C5 hybrid balanced",
+  "mode": "sticky",
+  "pairs": 2919,
+  "orderKept": 1,
+  "meanDisp": 3502,
+  "nodes": 205
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C0 baseline",
+  "mode": "recompute",
+  "pairs": 46,
+  "orderKept": 1,
+  "meanDisp": 981,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C2 barycenter+swap",
+  "mode": "recompute",
+  "pairs": 46,
+  "orderKept": 0.609,
+  "meanDisp": 1404,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C2 barycenter+swap",
+  "mode": "sticky",
+  "pairs": 46,
+  "orderKept": 1,
+  "meanDisp": 975,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C1 layered",
+  "mode": "recompute",
+  "pairs": 46,
+  "orderKept": 1,
+  "meanDisp": 1406,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C1 layered",
+  "mode": "sticky",
+  "pairs": 46,
+  "orderKept": 1,
+  "meanDisp": 1406,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C3 force",
+  "mode": "recompute",
+  "pairs": 46,
+  "orderKept": 0.739,
+  "meanDisp": 1329,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C3 force",
+  "mode": "sticky",
+  "pairs": 46,
+  "orderKept": 1,
+  "meanDisp": 1162,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C4 force degreeNorm",
+  "mode": "recompute",
+  "pairs": 46,
+  "orderKept": 0.391,
+  "meanDisp": 1762,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C4 force degreeNorm",
+  "mode": "sticky",
+  "pairs": 46,
+  "orderKept": 1,
+  "meanDisp": 888,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C5 hybrid balanced",
+  "mode": "recompute",
+  "pairs": 46,
+  "orderKept": 0.913,
+  "meanDisp": 623,
+  "nodes": 42
+ },
+ {
+  "scenario": "resize aspect 1.6 → 1.0",
+  "graph": "demo-d2",
+  "candidate": "C5 hybrid balanced",
+  "mode": "sticky",
+  "pairs": 46,
+  "orderKept": 1,
+  "meanDisp": 331,
+  "nodes": 42
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C0 baseline",
+  "mode": "recompute",
+  "pairs": 29,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C2 barycenter+swap",
+  "mode": "recompute",
+  "pairs": 29,
+  "orderKept": 0.483,
+  "meanDisp": 444,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C2 barycenter+swap",
+  "mode": "sticky",
+  "pairs": 29,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C1 layered",
+  "mode": "recompute",
+  "pairs": 29,
+  "orderKept": 0.586,
+  "meanDisp": 0,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C1 layered",
+  "mode": "sticky",
+  "pairs": 29,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C3 force",
+  "mode": "recompute",
+  "pairs": 29,
+  "orderKept": 0.483,
+  "meanDisp": 612,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C3 force",
+  "mode": "sticky",
+  "pairs": 29,
+  "orderKept": 1,
+  "meanDisp": 680,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C4 force degreeNorm",
+  "mode": "recompute",
+  "pairs": 29,
+  "orderKept": 0.793,
+  "meanDisp": 1197,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C4 force degreeNorm",
+  "mode": "sticky",
+  "pairs": 29,
+  "orderKept": 1,
+  "meanDisp": 340,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C5 hybrid balanced",
+  "mode": "recompute",
+  "pairs": 29,
+  "orderKept": 0.517,
+  "meanDisp": 756,
+  "nodes": 12
+ },
+ {
+  "scenario": "Depth 1 → 2 (graph grows)",
+  "graph": "demo-d1",
+  "candidate": "C5 hybrid balanced",
+  "mode": "sticky",
+  "pairs": 29,
+  "orderKept": 1,
+  "meanDisp": 0,
+  "nodes": 12
+ }
+]

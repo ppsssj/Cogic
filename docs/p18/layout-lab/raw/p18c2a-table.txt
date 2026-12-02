@@ -1,0 +1,158 @@
+===== level symbol: % change vs C0 baseline (negative = better), absolute baseline in first row
+--- anchor-fixture (validation) baseline: cross 322 len 40646 p95 1970 thru 14 ovl 15101 bends 26 area 3308994 aspMiss 0.23 rel 40 t 1ms
+  C2 barycenter            cross  -50.0% len   -7.8% p95   +5.5% thru  -35.7% ovl  -17.6% bends  +84.6% area   +3.8% aspMiss 0.04 nodeOv 0 grpOv 0 t 6ms
+  C2 barycenter+swap       cross   -2.8% len  -10.7% p95   -3.3% thru  +64.3% ovl  -18.1% bends  -23.1% area   +0.0% aspMiss 0.23 nodeOv 0 grpOv 0 t 4ms
+  C1 layered               cross   -2.2% len  -10.6% p95   -3.3% thru  +71.4% ovl   -9.3% bends  -23.1% area   +0.0% aspMiss 0.23 nodeOv 0 grpOv 0 t 2ms
+  C3 force seed1           cross  -51.6% len   +5.7% p95  -11.8% thru   +7.1% ovl   -0.1% bends  +92.3% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 10ms
+  C3 force seed2           cross  -51.6% len   +5.7% p95  -11.8% thru   +7.1% ovl   -0.1% bends  +92.3% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 6ms
+  C3 force seed3           cross  -51.6% len   +5.7% p95  -11.8% thru   +7.1% ovl   -0.1% bends  +92.3% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 6ms
+  C3 force seed4           cross  -51.6% len   +5.7% p95  -11.8% thru   +7.1% ovl   -0.1% bends  +92.3% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 10ms
+  C3 force seed5           cross  -51.6% len   +5.7% p95  -11.8% thru   +7.1% ovl   -0.1% bends  +92.3% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 6ms
+  C4 force calls           cross  -56.8% len  -17.9% p95  +11.7% thru   -7.1% ovl  -27.3% bends  +69.2% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 5ms
+  C4 force dataflow        cross  -56.8% len  -17.9% p95  +11.7% thru   -7.1% ovl  -27.3% bends  +69.2% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 8ms
+  C4 force balanced        cross  -56.8% len  -17.9% p95  +11.7% thru   -7.1% ovl  -27.3% bends  +69.2% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 8ms
+  C4 force degreeNorm      cross  -54.0% len  -22.7% p95  -23.2% thru   +0.0% ovl  -34.3% bends  +61.5% area   +3.8% aspMiss 0.04 nodeOv 0 grpOv 0 t 6ms
+  C4 force rawSum          cross  -53.7% len  -22.8% p95  -23.2% thru  -21.4% ovl  -31.2% bends  +69.2% area   +3.8% aspMiss 0.04 nodeOv 0 grpOv 0 t 5ms
+  C4 sens calls=0.25       cross  -51.6% len   +5.7% p95  -11.8% thru   +7.1% ovl   -0.1% bends  +92.3% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 5ms
+  C4 sens calls=1          cross  -49.4% len  -15.4% p95  +11.7% thru  -28.6% ovl  -22.1% bends  +23.1% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 5ms
+  C4 sens calls=4          cross  -51.6% len   +5.7% p95  -11.8% thru   +7.1% ovl   -0.1% bends  +92.3% area  +25.3% aspMiss 0.25 nodeOv 0 grpOv 0 t 5ms
+  C5 hybrid balanced       cross   -2.2% len  -10.6% p95   -3.3% thru  +71.4% ovl   -9.3% bends  -23.1% area   +0.0% aspMiss 0.23 nodeOv 0 grpOv 0 t 3ms
+  C5 hybrid uniform        cross   -2.2% len  -10.6% p95   -3.3% thru  +71.4% ovl   -9.3% bends  -23.1% area   +0.0% aspMiss 0.23 nodeOv 0 grpOv 0 t 3ms
+--- demo-d1 (tuning) baseline: cross 138 len 63359 p95 2915 thru 19 ovl 31312 bends 8 area 8905248 aspMiss 0.01 rel 42 t 0ms
+  C2 barycenter            cross  +33.3% len  +26.8% p95  +18.6% thru  -31.6% ovl  +37.1% bends +275.0% area  -10.9% aspMiss 0.13 nodeOv 0 grpOv 0 t 4ms
+  C2 barycenter+swap       cross   +3.6% len  -22.3% p95  -22.2% thru   +5.3% ovl  -10.8% bends +175.0% area  -27.5% aspMiss 0.08 nodeOv 0 grpOv 0 t 5ms
+  C1 layered               cross   +0.0% len   +0.0% p95   +0.0% thru   +0.0% ovl   +0.0% bends   +0.0% area   +0.0% aspMiss 0.01 nodeOv 0 grpOv 0 t 2ms
+  C3 force seed1           cross  +70.3% len  +19.2% p95  +24.9% thru  -21.1% ovl  +26.1% bends +275.0% area  -26.1% aspMiss 0.10 nodeOv 0 grpOv 0 t 10ms
+  C3 force seed2           cross  +60.1% len  -12.5% p95   -6.9% thru   +5.3% ovl  -16.0% bends +275.0% area  -26.1% aspMiss 0.10 nodeOv 0 grpOv 0 t 9ms
+  C3 force seed3           cross  +60.1% len  -12.5% p95   -6.9% thru   +5.3% ovl  -16.0% bends +275.0% area  -26.1% aspMiss 0.10 nodeOv 0 grpOv 0 t 9ms
+  C3 force seed4           cross  +60.1% len  -12.5% p95   -6.9% thru   +5.3% ovl  -16.0% bends +275.0% area  -26.1% aspMiss 0.10 nodeOv 0 grpOv 0 t 9ms
+  C3 force seed5           cross  +60.1% len  -12.5% p95   -6.9% thru   +5.3% ovl  -16.0% bends +275.0% area  -26.1% aspMiss 0.10 nodeOv 0 grpOv 0 t 9ms
+  C4 force calls           cross  +96.4% len  +15.5% p95  +23.9% thru  +26.3% ovl  +14.4% bends +125.0% area   -9.1% aspMiss 0.11 nodeOv 0 grpOv 0 t 9ms
+  C4 force dataflow        cross  +93.5% len   +8.6% p95  +13.2% thru  -21.1% ovl  +13.6% bends +425.0% area  -26.1% aspMiss 0.10 nodeOv 0 grpOv 0 t 9ms
+  C4 force balanced        cross  +84.1% len  +17.6% p95  +13.2% thru  -21.1% ovl  +30.5% bends +375.0% area  -26.1% aspMiss 0.10 nodeOv 0 grpOv 0 t 10ms
+  C4 force degreeNorm      cross   +8.7% len  +36.3% p95  +29.7% thru  -26.3% ovl  +45.0% bends +325.0% area   +0.0% aspMiss 0.01 nodeOv 0 grpOv 0 t 9ms
+  C4 force rawSum          cross  +17.4% len  +26.7% p95  +29.6% thru  -21.1% ovl  +33.2% bends +475.0% area   +0.0% aspMiss 0.01 nodeOv 0 grpOv 0 t 8ms
+  C4 sens calls=0.25       cross  +58.0% len   -6.2% p95   -2.6% thru  -26.3% ovl  -18.4% bends +225.0% area   +6.0% aspMiss 0.04 nodeOv 0 grpOv 0 t 9ms
+  C4 sens calls=1          cross  +74.6% len  +20.2% p95  +13.2% thru  -26.3% ovl  +34.7% bends +350.0% area  -26.1% aspMiss 0.10 nodeOv 0 grpOv 0 t 9ms
+  C4 sens calls=4          cross  +17.4% len  -22.9% p95  -10.2% thru  -26.3% ovl  -11.8% bends   +0.0% area  -29.0% aspMiss 0.14 nodeOv 0 grpOv 0 t 8ms
+  C5 hybrid balanced       cross   +6.5% len  -22.2% p95  -23.4% thru   +0.0% ovl  -26.2% bends +175.0% area  -27.5% aspMiss 0.08 nodeOv 0 grpOv 0 t 5ms
+  C5 hybrid uniform        cross   +3.6% len  -22.3% p95  -22.2% thru   +5.3% ovl  -10.8% bends +175.0% area  -27.5% aspMiss 0.08 nodeOv 0 grpOv 0 t 5ms
+--- demo-d2 (tuning) baseline: cross 431 len 88932 p95 3114 thru 27 ovl 29759 bends 27 area 11212560 aspMiss 0.03 rel 64 t 0ms
+  C2 barycenter            cross   -5.3% len  +21.4% p95  +21.4% thru  +44.4% ovl  +33.9% bends  -48.1% area  +12.8% aspMiss 0.09 nodeOv 0 grpOv 0 t 6ms
+  C2 barycenter+swap       cross  -32.7% len   -1.0% p95  +22.4% thru   -3.7% ovl   +0.1% bends  +55.6% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 8ms
+  C1 layered               cross  -25.5% len   +9.0% p95   -4.3% thru  +29.6% ovl  +19.0% bends  -40.7% area   +1.6% aspMiss 0.04 nodeOv 0 grpOv 0 t 3ms
+  C3 force seed1           cross   +7.9% len  +41.4% p95  +28.4% thru  -11.1% ovl  +39.5% bends +122.2% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 14ms
+  C3 force seed2           cross   +7.9% len  +41.4% p95  +28.4% thru  -11.1% ovl  +39.5% bends +122.2% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 14ms
+  C3 force seed3           cross   -3.7% len  +30.1% p95  +31.9% thru  -14.8% ovl  +25.0% bends  +92.6% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 14ms
+  C3 force seed4           cross   -3.7% len  +30.1% p95  +31.9% thru  -14.8% ovl  +25.0% bends  +92.6% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 15ms
+  C3 force seed5           cross   +7.9% len  +41.4% p95  +28.4% thru  -11.1% ovl  +39.5% bends +122.2% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 14ms
+  C4 force calls           cross   -1.4% len  +24.8% p95  +36.6% thru  +14.8% ovl  +33.2% bends  +33.3% area   +0.0% aspMiss 0.03 nodeOv 0 grpOv 0 t 14ms
+  C4 force dataflow        cross  -10.9% len  +39.7% p95  +28.4% thru   -7.4% ovl  +27.1% bends  +70.4% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 14ms
+  C4 force balanced        cross   +5.6% len  +20.8% p95  +36.6% thru  +48.1% ovl  +27.9% bends  +85.2% area   +0.0% aspMiss 0.03 nodeOv 0 grpOv 0 t 14ms
+  C4 force degreeNorm      cross  -45.9% len  +13.9% p95  +14.2% thru  -25.9% ovl  +26.7% bends +122.2% area   +7.4% aspMiss 0.04 nodeOv 0 grpOv 0 t 15ms
+  C4 force rawSum          cross   -3.2% len  +26.7% p95  +31.9% thru  -11.1% ovl   +6.0% bends +137.0% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 14ms
+  C4 sens calls=0.25       cross   +1.6% len  +35.2% p95  +20.7% thru  -18.5% ovl  +29.0% bends  +92.6% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 13ms
+  C4 sens calls=1          cross   +1.6% len  +35.2% p95  +20.7% thru  -18.5% ovl  +29.0% bends  +92.6% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 14ms
+  C4 sens calls=4          cross  -48.0% len   -0.9% p95  +19.2% thru  -11.1% ovl  -19.3% bends  +77.8% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 14ms
+  C5 hybrid balanced       cross  -20.6% len   +5.6% p95   -5.5% thru  +25.9% ovl  +23.4% bends  +11.1% area   +4.6% aspMiss 0.01 nodeOv 0 grpOv 0 t 8ms
+  C5 hybrid uniform        cross  -29.9% len   +0.4% p95  +32.8% thru   +0.0% ovl   +1.0% bends  +18.5% area   +9.5% aspMiss 0.12 nodeOv 0 grpOv 0 t 9ms
+--- synthetic-650 (tuning) baseline: cross 218749 len 6167126 p95 9177 thru 1063 ovl 3856713 bends 28 area 67437384 aspMiss 0.11 rel 1266 t 2ms
+  C2 barycenter            cross   -0.5% len   +0.6% p95   -2.7% thru   -2.3% ovl   -0.3% bends +392.9% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 377ms
+  C2 barycenter+swap       cross   -7.6% len   -1.3% p95   -1.9% thru   -3.8% ovl   -2.7% bends +321.4% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 377ms
+  C1 layered               cross   -1.0% len   -0.5% p95   -0.5% thru   +3.6% ovl   -1.6% bends +107.1% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 104ms
+  C3 force seed1           cross   -0.1% len   +0.9% p95   +0.6% thru   +4.0% ovl   +0.7% bends +185.7% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 555ms
+  C3 force seed2           cross   +0.9% len   +1.7% p95   -1.9% thru   +3.6% ovl   +0.7% bends +328.6% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 533ms
+  C3 force seed3           cross   -1.7% len   +1.7% p95   +3.7% thru   +2.5% ovl   +0.7% bends +300.0% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 533ms
+  C3 force seed4           cross   -1.6% len   +0.9% p95   +2.2% thru   +2.4% ovl   +0.7% bends +278.6% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 528ms
+  C3 force seed5           cross   +0.2% len   +2.7% p95   +1.2% thru   +3.6% ovl   +2.3% bends +242.9% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 532ms
+  C4 force calls           cross   +8.6% len   +3.4% p95   +0.1% thru   +5.0% ovl   +3.4% bends +235.7% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 529ms
+  C4 force dataflow        cross   +8.6% len   +3.4% p95   +0.1% thru   +5.0% ovl   +3.4% bends +235.7% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 531ms
+  C4 force balanced        cross   +8.6% len   +3.4% p95   +0.1% thru   +5.0% ovl   +3.4% bends +235.7% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 533ms
+  C4 force degreeNorm      cross   -1.7% len   +1.6% p95   -0.6% thru   +5.2% ovl   +1.0% bends +328.6% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 528ms
+  C4 force rawSum          cross  -11.8% len   -2.9% p95   -4.7% thru   +1.5% ovl   -4.5% bends +292.9% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 531ms
+  C4 sens calls=0.25       cross   +1.9% len   -0.0% p95   +0.5% thru   +2.2% ovl   -0.4% bends +378.6% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 529ms
+  C4 sens calls=1          cross  -12.6% len   -4.2% p95   -5.8% thru   +0.8% ovl   -5.0% bends +364.3% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 534ms
+  C4 sens calls=4          cross  -10.8% len   -2.3% p95   -2.5% thru   +1.4% ovl   -3.1% bends +314.3% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 528ms
+  C5 hybrid balanced       cross   -9.3% len   -1.1% p95   -4.4% thru   -0.1% ovl   -4.2% bends +121.4% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 262ms
+  C5 hybrid uniform        cross   -9.5% len   -1.8% p95   -0.5% thru   -2.5% ovl   -3.7% bends +450.0% area   +0.0% aspMiss 0.11 nodeOv 0 grpOv 0 t 264ms
+--- hono-context (validation) baseline: cross 15981 len 2082603 p95 9241 thru 448 ovl 1545726 bends 238 area 59684352 aspMiss 0.04 rel 659 t 1ms
+  C2 barycenter            cross  +53.7% len  +34.4% p95   -6.8% thru   +8.7% ovl  +34.8% bends  -38.7% area  +33.4% aspMiss 0.02 nodeOv 0 grpOv 0 t 171ms
+  C2 barycenter+swap       cross  +92.1% len  +24.4% p95  +12.6% thru   +1.1% ovl  +29.2% bends  -41.2% area   -6.7% aspMiss 0.15 nodeOv 0 grpOv 0 t 171ms
+  C1 layered               cross   -4.8% len   +8.1% p95   -0.0% thru  -14.3% ovl   +7.8% bends +137.8% area   +5.2% aspMiss 0.04 nodeOv 0 grpOv 0 t 36ms
+  C3 force seed1           cross  +59.0% len   +9.9% p95   -4.8% thru  -23.7% ovl   +7.4% bends  -18.9% area  +12.0% aspMiss 0.02 nodeOv 0 grpOv 0 t 250ms
+  C3 force seed2           cross   -9.1% len  -38.8% p95  -53.1% thru   +0.0% ovl  -49.6% bends   +5.0% area   +3.0% aspMiss 0.06 nodeOv 0 grpOv 0 t 251ms
+  C3 force seed3           cross  +64.9% len   +6.5% p95   -6.8% thru   +4.5% ovl   +6.9% bends  -20.2% area   +1.2% aspMiss 0.04 nodeOv 0 grpOv 0 t 251ms
+  C3 force seed4           cross  +65.1% len   +6.6% p95   -6.8% thru   +3.1% ovl   +6.8% bends   -7.6% area   +1.2% aspMiss 0.04 nodeOv 0 grpOv 0 t 251ms
+  C3 force seed5           cross  +65.8% len   +6.8% p95   -6.8% thru   +4.7% ovl   +7.1% bends  -13.4% area   +1.2% aspMiss 0.04 nodeOv 0 grpOv 0 t 250ms
+  C4 force calls           cross  +12.9% len  -31.0% p95  -41.6% thru  -27.9% ovl  -41.2% bends   +1.7% area   +0.8% aspMiss 0.00 nodeOv 0 grpOv 0 t 253ms
+  C4 force dataflow        cross   +9.1% len  +10.4% p95  -25.2% thru   +1.6% ovl   +4.6% bends   -8.0% area   +5.4% aspMiss 0.05 nodeOv 0 grpOv 0 t 251ms
+  C4 force balanced        cross +113.5% len  +24.2% p95   +9.9% thru   +8.7% ovl  +30.3% bends  -25.2% area  -11.9% aspMiss 0.16 nodeOv 0 grpOv 0 t 249ms
+  C4 force degreeNorm      cross  -12.6% len  -14.4% p95  -24.3% thru   +1.8% ovl  -26.4% bends  -26.9% area   -2.1% aspMiss 0.09 nodeOv 0 grpOv 0 t 270ms
+  C4 force rawSum          cross  -17.8% len  -45.1% p95  -56.1% thru  -26.6% ovl  -56.1% bends +189.9% area   -8.2% aspMiss 0.01 nodeOv 0 grpOv 0 t 250ms
+  C4 sens calls=0.25       cross +108.0% len  +25.7% p95   +0.3% thru   +5.8% ovl  +27.8% bends  -21.8% area  +12.5% aspMiss 0.11 nodeOv 0 grpOv 0 t 248ms
+  C4 sens calls=1          cross +105.6% len   +8.7% p95   -3.6% thru   +1.1% ovl  +11.1% bends  -25.2% area  -11.9% aspMiss 0.16 nodeOv 0 grpOv 0 t 252ms
+  C4 sens calls=4          cross +104.2% len   -4.2% p95  -29.7% thru   +3.3% ovl   -5.1% bends  -33.6% area  -13.5% aspMiss 0.04 nodeOv 0 grpOv 0 t 252ms
+  C5 hybrid balanced       cross  -14.2% len   -0.9% p95   -3.2% thru  -17.2% ovl   -2.1% bends +146.2% area  +22.8% aspMiss 0.01 nodeOv 0 grpOv 0 t 87ms
+  C5 hybrid uniform        cross  +49.5% len  -18.2% p95  -30.7% thru  -18.3% ovl  -26.8% bends +147.1% area   +5.9% aspMiss 0.07 nodeOv 0 grpOv 0 t 85ms
+--- vite-server (validation) baseline: cross 1559601 len 40897349 p95 23166 thru 3616 ovl 24930743 bends 1154 area 629565670 aspMiss 0.02 rel 4752 t 26ms
+  C2 barycenter            cross   +0.9% len  +12.7% p95  +23.9% thru   +0.8% ovl  +12.5% bends   -4.3% area  +25.2% aspMiss 0.05 nodeOv 0 grpOv 0 t 4800ms
+  C2 barycenter+swap       cross   +3.2% len   +8.9% p95  +10.7% thru   +2.7% ovl   +8.7% bends   -9.6% area  +24.0% aspMiss 0.08 nodeOv 0 grpOv 0 t 4821ms
+  C1 layered               cross  +21.4% len  +30.8% p95  +32.6% thru   +5.0% ovl  +26.8% bends  -24.8% area  +10.3% aspMiss 0.05 nodeOv 0 grpOv 0 t 764ms
+  C3 force seed1           cross   +2.4% len   +1.1% p95   -6.5% thru   +2.4% ovl   -1.5% bends  +12.5% area   +3.8% aspMiss 0.05 nodeOv 0 grpOv 0 t 3384ms
+  C3 force seed2           cross   +3.6% len  +12.5% p95  +25.4% thru   +3.5% ovl  +12.2% bends  +19.4% area  +12.8% aspMiss 0.06 nodeOv 0 grpOv 0 t 3420ms
+  C3 force seed3           cross   -0.6% len   +1.2% p95   -6.2% thru   +3.5% ovl   +1.5% bends   +7.3% area  +11.1% aspMiss 0.08 nodeOv 0 grpOv 0 t 3405ms
+  C3 force seed4           cross   +4.9% len  +15.9% p95  +31.3% thru   +3.5% ovl  +16.2% bends   +4.9% area  +10.5% aspMiss 0.10 nodeOv 0 grpOv 0 t 3392ms
+  C3 force seed5           cross   +3.0% len   +4.0% p95   -3.1% thru   +3.3% ovl   +1.6% bends   +7.3% area   +1.6% aspMiss 0.06 nodeOv 0 grpOv 0 t 3396ms
+  C4 force calls           cross   -3.2% len   +1.1% p95   -4.2% thru   +3.7% ovl   +1.1% bends   +9.5% area  +16.2% aspMiss 0.03 nodeOv 0 grpOv 0 t 3407ms
+  C4 force dataflow        cross   -4.5% len   -1.9% p95   -0.6% thru   +4.5% ovl   -1.1% bends   +3.8% area   +9.9% aspMiss 0.05 nodeOv 0 grpOv 0 t 3334ms
+  C4 force balanced        cross   +4.8% len   +9.5% p95   +5.2% thru   +5.1% ovl   +9.9% bends   -0.3% area  +24.8% aspMiss 0.03 nodeOv 0 grpOv 0 t 3310ms
+  C4 force degreeNorm      cross   +2.8% len   +9.7% p95   +5.3% thru   +1.5% ovl  +10.3% bends   +9.2% area  +10.6% aspMiss 0.09 nodeOv 0 grpOv 0 t 3307ms
+  C4 force rawSum          cross   +2.9% len   -0.3% p95   +7.4% thru   -0.8% ovl   +0.4% bends   +7.5% area   +8.2% aspMiss 0.04 nodeOv 0 grpOv 0 t 3308ms
+  C4 sens calls=0.25       cross   +3.3% len   +8.8% p95   +2.9% thru   +4.6% ovl   +7.5% bends  +14.6% area   +9.0% aspMiss 0.10 nodeOv 0 grpOv 0 t 3302ms
+  C4 sens calls=1          cross   +3.4% len   +9.5% p95   +8.3% thru   +4.1% ovl  +11.4% bends   +6.6% area  +24.3% aspMiss 0.06 nodeOv 0 grpOv 0 t 3302ms
+  C4 sens calls=4          cross   +2.8% len  +15.3% p95  +26.9% thru   +4.4% ovl  +15.2% bends   -3.2% area   +6.8% aspMiss 0.06 nodeOv 0 grpOv 0 t 3306ms
+  C5 hybrid balanced       cross   +4.8% len   -3.6% p95   +5.6% thru   +3.5% ovl   -0.7% bends   -7.7% area   -5.1% aspMiss 0.13 nodeOv 0 grpOv 0 t 1772ms
+  C5 hybrid uniform        cross   +4.5% len  +17.5% p95  +22.3% thru   +1.6% ovl  +17.6% bends  -11.5% area  +16.6% aspMiss 0.06 nodeOv 0 grpOv 0 t 1769ms
+===== level file: % change vs C0 baseline (negative = better), absolute baseline in first row
+--- anchor-fixture (validation) baseline: cross 22 len 10319 p95 1733 thru 1 ovl 1898 bends 6 area 1044384 aspMiss 0.32 rel 27 t 0ms
+  C2 barycenter            cross   +0.0% len  -16.7% p95  -20.5% thru +100.0% ovl   +4.4% bends  -33.3% area   +0.0% aspMiss 0.32 nodeOv 0 grpOv 0 t 2ms
+  C2 barycenter+swap       cross   +0.0% len  -16.7% p95  -20.5% thru +100.0% ovl   +4.4% bends  -33.3% area   +0.0% aspMiss 0.32 nodeOv 0 grpOv 0 t 2ms
+  C1 layered               cross   +9.1% len  -23.3% p95   +0.0% thru   +0.0% ovl  -44.3% bends  -66.7% area   +0.0% aspMiss 0.32 nodeOv 0 grpOv 0 t 1ms
+  C3 force seed1           cross   +0.0% len   +0.0% p95   +0.0% thru   +0.0% ovl   +0.0% bends   +0.0% area   +0.0% aspMiss 0.32 nodeOv 0 grpOv 0 t 2ms
+  C5 hybrid balanced       cross   +0.0% len  -16.7% p95  -20.5% thru +100.0% ovl   +4.4% bends  -33.3% area   +0.0% aspMiss 0.32 nodeOv 0 grpOv 0 t 2ms
+  C5 hybrid uniform        cross   +0.0% len  -16.7% p95  -20.5% thru +100.0% ovl   +4.4% bends  -33.3% area   +0.0% aspMiss 0.32 nodeOv 0 grpOv 0 t 2ms
+--- demo-d1 (tuning) baseline: cross 79 len 37022 p95 2518 thru 12 ovl 13561 bends 0 area 4875776 aspMiss 0.04 rel 33 t 0ms
+  C2 barycenter            cross  +34.2% len   -7.7% p95   +1.7% thru  +16.7% ovl   -8.9% bends   +0.0% area  -13.5% aspMiss 0.28 nodeOv 0 grpOv 0 t 3ms
+  C2 barycenter+swap       cross   -7.6% len  -26.7% p95  -25.8% thru  -16.7% ovl  -50.5% bends   +0.0% area   +0.0% aspMiss 0.04 nodeOv 0 grpOv 0 t 4ms
+  C1 layered               cross   +0.0% len   +0.0% p95   +0.0% thru   +0.0% ovl   +0.0% bends   +0.0% area   +0.0% aspMiss 0.04 nodeOv 0 grpOv 0 t 1ms
+  C3 force seed1           cross  +60.8% len   -2.0% p95   +2.8% thru  +50.0% ovl  -35.4% bends   +0.0% area  -13.5% aspMiss 0.28 nodeOv 0 grpOv 0 t 6ms
+  C5 hybrid balanced       cross  -15.2% len  -26.0% p95  -25.8% thru  -16.7% ovl  -51.5% bends   +0.0% area   +0.0% aspMiss 0.04 nodeOv 0 grpOv 0 t 4ms
+  C5 hybrid uniform        cross   -7.6% len  -26.7% p95  -25.8% thru  -16.7% ovl  -50.5% bends   +0.0% area   +0.0% aspMiss 0.04 nodeOv 0 grpOv 0 t 4ms
+--- demo-d2 (tuning) baseline: cross 177 len 42048 p95 2247 thru 18 ovl 11357 bends 2 area 6269008 aspMiss 0.12 rel 49 t 0ms
+  C2 barycenter            cross  +19.2% len  +44.6% p95  +47.7% thru  +11.1% ovl  +23.7% bends +600.0% area  +19.1% aspMiss 0.06 nodeOv 0 grpOv 0 t 6ms
+  C2 barycenter+swap       cross   -6.8% len  +17.9% p95  +30.9% thru  -16.7% ovl  +14.5% bends +200.0% area   -4.7% aspMiss 0.24 nodeOv 0 grpOv 0 t 7ms
+  C1 layered               cross  -19.2% len  +24.8% p95  +13.0% thru  +22.2% ovl  +46.6% bends -100.0% area   -4.7% aspMiss 0.24 nodeOv 0 grpOv 0 t 2ms
+  C3 force seed1           cross   -5.6% len  +17.8% p95  +24.4% thru   -5.6% ovl   -8.8% bends +500.0% area   -4.7% aspMiss 0.24 nodeOv 0 grpOv 0 t 9ms
+  C5 hybrid balanced       cross   +5.1% len  +12.1% p95  +37.6% thru  +11.1% ovl   +5.6% bends +200.0% area   +0.0% aspMiss 0.12 nodeOv 0 grpOv 0 t 7ms
+  C5 hybrid uniform        cross   -6.8% len  +17.9% p95  +30.9% thru  -16.7% ovl  +14.5% bends +200.0% area   -4.7% aspMiss 0.24 nodeOv 0 grpOv 0 t 7ms
+--- synthetic-650 (tuning) baseline: cross 209011 len 3218984 p95 4957 thru 795 ovl 2207556 bends 66 area 18247296 aspMiss 0.15 rel 1264 t 0ms
+  C2 barycenter            cross   +3.1% len   +3.8% p95   +2.5% thru   -2.3% ovl   +6.3% bends +109.1% area   +0.0% aspMiss 0.15 nodeOv 0 grpOv 0 t 129ms
+  C2 barycenter+swap       cross  -10.3% len   -4.2% p95   -4.6% thru  -11.4% ovl   -4.8% bends +106.1% area   -9.8% aspMiss 0.26 nodeOv 0 grpOv 0 t 137ms
+  C1 layered               cross   +0.0% len   +0.0% p95   +0.0% thru   +0.0% ovl   +0.0% bends   +0.0% area   +0.0% aspMiss 0.15 nodeOv 0 grpOv 0 t 54ms
+  C3 force seed1           cross   -0.8% len   +1.2% p95   -0.4% thru   -1.5% ovl   +3.0% bends  +72.7% area   +0.0% aspMiss 0.15 nodeOv 0 grpOv 0 t 144ms
+  C5 hybrid balanced       cross   -7.8% len   -0.4% p95   -0.0% thru  -12.5% ovl   -1.1% bends +103.0% area   +0.0% aspMiss 0.15 nodeOv 0 grpOv 0 t 138ms
+  C5 hybrid uniform        cross  -10.3% len   -4.2% p95   -4.6% thru  -11.4% ovl   -4.8% bends +106.1% area   -9.8% aspMiss 0.26 nodeOv 0 grpOv 0 t 136ms
+--- hono-context (validation) baseline: cross 271 len 67386 p95 3396 thru 18 ovl 19392 bends 8 area 9158432 aspMiss 0.15 rel 388 t 0ms
+  C2 barycenter            cross  -22.5% len   +2.9% p95  -11.0% thru  -44.4% ovl  -23.4% bends +200.0% area   +1.7% aspMiss 0.16 nodeOv 0 grpOv 0 t 23ms
+  C2 barycenter+swap       cross   -1.1% len  -12.9% p95  -13.7% thru  -38.9% ovl  -60.0% bends  +75.0% area   -3.7% aspMiss 0.06 nodeOv 0 grpOv 0 t 25ms
+  C1 layered               cross  -31.7% len   -9.3% p95  -22.3% thru   +0.0% ovl  -19.8% bends  -25.0% area   -3.7% aspMiss 0.06 nodeOv 0 grpOv 0 t 10ms
+  C3 force seed1           cross  -27.3% len  -16.7% p95  -31.5% thru  -27.8% ovl  -48.1% bends +175.0% area   -3.7% aspMiss 0.06 nodeOv 0 grpOv 0 t 25ms
+  C5 hybrid balanced       cross  -30.6% len  -22.0% p95  -28.0% thru  -16.7% ovl  -62.3% bends +175.0% area   -3.7% aspMiss 0.06 nodeOv 0 grpOv 0 t 26ms
+  C5 hybrid uniform        cross   -1.1% len  -12.9% p95  -13.7% thru  -38.9% ovl  -60.0% bends  +75.0% area   -3.7% aspMiss 0.06 nodeOv 0 grpOv 0 t 25ms
+--- vite-server (validation) baseline: cross 124948 len 4730464 p95 10523 thru 723 ovl 2681552 bends 154 area 93873600 aspMiss 0.12 rel 3405 t 1ms
+  C2 barycenter            cross  +10.3% len   +7.1% p95   -8.8% thru  -13.3% ovl   -2.5% bends  +35.1% area  +15.4% aspMiss 0.10 nodeOv 0 grpOv 0 t 774ms
+  C2 barycenter+swap       cross  +13.3% len   +3.8% p95   -7.5% thru   -9.1% ovl   -5.6% bends  +36.4% area  +14.2% aspMiss 0.04 nodeOv 0 grpOv 0 t 798ms
+  C1 layered               cross  +22.2% len  +31.9% p95  +23.7% thru  +11.6% ovl  +31.1% bends  -59.7% area  +25.2% aspMiss 0.04 nodeOv 0 grpOv 0 t 315ms
+  C3 force seed1           cross   +4.7% len   +7.6% p95   +1.4% thru   +8.2% ovl   +4.7% bends  +27.3% area  +25.4% aspMiss 0.04 nodeOv 0 grpOv 0 t 683ms
+  C5 hybrid balanced       cross   +7.1% len   -4.4% p95  -10.4% thru  -11.8% ovl  -13.3% bends   -3.9% area  +13.6% aspMiss 0.00 nodeOv 0 grpOv 0 t 795ms
+  C5 hybrid uniform        cross  +13.3% len   +3.8% p95   -7.5% thru   -9.1% ovl   -5.6% bends  +36.4% area  +14.2% aspMiss 0.04 nodeOv 0 grpOv 0 t 805ms

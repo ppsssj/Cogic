@@ -1,3 +1,54 @@
+# P18-C2A — Relationship-aware compound layout experiment (handoff)
+
+**Branch and base:**
+- branch `research/p18c2a-layout-lab` from #90 (`1d57c7d`);
+- draft PR onto `feat/p18c1-shared-geometry`.
+
+**Product code: unchanged.** Research files only: `docs/p18/layout-lab` and `docs/p18/p18c2a`.
+
+## Verdict: **LAYOUT_EXPERIMENT_PARTIAL**
+
+**Lab** (`docs/p18/layout-lab`):
+- a copy of `computeCanvasLayout` with order hooks; identity with the product layout: 0 box differences on 6 graphs ×
+  Symbol / File;
+- real analyzer graphs; candidates change only orders inside real containers;
+- P18-B anchors and P18-C1 routes and metrics are reused unchanged;
+- 156 benchmark runs: 0 node or group overlaps, relation set unchanged.
+
+**Candidates:** C0, C1 layered (own Sugiyama), C2 barycenter ± greedy swap, C3 FR force, C4 semantic-weighted force,
+C5 hybrid.
+
+**Results:**
+- **No candidate beats C0 on every graph.**
+- **File level:** C5 / C2 swap win 11–12 of 18 comparisons, lose 4–5. Hono File: −31 % crossings, −22 % length.
+- **Symbol level:** force wins are seed- and weight-sensitive (Hono −9 … +66 % by seed).
+- **Regression-free component:** member-aware card order.
+
+**Stability:** recomputing reorders up to 70 % of pairs; **sticky per-container orders keep 100 %**.
+
+**47 vs 98:** two metric definitions. P18-B counts cards only, in screen space; P18-C1 counts cards + rows + headers,
+in world space. C2A uses the C1 definition.
+
+**Partial because:**
+- ELK / fCoSE / MSAGL were not run (licences read: EPL-2.0 / MIT / MIT);
+- the live baseline was not re-measured (headless lab values only);
+- peak memory was not measured reliably;
+- the user's visual choice is pending.
+
+**Still open:** P18-C1 650-node p95 25.8 ms vs 10 ms (P18-F / pre-C3).
+
+**Decision requested:**
+
+| option | content |
+|---|---|
+| **A (recommended)** | C5-lite with sticky orders and a keep-better guard |
+| **B** | member-aware card order only |
+| **C** | no layout change; C3 first |
+
+See `docs/p18/p18c2a/06`, `07` and the playground.
+
+---
+
 # P18-C1 — Shared edge geometry & rendering performance foundation (handoff)
 
 **Branch and commits:**

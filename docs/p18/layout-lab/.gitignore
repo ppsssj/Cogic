@@ -1,0 +1,5 @@
+# regenerated: node make-graphs.mjs, esbuild (see README.md)
+graphs/
+build/
+playground/data.js
+playground/playground.js
