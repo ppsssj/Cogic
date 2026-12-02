@@ -69,12 +69,13 @@ import {
   isFocusPaused,
   type FocusNeighborhood,
 } from "../../../src/shared/focusNeighborhood";
-import { classCardHeight, CODE_CARD, codeRowHeight } from "../../../src/shared/graphSizeSpec";
+import { classCardHeight, CODE_CARD } from "../../../src/shared/graphSizeSpec";
+import { CANVAS_LAYOUT, computeCanvasLayout, type FolderLayout, type Positioned } from "../../../src/shared/canvasLayout";
+import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
 import type { DrawnEdge } from "../../../src/shared/edgeAggregation";
 import {
   absolutePosition,
-  anchorToLayout,
   formatSignature,
   buildFileGroupIdByFile,
   checkDrawnEdgeKinds,
@@ -119,8 +120,6 @@ const SNAPSHOT_CANVAS_SETTINGS: CanvasRenderingContext2DSettings = { willReadFre
 
 /** Never mutated: the empty file transition sets of a projected pass. */
 const EMPTY_PATHS = new Set<string>();
-/** P17-D.1: an explicitly focused relation; the colour of an explicitly highlighted flow (Inspector, trace). */
-const EXPLICIT_FOCUS_STROKE = "#38bdf8";
 
 /** Profiling harness only: records the stages of one snapshot export. Returns a no-op otherwise. */
 function startExportTrace(detail: Record<string, unknown>) {
@@ -1331,9 +1330,7 @@ function toReactFlowEdges(
             height: 18,
             color: isFocusedFlow || isSelectedFlow || explicitFocus ? "#38bdf8" : "#60a5fa",
           }
-        : explicitFocus
-          ? { type: MarkerType.ArrowClosed, width: 18, height: 18, color: EXPLICIT_FOCUS_STROKE }
-          : { type: MarkerType.ArrowClosed, width: 18, height: 18 },
+        : { type: MarkerType.ArrowClosed, width: 18, height: 18 },
       style: isDataflow
         ? {
             stroke: isFocusedFlow || isSelectedFlow || explicitFocus ? "#38bdf8" : "#60a5fa",
@@ -1343,9 +1340,9 @@ function toReactFlowEdges(
           }
         : explicitFocus
           ? {
-              // P17-D.1: a relation focused on its own reads stronger than the other focus relations (same kind of
-              // line and dash, so its relation kind stays recognisable).
-              stroke: EXPLICIT_FOCUS_STROKE,
+              // P17-D.1/E: a relation focused on its own reads stronger than the other focus relations by width only:
+              // it keeps its kind's colour, dash and arrow (blue is dataflow's colour, so a control edge stays grey).
+              ...(isCollapsedBridge ? { stroke: "rgba(226, 232, 240, 0.58)" } : {}),
               strokeWidth: 2.6,
               ...(isCollapsedBridge ? { strokeDasharray: "6 6" } : {}),
               opacity: 1,
@@ -1463,202 +1460,6 @@ function getSearchHitIds(
   return ids;
 }
 
-type Positioned = { x: number; y: number };
-
-function layoutChildrenByFlow(
-  children: GraphNode[],
-  graph: GraphPayload,
-  opts: { pad: number; headerH: number; colW: number; rowH: number },
-): { positions: Map<string, Positioned>; width: number; height: number } {
-  const { pad, headerH, colW, rowH } = opts;
-  const positions = new Map<string, Positioned>();
-  const nodeW = 210;
-  const nodeH = 72;
-
-  if (children.length === 0) {
-    return { positions, width: pad * 2 + colW, height: headerH + pad * 2 + rowH };
-  }
-
-  const childIds = new Set(children.map((n) => n.id));
-  const childOrder = [...children].sort((a, b) => {
-    if (a.range.start.line !== b.range.start.line) {
-      return a.range.start.line - b.range.start.line;
-    }
-    return a.name.localeCompare(b.name);
-  });
-  const orderIndex = new Map(childOrder.map((n, i) => [n.id, i]));
-
-  // Structural edges only: calls/constructs shape the placement.
-  const structural = graph.edges.filter(
-    (e) =>
-      e.kind !== "dataflow" && childIds.has(e.source) && childIds.has(e.target),
-  );
-
-  if (structural.length === 0) {
-    const cols = Math.max(1, Math.min(3, Math.ceil(Math.sqrt(children.length))));
-    for (let i = 0; i < childOrder.length; i++) {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      positions.set(childOrder[i].id, {
-        x: pad + col * colW,
-        y: headerH + pad + row * rowH,
-      });
-    }
-    const rows = Math.max(1, Math.ceil(children.length / cols));
-    return {
-      positions,
-      width: pad * 2 + cols * colW,
-      height: headerH + pad * 2 + rows * rowH,
-    };
-  }
-
-  const out = new Map<string, Set<string>>();
-  const indeg = new Map<string, number>();
-  const preds = new Map<string, string[]>();
-  for (const n of childOrder) {
-    out.set(n.id, new Set());
-    indeg.set(n.id, 0);
-    preds.set(n.id, []);
-  }
-
-  for (const e of structural) {
-    if (e.source === e.target) continue;
-    const set = out.get(e.source);
-    if (!set || set.has(e.target)) continue;
-    set.add(e.target);
-    indeg.set(e.target, (indeg.get(e.target) ?? 0) + 1);
-    preds.get(e.target)?.push(e.source);
-  }
-
-  const level = new Map<string, number>();
-  const ready = childOrder
-    .filter((n) => (indeg.get(n.id) ?? 0) === 0)
-    .map((n) => n.id);
-  const seen = new Set<string>();
-
-  while (ready.length) {
-    ready.sort((a, b) => (orderIndex.get(a) ?? 0) - (orderIndex.get(b) ?? 0));
-    const id = ready.shift()!;
-    if (seen.has(id)) continue;
-    seen.add(id);
-
-    const srcLevel = level.get(id) ?? 0;
-    const next = out.get(id);
-    if (!next) continue;
-    for (const t of next) {
-      const prev = level.get(t) ?? 0;
-      if (srcLevel + 1 > prev) level.set(t, srcLevel + 1);
-      indeg.set(t, (indeg.get(t) ?? 0) - 1);
-      if ((indeg.get(t) ?? 0) === 0) ready.push(t);
-    }
-  }
-
-  // Cycle fallback: keep unresolved nodes in level 0.
-  for (const n of childOrder) {
-    if (!level.has(n.id)) level.set(n.id, 0);
-  }
-
-  const byLevel = new Map<number, string[]>();
-  for (const n of childOrder) {
-    const lv = level.get(n.id) ?? 0;
-    if (!byLevel.has(lv)) byLevel.set(lv, []);
-    byLevel.get(lv)!.push(n.id);
-  }
-
-  const maxLevel = Math.max(...byLevel.keys());
-  const rankInLevel = new Map<string, number>();
-  for (let lv = 0; lv <= maxLevel; lv++) {
-    const ids = byLevel.get(lv) ?? [];
-    ids.sort((a, b) => {
-      const pa = preds.get(a) ?? [];
-      const pb = preds.get(b) ?? [];
-      const ac =
-        pa.length === 0
-          ? orderIndex.get(a) ?? 0
-          : pa.reduce((s, p) => s + (rankInLevel.get(p) ?? 0), 0) / pa.length;
-      const bc =
-        pb.length === 0
-          ? orderIndex.get(b) ?? 0
-          : pb.reduce((s, p) => s + (rankInLevel.get(p) ?? 0), 0) / pb.length;
-      return ac - bc;
-    });
-    ids.forEach((id, i) => rankInLevel.set(id, i));
-  }
-
-  let maxRows = 1;
-  for (let lv = 0; lv <= maxLevel; lv++) {
-    const ids = byLevel.get(lv) ?? [];
-    maxRows = Math.max(maxRows, ids.length);
-  }
-
-  for (let lv = 0; lv <= maxLevel; lv++) {
-    const ids = byLevel.get(lv) ?? [];
-    const yStart = ((maxRows - ids.length) * rowH) / 2;
-    ids.forEach((id, row) => {
-      positions.set(id, {
-        x: pad + lv * colW,
-        y: headerH + pad + yStart + row * rowH,
-      });
-    });
-  }
-
-  return {
-    positions: centerPositionsInGroup(
-      positions,
-      pad,
-      headerH,
-      pad * 2 + (maxLevel + 1) * colW,
-      headerH + pad * 2 + maxRows * rowH,
-      nodeW,
-      nodeH,
-    ),
-    width: pad * 2 + (maxLevel + 1) * colW,
-    height: headerH + pad * 2 + maxRows * rowH,
-  };
-}
-
-function centerPositionsInGroup(
-  positions: Map<string, Positioned>,
-  pad: number,
-  headerH: number,
-  width: number,
-  height: number,
-  nodeW: number,
-  nodeH: number,
-): Map<string, Positioned> {
-  if (positions.size === 0) return positions;
-
-  let minX = Number.POSITIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
-
-  for (const p of positions.values()) {
-    minX = Math.min(minX, p.x);
-    minY = Math.min(minY, p.y);
-    maxX = Math.max(maxX, p.x + nodeW);
-    maxY = Math.max(maxY, p.y + nodeH);
-  }
-
-  const contentW = Math.max(0, maxX - minX);
-  const contentH = Math.max(0, maxY - minY);
-
-  const innerW = Math.max(0, width - pad * 2);
-  const innerH = Math.max(0, height - headerH - pad * 2);
-
-  const targetMinX = pad + Math.max(0, (innerW - contentW) / 2);
-  const targetMinY = headerH + pad + Math.max(0, (innerH - contentH) / 2);
-
-  const dx = targetMinX - minX;
-  const dy = targetMinY - minY;
-
-  const shifted = new Map<string, Positioned>();
-  for (const [id, p] of positions.entries()) {
-    shifted.set(id, { x: p.x + dx, y: p.y + dy });
-  }
-  return shifted;
-}
-
 /**
  * Core change:
  * - file nodes are NOT rendered as normal nodes.
@@ -1737,67 +1538,10 @@ function toReactFlowNodes(
 
   const diagnosticSummaryByNode = buildDiagnosticSummaryByNode(graph, diagnostics);
 
-  // Group child (non-file) nodes by their owning file path.
-  const byFile = new Map<string, GraphNode[]>();
-  for (const n of graph.nodes) {
-    if (n.kind === "file") continue; // file is rendered as a container only
-    if (n.parentId && existingNodeIds.has(n.parentId)) continue;
-    const key = n.file;
-    if (!byFile.has(key)) byFile.set(key, []);
-    byFile.get(key)!.push(n);
-  }
-  // A file whose code is only top-level statements has no child nodes. Keep its group when the
-  // file node is the source of a relation, so that those relations have their anchor (no new node).
-  const fileNodeIdsWithRelations = new Set(graph.edges.map((e) => e.source));
-  for (const n of graph.nodes) {
-    if (n.kind === "file" && !byFile.has(n.file) && fileNodeIdsWithRelations.has(n.id)) {
-      byFile.set(n.file, []);
-    }
-  }
-
-  // Layout parameters
-  const childColW = CODE_CARD.columnWidth;
-  const pad = 28;
-  const headerH = 96;
-  const folderPad = 34;
-  const folderHeaderH = 88;
-
-  const groups = [...byFile.entries()].map(([file, children]) => {
-    const fileKey = normalizePath(file);
-    const collapsed = collapsedFiles.has(fileKey);
-    const transitionState: CodeNodeData["transitionState"] = collapsingFiles.has(fileKey)
-      ? "collapsing"
-      : expandingFiles.has(fileKey)
-        ? "expanding"
-        : undefined;
-    // P17-C: row and class card heights from the shared size spec (what the cards actually draw).
-    const childRowH = Math.max(
-      CODE_CARD.minRowHeight,
-      ...children.map((n) => codeRowHeight((childItemsByParentId.get(n.id) ?? []).length)),
-    );
-    const layout = collapsed
-      ? {
-          positions: new Map<string, Positioned>(),
-          width: 320,
-          height: headerH + pad * 2 + 24,
-        }
-      : layoutChildrenByFlow(children, graph, {
-          pad,
-          headerH,
-          colW: childColW,
-          rowH: childRowH,
-        });
-    return {
-      file,
-      children,
-      collapsed,
-      transitionState,
-      childRowH,
-      positions: layout.positions,
-      width: layout.width,
-      height: layout.height,
-    };
-  });
+  // P17-E: the geometry comes from the shared canvas layout (moved unchanged from here, see canvasLayout.ts);
+  // this function adds node data, selection and transition states.
+  const layout = computeCanvasLayout(graph, collapsedFiles, collapsedFolders, workspaceRoot);
+  const { pad, headerH, folderPad, folderHeaderH } = CANVAS_LAYOUT;
 
   const hasSelectedDescendant = (children: GraphNode[]) =>
     children.some((child) => {
@@ -1815,146 +1559,45 @@ function toReactFlowNodes(
       );
     });
 
-  const groupsWithSelection = groups.map((group) => ({
-    ...group,
-    hasSelectedDescendant: hasSelectedDescendant(group.children),
-  }));
-
-  const directFileGroupsByFolder = groupsWithSelection.reduce((map, group) => {
-    const folderPath = folderKeyForFile(group.file);
-    const current = map.get(folderPath) ?? [];
-    current.push(group);
-    map.set(folderPath, current);
-    return map;
-  }, new Map<string, typeof groupsWithSelection>());
-
-  const folderPathSet = new Set<string>();
-  for (const folderPath of directFileGroupsByFolder.keys()) {
-    for (const ancestorPath of getCachedFolderChain(folderPath)) {
-      folderPathSet.add(ancestorPath);
-    }
-  }
-
-  const parentFolderPathByFolder = new Map<string, string | null>();
-  const childFolderPathsByFolder = new Map<string, string[]>();
-  for (const folderPath of folderPathSet) {
-    const folderChain = getCachedFolderChain(folderPath);
-    const parentFolderPath =
-      folderChain.length > 1 ? folderChain[folderChain.length - 2] : null;
-    parentFolderPathByFolder.set(
-      folderPath,
-      parentFolderPath && folderPathSet.has(parentFolderPath) ? parentFolderPath : null,
-    );
-    childFolderPathsByFolder.set(folderPath, []);
-  }
-
-  for (const [folderPath, parentFolderPath] of parentFolderPathByFolder.entries()) {
-    if (!parentFolderPath) continue;
-    childFolderPathsByFolder.get(parentFolderPath)?.push(folderPath);
-  }
+  const groupsWithSelection = layout.groups.map((group) => {
+    const fileKey = normalizePath(group.file);
+    const transitionState: CodeNodeData["transitionState"] = collapsingFiles.has(fileKey)
+      ? "collapsing"
+      : expandingFiles.has(fileKey)
+        ? "expanding"
+        : undefined;
+    return { ...group, transitionState, hasSelectedDescendant: hasSelectedDescendant(group.children) };
+  });
+  const groupWithSelectionByFile = new Map(groupsWithSelection.map((group) => [group.file, group]));
 
   const folderLayoutStateByPath = new Map<
     string,
-    {
-      folderPath: string;
+    FolderLayout & {
       directFileGroups: typeof groupsWithSelection;
-      childFolderPaths: string[];
-      collapsed: boolean;
       transitionState?: FolderGroupData["transitionState"];
-      localFilePositions: Map<string, Positioned>;
-      localFolderPositions: Map<string, Positioned>;
-      width: number;
-      height: number;
-      fileCount: number;
       hasSelectedDescendant: boolean;
       hasSelectedGroup: boolean;
     }
   >();
-
-  const sortedFolderPaths = [...folderPathSet].sort((a, b) => {
-    const depthDiff =
-      getCachedFolderChain(b).length - getCachedFolderChain(a).length;
+  // Deepest first, so a folder reads its sub-folders' states.
+  const sortedFolderPaths = [...layout.folders.keys()].sort((a, b) => {
+    const depthDiff = getCachedFolderChain(b).length - getCachedFolderChain(a).length;
     if (depthDiff !== 0) return depthDiff;
     return a.localeCompare(b);
   });
-
   for (const folderPath of sortedFolderPaths) {
-    const directFileGroups = [...(directFileGroupsByFolder.get(folderPath) ?? [])].sort((a, b) =>
-      a.file.localeCompare(b.file),
-    );
-    const childFolderPaths = [...(childFolderPathsByFolder.get(folderPath) ?? [])].sort((a, b) =>
-      a.localeCompare(b),
-    );
-
-    const collapsed = collapsedFolders.has(folderPath);
+    const folder = layout.folders.get(folderPath)!;
+    const directFileGroups = folder.directFiles
+      .map((file) => groupWithSelectionByFile.get(file))
+      .filter((group): group is (typeof groupsWithSelection)[number] => Boolean(group));
     const transitionState: FolderGroupData["transitionState"] = collapsingFolders.has(folderPath)
       ? "collapsing"
       : expandingFolders.has(folderPath)
         ? "expanding"
         : undefined;
-    const localGroupGapX = 170;
-    const localGroupGapY = 180;
-    const localMaxRowWidth = 1800;
-    let localCursorX = 0;
-    let localCursorY = 0;
-    let localRowH = 0;
-    let contentWidth = 0;
-    let contentHeight = 0;
-    const localFilePositions = new Map<string, Positioned>();
-    const localFolderPositions = new Map<string, Positioned>();
-
-    if (!collapsed) {
-      const layoutItems = [
-        ...directFileGroups.map((group) => ({
-          kind: "file" as const,
-          key: group.file,
-          width: group.width,
-          height: group.height,
-        })),
-        ...childFolderPaths.map((childFolderPath) => {
-          const childFolderState = folderLayoutStateByPath.get(childFolderPath);
-          return {
-            kind: "folder" as const,
-            key: childFolderPath,
-            width: childFolderState?.width ?? 360,
-            height: childFolderState?.height ?? 188,
-          };
-        }),
-      ];
-
-      for (const item of layoutItems) {
-        if (localCursorX > 0 && localCursorX + item.width > localMaxRowWidth) {
-          localCursorX = 0;
-          localCursorY += localRowH + localGroupGapY;
-          localRowH = 0;
-        }
-
-        const localPosition = {
-          x: folderPad + localCursorX,
-          y: folderHeaderH + folderPad + localCursorY,
-        };
-        if (item.kind === "file") {
-          localFilePositions.set(item.key, localPosition);
-        } else {
-          localFolderPositions.set(item.key, localPosition);
-        }
-        contentWidth = Math.max(contentWidth, localPosition.x + item.width);
-        contentHeight = Math.max(contentHeight, localPosition.y + item.height);
-        localCursorX += item.width + localGroupGapX;
-        localRowH = Math.max(localRowH, item.height);
-      }
-    }
-
-    const subtreeFileCount =
-      directFileGroups.length +
-      childFolderPaths.reduce(
-        (sum, childFolderPath) =>
-          sum + (folderLayoutStateByPath.get(childFolderPath)?.fileCount ?? 0),
-        0,
-      );
     const hasNestedSelection =
       directFileGroups.some((group) => group.hasSelectedDescendant) ||
-      childFolderPaths.some(
+      folder.childFolderPaths.some(
         (childFolderPath) =>
           folderLayoutStateByPath.get(childFolderPath)?.hasSelectedDescendant ?? false,
       );
@@ -1962,40 +1605,19 @@ function toReactFlowNodes(
     // (it then stands for the selected group, e.g. at the Folder level); open folders keep the existing highlight.
     const hasSelectedGroup =
       directFileGroups.some((group) => selectedNodeIdSet.has(fileNodeByPath.get(group.file)?.id ?? `file:${group.file}`)) ||
-      childFolderPaths.some(
+      folder.childFolderPaths.some(
         (childFolderPath) =>
           selectedNodeIdSet.has(`folder:${childFolderPath}`) ||
           (folderLayoutStateByPath.get(childFolderPath)?.hasSelectedGroup ?? false),
       );
-
     folderLayoutStateByPath.set(folderPath, {
-      folderPath,
+      ...folder,
       directFileGroups,
-      childFolderPaths,
-      collapsed,
       transitionState,
-      localFilePositions,
-      localFolderPositions,
-      width: collapsed ? 360 : Math.max(420, contentWidth + folderPad),
-      height: collapsed
-        ? folderHeaderH + folderPad * 2 + 18
-        : Math.max(188, contentHeight + folderPad),
-      fileCount: subtreeFileCount,
       hasSelectedDescendant: hasNestedSelection,
       hasSelectedGroup,
     });
   }
-
-  const topLevelFolderPaths = [...folderPathSet]
-    .filter((folderPath) => !parentFolderPathByFolder.get(folderPath))
-    .sort((a, b) => a.localeCompare(b));
-
-  const folderGapX = 220;
-  const folderGapY = 220;
-  const folderMaxRowWidth = 2500;
-  let folderCursorX = 0;
-  let folderCursorY = 0;
-  let folderRowHeight = 0;
 
   const reactFlowNodes: Array<Node<CanvasNodeData>> = [];
 
@@ -2212,19 +1834,8 @@ function toReactFlowNodes(
     }
   };
 
-  for (const folderPath of topLevelFolderPaths) {
-    const folderState = folderLayoutStateByPath.get(folderPath);
-    if (!folderState) continue;
-
-    if (folderCursorX > 0 && folderCursorX + folderState.width > folderMaxRowWidth) {
-      folderCursorX = 0;
-      folderCursorY += folderRowHeight + folderGapY;
-      folderRowHeight = 0;
-    }
-
-    appendFolderNode(folderPath, { x: folderCursorX, y: folderCursorY });
-    folderCursorX += folderState.width + folderGapX;
-    folderRowHeight = Math.max(folderRowHeight, folderState.height);
+  for (const top of layout.topLevel) {
+    appendFolderNode(top.folderPath, { x: top.x, y: top.y });
   }
 
   return reactFlowNodes;
@@ -2842,6 +2453,23 @@ export const CanvasPane = memo(function CanvasPane({
     };
   }, [collapsedFilePathSet, collapsingFilePathSet, collapsedFolderPathSet, collapsingFolderPathSet]);
 
+  // P17-E: the group the user just toggled anchors the layout change it causes (consumed once, 1.5 s at most), and a
+  // programmatic camera move in progress (Focus Selection, group follow) suspends the layout's camera correction.
+  const pendingLayoutAnchorRef = useRef<{ id: string; at: number } | null>(null);
+  const cameraIntentUntilRef = useRef(0);
+  const activeWebglRef = useRef(activeWebgl);
+  useLayoutEffect(() => {
+    activeWebglRef.current = activeWebgl;
+  }, [activeWebgl]);
+  /** WebGL: keep the toggled group in place on screen. React Flow: the existing follow (when follow is set). */
+  const anchorOrFollowGroup = useCallback((nodeId: string, follow: boolean) => {
+    if (activeWebglRef.current) {
+      pendingLayoutAnchorRef.current = { id: nodeId, at: Date.now() };
+      return;
+    }
+    if (follow) setGroupFollowRequest((current) => ({ nodeId, token: (current?.token ?? 0) + 1 }));
+  }, []);
+
   const handleToggleFileGroup = useCallback(
     (filePath: string) => {
       const normalized = normalizePath(filePath);
@@ -2863,7 +2491,7 @@ export const CanvasPane = memo(function CanvasPane({
           return { level: lod, files, folders: same ? current.folders : EMPTY_PATHS };
         });
         suppressTopologyFit();
-        if (drawnCollapsed) setGroupFollowRequest((current) => ({ nodeId: groupNodeId, token: (current?.token ?? 0) + 1 }));
+        if (drawnCollapsed) anchorOrFollowGroup(groupNodeId, true);
         if (!drawnCollapsed || !userCollapsed) return;
       }
       // P17-B, Auto File or Folder level: every file is drawn collapsed by the projection, so activating one means
@@ -2879,11 +2507,12 @@ export const CanvasPane = memo(function CanvasPane({
         return;
       }
       suppressTopologyFit();
-      if (expand) {
-        setGroupFollowRequest((current) => ({
-          nodeId: groupNodeId,
-          token: (current?.token ?? 0) + 1,
-        }));
+      // P17-E: on WebGL the toggled group keeps its place on screen (layout anchor); the Auto drill-down still
+      // follows the group, since that camera move is what leaves the level. React Flow keeps following on expand.
+      if (drill) {
+        if (expand) setGroupFollowRequest((current) => ({ nodeId: groupNodeId, token: (current?.token ?? 0) + 1 }));
+      } else {
+        anchorOrFollowGroup(groupNodeId, expand);
       }
       // Mark the decision as seen at once, so a further press before the next commit continues from it.
       groupToggleViewRef.current = {
@@ -2900,7 +2529,7 @@ export const CanvasPane = memo(function CanvasPane({
         return { ...current, collapsedFilePaths: next.collapsed, collapsingFilePaths: next.collapsing, expandingFilePaths: next.expanding };
       });
     },
-    [fileGroupIdByFile, suppressTopologyFit, updateLayoutState],
+    [anchorOrFollowGroup, fileGroupIdByFile, suppressTopologyFit, updateLayoutState],
   );
 
   const handleToggleFolderGroup = useCallback(
@@ -2922,7 +2551,7 @@ export const CanvasPane = memo(function CanvasPane({
             return { level: lod, files: same ? current.files : EMPTY_PATHS, folders };
           });
           suppressTopologyFit();
-          if (drawnCollapsed) setGroupFollowRequest((current) => ({ nodeId: `folder:${folderPath}`, token: (current?.token ?? 0) + 1 }));
+          if (drawnCollapsed) anchorOrFollowGroup(`folder:${folderPath}`, true);
           if (!drawnCollapsed || !userCollapsed) return;
         }
       } else if (drawnCollapsed && !userCollapsed) {
@@ -2936,12 +2565,7 @@ export const CanvasPane = memo(function CanvasPane({
       const expand = toggleExpands(view, folderPath);
       traceGroupToggle({ kind: "folder", path: folderPath, sawCollapsed: view.collapsed.has(folderPath), sawCollapsing: view.collapsing.has(folderPath), branch: expand ? "expand" : "collapse" });
       suppressTopologyFit();
-      if (expand) {
-        setGroupFollowRequest((current) => ({
-          nodeId: `folder:${folderPath}`,
-          token: (current?.token ?? 0) + 1,
-        }));
-      }
+      anchorOrFollowGroup(`folder:${folderPath}`, expand);
       groupToggleViewRef.current = {
         ...groupToggleViewRef.current,
         folder: nextToggleView(view, folderPath, expand),
@@ -2955,7 +2579,7 @@ export const CanvasPane = memo(function CanvasPane({
         return { ...current, collapsedFolderPaths: next.collapsed, collapsingFolderPaths: next.collapsing, expandingFolderPaths: next.expanding };
       });
     },
-    [suppressTopologyFit, updateLayoutState],
+    [anchorOrFollowGroup, suppressTopologyFit, updateLayoutState],
   );
 
   const resolveVisibleNodeId = useCallback(
@@ -3254,7 +2878,9 @@ export const CanvasPane = memo(function CanvasPane({
         { collapsed: displayCollapsedFilePathSet, collapsing: EMPTY_PATHS, expanding: EMPTY_PATHS },
         { collapsed: displayCollapsedFolderPathSet, collapsing: EMPTY_PATHS, expanding: EMPTY_PATHS },
       );
-      return anchorToLayout(projected, structureNodes).map((node) => {
+      // P17-E: the level's own canonical layout (its collapsed groups packed), not the Symbol layout: hidden symbols
+      // keep no space. The user's place is kept by the camera (layout anchor), not by pinning positions.
+      return projected.map((node) => {
         if (node.type === "fileGroup") {
           const data = node.data as FileGroupData;
           return data.collapsed ? { ...node, data: { ...data, summary: levelSummaries.file(data.file) } as CanvasNodeData } : node;
@@ -3266,7 +2892,7 @@ export const CanvasPane = memo(function CanvasPane({
         return node;
       });
     }, (duration) => { projectionTimes.current.levelMs = duration; });
-  }, [buildNodesFor, displayCollapsedFilePathSet, displayCollapsedFolderPathSet, levelProjected, levelSummaries, structureNodes]);
+  }, [buildNodesFor, displayCollapsedFilePathSet, displayCollapsedFolderPathSet, levelProjected, levelSummaries]);
   // Detail pass: the Structure layout with each function's and method's signature (as the Inspector shows it) in
   // the secondary line. Cards keep their size (the line ellipsizes), so nothing moves.
   const detailNodes = useMemo(() => {
@@ -3436,6 +3062,74 @@ export const CanvasPane = memo(function CanvasPane({
       visibleEdges,
     ],
   );
+  // ---------- P17-E focus-preserving layout ----------
+  // Every graph state has one canonical layout (canvasLayout.ts), so a layout change never accumulates moves. The
+  // user's place is kept by the camera: after a layout change the anchor's world point is put back where it was on
+  // screen (toggled group > primary selection's representative > what was at the viewport centre). Focus changes
+  // do not touch positions, so they never reach this.
+  const layoutBoxes = useMemo(
+    () => absoluteBoxes(nodes, (n) => (n.type === "code" ? { w: CODE_CARD.classWidth, h: 96 } : { w: 320, h: 176 })),
+    [nodes],
+  );
+  const layoutKey = useMemo(() => layoutSignature(layoutBoxes), [layoutBoxes]);
+  const layoutRevisionsRef = useRef(createLayoutRevisions());
+  const layoutPrevRef = useRef<{ boxes: Map<string, LayoutBox>; key: string; graph: string; selectionRep: string | null; edges: Array<[string, string, string]> } | null>(null);
+  const lastLayoutTransitionRef = useRef<(LayoutTransition & { compensated: boolean; skipped?: string; cameraBefore?: Viewport; cameraAfter?: Viewport; edges: { previous: Array<[string, string, string]>; next: Array<[string, string, string]> }; layoutMs: number }) | null>(null);
+  const layoutStatsRef = useRef({ changes: 0, compensations: 0 });
+  const layoutHistoryRef = useRef<Array<{ revision: number; reason: string | null; anchorId: string | null; compensated: boolean; skipped: string | null; moved: number; at: number }>>([]);
+  useEffect(() => {
+    const prev = layoutPrevRef.current;
+    const edgesNow = visibleEdges.map((e): [string, string, string] => [e.id, e.source, e.target]);
+    const current = { boxes: layoutBoxes, key: layoutKey, graph: filteredGraphSignature, selectionRep: visibleSelectedNodeId ?? null, edges: edgesNow };
+    layoutPrevRef.current = current;
+    if (!prev || prev.key === layoutKey) return;
+    const revision = layoutRevisionsRef.current.begin();
+    const t0 = performance.now();
+    const inst = rfRef.current;
+    const viewport = inst?.getViewport?.() ?? null;
+    const paneRect = canvasFlowRef.current?.getBoundingClientRect();
+    const pending = pendingLayoutAnchorRef.current && Date.now() - pendingLayoutAnchorRef.current.at < 1500 ? pendingLayoutAnchorRef.current : null;
+    pendingLayoutAnchorRef.current = null;
+    const anchor = chooseAnchor(prev.boxes, layoutBoxes, {
+      toggled: pending?.id ?? null,
+      selection: { previousId: prev.selectionRep, nextId: visibleSelectedNodeId ?? null },
+      viewport,
+      pane: paneRect ? { w: paneRect.width, h: paneRect.height } : null,
+    });
+    const transition = buildTransition(revision, prev.boxes, layoutBoxes, anchor);
+    layoutStatsRef.current.changes++;
+    let skipped: string | undefined;
+    let cameraAfter: Viewport | undefined;
+    if (!activeWebgl) skipped = "react-flow";
+    else if (prev.graph !== filteredGraphSignature) skipped = "graph changed";
+    else if (traceVisible) skipped = "trace";
+    else if (Date.now() < cameraIntentUntilRef.current) skipped = "camera move in progress";
+    else if (!anchor || !viewport || !inst) skipped = "no anchor";
+    if (!skipped && anchor && viewport && inst && layoutRevisionsRef.current.isCurrent(revision)) {
+      cameraAfter = compensateViewport(viewport, anchor);
+      void inst.setViewport(cameraAfter);
+      layoutStatsRef.current.compensations++;
+    }
+    layoutHistoryRef.current.push({ revision, reason: anchor?.reason ?? null, anchorId: anchor ? `${anchor.previousId} -> ${anchor.nextId}` : null, compensated: Boolean(cameraAfter), skipped: skipped ?? null, moved: transition.moved.length, at: Math.round(performance.now()) });
+    if (layoutHistoryRef.current.length > 60) layoutHistoryRef.current.shift();
+    lastLayoutTransitionRef.current = {
+      ...transition, compensated: Boolean(cameraAfter), skipped, cameraBefore: viewport ?? undefined, cameraAfter,
+      edges: { previous: prev.edges, next: edgesNow }, layoutMs: performance.now() - t0,
+    };
+    // Positions only: selection and edges are read at the change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layoutKey]);
+  // The visible edge set changes without a layout change too (focus): keep the "previous" side current.
+  useEffect(() => {
+    if (layoutPrevRef.current) layoutPrevRef.current.edges = visibleEdges.map((e): [string, string, string] => [e.id, e.source, e.target]);
+  }, [visibleEdges]);
+  // A selection change without a layout change moves the selection anchor; with a layout change the handler above
+  // needs the representative from before it, so it is left alone here.
+  useLayoutEffect(() => {
+    const prev = layoutPrevRef.current;
+    if (prev && prev.key === layoutKey) prev.selectionRep = visibleSelectedNodeId ?? null;
+  }, [layoutKey, visibleSelectedNodeId]);
+
   // The selected aggregate can disappear (group expanded, filter, search) or change members.
   useEffect(() => {
     if (!selectedAggregate) return;
@@ -3552,6 +3246,9 @@ export const CanvasPane = memo(function CanvasPane({
         drawnEdges: drawnEdges.length,
         visibleEdges: visibleEdges.length,
         visibleEdgeIds: visibleEdges.map((e) => e.id).sort(),
+        // Each visible drawn edge with its member relation IDs (a single relation is its own member).
+        visibleEdgeMembers: Object.fromEntries(visibleEdges.map((e) => [e.id, e.members.map((m) => m.id)])),
+        drawnMemberIds: drawnEdges.flatMap((e) => e.members.map((m) => m.id)),
         visibleMembers: visibleEdges.reduce((n, e) => n + e.members.length, 0),
         focusedMembers: edgeFocusScope ? visibleEdges.reduce((n, e) => n + e.members.filter((m) => edgeFocusScope.edgeIds.has(m.id)).length, 0) : null,
         explicitDrawnIds: edges.filter((e) => e.className?.includes("cgFocus--explicit")).map((e) => e.id).sort(),
@@ -3566,6 +3263,30 @@ export const CanvasPane = memo(function CanvasPane({
         // The analyzed relations of the current (filtered) graph, so a harness can check the scope independently.
         relations: (filteredGraph?.edges ?? []).map((e) => [e.id, e.source, e.target, e.kind]),
       },
+      // P17-E layout: canonical boxes of the current state, their consistency, and the last layout change (the
+      // transition contract for P17-F: previous / target boxes, entering / persisting / exiting, anchor, camera).
+      layout: (() => {
+        const last = lastLayoutTransitionRef.current;
+        const overlaps = findOverlaps(layoutBoxes);
+        return {
+          revision: layoutRevisionsRef.current.latest,
+          stats: { ...layoutStatsRef.current },
+          history: layoutHistoryRef.current.slice(-30),
+          boxes: layoutBoxes.size,
+          bbox: boundingBox(layoutBoxes),
+          overlapCount: overlaps.length,
+          overlaps: overlaps.slice(0, 12),
+          containment: containmentProblems(layoutBoxes).slice(0, 12),
+          positions: Object.fromEntries([...layoutBoxes].map(([id, b]) => [id, [Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)]])),
+          last: last ? {
+            revision: last.revision, entering: last.entering.length, persisting: last.persisting.length, exiting: last.exiting.length,
+            moved: last.moved.length, maxShift: Math.round(last.maxShift), meanShift: Math.round(last.meanShift), anchor: last.anchor,
+            compensated: last.compensated, skipped: last.skipped ?? null, cameraBefore: last.cameraBefore ?? null, cameraAfter: last.cameraAfter ?? null,
+            edges: { previous: last.edges.previous.length, next: last.edges.next.length }, layoutMs: last.layoutMs,
+            contract: { hasPrevious: Object.keys(last.previous).length, hasNext: Object.keys(last.next).length },
+          } : null,
+        };
+      })(),
       canvasRenders: store.canvasRenders ?? 0,
       restoredAfterFit: store.restoredAfterFit ?? 0,
       graph: filteredGraphSignature,
@@ -3830,6 +3551,8 @@ export const CanvasPane = memo(function CanvasPane({
   const onZoomIn = () => rfRef.current?.zoomIn?.();
   const onZoomOut = () => rfRef.current?.zoomOut?.();
   const onFocusSelection = () => {
+    // P17-E: the move itself may cross a level (Auto); the layout must not correct the camera meanwhile.
+    cameraIntentUntilRef.current = Date.now() + 900;
     const inst = rfRef.current;
     if (!inst || !visibleSelectedNodeId) return;
     // P17-B/D, Auto: File and Folder levels anchor to the Symbol layout, so the hidden element's Symbol position is
@@ -4263,6 +3986,7 @@ export const CanvasPane = memo(function CanvasPane({
     const node = inst.getNode(groupFollowRequest.nodeId);
     if (!node) return;
 
+    cameraIntentUntilRef.current = Date.now() + 700;
     focusCanvasNode(inst, node, 1.02, 140);
     handledGroupFollowTokenRef.current = groupFollowRequest.token;
   }, [groupFollowRequest, nodeTopologyKey]);

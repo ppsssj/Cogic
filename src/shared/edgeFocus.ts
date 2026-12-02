@@ -13,6 +13,14 @@
 import { folderKeyForFile, getFolderPathChain, normalizePath } from "./semanticProjection";
 import type { GraphPayload } from "./protocol";
 
+/** P17-E: the hidden experimental setting cogic.experimental.edgeFocus; Edge Focus is off unless set to true
+ * (independent of Semantic Zoom; the intended WebGL default once verified in VS Code). */
+export const EDGE_FOCUS_SETTING = "experimental.edgeFocus";
+
+export function parseEdgeFocusEnabled(value: unknown): boolean {
+  return value === true;
+}
+
 export type EdgeFocus = {
   /** Focused node or group IDs, in the order they were added. */
   nodes: readonly string[];

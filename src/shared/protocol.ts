@@ -372,6 +372,8 @@ export type ExtToWebviewMessage =
   | { type: "dataflowMotion"; payload: { policy: DataflowMotionPolicy } }
   /** The hidden setting cogic.experimental.semanticZoom (P17-A); off unless set to true. */
   | { type: "semanticZoom"; payload: { enabled: boolean } }
+  /** The hidden setting cogic.experimental.edgeFocus (P17-E); off unless set to true. */
+  | { type: "edgeFocus"; payload: { enabled: boolean } }
   | { type: "analysisLifecycle"; requestId: string; state: "running" | "completed" | "cancelled" | "failed" | "superseded"; sequence?: number }
   /** Sent after a setTraceState is applied, with the graph generation the extension is at then. */
   | { type: "traceStateApplied"; payload: { traceMode: boolean; generation: number; requestId?: string } }
