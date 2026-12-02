@@ -60,7 +60,7 @@ const baseSettings = {
   "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
 };
 // P17-A: the hidden Semantic Zoom setting; SEMANTIC_ZOOM=1 starts with it on, MODE=semantic toggles it live.
-let semanticSetting = process.env.SEMANTIC_ZOOM === "1" || MODE === "sz4" || MODE === "focus" || MODE === "layout";
+let semanticSetting = process.env.SEMANTIC_ZOOM === "1" || MODE === "sz4" || MODE === "focus" || MODE === "layout" || MODE === "motion";
 // P17-C: RENDERER=default (or r null) writes no renderer key, so the extension's own default applies; THEME sets
 // workbench.colorTheme (MODE=design switches it live).
 let themeSetting = process.env.THEME ?? null;
@@ -68,7 +68,7 @@ const writeRenderer = (r, policy = baseSettings["cogic.experimental.dataflowMoti
   ...baseSettings, ...(r && r !== "default" ? { "cogic.experimental.renderer": r } : {}), "cogic.experimental.dataflowMotion": policy,
   ...(semanticSetting ? { "cogic.experimental.semanticZoom": true } : {}),
   // P17-E: Edge Focus is behind its own flag; MODE=focus (and EDGE_FOCUS=1) turn it on.
-  ...(process.env.EDGE_FOCUS === "1" || MODE === "focus" || MODE === "layout" ? { "cogic.experimental.edgeFocus": true } : {}),
+  ...(process.env.EDGE_FOCUS === "1" || MODE === "focus" || MODE === "layout" || MODE === "motion" ? { "cogic.experimental.edgeFocus": true } : {}),
   ...(themeSetting ? { "workbench.colorTheme": themeSetting } : {}),
 }, null, 2));
 writeRenderer(MODE === "visual" ? "reactflow" : RENDERER);
@@ -140,7 +140,7 @@ async function setup() {
   await quick("Control+P", FILE, path.basename(FILE));
   await page.keyboard.press("Control+B");
   await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
-  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design" || MODE === "sz4" || MODE === "focus" || MODE === "layout") {
+  if (MODE === "e6" || MODE === "semantic" || MODE === "hsz" || MODE === "design" || MODE === "sz4" || MODE === "focus" || MODE === "layout" || MODE === "motion") {
     // E6 screenshots: the Cogic group fills the editor area (this recreates the webview, so before the frame lookup).
     await quick("Control+Shift+P", ">View: Toggle Maximize Editor Group", "Toggle Maximize Editor Group");
     await quick("Control+Shift+P", ">Notifications: Clear All Notifications", "Clear All Notifications");
@@ -4434,6 +4434,374 @@ async function verifyLayout(depthChange) {
   result.ok = Object.values(result.checks).every((c) => c.ok);
 }
 
+// P17-F: the transition engine (WebGL; Semantic Zoom and Edge Focus on). MOTION_DEST copies frame sequences;
+// MOTION_SHOTS=0 skips them. Performance is measured at normal speed, frame sequences with a slowed clock.
+async function verifyMotion(depthChange) {
+  result.checks = {};
+  result.motion = { perf: {}, shots: [], anchors: [], pageErrors: [] };
+  page.on("console", (m) => { if (m.type() === "error" && result.motion.pageErrors.length < 20) result.motion.pageErrors.push(m.text().slice(0, 500)); });
+  page.on("pageerror", (e) => { if (result.motion.pageErrors.length < 20) result.motion.pageErrors.push(String(e).slice(0, 500)); });
+  const check = async (name, fn) => {
+    if (aborted) return;
+    try { result.checks[name] = { ok: true, detail: await fn() }; }
+    catch (e) {
+      const fallback = await exp(() => (window.__CODEGRAPH_WEBVIEW_DEBUG__?.entries ?? []).filter((x) => /webgl|fallback/.test(x.event)).slice(-5).map((x) => [x.event, JSON.stringify(x.detail).slice(0, 600)])).catch(() => null);
+      result.checks[name] = { ok: false, error: String(e), fallback };
+    }
+    log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
+  };
+  await generate(depthChange);
+  await waitRenderer("webgl");
+  await settle();
+  const raw = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const geometry = () => exp(() => window.__cogicWebglDebug.geometry());
+  const stats = () => exp(() => { const w = window.__cogicWebglStats; return { tr: JSON.parse(JSON.stringify(w.transitions)), setData: w.edgeWork.setData, nodeRebuilds: w.semantic.nodeRebuilds, atlasPaints: w.atlas.paints, atlas: { ...w.atlas }, edges: w.edges }; });
+  /** Waits until no transition runs (and the frame after it is drawn). */
+  const idle = async () => { await frame.waitForFunction(() => !window.__cogicWebglStats?.transitions?.active, null, { timeout: 8000 }); await sleep(120); };
+  const choose = async (mode, wait = true) => {
+    await frame.locator(`.viewOption[data-view="${mode}"]`).click();
+    if (wait) { await frame.waitForFunction((m) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === m, mode, { timeout: 8000 }); await idle(); await settle(); }
+  };
+  /** Drawn boxes equal the layout target (world -> screen through the camera), within 1 px. */
+  const atTarget = async () => {
+    const s = await raw();
+    const g = await geometry();
+    const pane = await exp(() => document.querySelector(".cgWebgl canvas").getBoundingClientRect().toJSON());
+    const z = g.viewport.zoom;
+    let worst = 0, checked = 0;
+    for (const n of g.nodes) {
+      const p = s.layout.positions[n.id];
+      if (!p) continue;
+      const x = pane.left + p[0] * z + g.viewport.x, y = pane.top + p[1] * z + g.viewport.y;
+      worst = Math.max(worst, Math.hypot(n.rect.x - x, n.rect.y - y));
+      checked++;
+    }
+    return { worstPx: +worst.toFixed(2), checked, nodes: g.nodes.length, layoutBoxes: Object.keys(s.layout.positions).length };
+  };
+  const controls = async () => { await frame.locator(".cgWebglKeyboard button").first().focus(); await sleep(150); const c = await exp(() => [...document.querySelectorAll(".cgWebglKeyboard button")].map((b) => ({ value: b.value, expanded: b.getAttribute("aria-expanded") }))); await exp(() => document.activeElement?.blur?.()); return c; };
+  const press = async (value) => {
+    await frame.locator(".cgWebglKeyboard button").first().focus();
+    await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(value)}]`).focus();
+    await page.keyboard.press("Enter");
+  };
+  const nodeRect = (g, id) => g.nodes.find((x) => x.id === id)?.rect ?? null;
+  /** Frame times while `act` runs (rAF gaps), long tasks, and the share of frames over 16.7 ms. */
+  const frames = async (act) => {
+    await exp(() => {
+      const rec = { gaps: [], long: [], last: 0, on: true };
+      window.__p17frec = rec;
+      const tick = (t) => { if (!rec.on) return; if (rec.last) rec.gaps.push(t - rec.last); rec.last = t; requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+      try { rec.obs = new PerformanceObserver((l) => l.getEntries().forEach((e) => rec.long.push(e.duration))); rec.obs.observe({ type: "longtask" }); } catch { rec.obs = null; }
+    });
+    await act();
+    const r = await exp(() => { const rec = window.__p17frec; rec.on = false; rec.obs?.disconnect(); return { gaps: rec.gaps, long: rec.long }; });
+    const g = [...r.gaps].sort((a, b) => a - b);
+    const q = (f) => (g.length ? +g[Math.min(g.length - 1, Math.floor(f * g.length))].toFixed(1) : null);
+    return { frames: g.length, p50: q(0.5), p95: q(0.95), max: q(1), over16_7: g.length ? +(g.filter((x) => x > 16.7).length / g.length).toFixed(3) : null, fps: g.length ? +(1000 / (g.reduce((a, b) => a + b, 0) / g.length)).toFixed(1) : null, longTasks: r.long.length, longTaskMs: Math.round(r.long.reduce((a, b) => a + b, 0)) };
+  };
+  const sequence = async (key, note, act, count = 8, gapMs = 110) => {
+    if (process.env.MOTION_SHOTS === "0") { await act(); await idle(); return null; }
+    await exp(() => { window.__cogicMotionScale = 6; });
+    const files = [];
+    await act();
+    for (let i = 0; i < count; i++) {
+      const file = path.join(OUT, `P17F-${key}-${String(i).padStart(2, "0")}.png`);
+      await frame.locator(".canvasFlow").screenshot({ path: file });
+      files.push(path.basename(file));
+      await sleep(gapMs);
+    }
+    await idle();
+    await exp(() => { window.__cogicMotionScale = 1; });
+    if (process.env.MOTION_DEST) { fs.mkdirSync(process.env.MOTION_DEST, { recursive: true }); for (const f of files) fs.copyFileSync(path.join(OUT, f), path.join(process.env.MOTION_DEST, f)); }
+    result.motion.shots.push({ key, note, files, motionScale: 6 });
+    return files.length;
+  };
+  const hideInspector = async () => { const b = frame.locator('button[title="Hide Inspector (I)"]'); if (await b.count()) { await b.first().press("Enter"); await sleep(500); } };
+  const showInspector = async () => { const b = frame.locator('button[title="Show Inspector (I)"]'); if (await b.count()) { await b.first().press("Enter"); await sleep(500); } };
+
+  let selected = null;
+  await check("setup", async () => {
+    await hideInspector();
+    await choose("symbol");
+    await clickFit(); await settle();
+    const c = (await controls()).find((x) => /^node:(function|method):/.test(x.value)) ?? (await controls()).find((x) => x.value.startsWith("node:"));
+    selected = c.value.slice(5);
+    await press(c.value); await idle(); await settle();
+    await frame.locator('button[title="Focus Selection"]').press("Enter");
+    await sleep(900);
+    const box = await paneBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, 120); await sleep(90); }
+    await idle(); await settle();
+    return { selected, ...(await atTarget()) };
+  });
+
+  await check("1. View buttons: every level animates, ends exactly at the target, selection anchor kept", async () => {
+    const out = {};
+    for (const level of ["folder", "file", "symbol", "detail", "symbol"]) {
+      const s0 = await stats();
+      const before = await raw();
+      const rep0 = before.projection.selectedRepresentative?.projected?.visibleId ?? selected;
+      const r0 = nodeRect(await geometry(), rep0);
+      await exp(() => { window.__p17t0 = performance.now(); });
+      await choose(level);
+      const s1 = await stats();
+      const after = await raw();
+      const rep1 = after.projection.selectedRepresentative?.projected?.visibleId ?? selected;
+      const r1 = nodeRect(await geometry(), rep1);
+      const t = await atTarget();
+      const startLatency = await exp(() => (window.__cogicWebglStats.transitions.last?.startedAt ?? 0) - (window.__p17t0 ?? 0));
+      const anchorErr = r0 && r1 && after.layout.last?.anchor?.reason === "selection" ? +Math.hypot(r1.x - r0.x, r1.y - r0.y).toFixed(2) : null;
+      const p = [];
+      if (t.worstPx > 1) p.push(`not at target: ${t.worstPx}px`);
+      if (anchorErr !== null && anchorErr > 1.5) p.push(`anchor moved ${anchorErr}px`);
+      if (s1.tr.active) p.push("transition still active");
+      if (p.length) throw new Error(`${level}: ${p.join("; ")}`);
+      out[`${Object.keys(out).length}-${level}`] = { animated: s1.tr.started > s0.tr.started, plan: s1.tr.last, startLatencyMs: +startLatency.toFixed(1), anchorErrPx: anchorErr, anchor: after.layout.last?.anchor?.reason ?? null, worstPx: t.worstPx };
+    }
+    return out;
+  });
+
+  await check("2. Auto wheel level change keeps the point under the cursor", async () => {
+    await choose("auto");
+    const out = [];
+    for (const dir of [120, -120]) {
+      const g0 = await geometry();
+      const pane = await exp(() => document.querySelector(".cgWebgl canvas").getBoundingClientRect().toJSON());
+      // The cursor over a node near the centre: its offset inside the node is what must stay under the cursor.
+      const cx = pane.left + pane.width * 0.5, cy = pane.top + pane.height * 0.45;
+      const o = await frameOffset();
+      await page.mouse.move(cx + o.dx, cy + o.dy);
+      const lod0 = (await raw()).semanticZoom.applied;
+      let lod = lod0;
+      for (let i = 0; i < 40 && lod === lod0; i++) { await page.mouse.wheel(0, dir); await sleep(70); lod = (await raw()).semanticZoom.applied; }
+      await idle(); await settle();
+      const s = await raw();
+      const hist = s.layout.history.at(-1);
+      const rec = { from: lod0, to: lod, anchor: hist?.reason ?? null, via: hist?.cursorVia ?? null, anchorId: hist?.anchorId ?? null };
+      // Error: where the anchor's mapped world point is drawn now, vs the cursor.
+      const last = s.layout.last;
+      if (last?.anchor?.reason === "cursor") {
+        const vp = (await geometry()).viewport;
+        const sx = pane.left + last.anchor.next.x * vp.zoom + vp.x, sy = pane.top + last.anchor.next.y * vp.zoom + vp.y;
+        rec.cursorErrPx = +Math.hypot(sx - cx, sy - cy).toFixed(2);
+      }
+      out.push(rec);
+      result.motion.anchors.push(rec);
+      void g0;
+    }
+    const bad = out.filter((r) => r.anchor === "cursor" && r.cursorErrPx > 1.5);
+    if (out.every((r) => r.anchor !== "cursor")) throw new Error("no cursor anchor used: " + JSON.stringify(out));
+    if (bad.length) throw new Error("cursor point moved: " + JSON.stringify(bad));
+    return out;
+  });
+
+  await check("3. group expand and collapse: animates, group stays, final = target; mid-frame between", async () => {
+    await choose("symbol");
+    await clickFit(); await settle();
+    const list = await controls();
+    const g0 = await geometry();
+    const pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    const t = list.find((c) => c.value.startsWith("group:file:") && c.expanded === "false" && (() => { const r = nodeRect(g0, c.value.slice(6)); return r && r.x > pane.left && r.x < pane.right - 100 && r.y > pane.top && r.y < pane.bottom - 80; })())
+      ?? list.find((c) => c.value.startsWith("group:file:") && (() => { const r = nodeRect(g0, c.value.slice(6)); return r && r.x > pane.left && r.y > pane.top; })());
+    if (!t) throw new Error("no file group in view");
+    const id = t.value.slice(6);
+    const out = [];
+    for (const step of ["first", "back"]) {
+      const r0 = nodeRect(await geometry(), id);
+      await press(t.value);
+      await sleep(Math.round(0.35 * 220));
+      const mid = await stats();
+      await idle(); await settle();
+      const r1 = nodeRect(await geometry(), id);
+      const tgt = await atTarget();
+      const err = r0 && r1 ? +Math.hypot(r1.x - r0.x, r1.y - r0.y).toFixed(2) : null;
+      if (tgt.worstPx > 1) throw new Error(`${step}: not at target ${tgt.worstPx}px`);
+      if (err === null || err > 1.5) throw new Error(`${step}: group moved ${err}px`);
+      out.push({ step, midActive: mid.tr.active, plan: mid.tr.last, groupErrPx: err, worstPx: tgt.worstPx });
+      await exp(() => document.activeElement?.blur?.());
+    }
+    return { group: id, steps: out };
+  });
+
+  await check("4. single and multi focus fade; hidden edges leave hit testing", async () => {
+    const g = await geometry();
+    const pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    const cards = g.nodes.filter((n) => n.kind === "code" && !n.children?.length && n.rect.w > 30 && n.rect.x > pane.left + 10 && n.rect.x + n.rect.w < pane.right - 60 && n.rect.y > pane.top + 60 && n.rect.y + n.rect.h < pane.bottom - 60);
+    if (cards.length < 2) throw new Error("need two cards in view");
+    const o = await frameOffset();
+    const click = async (n, ctrl = false) => { const now = (await geometry()).nodes.find((x) => x.id === n.id) ?? n; if (ctrl) await page.keyboard.down("Control"); await page.mouse.click(now.rect.x + now.rect.w / 2 + o.dx, now.rect.y + 14 + o.dy, { delay: 30 }); if (ctrl) await page.keyboard.up("Control"); };
+    const s0 = await stats();
+    await click(cards[0]);
+    await sleep(60);
+    const mid = await stats();
+    await idle(); await settle();
+    const a = await raw();
+    await click(cards[1], true);
+    await idle(); await settle();
+    const b = await raw();
+    const s1 = await stats();
+    const keys = (await controls()).filter((c) => c.value.startsWith("edge:")).map((c) => c.value.slice(5)).sort();
+    const p = [];
+    if (!a.edgeFocus.applied || !b.edgeFocus.applied) p.push("focus not applied");
+    if (s1.edges !== b.edgeFocus.visibleEdges) p.push(`WebGL edges ${s1.edges} vs visible ${b.edgeFocus.visibleEdges}`);
+    if (JSON.stringify(keys) !== JSON.stringify([...b.edgeFocus.visibleEdgeIds].sort())) p.push("edge hit targets differ from visible edges after the fade");
+    if (s1.nodeRebuilds - s0.nodeRebuilds > 2) p.push(`node rebuilds ${s1.nodeRebuilds - s0.nodeRebuilds}`);
+    if (p.length) throw new Error(p.join("; "));
+    return { midKind: mid.tr.active, single: a.edgeFocus.visibleEdges, multi: b.edgeFocus.visibleEdges, transitions: s1.tr.started - s0.tr.started, last: s1.tr.last };
+  });
+
+  await check("5. Inspector relation focus fades in; kind styling kept", async () => {
+    await showInspector();
+    const btn = await exp(() => document.querySelector(".evidenceFocusBtn[data-focus-edge]")?.dataset.focusEdge ?? null);
+    if (!btn) throw new Error("no Inspector relation toggle");
+    const s0 = await stats();
+    await frame.locator(`.evidenceFocusBtn[data-focus-edge=${JSON.stringify(btn)}]`).first().click();
+    await idle(); await settle();
+    const s = await raw();
+    const s1 = await stats();
+    await hideInspector();
+    if (!s.edgeFocus.scope?.explicitEdgeIds.includes(btn)) throw new Error("not explicit");
+    return { edge: btn, transitions: s1.tr.started - s0.tr.started, explicitDrawn: s.edgeFocus.explicitDrawnIds.length };
+  });
+
+  await check("6. rapid input: View buttons, toggles and focus without waiting; final state exact", async () => {
+    const s0 = await stats();
+    for (const level of ["folder", "file", "symbol", "detail", "folder", "symbol"]) { await choose(level, false); await sleep(60); }
+    const list = await controls();
+    const t = list.find((c) => c.value.startsWith("group:file:"));
+    if (t) { await press(t.value); await sleep(50); await press(t.value); await sleep(50); }
+    await page.keyboard.press("Escape");
+    await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", null, { timeout: 8000 });
+    await idle(); await settle();
+    const s1 = await stats();
+    const tgt = await atTarget();
+    const geo = await geometry();
+    const p = [];
+    if (tgt.worstPx > 1) p.push(`not at target ${tgt.worstPx}px`);
+    if (s1.tr.active) p.push("still active");
+    if (geo.nodes.length !== tgt.layoutBoxes) p.push(`drawn ${geo.nodes.length} vs layout ${tgt.layoutBoxes} (ghosts left?)`);
+    if ((await raw()).semanticZoom.applied !== "symbol") p.push("wrong final level");
+    if (p.length) throw new Error(p.join("; "));
+    return { started: s1.tr.started - s0.tr.started, interrupted: s1.tr.interrupted - s0.tr.interrupted, completed: s1.tr.completed - s0.tr.completed, worstPx: tgt.worstPx };
+  });
+
+  await check("7. pan and select during a transition", async () => {
+    await choose("folder", false);
+    await sleep(40);
+    await pan();
+    const g = await geometry();
+    await choose("symbol", false);
+    await sleep(40);
+    const card = (await geometry()).nodes.find((n) => n.kind === "code" && n.rect.w > 30);
+    if (card) { const o = await frameOffset(); await page.mouse.click(card.rect.x + card.rect.w / 2 + o.dx, card.rect.y + 12 + o.dy, { delay: 30 }); }
+    await idle(); await settle();
+    const tgt = await atTarget();
+    const s = await raw();
+    void g;
+    if (tgt.worstPx > 1) throw new Error(`not at target ${tgt.worstPx}px`);
+    return { selected: s.selectedNodeId, worstPx: tgt.worstPx };
+  });
+
+  await check("8. hit testing after a transition: the card under the pointer is the one clicked", async () => {
+    await page.keyboard.press("Escape");
+    await choose("file"); await choose("symbol");
+    const g = await geometry();
+    const pane = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    const card = g.nodes.find((n) => n.kind === "code" && !n.children?.length && n.rect.w > 30 && n.rect.x > pane.left + 10 && n.rect.y > pane.top + 60 && n.rect.y < pane.bottom - 60);
+    if (!card) return { skipped: "no card in view" };
+    const o = await frameOffset();
+    await page.mouse.click(card.rect.x + card.rect.w / 2 + o.dx, card.rect.y + card.rect.h / 2 + o.dy, { delay: 30 });
+    await idle(); await settle();
+    const s = await raw();
+    if (s.selectedNodeId !== card.id) throw new Error(`clicked ${card.id}, selected ${s.selectedNodeId}`);
+    return { card: card.id };
+  });
+
+  await check("9. export and trace during a transition: settled state, nothing left running", async () => {
+    const file = path.join(OUT, "motion-export.jpg");
+    await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, file);
+    await choose("folder", false);
+    await sleep(40);
+    await frame.locator("button[title='Export graph'], button[title='Export complete']").click();
+    await frame.getByRole("button", { name: "JPG snapshot" }).click();
+    for (let i = 0; !fs.existsSync(file) && i < 300 && !aborted; i++) await sleep(100);
+    await idle(); await settle();
+    const afterExport = await raw();
+    const toggle = frame.locator("button[title^='Trace mode']");
+    await choose("symbol", false);
+    await sleep(40);
+    await toggle.click();
+    await frame.locator(".mono").filter({ hasText: /^0 \/ \d+$/ }).first().waitFor({ timeout: 12000 });
+    const during = await stats();
+    await toggle.click();
+    await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.suspended === null, null, { timeout: 12000 });
+    await idle(); await settle();
+    const tgt = await atTarget();
+    const p = [];
+    if (!fs.existsSync(file)) p.push("no export file");
+    if (afterExport.semanticZoom.applied !== "folder") p.push(`level after export ${afterExport.semanticZoom.applied}`);
+    if (during.tr.active) p.push("a transition runs during the trace");
+    if (tgt.worstPx > 1) p.push(`not at target after trace ${tgt.worstPx}px`);
+    if (p.length) throw new Error(p.join("; "));
+    return { exportBytes: fs.statSync(file).size, worstPx: tgt.worstPx };
+  });
+
+  await check("performance: frame times during transitions vs plain pan/zoom", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const m0 = await memory();
+    const s0 = await stats();
+    const p0 = (await raw()).projection.times.levelPasses;
+    const plain = await frames(async () => { await pan(); const box = await paneBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, i < 3 ? -40 : 40); await sleep(60); } await settle(); });
+    const levels = await frames(async () => { for (let i = 0; i < 5; i++) { await choose("file"); await choose("symbol"); } });
+    const list = await controls();
+    const t = list.find((c) => c.value.startsWith("group:file:"));
+    const groups = await frames(async () => { if (t) for (let i = 0; i < 6; i++) { await press(t.value); await idle(); await sleep(80); } });
+    const s1 = await stats();
+    const m1 = await memory();
+    result.motion.perf = {
+      plainPanZoom: plain, levelChanges: levels, groupToggles: groups,
+      setData: s1.setData - s0.setData, nodeRebuilds: s1.nodeRebuilds - s0.nodeRebuilds, atlasPaints: s1.atlasPaints - s0.atlasPaints,
+      transitions: { started: s1.tr.started - s0.tr.started, completed: s1.tr.completed - s0.tr.completed, interrupted: s1.tr.interrupted - s0.tr.interrupted, frames: s1.tr.frames - s0.tr.frames },
+      levelPasses: (await raw()).projection.times.levelPasses - p0,
+      atlas: { before: s0.atlas, after: s1.atlas },
+      memory: { before: { heapMB: m0.heapMB, renderersMB: m0.renderersMB, gpuMB: m0.gpuMB }, after: { heapMB: m1.heapMB, renderersMB: m1.renderersMB, gpuMB: m1.gpuMB }, note: "no forced GC" },
+    };
+    return result.motion.perf;
+  });
+
+  if (process.env.MOTION_SHOTS !== "0") {
+    await check("frame sequences (slowed x6 for recording only)", async () => {
+      await choose("symbol"); await clickFit(); await settle();
+      const out = {};
+      out.semantic = await sequence("semantic-symbol-to-folder", "View: Symbol -> Folder", () => choose("folder", false));
+      await idle();
+      out.semanticBack = await sequence("semantic-folder-to-symbol", "View: Folder -> Symbol", () => choose("symbol", false));
+      const list = await controls();
+      const t = list.find((c) => c.value.startsWith("group:file:") && c.expanded === "false") ?? list.find((c) => c.value.startsWith("group:file:"));
+      if (t) {
+        out.expand = await sequence("group-toggle-1", `toggle ${t.value.slice(6)}`, () => press(t.value));
+        out.collapse = await sequence("group-toggle-2", `toggle ${t.value.slice(6)} back`, () => press(t.value));
+      }
+      const g = await geometry();
+      const card = g.nodes.find((n) => n.kind === "code" && n.rect.w > 30);
+      if (card) {
+        const o = await frameOffset();
+        out.focus = await sequence("edge-focus", `focus ${card.id}`, () => page.mouse.click(card.rect.x + card.rect.w / 2 + o.dx, card.rect.y + 14 + o.dy, { delay: 30 }));
+        out.clear = await sequence("edge-focus-clear", "Esc: focus cleared", () => page.keyboard.press("Escape"));
+      }
+      await choose("auto");
+      const box = await paneBox();
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45);
+      out.cursor = await sequence("cursor-wheel", "Auto: wheel out at the cursor across a level", async () => { for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 120); await sleep(40); } }, 10);
+      out.rapid = await sequence("rapid", "rapid View clicks", async () => { for (const l of ["folder", "file", "symbol"]) { await choose(l, false); await sleep(120); } }, 10);
+      return out;
+    });
+  }
+  result.ok = Object.values(result.checks).every((c) => c.ok);
+}
+
 async function verifyDesign(depthChange) {
   result.checks = {};
   result.design = { scenes: [], cost: {} };
@@ -4733,6 +5101,8 @@ try {
     await verifyDesign(depthChange);
   } else if (MODE === "hsz") {
     await verifyHierarchical(depthChange);
+  } else if (MODE === "motion") {
+    await verifyMotion(depthChange);
   } else if (MODE === "layout") {
     await verifyLayout(depthChange);
   } else if (MODE === "focus") {

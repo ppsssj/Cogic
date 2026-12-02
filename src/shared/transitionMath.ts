@@ -1,0 +1,153 @@
+/**
+ * P17-F transition engine, renderer-free part: timing, easing, the per-element plan of one transition (entering,
+ * persisting, exiting), edge fade phases, retargeting from what is on screen, and the cursor anchor across layouts.
+ * The WebGL scene runs these on its own render loop (one clock for nodes, groups, edges and camera).
+ *
+ * Model: the scene always holds a TARGET state (the laid-out graph it was given) and a DISPLAYED state (what is on
+ * screen). A transition interpolates displayed -> target. A new target during a transition starts from the
+ * displayed state (never from the old start or by jumping to the old end); the final displayed state equals the
+ * target exactly.
+ */
+import type { LayoutBox } from "./layoutTransition";
+
+export type TransitionKind = "level" | "group" | "focus" | "none";
+
+/**
+ * Initial durations (ms), chosen within the proposed ranges and kept short so input never waits:
+ * - focus 160: a fade only (no movement); long enough to see what appears and disappears, below the ~200 ms where a
+ *   fade starts to feel like a delay after a click.
+ * - group 220: positions and sizes move; long enough to follow a neighbour's move at Hono's distances.
+ * - level 240: the most structural change (groups open or close everywhere); slightly longer than a single group.
+ * Distance does not lengthen a transition (no boost): far moves are fast, not slow.
+ */
+export const TRANSITION_MS: Record<TransitionKind, number> = { focus: 160, group: 220, level: 240, none: 0 };
+
+export function transitionDuration(kind: TransitionKind, reducedMotion: boolean): number {
+  return reducedMotion ? 0 : TRANSITION_MS[kind];
+}
+
+/** Ease-out cubic: fast start, gentle stop; no overshoot or bounce. */
+export function easeOutCubic(t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  return 1 - (1 - c) ** 3;
+}
+
+export type DisplayBox = { x: number; y: number; w: number; h: number; alpha: number };
+export type TreeBox = DisplayBox & { parent: string | null };
+
+export function lerpBox(a: DisplayBox, b: DisplayBox, k: number): DisplayBox {
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k, alpha: a.alpha + (b.alpha - a.alpha) * k };
+}
+
+export type ElementRole = "entering" | "persisting" | "exiting";
+export type NodePlan = { id: string; role: ElementRole; from: DisplayBox; to: DisplayBox; via: string | null };
+
+/** The nearest ancestor (or the element itself) present in `other`. */
+function nearestShared(id: string, tree: ReadonlyMap<string, TreeBox>, other: ReadonlyMap<string, TreeBox>): string | null {
+  for (let p: string | null = tree.get(id)?.parent ?? null, g = 0; p && g < 64; p = tree.get(p)?.parent ?? null, g++) {if (other.has(p)) {return p;}}
+  return null;
+}
+
+/**
+ * The plan of one transition from what is displayed now to the target.
+ *   persisting: from its displayed box to its target box;
+ *   entering:   appears in place, carried by its nearest ancestor that is already on screen (it rides the group
+ *               that opens around it), alpha 0 -> target;
+ *   exiting:    leaves with its nearest ancestor that stays (it rides the group that closes over it), alpha -> 0.
+ * Nothing is morphed into an unrelated element: identities are the stable node and group IDs.
+ */
+export function planNodes(displayed: ReadonlyMap<string, TreeBox>, target: ReadonlyMap<string, TreeBox>): NodePlan[] {
+  const out: NodePlan[] = [];
+  for (const [id, to] of target) {
+    const from = displayed.get(id);
+    if (from) {
+      out.push({ id, role: "persisting", from: { ...from }, to: strip(to), via: null });
+      continue;
+    }
+    const anc = nearestShared(id, target, displayed);
+    const dx = anc ? displayed.get(anc)!.x - target.get(anc)!.x : 0;
+    const dy = anc ? displayed.get(anc)!.y - target.get(anc)!.y : 0;
+    out.push({ id, role: "entering", from: { x: to.x + dx, y: to.y + dy, w: to.w, h: to.h, alpha: 0 }, to: strip(to), via: anc });
+  }
+  for (const [id, from] of displayed) {
+    if (target.has(id)) {continue;}
+    const anc = nearestShared(id, displayed, target);
+    const dx = anc ? target.get(anc)!.x - displayed.get(anc)!.x : 0;
+    const dy = anc ? target.get(anc)!.y - displayed.get(anc)!.y : 0;
+    out.push({ id, role: "exiting", from: { ...strip(from) }, to: { x: from.x + dx, y: from.y + dy, w: from.w, h: from.h, alpha: 0 }, via: anc });
+  }
+  return out;
+}
+
+const strip = (b: DisplayBox): DisplayBox => ({ x: b.x, y: b.y, w: b.w, h: b.h, alpha: b.alpha });
+
+/**
+ * Edge opacity over a transition (t in 0..1): leaving relations fade out in the first 45 %, arriving ones fade in
+ * over the last 55 %, so the same analyzed relation is never drawn twice at once (e.g. individual edges giving way
+ * to the aggregate that holds them). Persisting edges stay at full opacity and only follow their ends.
+ */
+export const EDGE_EXIT_END = 0.45;
+export function edgeFade(role: ElementRole, t: number): number {
+  if (role === "persisting") {return 1;}
+  if (role === "exiting") {return 1 - easeOutCubic(Math.min(1, t / EDGE_EXIT_END));}
+  return easeOutCubic(Math.max(0, (t - EDGE_EXIT_END) / (1 - EDGE_EXIT_END)));
+}
+
+export function edgeRoles(previous: Iterable<string>, next: Iterable<string>): Map<string, ElementRole> {
+  const prev = new Set(previous);
+  const out = new Map<string, ElementRole>();
+  for (const id of next) {out.set(id, prev.has(id) ? "persisting" : "entering");}
+  for (const id of prev) {if (!out.has(id)) {out.set(id, "exiting");}}
+  return out;
+}
+
+/**
+ * Where a world point (the cursor) goes when the layout changes: the deepest box under it before the change, then
+ * that box in the new layout (same ID), else its representative (a hidden symbol's group), else its nearest
+ * ancestor that remains. The point keeps its relative place inside the box. `via` says how exact it is:
+ *   same           the same element: exact.
+ *   representative the element was aggregated into a group: the group's matching relative point (approximate).
+ *   ancestor       only an enclosing group remains: its matching relative point (approximate).
+ *   none           nothing under the point: the caller falls back to the viewport anchor.
+ */
+export function mapPointAcrossLayouts(
+  point: { x: number; y: number },
+  previous: ReadonlyMap<string, LayoutBox>,
+  next: ReadonlyMap<string, LayoutBox>,
+  representativeOf?: (id: string) => string | null | undefined,
+): { point: { x: number; y: number }; via: "same" | "representative" | "ancestor" | "none"; fromId: string | null; toId: string | null } {
+  let under: LayoutBox | null = null;
+  let depth = -1;
+  for (const b of previous.values()) {
+    if (point.x < b.x || point.y < b.y || point.x > b.x + b.w || point.y > b.y + b.h) {continue;}
+    let d = 0;
+    for (let p = b.parent, g = 0; p && g < 64; p = previous.get(p)?.parent ?? null, g++) {d++;}
+    if (d > depth) {
+      depth = d;
+      under = b;
+    }
+  }
+  if (!under) {return { point, via: "none", fromId: null, toId: null };}
+  const u = under.w ? (point.x - under.x) / under.w : 0;
+  const v = under.h ? (point.y - under.y) / under.h : 0;
+  const at = (b: LayoutBox, exact: boolean) => (exact ? { x: b.x + (point.x - under!.x), y: b.y + (point.y - under!.y) } : { x: b.x + u * b.w, y: b.y + v * b.h });
+  const same = next.get(under.id);
+  if (same) {return { point: at(same, same.w === under.w && same.h === under.h), via: "same", fromId: under.id, toId: same.id };}
+  const rep = representativeOf?.(under.id);
+  if (rep && next.has(rep)) {return { point: at(next.get(rep)!, false), via: "representative", fromId: under.id, toId: rep };}
+  for (let p = under.parent, g = 0; p && g < 64; p = previous.get(p)?.parent ?? null, g++) {
+    const b = next.get(p);
+    if (b) {return { point: at(b, false), via: "ancestor", fromId: under.id, toId: p };}
+  }
+  return { point, via: "none", fromId: under.id, toId: null };
+}
+
+/** True when the user asked the system to reduce motion. */
+export function prefersReducedMotion(): boolean {
+  try {
+    const mm = (globalThis as { matchMedia?: (query: string) => { matches: boolean } }).matchMedia;
+    return typeof mm === "function" && mm("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
