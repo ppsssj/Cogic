@@ -71,6 +71,7 @@ import {
   type DataflowMotionPolicy,
 } from "../../../src/shared/dataflowMotion";
 import { withTemporaryStyles } from "../../../src/shared/temporaryStyles";
+import { selectExportStyleProperties, type ExportStyleSelection } from "../../../src/shared/exportStyles";
 import { classifyTraceStep } from "../../../src/shared/traceSteps";
 import {
   classifyFocusEdge,
@@ -281,7 +282,39 @@ type SnapshotFormat = "jpg" | "svg";
 const EXPORT_PADDING = 96;
 /** Inline style properties export changes on the canvas elements and the viewport. */
 const EXPORT_STYLE_PROPERTIES = ["width", "height", "overflow", "background", "transform"];
+/** Fallback only: the export background is the canvas background the user sees (P17-G.2b, see exportBackground). */
 const EXPORT_BACKGROUND = "#081226";
+
+/**
+ * P17-G.2b: the snapshot background is the canvas's own resolved background (the theme's `--canvasBg`, i.e. the
+ * editor background), so a light-theme export is light and a dark one dark. Until G.2a every export used the fixed
+ * navy `#081226`, which made light-theme group titles nearly unreadable. The fixed colour remains the fallback when
+ * the canvas reports no opaque background.
+ */
+function exportBackground(canvas: Element | null): string {
+  const el = canvas?.closest(".canvas") ?? document.querySelector(".canvas");
+  const bg = el ? getComputedStyle(el).backgroundColor : "";
+  if (!bg || bg === "transparent" || /rgba\([^)]*,\s*0\)$/.test(bg)) return EXPORT_BACKGROUND;
+  return bg;
+}
+
+/**
+ * P17-G.2b: the style property list html-to-image copies onto each cloned element. html-to-image caches the list of
+ * its first call for the page's lifetime, so it is computed once: every standard property of the root's computed
+ * style, plus any custom property that something copied verbatim refers to (attributes, inline style attributes and
+ * `<style>` text anywhere in the document). The ~1,000 VS Code theme variables are otherwise left out.
+ */
+let exportStyleSelection: ExportStyleSelection | null = null;
+function exportStyleProperties(): ExportStyleSelection {
+  if (exportStyleSelection) return exportStyleSelection;
+  const texts: string[] = [];
+  for (const el of Array.from(document.querySelectorAll("*"))) {
+    for (const attr of Array.from(el.attributes)) if (attr.value.includes("var(")) texts.push(attr.value);
+    if (el.tagName === "STYLE" && el.textContent?.includes("var(")) texts.push(el.textContent);
+  }
+  exportStyleSelection = selectExportStyleProperties(Array.from(getComputedStyle(document.documentElement)), texts);
+  return exportStyleSelection;
+}
 
 function getNodeAbsolutePosition(node: Node<CanvasNodeData>) {
   const absolute = (node as NodeWithAbsolutePosition).positionAbsolute;
@@ -3754,13 +3787,14 @@ export const CanvasPane = memo(function CanvasPane({
     if (activeWebgl && format === "jpg") {
       const snapshot = webglSnapshotRef.current;
       if (!snapshot) throw new Error("Graph canvas is not ready");
+      const background = exportBackground(canvasFlowRef.current);
       // P17-B: the export contract is the full graph in the user's group state. A semantic level changes the drawn
       // graph, so suspend it (as React Flow export does) and let the scene receive the Structure graph first.
-      if (semanticZoom.applied === null) return snapshot(EXPORT_PADDING, EXPORT_BACKGROUND);
+      if (semanticZoom.applied === null) return snapshot(EXPORT_PADDING, background);
       setRenderAllForExport(true);
       try {
         await waitForAnimationFrames(4);
-        return snapshot(EXPORT_PADDING, EXPORT_BACKGROUND);
+        return snapshot(EXPORT_PADDING, background);
       } finally {
         setRenderAllForExport(false);
       }
@@ -3823,11 +3857,12 @@ export const CanvasPane = memo(function CanvasPane({
           [...resizeTargets, exportViewport],
           EXPORT_STYLE_PROPERTIES,
           async () => {
+            const background = exportBackground(canvasFlowRef.current);
             Object.assign(reactFlowRoot.style, {
               width: `${exportWidth}px`,
               height: `${exportHeight}px`,
               overflow: "hidden",
-              background: EXPORT_BACKGROUND,
+              background,
             });
 
             resizeTargets.slice(1).forEach((element) => {
@@ -3846,11 +3881,13 @@ export const CanvasPane = memo(function CanvasPane({
 
             // P16-D: the export library loads on the first export only.
             const { toSvg } = await import("html-to-image");
-            mark("library");
+            const styles = exportStyleProperties();
+            mark("library", { background, styleProperties: styles.properties.length, customKept: styles.customKept, customDropped: styles.customDropped });
             if (format === "svg") {
               const svg = await toSvg(reactFlowRoot, {
                 cacheBust: true,
-                backgroundColor: EXPORT_BACKGROUND,
+                backgroundColor: background,
+                includeStyleProperties: styles.properties,
                 width: exportWidth,
                 height: exportHeight,
                 filter: exportNodeFilter,
@@ -3863,7 +3900,8 @@ export const CanvasPane = memo(function CanvasPane({
               cacheBust: true,
               pixelRatio,
               quality: 0.94,
-              backgroundColor: EXPORT_BACKGROUND,
+              backgroundColor: background,
+              includeStyleProperties: styles.properties,
               width: exportWidth,
               height: exportHeight,
               canvasWidth: exportWidth,

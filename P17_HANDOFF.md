@@ -1,3 +1,213 @@
+# P17-G.2b — Export memory stabilization & final gate (handoff)
+
+Branch `fix/p17g2b-export-memory` from #82 (`72f9bc4`). Draft; do not merge. The feature freeze was lifted for
+export code only. Flags stay off by default. No edge routing, label, badge, lane, anchor or edge-panel changes. No RC,
+P18, P19, merge or Marketplace work.
+
+## Verdict: **PASS**
+
+- **Both required large exports pass** under the 500 MiB guard:
+  - Hono WebGL SVG with `context.ts` open;
+  - Hono React Flow JPG with `context.ts` open.
+- **Export fidelity holds:** element-by-element SVG comparison; JPG resolution unchanged.
+- **Regressions in the affected area pass:** build, lint, unit tests, hosted tests, CSP and export.
+- **No release-blocking defect.**
+- **Known Limitations** from G.2a are kept and listed in the matrix below.
+
+## 1. Cause (html-to-image 1.11.13, read from the installed source)
+
+**How styles are copied:**
+- `cloneCSSStyle` copies, for every cloned element, each property in `getStyleProperties()`. Chromium's computed
+  `cssText` is empty, so the per-property path is the one taken.
+- That list is `getComputedStyle(document.documentElement)`. In a VS Code webview it includes about 1,000
+  `--vscode-*` theme variables defined on the root.
+- Pseudo-elements (`clone-pseudos.js`) use the same list, emitted as `<style>` text.
+
+**Library facts the fix depends on:**
+- `includeStyleProperties` replaces the list.
+- The library caches the list module-wide on its first call.
+
+**Where the rest of the cost goes:**
+- **SVG:** a `data:` URL of the clone, then converted to text and sent to the extension host.
+- **JPG:** the same SVG, decoded into an `<img>`, drawn on a canvas at pixel ratio 2, then `toDataURL`.
+  `renderJpeg` already releases the image and canvas (G.2 / P16 code).
+
+## 2. Change (export path only: `CanvasPane.tsx`, new `src/shared/exportStyles.ts`)
+
+**Style filter, `includeStyleProperties`:**
+- **Kept:** every standard property of the root's computed style, in its order, plus every custom property that
+  something copied verbatim refers to. "Verbatim" means attribute values, inline `style` attributes and `<style>`
+  text anywhere in the document (`var(--name)` scan).
+- **Left out:** all other custom properties.
+- **Why this is safe:** standard computed values are already resolved, so they never need the variables.
+- **Computed once per page,** matching the library's own cache. Every export records its selection in the export trace.
+- **Measured:**
+  - 499 properties kept, 21 of them custom (referenced in VS Code's injected default stylesheet);
+  - about 1,000 dropped;
+  - G.2a found 0 `var()` references in any exported file.
+
+**Background:**
+- The snapshot background is the canvas's own resolved background: the theme's `--canvasBg`, which is the editor
+  background, in both renderers and for SVG and JPG.
+- `#081226` stays only as the fallback for a transparent canvas.
+
+**Not changed:**
+- the normal graph view's CSS and the VS Code theme variables;
+- nodes, relations, layout and edge routing;
+- resolution (pixel ratio 2, the 16,384 px canvas limit), JPG quality 0.94;
+- formats (JSON / SVG / JPG);
+- CSP.
+
+**Unit tests:** 4 new (`src/test/exportStyles.test.ts`).
+
+## 3. Before / after (same build except this change; same payload, group state, theme, renderer, conditions)
+
+| export | size before → after | properties per element (custom) | time | lowest free memory | peak renderer WS |
+|---|---|---|---|---|---|
+| diag SVG, WebGL, dark | 9.91 MB → **1.45 MB** (−85 %) | 1,249 (953) → 313 (21) | 2.6 → 1.7 s | 1,340 → 1,735 MiB | 744 → 571 MB |
+| diag SVG, React Flow, dark | 9.91 → **1.45 MB** | same | 2.0 → 0.8 s | 1,062 → 1,718 MiB | 1,071 → 618 MB |
+| diag SVG, WebGL, light | 9.86 → **1.47 MB** | same | 3.6 → 1.7 s | 1,232 → 1,693 MiB | 1,070 → 627 MB |
+| diag JPG, React Flow, dark | 192 → 190 KB, 1,992 × 2,758 both | — | 2.2 → 0.9 s | 926 → 1,679 MiB | 1,135 → 650 MB |
+| Hono default SVG, WebGL | 19.34 → **2.88 MB** (−85 %) | 1,118 (854) → 280 (19) | 5.7 → 2.0 s | 885 → 1,551 MiB | 1,272 → 666 MB |
+| Hono default JPG, React Flow | 877 → 861 KB, 5,260 × 5,324 both | — | 6.6 → 2.3 s | **496** → 1,241 MiB | 1,449 → 935 MB |
+
+**File size vs memory:**
+- **File size:** the SVG falls about 85 %. Inline style was 9.6 MB of 9.9 MB, and is 1.36 MB after.
+- **Memory:** the peak renderer working set falls by 170–610 MB per export, and the lowest free memory rises by 400–750 MiB.
+- **JPG:** file size is essentially unchanged; it is pixels. JPG memory and time fall because the intermediate SVG is
+  smaller.
+
+**Memory release afterwards** (renderer WS before → right after → 3 s later):
+- **Before:** an SVG export held about +190 to +610 MB (Hono +610).
+- **After:**
+  - small fixture: +3 to +35 MB;
+  - Hono SVG: +53 MB.
+
+**Before Hono default React Flow JPG:** free memory reached 496 MiB, below the 500 MiB guard; the guard's own sampling missed it.
+
+Raw data: `P17-G2B\raw\p17g2b-{before,after}-*-result.json` (per export: duration, 250 ms memory samples, the product's
+export trace, file composition).
+
+## 4. Required large exports (§6 of the request)
+
+| scenario | file | content | lowest free | peak renderer WS | state after |
+|---|---|---|---|---|---|
+| **A** Hono WebGL SVG, `context.ts` open | 8.94 MB, well-formed XML | 49 nodes and 183 edge paths = what the export canvas mounted (49 / 183); 1,675 elements | **1,421 MiB** | 760 MB | unchanged |
+| **B** Hono React Flow JPG, `context.ts` open | 2.18 MB, complete JPEG, decodes | 7,952 × 9,598 | **614 MiB** | 1,559 MB | unchanged |
+
+- **Resolution kept:** pixel ratio 2, the same code path, under the 16,384 px limit.
+- **Other formats:** JSON from the same state = 107 nodes / 277 edges, the analysed graph.
+- **State after each export** (all identical): camera, selection, collapse / groups, focus, layout signature, layout
+  revision, and no new analysis.
+- **Before this change:** the same two exports stopped at the guard in G.2 (482 and 400 MiB free).
+- **Thumbnail:** `P17G2B-thumb-hono-contextts-open-reactflow-jpg.png`.
+
+## 5. Visual fidelity
+
+**SVG, diagnostics fixture** (same layout in both runs; WebGL dark and React Flow light; `raw/svgdiff-*.json`):
+- **Compared:** all 224 / 221 elements and 4 pseudo-element rules.
+- **Identical:** tag, attributes, text and every standard style property.
+- **Only differences:**
+  - html-to-image's random pseudo-element class names;
+  - the root background (the intended change).
+- **Covered by that comparison:** nodes, class members, groups, edges, arrows, dataflow, aggregate and diagnostics
+  badges, icons, fonts, borders.
+
+**SVG, Hono default:**
+- The two sessions' layouts differed slightly (the session layout profile), so geometric properties differ: `transform`,
+  `width`, `inset`, edge `d`, and DOM order.
+- **No colour, font, border, fill or stroke property differs.**
+
+**JPG, raster** (pixels that are background in both excluded; side by side in `P17G2B-compare-*.png`):
+- **Dark:** 8–11 % of foreground pixels differ, mean difference 4–5 of 765. This is anti-aliasing and translucent
+  edges over a different background, since navy became `rgb(31,31,31)`.
+- **Light:** larger differences (mean 81–96), because the background behind translucent group fills changed from
+  navy to white. That is the intended readability change.
+- **Content:** no content is missing in any pair.
+
+## 6. Background contract: changed
+
+| | before (0.0.3–G.2a) | now |
+|---|---|---|
+| SVG / JPG background | fixed navy `#081226` in every theme | the canvas's resolved background (theme `--canvasBg` = editor background), e.g. `rgb(31,31,31)` in Dark Modern, `rgb(255,255,255)` in Light Modern |
+| light-theme group titles | dark on navy, barely legible | dark on white, legible |
+| fallback | — | `#081226` if the canvas reports a transparent background |
+
+- No export design or setting was added.
+- The WebGL JPG takes the same background through its existing parameter. Its transparency parameter is unchanged.
+
+## 7. Failure safety (investigated; no new limits)
+
+| concern | finding |
+|---|---|
+| Size known before encoding | Yes. The export trace logs mounted nodes, edges and DOM elements, and the bitmap size in MiB. Kept as diagnostics. No threshold was added: there is no evidence-based limit, and after this change the measured large cases pass. |
+| Duplicate requests | Blocked. `exportStatus === "exporting"` returns early in all three handlers; the Download menu is disabled while exporting. |
+| User feedback on failure | A thrown error ends with an error toast ("JPG export failed" / "SVG export failed") and the status reset. |
+| Clean-up | `withTemporaryStyles` restores every inline style on every exit path. The export canvas is unmounted in `finally`. `renderJpeg` releases the image and canvas. Semantic Zoom suspension is lifted in `finally`. |
+| Graph usable afterwards | Yes. The state was unchanged after every export in every run. |
+| Residual risk | A renderer running out of memory is not catchable from script. The margin for the largest case measured is now 614 MiB (B) on this 8 GB machine; much larger graphs are untested. |
+
+## 8. Final integrated verification matrix (G.2 + G.2a + G.2b)
+
+| area | class | step |
+|---|---|---|
+| Compile, webview build, lint | **PASS** | G.2b |
+| Node unit tests 303 / 303 (299 + 4 new) | **PASS** | G.2b |
+| VS Code-hosted tests 307 / 307 | **PASS** | G.2b |
+| CSP 7 / 7, incl. JPG / SVG export from both renderers | **PASS** | G.2b |
+| Renderer recovery 9 / 9, real chunk retry | **PASS** | G.2 |
+| Export: small fixture, JSON / SVG / JPG × both renderers × dark / light | **PASS** | G.2b |
+| Export: Hono default (WebGL SVG, React Flow JPG) | **PASS** | G.2b |
+| Export: **Hono WebGL SVG, `context.ts` open** | **PASS** (was NOT_VERIFIED_ENV) | G.2b |
+| Export: **Hono React Flow JPG, `context.ts` open** | **PASS** (was NOT_VERIFIED_ENV) | G.2b |
+| Export fidelity (SVG structure, raster) | **PASS** | G.2b |
+| Export light-theme readability | **PASS** (was KNOWN_LIMITATION) | G.2b |
+| Export state preservation (camera, selection, collapse, focus, revision) | **PASS** | G.2b |
+| Flags 44 | **PASS** | G.2a |
+| Diagnostics 45 | **PASS** | G.2a |
+| Icon alignment 47 | **PASS** | G.2a |
+| Editor maximised 49 | **PASS** | G.2a |
+| Diagnostics icon parity 50 | **PASS** | G.2a |
+| Runtime debug: Step Into / Out | **PASS** | G.2a |
+| Runtime debug: Semantic Zoom and Edge Focus restore | **PASS** | G.2a |
+| Trace, Hono clicks | **PASS** | G.2 |
+| 650 nodes: integrity, determinism | **PASS** | G.2 / G.2a |
+| 650 nodes: multi-focus, Auto, hysteresis, search, retarget | **PASS** | G.2a |
+| 650 nodes: memory 20 rounds | **PASS** (no trend; not proof of no leak) | G.2a |
+| 650 nodes: transition performance | **KNOWN_LIMITATION** (edge work on hold) | G.2a |
+| Aggregate label over member rows | **KNOWN_LIMITATION** (edge work on hold) | G.2a |
+| React Flow badge scaling parity | **KNOWN_LIMITATION** (edge work on hold) | G.2a |
+| Webview state when the Cogic tab is hidden | **KNOWN_LIMITATION** (pre-existing) | G.2a |
+| Chunk failure cached by the module map; no reload hint | **KNOWN_LIMITATION** | G.2 / G.2a |
+
+## 9. Changes in this branch
+
+- **Product (export only):**
+  - `src/shared/exportStyles.ts` (pure selection);
+  - `CanvasPane.tsx`: `exportStyleProperties()` and `includeStyleProperties` on both `toSvg` calls; `exportBackground()`.
+- **Tests:** `src/test/exportStyles.test.ts`.
+- **Harness check 42:**
+  - per export: duration, 250 ms memory sampler, file composition, the product's export trace;
+  - `G2_EXPORT_PLAN` (formats per renderer).
+- **Budget:** real VS Code time about 8.6 of 30 minutes (7 E2E runs, one of which exited before launch because of a
+  wrong argument; hosted tests 1.3 min). No environment retries; no user processes stopped.
+- **Evidence:** `Desktop\Cogic-Semantic-Zoom\P17-G2B\`:
+  - `before/`, `after/`;
+  - `P17G2B-compare-*`;
+  - `raw/` (results, logs, `svgdiff.py`, `jpgdiff.py`).
+
+## 10. For you
+
+- **Background contract:** exports now follow the theme background (§6). If you want the fixed navy back, it is the
+  fallback constant.
+- **Very large graphs:** exports beyond Hono with `context.ts` open are untested. The memory margin at B was 614 MiB on
+  8 GB.
+- **G.2a Known Limitations:** unchanged (edge stage, hidden-tab state, chunk reload hint).
+- **Flags default:** unchanged (off).
+
+---
+
+
 # P17-G.2a — Release gate supplement & targeted stabilization (handoff)
 
 Branch `verify/p17g2a-supplement` from #81 (`8a9dc34`). Draft; do not merge. Flags stay off by default (enabled

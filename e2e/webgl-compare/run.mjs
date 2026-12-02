@@ -6021,9 +6021,15 @@ async function verifyMotion(depthChange) {
       const file = path.join(OUT, `export-${tag}.${format}`);
       await app.evaluate(({ dialog }, fp) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: fp }); }, file);
       const before = await exploreState();
+      // P17-G.2b: duration, minimum free system memory and peak renderer working set while the export runs (250 ms samples).
+      const sampler = { on: true, minFree: freeMiB(), peakRenderers: 0, samples: 0 };
+      const sampling = (async () => { while (sampler.on) { sampler.minFree = Math.min(sampler.minFree, freeMiB()); try { const m = await app.evaluate(({ app: a }) => a.getAppMetrics().filter((x) => x.type === "Tab" || x.type === "Renderer").reduce((t, x) => t + x.memory.workingSetSize, 0)); sampler.peakRenderers = Math.max(sampler.peakRenderers, Math.round(m / 1024)); } catch { /* window busy */ } sampler.samples++; await sleep(250); } })();
+      const t0 = Date.now();
       await frame.locator('button[aria-label="Download"]').click(); await sleep(200);
       await frame.locator(".exportMenuItem", { hasText: format === "json" ? "JSON export" : `${format.toUpperCase()} snapshot` }).click();
-      for (let i = 0; i < 300 && !fs.existsSync(file); i++) await sleep(100);
+      for (let i = 0; i < 600 && !fs.existsSync(file); i++) await sleep(100);
+      const durationMs = Date.now() - t0;
+      sampler.on = false; await sampling;
       if (!fs.existsSync(file)) throw new Error(`${tag}.${format}: no file`);
       await sleep(500); await settle();
       const after = await exploreState();
@@ -6037,6 +6043,11 @@ async function verifyMotion(depthChange) {
       } else if (format === "svg") {
         const t = data.toString("utf8");
         info = { bytes: data.length, nodes: (t.match(/react-flow__node /g) ?? []).length, edgePaths: (t.match(/react-flow__edge-path/g) ?? []).length, icons: (t.match(/cgNodeIcon/g) ?? []).length, diagBadges: (t.match(/cgDiagBadge /g) ?? []).length, aggregateBadges: (t.match(/cgAggregateBadge/g) ?? []).length, background: (/<rect[^>]*fill="([^"]+)"/.exec(t) ?? [])[1] ?? null };
+        // P17-G.2b: what the file is made of (elements, inline style, properties per element, custom properties, <style> blocks).
+        const styles = [...t.matchAll(/style="([^"]*)"/g)].map((m) => m[1]);
+        const props = styles.map((x) => x.split(";").filter((d) => d.trim()));
+        const blocks = [...t.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
+        info.composition = { elements: (t.match(/<[A-Za-z]/g) ?? []).length, styleAttrs: styles.length, inlineStyleBytes: styles.reduce((a, x) => a + x.length, 0), propsPerStyle: styles.length ? Math.round(props.reduce((a, x) => a + x.length, 0) / styles.length) : 0, customPerStyle: styles.length ? Math.round(props.reduce((a, x) => a + x.filter((d) => d.trim().startsWith("--")).length, 0) / styles.length) : 0, styleBlocks: blocks.length, styleBlockBytes: blocks.reduce((a, x) => a + x.length, 0), varRefs: (t.match(/var\(--/g) ?? []).length, edgeLabels: (t.match(/react-flow__edge-text|cgEdgeLabel/g) ?? []).length, markers: (t.match(/<marker/g) ?? []).length, lucide: (t.match(/class="lucide/g) ?? []).length };
         if (!info.edgePaths || !info.nodes) throw new Error(`svg: ${JSON.stringify(info)}`);
       } else {
         const j = JSON.parse(data.toString("utf8"));
@@ -6046,16 +6057,21 @@ async function verifyMotion(depthChange) {
       }
       const changed = sameExplore(before, after);
       if (process.env.MOTION_DEST) { fs.mkdirSync(process.env.MOTION_DEST, { recursive: true }); fs.copyFileSync(file, path.join(process.env.MOTION_DEST, `P17G2-export-${tag}.${format}`)); }
-      return { ...info, stateChanged: changed };
+      // P17-G.2b: the product's own export trace (mounted nodes / edges / DOM elements, style selection, background, stages).
+      const trace = format === "json" ? null : await exp(() => { const t = (window.__CODEGRAPH_WEBVIEW_DEBUG__?.exportTraces ?? []).at(-1) ?? []; const at = (k) => t.find((x) => x.stage === k) ?? null; return { mounted: at("mounted"), library: at("library"), sized: at("sized"), stages: t.map((x) => ({ stage: x.stage, ms: Math.round(x.t - (t[0]?.t ?? 0)), heapMiB: x.heapMiB ?? null })) }; }).catch(() => null);
+      return { ...info, durationMs, minFreeMiB: sampler.minFree, peakRenderersMB: sampler.peakRenderers, samples: sampler.samples, trace, stateChanged: changed };
     };
     const analyzed = (await raw()).projection.analyzed;
     // P17-G.2a: G2_EXPORT_THEMES (default dark) adds the light theme; memory sampled around each export (no forced GC).
     for (const theme of (process.env.G2_EXPORT_THEMES ?? "dark").split(",")) {
       themeSetting = theme === "light" ? "Default Light Modern" : "Default Dark Modern";
       for (const [r, tag] of [["webgl", `webgl-${theme}`], ["reactflow", `reactflow-${theme}`]].filter(([r]) => (process.env.G2_EXPORT_RENDERERS ?? "webgl,reactflow").split(",").includes(r))) {
+        // P17-G.2b: G2_EXPORT_PLAN=webgl:svg,reactflow:jpg chooses formats per renderer (overrides G2_EXPORT_FORMATS).
+        const plan = process.env.G2_EXPORT_PLAN ? process.env.G2_EXPORT_PLAN.split(",").filter((x) => x.startsWith(r + ":")).map((x) => x.split(":")[1]) : null;
+        if (plan && !plan.length) continue;
         writeRenderer(r); await waitRenderer(r); await sleep(1200); await settle();
         // G2_EXPORT_FORMATS (default all): Hono's SVG export tripped the 500 MiB memory guard on this machine.
-        for (const f of (process.env.G2_EXPORT_FORMATS ?? "json,svg,jpg").split(",")) {
+        for (const f of plan ?? (process.env.G2_EXPORT_FORMATS ?? "json,svg,jpg").split(",")) {
           const m0 = { ...(await memory()), free: freeMiB() };
           out[`${tag}.${f}`] = await exportOne(f, tag);
           const m1 = { ...(await memory()), free: freeMiB() }; await sleep(3000); const m2 = { ...(await memory()), free: freeMiB() };
