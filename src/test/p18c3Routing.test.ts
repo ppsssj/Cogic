@@ -210,4 +210,33 @@ suite("P18-C3A selective obstacle-aware routing", () => {
     assert.ok(wide.w >= 520 && tight.w >= 140 && tight.w < 160, JSON.stringify({ wide, tight }));
     assert.strictEqual(tight.x, wide.x);
   });
+
+  test("C3C R4-A spread: deterministic per edge id, obstacle-free, independent of the other edges of the state", () => {
+    const index = new ObstacleIndex(scene());
+    const pol = { ...HYBRID, simplify: true, spread: 4 };
+    const a = refineRoute(edge("e1"), index, pol), b = refineRoute(edge("e1"), index, pol);
+    assert.deepStrictEqual(a.cmds, b.cmds);
+    assert.strictEqual(a.after.filter((h) => !h.own).length, 0);
+    // the result is a function of the edge and the obstacles only (no channel state): same inside a batch of others
+    const batch = routeBatch([edge("e1"), { ...edge("e2"), cmds: bezierCommands(204, 60, "right", 796, 60, "left").cmds }], index, { policy: pol, guard: "G0", nudge: false });
+    assert.deepStrictEqual(batch.final.get("e1"), a.cmds);
+  });
+
+  test("C3C R4-C border: a run riding an unrelated card's border moves outside it; nothing else changes", () => {
+    const obs: RouteObstacle[] = [
+      { id: "A", owner: "A", kind: "card", box: { x: 0, y: 0, w: 100, h: 60 } },
+      { id: "C", owner: "C", kind: "card", box: { x: 0, y: 400, w: 100, h: 60 } },
+      { id: "K", owner: "K", kind: "card", box: { x: 300, y: 100, w: 200, h: 200 } },
+    ];
+    const index = new ObstacleIndex(obs);
+    const cmds = [{ c: "M", p: [100, 30] }, { c: "L", p: [303, 30] }, { c: "L", p: [303, 430] }, { c: "L", p: [100, 430] }] as Cmd[];
+    const e: RouteEnds = { id: "b1", cmds, source: "A", target: "C", sameCard: false };
+    const off = routeBatch([e], index, { policy: { detour: false, search: false }, guard: "G0", nudge: false });
+    assert.deepStrictEqual(off.final.get("b1"), cmds);
+    const on = routeBatch([e], index, { policy: { detour: false, search: false }, guard: "G0", nudge: false, border: true });
+    const moved = on.final.get("b1")!;
+    assert.strictEqual(analyzeRoute({ ...e, cmds: moved }, index).hits.filter((h) => !h.own).length, 0);
+    assert.deepStrictEqual(moved[1].p, [288, 30]);
+    assert.deepStrictEqual(on.border.map((o) => o.applied), [true]);
+  });
 });

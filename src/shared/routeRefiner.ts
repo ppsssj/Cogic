@@ -21,10 +21,11 @@ export const EDGE_ROUTING_SETTING = "experimental.edgeRouting";
 export function parseEdgeRoutingMode(v: unknown): EdgeRoutingMode { return v === "hybrid" || v === "refined" ? v : "canonical"; }
 
 export type RefinerConfig = { policy: RoutePolicy; guard: GuardPolicy; nudge: boolean };
-/** hybrid = P18-C3A (no guard, no nudging); refined = P18-C3A2 (simplification + G2 crossing guard + validated nudging) */
+/** hybrid = P18-C3A (no guard, no nudging); refined = P18-C3A2 (simplification + G2 crossing guard + validated nudging) + P18-C3C R4-A */
 export const ROUTING_CONFIG: Record<Exclude<EdgeRoutingMode, "canonical">, RefinerConfig> = {
   hybrid: { policy: HYBRID, guard: "G0", nudge: false },
-  refined: { policy: { ...HYBRID, simplify: true }, guard: "G2", nudge: true },
+  // P18-C3C: + R4-A detour ring spread (pre-registered selection, holdout datefns-format passed; docs/p18/p18c3c)
+  refined: { policy: { ...HYBRID, simplify: true, spread: 4 }, guard: "G2", nudge: true },
 };
 
 const ROW_LEFT = 42, ROW_RIGHT = 13;

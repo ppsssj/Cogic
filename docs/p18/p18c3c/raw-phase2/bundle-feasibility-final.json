@@ -1,0 +1,247 @@
+[
+ {
+  "graph": "demo-d2",
+  "R0": {
+   "total": 18234,
+   "unrelated": 0,
+   "fan": 18164,
+   "fanPct": 99.6,
+   "oppositePct": 0.4,
+   "unrelatedPct": 0
+  },
+  "R3q": {
+   "total": 30998,
+   "unrelated": 5035,
+   "fan": 25893,
+   "fanPct": 83.5,
+   "oppositePct": 0.2,
+   "unrelatedPct": 16.2
+  },
+  "A": {
+   "total": 25269,
+   "unrelated": 953,
+   "fan": 24245,
+   "fanPct": 96,
+   "oppositePct": 0.3,
+   "unrelatedPct": 3.8
+  },
+  "ABC": {
+   "total": 25269,
+   "unrelated": 953,
+   "fan": 24245,
+   "fanPct": 96,
+   "oppositePct": 0.3,
+   "unrelatedPct": 3.8
+  }
+ },
+ {
+  "graph": "hono-context",
+  "R0": {
+   "total": 66765042,
+   "unrelated": 57580,
+   "fan": 66705757,
+   "fanPct": 99.9,
+   "oppositePct": 0,
+   "unrelatedPct": 0.1
+  },
+  "R3q": {
+   "total": 68102249,
+   "unrelated": 199266,
+   "fan": 67901238,
+   "fanPct": 99.7,
+   "oppositePct": 0,
+   "unrelatedPct": 0.3
+  },
+  "A": {
+   "total": 68081452,
+   "unrelated": 187793,
+   "fan": 67891927,
+   "fanPct": 99.7,
+   "oppositePct": 0,
+   "unrelatedPct": 0.3
+  },
+  "ABC": {
+   "total": 68096592,
+   "unrelated": 193422,
+   "fan": 67901437,
+   "fanPct": 99.7,
+   "oppositePct": 0,
+   "unrelatedPct": 0.3
+  }
+ },
+ {
+  "graph": "query-client",
+  "R0": {
+   "total": 1318830,
+   "unrelated": 120847,
+   "fan": 1171208,
+   "fanPct": 88.8,
+   "oppositePct": 2,
+   "unrelatedPct": 9.2
+  },
+  "R3q": {
+   "total": 2161274,
+   "unrelated": 334072,
+   "fan": 1800427,
+   "fanPct": 83.3,
+   "oppositePct": 1.2,
+   "unrelatedPct": 15.5
+  },
+  "A": {
+   "total": 1886640,
+   "unrelated": 228090,
+   "fan": 1631775,
+   "fanPct": 86.5,
+   "oppositePct": 1.4,
+   "unrelatedPct": 12.1
+  },
+  "ABC": {
+   "total": 1919393,
+   "unrelated": 221173,
+   "fan": 1671446,
+   "fanPct": 87.1,
+   "oppositePct": 1.4,
+   "unrelatedPct": 11.5
+  }
+ },
+ {
+  "graph": "typeorm-entity-manager",
+  "R0": {
+   "total": 8991269,
+   "unrelated": 0,
+   "fan": 8944539,
+   "fanPct": 99.5,
+   "oppositePct": 0.5,
+   "unrelatedPct": 0
+  },
+  "R3q": {
+   "total": 9197248,
+   "unrelated": 0,
+   "fan": 9150518,
+   "fanPct": 99.5,
+   "oppositePct": 0.5,
+   "unrelatedPct": 0
+  },
+  "A": {
+   "total": 9147026,
+   "unrelated": 0,
+   "fan": 9100296,
+   "fanPct": 99.5,
+   "oppositePct": 0.5,
+   "unrelatedPct": 0
+  },
+  "ABC": {
+   "total": 9147409,
+   "unrelated": 0,
+   "fan": 9100679,
+   "fanPct": 99.5,
+   "oppositePct": 0.5,
+   "unrelatedPct": 0
+  }
+ },
+ {
+  "graph": "excalidraw-scene",
+  "R0": {
+   "total": 773433,
+   "unrelated": 223103,
+   "fan": 548985,
+   "fanPct": 71,
+   "oppositePct": 0.2,
+   "unrelatedPct": 28.8
+  },
+  "R3q": {
+   "total": 3654357,
+   "unrelated": 931273,
+   "fan": 2721738,
+   "fanPct": 74.5,
+   "oppositePct": 0,
+   "unrelatedPct": 25.5
+  },
+  "A": {
+   "total": 2858159,
+   "unrelated": 776970,
+   "fan": 2079843,
+   "fanPct": 72.8,
+   "oppositePct": 0,
+   "unrelatedPct": 27.2
+  },
+  "ABC": {
+   "total": 2855223,
+   "unrelated": 748212,
+   "fan": 2105665,
+   "fanPct": 73.7,
+   "oppositePct": 0,
+   "unrelatedPct": 26.2
+  }
+ },
+ {
+  "graph": "typeorm-select-qb",
+  "R0": {
+   "total": 95329153,
+   "unrelated": 0,
+   "fan": 94158763,
+   "fanPct": 98.8,
+   "oppositePct": 1.2,
+   "unrelatedPct": 0
+  },
+  "R3q": {
+   "total": 85926589,
+   "unrelated": 0,
+   "fan": 84756199,
+   "fanPct": 98.6,
+   "oppositePct": 1.4,
+   "unrelatedPct": 0
+  },
+  "A": {
+   "total": 85727228,
+   "unrelated": 0,
+   "fan": 84556838,
+   "fanPct": 98.6,
+   "oppositePct": 1.4,
+   "unrelatedPct": 0
+  },
+  "ABC": {
+   "total": 85723209,
+   "unrelated": 0,
+   "fan": 84552819,
+   "fanPct": 98.6,
+   "oppositePct": 1.4,
+   "unrelatedPct": 0
+  }
+ },
+ {
+  "graph": "datefns-format",
+  "R0": {
+   "total": 13557581,
+   "unrelated": 2244204,
+   "fan": 11313377,
+   "fanPct": 83.4,
+   "oppositePct": 0,
+   "unrelatedPct": 16.6
+  },
+  "R3q": {
+   "total": 10628957,
+   "unrelated": 744646,
+   "fan": 9884311,
+   "fanPct": 93,
+   "oppositePct": 0,
+   "unrelatedPct": 7
+  },
+  "A": {
+   "total": 10539473,
+   "unrelated": 716433,
+   "fan": 9823041,
+   "fanPct": 93.2,
+   "oppositePct": 0,
+   "unrelatedPct": 6.8
+  },
+  "ABC": {
+   "total": 10649264,
+   "unrelated": 711419,
+   "fan": 9937845,
+   "fanPct": 93.3,
+   "oppositePct": 0,
+   "unrelatedPct": 6.7
+  }
+ }
+]
