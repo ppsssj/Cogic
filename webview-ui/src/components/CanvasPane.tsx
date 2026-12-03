@@ -1163,7 +1163,7 @@ function DataflowEdge(props: EdgeProps<DataflowEdgeData>) {
   const { d: edgePath } = useRoutedPath(props, "smoothstep");
   // P18-D: the badge or label on the drawn route; a badge is sized by "<kind> ×<count>", a label by its text
   const agg = data?.aggregate;
-  const at = useLabelPoint(id, edgePath, agg ? `${agg.kind} ×${agg.members.length}` : data?.label ?? null, data?.labelSlot, agg?.members.length ?? 1);
+  const at = useLabelPoint(id, edgePath, agg ? `${agg.kind} ×${agg.members.length}` : data?.label ?? null, data?.labelSlot, agg?.members.length ?? 1, labelPairKey(props.source, props.target));
   const labelX = at?.x ?? 0, labelY = at?.y ?? 0;
 
   return (

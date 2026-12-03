@@ -58,11 +58,11 @@ export function useRoutedPath(p: EdgeProps<EdgePortData & { lane?: number }>, ki
  * P18-D: where this edge's label or badge sits, on the route actually drawn (src/shared/edgeLabel.ts). `text` sizes the
  * label (an aggregate's "<kind> ×<count>", or the dataflow label); `priority` is its member count. Null `text`: no label.
  */
-export function useLabelPoint(id: string, d: string, text: string | null, slot: number | undefined, priority: number) {
+export function useLabelPoint(id: string, d: string, text: string | null, slot: number | undefined, priority: number, group?: string) {
   useSyncExternalStore(subscribeLabelPlacement, labelPlacementVersion);
   const key = `${d}|${text ?? ""}|${slot ?? 0}|${priority}`;
   // The drawn route is rebuilt from its path string (2-decimal rounding: ≤ 0.01 px from the commands WebGL places on).
-  const item = useMemo(() => (text === null ? null : { id, cmds: parsePath(d), size: badgeSize(text), slot, priority }), [id, d, text, slot, priority]);
+  const item = useMemo(() => (text === null ? null : { id, cmds: parsePath(d), size: badgeSize(text), slot, priority, group }), [id, d, text, slot, priority, group]);
   useLayoutEffect(() => {
     if (!item) {return;}
     registerLabel(item, key);

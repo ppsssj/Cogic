@@ -103,7 +103,7 @@ export function obstacleCounter(query: (b: LabelBox) => ReadonlyArray<{ box: Lab
   };
 }
 
-export type LabelItem = { id: string; cmds: readonly Cmd[]; size: { w: number; h: number }; slot?: number; priority: number };
+export type LabelItem = { id: string; cmds: readonly Cmd[]; size: { w: number; h: number }; slot?: number; priority: number; /** the unordered node pair (labelPairKey): labelled siblings */ group?: string };
 
 /**
  * P18-D (P2): every labelled edge of one drawn state in one pass, in a fixed order (priority, i.e. the member count,
