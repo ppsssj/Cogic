@@ -22,13 +22,13 @@ const ROW_W = CODE_CARD.classWidth - ROW_LEFT - ROW_RIGHT; // 205
 /** two-column class: left padding, two row columns with a gap, right padding */
 export const TWO_COL_WIDTH = ROW_LEFT + ROW_W + COL_GAP + ROW_W + ROW_RIGHT; // 481
 const est = (id: string) => 90 + 6.5 * (id.replace(/:0$/, "").split(/[\\/]/).pop() ?? "").length;
-const sizeFor = (members: number, two: boolean) => members ? (two ? { w: TWO_COL_WIDTH, h: classCardHeight(Math.ceil(members / 2)) } : { w: CODE_CARD.classWidth, h: classCardHeight(members) }) : { w: CODE_CARD.classWidth, h: PLAIN_CARD_HEIGHT };
+export const sizeFor = (members: number, two: boolean) => members ? (two ? { w: TWO_COL_WIDTH, h: classCardHeight(Math.ceil(members / 2)) } : { w: CODE_CARD.classWidth, h: classCardHeight(members) }) : { w: CODE_CARD.classWidth, h: PLAIN_CARD_HEIGHT };
 const aspectMiss = (w: number, h: number, target: number) => Math.abs(Math.log(Math.max(1, w) / Math.max(1, h) / target));
 const packScore = (w: number, h: number, target: number) => aspectMiss(w, h, target) + 0.08 * Math.log(Math.max(1, w * h));
 
 /** layoutChildrenAdaptive's policy (grid without structural relations, else depth levels split into sub-columns at a
  * common height cap, the cap chosen by the aspect score) with column widths from the widest card of each column. */
-function adaptiveWide(children: GraphNode[], graph: GraphPayload, sizeOf: (n: GraphNode) => { w: number; h: number }, target: number) {
+export function adaptiveWide(children: GraphNode[], graph: GraphPayload, sizeOf: (n: GraphNode) => { w: number; h: number }, target: number) {
   const { pad, headerH } = CANVAS_LAYOUT;
   const positions = new Map<string, { x: number; y: number }>();
   if (!children.length) return { positions, width: pad * 2 + CODE_CARD.columnWidth, height: headerH + pad * 2 + CODE_CARD.minRowHeight };
@@ -79,7 +79,7 @@ function adaptiveWide(children: GraphNode[], graph: GraphPayload, sizeOf: (n: Gr
 }
 
 /** routing obstacles for possibly two-column class cards (routeObstaclesOf's model; headers at the drawn width estimate) */
-function obstacles(boxes: Map<string, LayoutBox>, rowsOf: Map<string, number>, two: ReadonlySet<string>): RouteObstacle[] {
+export function shapeObstacles(boxes: Map<string, LayoutBox>, rowsOf: Map<string, number>, two: ReadonlySet<string>): RouteObstacle[] {
   const hasChild = new Set<string>(); for (const b of boxes.values()) if (b.parent) hasChild.add(b.parent);
   const out: RouteObstacle[] = [];
   for (const [id, b] of boxes) {
@@ -97,6 +97,7 @@ function obstacles(boxes: Map<string, LayoutBox>, rowsOf: Map<string, number>, t
 }
 
 type Shape = "S0" | "S1" | "S2";
+if (process.argv[1]?.endsWith("c3c-shape.mjs")) {
 const graphs = process.argv.slice(2);
 const profiles = (process.env.PROFILES ?? "0.6,1.0,1.6,2.4").split(",").map(Number);
 const MIN_TWO = 2;
@@ -145,7 +146,7 @@ for (const name of graphs) {
       for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) { const a = arr[i], b = arr[j]; if (a.parent === b.parent && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) overlaps++; }
       for (const b of arr) { const p = b.parent ? boxes.get(b.parent) : null; if (p && (b.x < p.x - 0.5 || b.y < p.y - 0.5 || b.x + b.w > p.x + p.w + 0.5 || b.y + b.h > p.y + p.h + 0.5)) outside++; }
       const ends: RouteEnds[] = drawnRoutes(g, boxes, st.files, st.folders, d.workspaceRoot, two).map((r) => ({ id: r.id, cmds: r.cmds, source: r.source, target: r.target, sameCard: r.source === r.target }));
-      const obs = obstacles(boxes, rowsOf, two); const index = new ObstacleIndex(obs);
+      const obs = shapeObstacles(boxes, rowsOf, two); const index = new ObstacleIndex(obs);
       const metricObs: Obstacle[] = obs.filter((x) => x.kind !== "group").map((x) => ({ id: x.id, box: x.box, owner: x.owner === x.id ? undefined : x.owner }));
       const x0 = Math.min(...arr.map((b) => b.x)), y0 = Math.min(...arr.map((b) => b.y)), x1 = Math.max(...arr.map((b) => b.x + b.w)), y1 = Math.max(...arr.map((b) => b.y + b.h));
       const W = x1 - x0, H = y1 - y0;
@@ -185,3 +186,5 @@ for (const name of graphs) {
   fs.mkdirSync("raw-c3c", { recursive: true }); fs.writeFileSync(`raw-c3c/shape-${name}.json`, JSON.stringify(result, null, 1));
 }
 process.exit(0);
+}
+
