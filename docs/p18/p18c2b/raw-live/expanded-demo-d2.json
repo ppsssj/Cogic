@@ -1,0 +1,650 @@
+{
+ "name": "demo-d2",
+ "modes": {
+  "original": {
+   "metrics": {
+    "edges": 60,
+    "crossings": 366,
+    "intersectingEdges": 28,
+    "bends": 19,
+    "totalLength": 74952
+   },
+   "status": {
+    "mode": "original",
+    "key": null,
+    "state": "off",
+    "decision": null,
+    "reason": null,
+    "inherited": false,
+    "roundTripMs": null,
+    "workerMs": null,
+    "requests": 10,
+    "staleReplies": 1,
+    "cancels": 2,
+    "failures": [],
+    "timings": {},
+    "quality": null
+   },
+   "bbox": {
+    "x": 0,
+    "y": 0,
+    "w": 2706,
+    "h": 3210,
+    "area": 8686260
+   },
+   "boxes": 39,
+   "positions": {
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src": [
+     0,
+     0,
+     2706,
+     3210
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app": [
+     34,
+     122,
+     804,
+     576
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0": [
+     68,
+     244,
+     736,
+     420
+    ],
+    "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574": [
+     436,
+     368,
+     260,
+     236
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376": [
+     96,
+     368,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart": [
+     1008,
+     122,
+     804,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:0": [
+     1042,
+     244,
+     736,
+     342
+    ],
+    "interface:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:0": [
+     1410,
+     368,
+     260,
+     96
+    ],
+    "interface:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:127": [
+     1070,
+     368,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory": [
+     1982,
+     122,
+     464,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:0": [
+     2016,
+     244,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93": [
+     2044,
+     368,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications": [
+     34,
+     878,
+     464,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:0": [
+     68,
+     1000,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:108": [
+     96,
+     1124,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders": [
+     668,
+     878,
+     804,
+     1098
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:0": [
+     702,
+     1000,
+     736,
+     342
+    ],
+    "interface:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:45": [
+     1070,
+     1124,
+     260,
+     96
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:146": [
+     730,
+     1124,
+     260,
+     96
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:0": [
+     702,
+     1522,
+     396,
+     420
+    ],
+    "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41": [
+     730,
+     1646,
+     260,
+     236
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments": [
+     1642,
+     878,
+     804,
+     576
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:0": [
+     1676,
+     1000,
+     736,
+     420
+    ],
+    "interface:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:0": [
+     1704,
+     1124,
+     260,
+     96
+    ],
+    "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67": [
+     2044,
+     1124,
+     260,
+     236
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing": [
+     34,
+     2156,
+     1030,
+     1020
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/discount.ts:0": [
+     68,
+     2278,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/discount.ts:0": [
+     96,
+     2402,
+     260,
+     96
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/subtotal.ts:0": [
+     634,
+     2278,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/subtotal.ts:49": [
+     662,
+     2402,
+     260,
+     96
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/tax.ts:0": [
+     68,
+     2800,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/tax.ts:0": [
+     96,
+     2924,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt": [
+     1234,
+     2156,
+     464,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt/formatReceipt.ts": [
+     1268,
+     2278,
+     396,
+     342
+    ],
+    "external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt/formatReceipt.ts:95": [
+     1296,
+     2402,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping": [
+     1868,
+     2156,
+     804,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping/shipping.ts:0": [
+     1902,
+     2278,
+     736,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping/shipping.ts:109": [
+     1930,
+     2402,
+     260,
+     96
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping/shipping.ts:267": [
+     2270,
+     2402,
+     260,
+     96
+    ]
+   },
+   "zoom": 0.1546506453048509,
+   "shot": "demo-d2-symbol-expanded-original.png",
+   "selected": 1
+  },
+  "guarded": {
+   "metrics": {
+    "edges": 60,
+    "crossings": 365,
+    "intersectingEdges": 29,
+    "bends": 17,
+    "totalLength": 72315
+   },
+   "status": {
+    "mode": "guarded",
+    "key": "guarded|9|0.9550359712230215|c:\\dev\\p13\\p18-edge-audit\\docs\\demo-workspace|34.60.c8u4i8.1l4gubp",
+    "state": "applied",
+    "decision": "cards",
+    "reason": "accepted",
+    "inherited": false,
+    "roundTripMs": 99,
+    "workerMs": 56.96759999997448,
+    "requests": 10,
+    "staleReplies": 1,
+    "cancels": 2,
+    "failures": [
+     {
+      "level": "symbol",
+      "candidate": "c5lite",
+      "gate": "crossings",
+      "value": 327,
+      "limit": 325
+     },
+     {
+      "level": "symbol",
+      "candidate": "c5lite",
+      "gate": "through",
+      "value": 28,
+      "limit": 26
+     }
+    ],
+    "timings": {
+     "aggregate": 0.19089999998686835,
+     "cardOrder": 1.6644000000087544,
+     "groupOrder": 8.93570000003092,
+     "localGuard": 1.3294999999925494,
+     "guardBaseline": 29.79780000000028,
+     "globalGuard": 6.747899999958463,
+     "fallbackGuard": 5.016299999959301
+    },
+    "quality": {
+     "symbol": {
+      "c0": {
+       "edges": 60,
+       "crossings": 325,
+       "throughEdges": 26,
+       "bends": 21,
+       "totalLength": 73921.28080042203,
+       "bboxArea": 8686260,
+       "aspect": 0.8429906542056075,
+       "relations": 60
+      },
+      "c5lite": {
+       "edges": 60,
+       "crossings": 327,
+       "throughEdges": 28,
+       "bends": 24,
+       "totalLength": 83630.64943958753,
+       "bboxArea": 9492120,
+       "aspect": 0.8377896613190731,
+       "relations": 60
+      },
+      "cards": {
+       "edges": 60,
+       "crossings": 318,
+       "throughEdges": 26,
+       "bends": 15,
+       "totalLength": 71256.5249123161,
+       "bboxArea": 8686260,
+       "aspect": 0.8429906542056075,
+       "relations": 60
+      }
+     },
+     "file": {
+      "c0": {
+       "edges": 32,
+       "crossings": 120,
+       "throughEdges": 22,
+       "bends": 2,
+       "totalLength": 36933.201259502566,
+       "bboxArea": 4728224,
+       "aspect": 0.9559352517985612,
+       "relations": 45
+      },
+      "cards": {
+       "edges": 32,
+       "crossings": 120,
+       "throughEdges": 22,
+       "bends": 2,
+       "totalLength": 36933.201259502566,
+       "bboxArea": 4728224,
+       "aspect": 0.9559352517985612,
+       "relations": 45
+      }
+     },
+     "folder": {
+      "c0": {
+       "edges": 24,
+       "crossings": 72,
+       "throughEdges": 6,
+       "bends": 2,
+       "totalLength": 17167.61249497188,
+       "bboxArea": 1544544,
+       "aspect": 1.4335260115606936,
+       "relations": 42
+      },
+      "cards": {
+       "edges": 24,
+       "crossings": 72,
+       "throughEdges": 6,
+       "bends": 2,
+       "totalLength": 17167.61249497188,
+       "bboxArea": 1544544,
+       "aspect": 1.4335260115606936,
+       "relations": 42
+      }
+     }
+    }
+   },
+   "bbox": {
+    "x": 0,
+    "y": 0,
+    "w": 2706,
+    "h": 3210,
+    "area": 8686260
+   },
+   "boxes": 39,
+   "positions": {
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src": [
+     0,
+     0,
+     2706,
+     3210
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app": [
+     34,
+     122,
+     804,
+     576
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0": [
+     68,
+     244,
+     736,
+     420
+    ],
+    "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574": [
+     436,
+     368,
+     260,
+     236
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376": [
+     96,
+     368,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart": [
+     1008,
+     122,
+     804,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:0": [
+     1042,
+     244,
+     736,
+     342
+    ],
+    "interface:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:0": [
+     1410,
+     368,
+     260,
+     96
+    ],
+    "interface:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:127": [
+     1070,
+     368,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory": [
+     1982,
+     122,
+     464,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:0": [
+     2016,
+     244,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93": [
+     2044,
+     368,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications": [
+     34,
+     878,
+     464,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:0": [
+     68,
+     1000,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:108": [
+     96,
+     1124,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders": [
+     668,
+     878,
+     804,
+     1098
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:0": [
+     702,
+     1000,
+     736,
+     342
+    ],
+    "interface:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:45": [
+     1070,
+     1124,
+     260,
+     96
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:146": [
+     730,
+     1124,
+     260,
+     96
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:0": [
+     702,
+     1522,
+     396,
+     420
+    ],
+    "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41": [
+     730,
+     1646,
+     260,
+     236
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments": [
+     1642,
+     878,
+     804,
+     576
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:0": [
+     1676,
+     1000,
+     736,
+     420
+    ],
+    "interface:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:0": [
+     2044,
+     1124,
+     260,
+     96
+    ],
+    "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67": [
+     1704,
+     1124,
+     260,
+     236
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing": [
+     34,
+     2156,
+     1030,
+     1020
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/discount.ts:0": [
+     68,
+     2278,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/discount.ts:0": [
+     96,
+     2402,
+     260,
+     96
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/subtotal.ts:0": [
+     634,
+     2278,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/subtotal.ts:49": [
+     662,
+     2402,
+     260,
+     96
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/tax.ts:0": [
+     68,
+     2800,
+     396,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/tax.ts:0": [
+     96,
+     2924,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt": [
+     1234,
+     2156,
+     464,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt/formatReceipt.ts": [
+     1268,
+     2278,
+     396,
+     342
+    ],
+    "external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt/formatReceipt.ts:95": [
+     1296,
+     2402,
+     260,
+     96
+    ],
+    "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping": [
+     1868,
+     2156,
+     804,
+     498
+    ],
+    "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping/shipping.ts:0": [
+     1902,
+     2278,
+     736,
+     342
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping/shipping.ts:109": [
+     1930,
+     2402,
+     260,
+     96
+    ],
+    "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping/shipping.ts:267": [
+     2270,
+     2402,
+     260,
+     96
+    ]
+   },
+   "zoom": 0.1546506453048509,
+   "shot": "demo-d2-symbol-expanded-guarded.png",
+   "selected": 1
+  }
+ },
+ "moved": 2
+}

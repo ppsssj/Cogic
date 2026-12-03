@@ -31,6 +31,8 @@ fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({
   "window.commandCenter": false,
   "git.enabled": false,
   "chat.disableAIFeatures": true,
+  // P18-C2B: extra settings for a run (e.g. {"cogic.experimental.layoutOrder":"guarded"}); none by default.
+  ...JSON.parse(process.env.COGIC_E2E_SETTINGS ?? "{}"),
   "workbench.secondarySideBar.defaultVisibility": "hidden",
   // The save dialog becomes a quick input, so export can be driven without a native window.
   "files.simpleDialog.enable": true,

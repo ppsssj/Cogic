@@ -1,0 +1,349 @@
+{
+ "graph": "demo-d1",
+ "role": "tuning",
+ "nodes": 18,
+ "relations": 42,
+ "runs": [
+  {
+   "policy": "G0",
+   "mode": "guarded",
+   "decision": "original",
+   "reason": "fallback",
+   "failures": [
+    {
+     "level": "symbol",
+     "candidate": "c5lite",
+     "gate": "crossings",
+     "value": 143,
+     "limit": 138
+    },
+    {
+     "level": "symbol",
+     "candidate": "c5lite",
+     "gate": "through",
+     "value": 20,
+     "limit": 19
+    },
+    {
+     "level": "folder",
+     "candidate": "c5lite",
+     "gate": "crossings",
+     "value": 42,
+     "limit": 39
+    }
+   ],
+   "rejectedContainers": 1,
+   "quality": {
+    "symbol": {
+     "c0": {
+      "edges": 42,
+      "crossings": 138,
+      "throughEdges": 19,
+      "bends": 8,
+      "totalLength": 63358.6004910872,
+      "bboxArea": 8905248,
+      "aspect": 1.5774410774410774,
+      "relationIds": 42
+     },
+     "c5lite": {
+      "edges": 42,
+      "crossings": 143,
+      "throughEdges": 20,
+      "bends": 22,
+      "totalLength": 49238.818642366656,
+      "bboxArea": 6452880,
+      "aspect": 1.7287784679089027,
+      "relationIds": 42
+     }
+    },
+    "file": {
+     "c0": {
+      "edges": 24,
+      "crossings": 79,
+      "throughEdges": 12,
+      "bends": 0,
+      "totalLength": 37022.27464869257,
+      "bboxArea": 4875776,
+      "aspect": 1.6635514018691588,
+      "relationIds": 33
+     },
+     "c5lite": {
+      "edges": 24,
+      "crossings": 47,
+      "throughEdges": 8,
+      "bends": 12,
+      "totalLength": 29808.91026944597,
+      "bboxArea": 3682896,
+      "aspect": 2.0029498525073746,
+      "relationIds": 33
+     }
+    },
+    "folder": {
+     "c0": {
+      "edges": 17,
+      "crossings": 39,
+      "throughEdges": 5,
+      "bends": 0,
+      "totalLength": 11611.92129164852,
+      "bboxArea": 1544544,
+      "aspect": 1.4335260115606936,
+      "relationIds": 33
+     },
+     "c5lite": {
+      "edges": 17,
+      "crossings": 42,
+      "throughEdges": 3,
+      "bends": 10,
+      "totalLength": 17616.54555793631,
+      "bboxArea": 1544544,
+      "aspect": 1.4335260115606936,
+      "relationIds": 33
+     }
+    }
+   },
+   "timings": {
+    "aggregate": 0,
+    "cardOrder": 3,
+    "groupOrder": 9,
+    "localGuard": 2,
+    "guardBaseline": 29,
+    "globalGuard": 13,
+    "fallbackGuard": 1
+   },
+   "totalMs": 71
+  },
+  {
+   "policy": "G0",
+   "mode": "cards",
+   "decision": "original",
+   "reason": "no-change",
+   "failures": [],
+   "rejectedContainers": 1,
+   "quality": {
+    "symbol": {
+     "c0": {
+      "edges": 42,
+      "crossings": 138,
+      "throughEdges": 19,
+      "bends": 8,
+      "totalLength": 63358.6004910872,
+      "bboxArea": 8905248,
+      "aspect": 1.5774410774410774,
+      "relationIds": 42
+     }
+    },
+    "file": {
+     "c0": {
+      "edges": 24,
+      "crossings": 79,
+      "throughEdges": 12,
+      "bends": 0,
+      "totalLength": 37022.27464869257,
+      "bboxArea": 4875776,
+      "aspect": 1.6635514018691588,
+      "relationIds": 33
+     }
+    },
+    "folder": {
+     "c0": {
+      "edges": 17,
+      "crossings": 39,
+      "throughEdges": 5,
+      "bends": 0,
+      "totalLength": 11611.92129164852,
+      "bboxArea": 1544544,
+      "aspect": 1.4335260115606936,
+      "relationIds": 33
+     }
+    }
+   },
+   "timings": {
+    "aggregate": 0,
+    "cardOrder": 1,
+    "groupOrder": 7,
+    "localGuard": 1,
+    "guardBaseline": 8,
+    "fallbackGuard": 2
+   },
+   "totalMs": 17
+  },
+  {
+   "policy": "G1",
+   "mode": "guarded",
+   "decision": "original",
+   "reason": "fallback",
+   "failures": [
+    {
+     "level": "symbol",
+     "candidate": "c5lite",
+     "gate": "crossings",
+     "value": 143,
+     "limit": 138
+    },
+    {
+     "level": "symbol",
+     "candidate": "c5lite",
+     "gate": "through",
+     "value": 20,
+     "limit": 19
+    },
+    {
+     "level": "symbol",
+     "candidate": "c5lite",
+     "gate": "bends",
+     "value": 22,
+     "limit": 20
+    },
+    {
+     "level": "file",
+     "candidate": "c5lite",
+     "gate": "bends",
+     "value": 12,
+     "limit": 10
+    },
+    {
+     "level": "folder",
+     "candidate": "c5lite",
+     "gate": "crossings",
+     "value": 42,
+     "limit": 39
+    }
+   ],
+   "rejectedContainers": 1,
+   "quality": {
+    "symbol": {
+     "c0": {
+      "edges": 42,
+      "crossings": 138,
+      "throughEdges": 19,
+      "bends": 8,
+      "totalLength": 63358.6004910872,
+      "bboxArea": 8905248,
+      "aspect": 1.5774410774410774,
+      "relationIds": 42
+     },
+     "c5lite": {
+      "edges": 42,
+      "crossings": 143,
+      "throughEdges": 20,
+      "bends": 22,
+      "totalLength": 49238.818642366656,
+      "bboxArea": 6452880,
+      "aspect": 1.7287784679089027,
+      "relationIds": 42
+     }
+    },
+    "file": {
+     "c0": {
+      "edges": 24,
+      "crossings": 79,
+      "throughEdges": 12,
+      "bends": 0,
+      "totalLength": 37022.27464869257,
+      "bboxArea": 4875776,
+      "aspect": 1.6635514018691588,
+      "relationIds": 33
+     },
+     "c5lite": {
+      "edges": 24,
+      "crossings": 47,
+      "throughEdges": 8,
+      "bends": 12,
+      "totalLength": 29808.91026944597,
+      "bboxArea": 3682896,
+      "aspect": 2.0029498525073746,
+      "relationIds": 33
+     }
+    },
+    "folder": {
+     "c0": {
+      "edges": 17,
+      "crossings": 39,
+      "throughEdges": 5,
+      "bends": 0,
+      "totalLength": 11611.92129164852,
+      "bboxArea": 1544544,
+      "aspect": 1.4335260115606936,
+      "relationIds": 33
+     },
+     "c5lite": {
+      "edges": 17,
+      "crossings": 42,
+      "throughEdges": 3,
+      "bends": 10,
+      "totalLength": 17616.54555793631,
+      "bboxArea": 1544544,
+      "aspect": 1.4335260115606936,
+      "relationIds": 33
+     }
+    }
+   },
+   "timings": {
+    "aggregate": 0,
+    "cardOrder": 0,
+    "groupOrder": 5,
+    "localGuard": 1,
+    "guardBaseline": 9,
+    "globalGuard": 9,
+    "fallbackGuard": 0
+   },
+   "totalMs": 25
+  },
+  {
+   "policy": "G1",
+   "mode": "cards",
+   "decision": "original",
+   "reason": "no-change",
+   "failures": [],
+   "rejectedContainers": 1,
+   "quality": {
+    "symbol": {
+     "c0": {
+      "edges": 42,
+      "crossings": 138,
+      "throughEdges": 19,
+      "bends": 8,
+      "totalLength": 63358.6004910872,
+      "bboxArea": 8905248,
+      "aspect": 1.5774410774410774,
+      "relationIds": 42
+     }
+    },
+    "file": {
+     "c0": {
+      "edges": 24,
+      "crossings": 79,
+      "throughEdges": 12,
+      "bends": 0,
+      "totalLength": 37022.27464869257,
+      "bboxArea": 4875776,
+      "aspect": 1.6635514018691588,
+      "relationIds": 33
+     }
+    },
+    "folder": {
+     "c0": {
+      "edges": 17,
+      "crossings": 39,
+      "throughEdges": 5,
+      "bends": 0,
+      "totalLength": 11611.92129164852,
+      "bboxArea": 1544544,
+      "aspect": 1.4335260115606936,
+      "relationIds": 33
+     }
+    }
+   },
+   "timings": {
+    "aggregate": 0,
+    "cardOrder": 0,
+    "groupOrder": 6,
+    "localGuard": 0,
+    "guardBaseline": 7,
+    "fallbackGuard": 1
+   },
+   "totalMs": 14
+  }
+ ],
+ "peakRssMB": 67
+}

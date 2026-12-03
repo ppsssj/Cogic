@@ -1,0 +1,53 @@
+{
+ "graph": "synthetic-650",
+ "role": "tuning",
+ "nodes": 354,
+ "relations": 1266,
+ "runs": [
+  {
+   "policy": "G0",
+   "mode": "guarded",
+   "decision": "original",
+   "reason": "budget",
+   "failures": [],
+   "rejectedContainers": 0,
+   "quality": {},
+   "timings": {},
+   "totalMs": 0
+  },
+  {
+   "policy": "G0",
+   "mode": "cards",
+   "decision": "original",
+   "reason": "budget",
+   "failures": [],
+   "rejectedContainers": 0,
+   "quality": {},
+   "timings": {},
+   "totalMs": 1
+  },
+  {
+   "policy": "G1",
+   "mode": "guarded",
+   "decision": "original",
+   "reason": "budget",
+   "failures": [],
+   "rejectedContainers": 0,
+   "quality": {},
+   "timings": {},
+   "totalMs": 0
+  },
+  {
+   "policy": "G1",
+   "mode": "cards",
+   "decision": "original",
+   "reason": "budget",
+   "failures": [],
+   "rejectedContainers": 0,
+   "quality": {},
+   "timings": {},
+   "totalMs": 0
+  }
+ ],
+ "peakRssMB": 41
+}

@@ -35,6 +35,8 @@ import { DATAFLOW_MOTION_SETTING, parseDataflowMotionPolicy } from "../shared/da
 import { parseSemanticZoomEnabled, SEMANTIC_ZOOM_SETTING } from "../shared/semanticZoom";
 import { EDGE_FOCUS_SETTING, parseEdgeFocusEnabled } from "../shared/edgeFocus";
 import { parseCanvasRenderer } from "../shared/canvasRenderer";
+import { LAYOUT_ORDER_SETTING, parseLayoutOrderMode } from "../shared/relationOrder";
+import { LayoutOrderService } from "../layout/layoutOrderService";
 
 type AnalysisCacheEntry = {
   result: DepthAnalysisResult;
@@ -91,6 +93,15 @@ function getCanvasRenderer(): "reactflow" | "webgl" {
 /** cogic.experimental.semanticZoom (P17-A): Semantic Zoom is on unless the setting is explicitly false (0.1.0). */
 function getSemanticZoomEnabled() {
   return parseSemanticZoomEnabled(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SEMANTIC_ZOOM_SETTING));
+}
+
+/**
+ * cogic.experimental.layoutOrder (P18-C2B): not declared in package.json on purpose (hidden, for the side-by-side
+ * review). Unset or anything else: "original", the product layout. "cards": member-aware card order only.
+ * "guarded": guarded relationship-aware orders (relationOrder.ts).
+ */
+function getLayoutOrderMode() {
+  return parseLayoutOrderMode(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(LAYOUT_ORDER_SETTING));
 }
 
 /** cogic.experimental.edgeFocus (P17-E): Edge Focus is on unless the setting is explicitly false (0.1.0). */
@@ -225,6 +236,7 @@ export class CodeGraphPanel {
   private latestActiveAnalysisSequence = 0;
   private traceHighlightTimer: NodeJS.Timeout | undefined;
   private runtimeDebugBridge: RuntimeDebugBridge | undefined;
+  private layoutOrders: LayoutOrderService | undefined;
   private readonly traceHighlightDecoration =
     vscode.window.createTextEditorDecorationType({
       backgroundColor: "rgba(56, 189, 248, 0.14)",
@@ -364,7 +376,20 @@ export class CodeGraphPanel {
             this.postCanvasRenderer();
             this.postSemanticZoom();
             this.postEdgeFocus();
+            this.postLayoutOrder();
             return this.postAnalysisCacheState();
+          }
+          if (msg.type === "computeLayoutOrders") {
+            this.layoutOrders ??= new LayoutOrderService(
+              (reply) => { void this.panel.webview.postMessage({ type: "layoutOrdersResult", payload: reply } satisfies ExtToWebviewMessage); },
+              (event, data) => pushPanelDebugEvent(event, data),
+            );
+            this.layoutOrders.run(msg.payload);
+            return;
+          }
+          if (msg.type === "cancelLayoutOrders") {
+            this.layoutOrders?.cancel(msg.payload.requestId);
+            return;
           }
           if (msg.type === "switchHost") {
             return await this.switchHost(
@@ -513,6 +538,7 @@ export class CodeGraphPanel {
     this.postCanvasRenderer();
     this.postSemanticZoom();
     this.postEdgeFocus();
+    this.postLayoutOrder();
     const runtimePayload = this.runtimeDebugBridge?.getLastPayload();
     if (runtimePayload) {
       this.panel.webview.postMessage({
@@ -695,6 +721,9 @@ export class CodeGraphPanel {
       if (e.affectsConfiguration(`${CONFIG_SECTION}.${EDGE_FOCUS_SETTING}`)) {
         this.postEdgeFocus();
       }
+      if (e.affectsConfiguration(`${CONFIG_SECTION}.${LAYOUT_ORDER_SETTING}`)) {
+        this.postLayoutOrder();
+      }
       if (!e.affectsConfiguration("cogic.analysisCache.enabled")) {
         return;
       }
@@ -745,6 +774,7 @@ export class CodeGraphPanel {
     );
 
     this.panel.onDidDispose(() => {
+      this.layoutOrders?.dispose();
       subActive.dispose();
       subDebugStart.dispose();
       subChange.dispose();
@@ -799,6 +829,13 @@ export class CodeGraphPanel {
     this.panel.webview.postMessage({
       type: "canvasRenderer",
       payload: { renderer: getCanvasRenderer() },
+    } satisfies ExtToWebviewMessage);
+  }
+
+  private postLayoutOrder() {
+    this.panel.webview.postMessage({
+      type: "layoutOrder",
+      payload: { mode: getLayoutOrderMode() },
     } satisfies ExtToWebviewMessage);
   }
 

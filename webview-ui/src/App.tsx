@@ -33,6 +33,8 @@ import {
 import { configurePipelineProfile, newProfileRequestId, pipelineEnabled, profileWebview } from "./lib/pipelineProfile";
 import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../../src/shared/canvasRenderer";
 import { DEFAULT_SEMANTIC_ZOOM_ENABLED, type SemanticViewMode } from "../../src/shared/semanticZoom";
+import { parseLayoutOrderMode, type LayoutOrderMode } from "../../src/shared/relationOrder";
+import type { LayoutOrderJob, LayoutOrderReply } from "./layoutOrderState";
 import { DEFAULT_EDGE_FOCUS_ENABLED, EMPTY_EDGE_FOCUS, focusOnly, isFocusEmpty, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
 
 import type { SemanticViewStatus } from "./components/CanvasPane";
@@ -611,6 +613,9 @@ export default function App() {
   const [edgeFocus, setEdgeFocus] = useState<EdgeFocus>(EMPTY_EDGE_FOCUS);
   // P17-E: setting cogic.experimental.edgeFocus; on unless the host says the setting is explicitly false.
   const [edgeFocusEnabled, setEdgeFocusEnabled] = useState(DEFAULT_EDGE_FOCUS_ENABLED);
+  // P18-C2B: hidden setting cogic.experimental.layoutOrder (the product layout unless it says otherwise)
+  const [layoutOrderMode, setLayoutOrderMode] = useState<LayoutOrderMode>("original");
+  const [layoutOrderReply, setLayoutOrderReply] = useState<LayoutOrderReply | null>(null);
   const edgeFocusEnabledRef = useRef(edgeFocusEnabled);
   edgeFocusEnabledRef.current = edgeFocusEnabled;
   // Every user change of the focus goes through here (the profile harness times it to the first stable frame).
@@ -759,6 +764,16 @@ export default function App() {
       ...detail,
     });
     vscode.postMessage(message);
+  }, []);
+
+  // P18-C2B: the graph goes to the extension-host worker; the debug event records sizes only.
+  const requestLayoutOrders = useCallback((job: LayoutOrderJob) => {
+    pushWebviewDebugEvent("webview.layoutOrder.request", { requestId: job.requestId, mode: job.mode, nodes: job.graph.nodes.length, relations: job.graph.edges.length, inherit: Boolean(job.inherit) });
+    vscode.postMessage({ type: "computeLayoutOrders", payload: job });
+  }, []);
+  const cancelLayoutOrders = useCallback((requestId: string) => {
+    pushWebviewDebugEvent("webview.layoutOrder.cancel", { requestId });
+    vscode.postMessage({ type: "cancelLayoutOrders", payload: { requestId } });
   }, []);
 
   const postOpenLocation = useCallback((
@@ -973,6 +988,16 @@ export default function App() {
         const on = msg.payload.enabled === true;
         setEdgeFocusEnabled(on);
         if (!on) setEdgeFocus(EMPTY_EDGE_FOCUS);
+        return;
+      }
+
+      if (msg.type === "layoutOrder") {
+        setLayoutOrderMode(parseLayoutOrderMode(msg.payload.mode));
+        return;
+      }
+
+      if (msg.type === "layoutOrdersResult") {
+        setLayoutOrderReply(msg.payload);
         return;
       }
 
@@ -2532,6 +2557,10 @@ export default function App() {
           dataflowMotion={dataflowMotion}
           renderer={canvasRenderer}
           semanticZoomEnabled={semanticZoomEnabled}
+          layoutOrderMode={layoutOrderMode}
+          layoutOrderReply={layoutOrderReply}
+          onRequestLayoutOrders={requestLayoutOrders}
+          onCancelLayoutOrders={cancelLayoutOrders}
           semanticViewMode={semanticViewMode}
           onSemanticViewStatus={setSemanticViewStatus}
           edgeFocus={edgeFocusEnabled ? edgeFocus : undefined}

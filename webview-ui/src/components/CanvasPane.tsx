@@ -86,7 +86,9 @@ import { splitSymbolCaption, CAPTION_SEPARATOR } from "../../../src/shared/symbo
 import { ICON_STROKE_PX, symbolIconKind } from "../webgl/symbolIcons";
 import { SYMBOL_ICONS, type SymbolIconKind } from "../webgl/symbolIconSets";
 import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons";
-import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
+import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutOrders, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
+import type { LayoutOrderMode } from "../../../src/shared/relationOrder";
+import { useLayoutOrders, type LayoutOrderJob, type LayoutOrderReply } from "../layoutOrderState";
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
@@ -1672,6 +1674,8 @@ function toReactFlowNodes(
   onToggleFolderGroup?: (folderPath: string) => void,
   /** P17-G.1b: the session's layout profile (null: the earlier fixed-width layout). */
   layoutProfile?: LayoutProfile | null,
+  /** P18-C2B: guarded container orders of this state (null: the product order). */
+  layoutOrders?: LayoutOrders | null,
 ): Array<Node<CanvasNodeData>> {
   if (!graph) return [];
   const folderChainCache = new Map<string, string[]>();
@@ -1716,7 +1720,7 @@ function toReactFlowNodes(
 
   // P17-E: the geometry comes from the shared canvas layout (moved unchanged from here, see canvasLayout.ts);
   // this function adds node data, selection and transition states.
-  const layout = computeCanvasLayout(graph, collapsedFiles, collapsedFolders, workspaceRoot, layoutProfile);
+  const layout = computeCanvasLayout(graph, collapsedFiles, collapsedFolders, workspaceRoot, layoutProfile, layoutOrders);
   const { pad, headerH, folderPad, folderHeaderH } = CANVAS_LAYOUT;
 
   const hasSelectedDescendant = (children: GraphNode[]) =>
@@ -2123,6 +2127,10 @@ export const CanvasPane = memo(function CanvasPane({
   dataflowMotion = DEFAULT_DATAFLOW_MOTION_POLICY,
   renderer = "reactflow",
   semanticZoomEnabled = false,
+  layoutOrderMode = "original",
+  layoutOrderReply = null,
+  onRequestLayoutOrders,
+  onCancelLayoutOrders,
   semanticViewMode = "auto",
   onSemanticViewStatus,
   edgeFocus,
@@ -2331,6 +2339,35 @@ export const CanvasPane = memo(function CanvasPane({
     const r = resolveExternalDuplicates(filtered);
     return { filteredGraph: r.graph, analyzedGraph: filtered, externalResolution: r.resolution };
   }, [graph, activeFilter, traceVisible]);
+  // P18-C2B: guarded relation orders of this layout state (layoutOrderState.ts has the contract). Any pointer, wheel or
+  // key input on the canvas counts as exploring: a result that arrives after it is deferred, never applied mid-use.
+  const canvasInteractionsRef = useRef(0);
+  useEffect(() => {
+    const bump = (e: Event) => {
+      const el = canvasFlowRef.current;
+      if (el && e.target instanceof Node && el.contains(e.target)) canvasInteractionsRef.current++;
+    };
+    window.addEventListener("pointerdown", bump, true);
+    window.addEventListener("wheel", bump, { capture: true, passive: true });
+    window.addEventListener("keydown", bump, true);
+    return () => {
+      window.removeEventListener("pointerdown", bump, true);
+      window.removeEventListener("wheel", bump, true);
+      window.removeEventListener("keydown", bump, true);
+    };
+  }, []);
+  const noRequest = useCallback(() => {}, []);
+  const { orders: layoutOrders, status: layoutOrderStatus } = useLayoutOrders({
+    mode: layoutOrderMode,
+    graph: filteredGraph,
+    root: workspaceRoot,
+    profile: layoutProfile,
+    disabled: traceVisible,
+    reply: layoutOrderReply,
+    request: onRequestLayoutOrders ?? noRequest,
+    cancel: onCancelLayoutOrders ?? noRequest,
+    interactions: canvasInteractionsRef,
+  });
   // Tells an intended empty trace step (before the first event, or only the file so far) apart
   // from a filter that hides the step and from a real rendering problem.
   const traceStepView = traceVisible
@@ -3056,6 +3093,7 @@ export const CanvasPane = memo(function CanvasPane({
         handleToggleFileGroup,
         handleToggleFolderGroup,
         layoutProfile,
+        layoutOrders,
       ),
     [
       analysisDiagnostics,
@@ -3077,6 +3115,7 @@ export const CanvasPane = memo(function CanvasPane({
       visibleHighlightedNodeIds,
       workspaceRoot,
       layoutProfile,
+      layoutOrders,
     ],
   );
   const structureNodes = useMemo(
@@ -3601,6 +3640,8 @@ export const CanvasPane = memo(function CanvasPane({
       webglRecovery: { renderer, active: activeWebgl ? "webgl" : "reactflow", failure: webglFailure, retry: retryState, log: [...recoveryLogRef.current] },
       // P17-G.1b (profile-only): the current profile, and a comparison of layouts for the current state.
       layoutProfile,
+      // P18-C2B: the guarded relation order of this state (mode, decision, failed gates, timings, worker round trip).
+      layoutOrders: layoutOrderStatus,
       // P17-E layout: canonical boxes of the current state, their consistency, and the last layout change (the
       // transition contract for P17-F: previous / target boxes, entering / persisting / exiting, anchor, camera).
       layout: (() => {
@@ -4852,6 +4893,12 @@ type Props = {
   renderer?: CanvasRenderer;
   /** Setting cogic.experimental.semanticZoom (P17-A); on unless explicitly false (0.1.0). */
   semanticZoomEnabled?: boolean;
+  /** P18-C2B hidden setting cogic.experimental.layoutOrder: "original" (product layout), "cards" or "guarded". */
+  layoutOrderMode?: LayoutOrderMode;
+  /** P18-C2B: the latest worker reply (layoutOrderState.ts applies only its own current request's). */
+  layoutOrderReply?: LayoutOrderReply | null;
+  onRequestLayoutOrders?: (job: LayoutOrderJob) => void;
+  onCancelLayoutOrders?: (requestId: string) => void;
   /** P17-D View control: Auto follows the camera, a level is kept whatever the zoom. */
   semanticViewMode?: SemanticViewMode;
   /** P17-D: what the View control shows; called only when the applied level, renderer or suspension changes. */

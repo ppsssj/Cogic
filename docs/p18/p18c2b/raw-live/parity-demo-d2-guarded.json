@@ -1,0 +1,614 @@
+{
+ "summary": {
+  "file": "src/app/checkout.ts",
+  "depth": "2",
+  "view": "symbol",
+  "webglEdges": 37,
+  "reactFlowEdges": 37,
+  "compared": 37,
+  "missing": 0,
+  "structureMismatch": 0,
+  "maxDiffP50": 0,
+  "maxDiffMax": 1,
+  "over1px": 0,
+  "worst": [
+   {
+    "id": ">class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574@@@@",
+    "structure": true,
+    "maxDiff": 1,
+    "start": {
+     "dx": 0,
+     "dy": 0
+    },
+    "end": {
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   {
+    "id": "s/demo-workspace/src/app/checkout.ts:574@@orders <- new OrderRepository()@@arg#0",
+    "structure": true,
+    "maxDiff": 1,
+    "start": {
+     "dx": 0,
+     "dy": 0
+    },
+    "end": {
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   {
+    "id": "/demo-workspace/src/app/checkout.ts:574@@payments <- new PaymentGateway()@@arg#1",
+    "structure": true,
+    "maxDiff": 1,
+    "start": {
+     "dx": 0,
+     "dy": 0
+    },
+    "end": {
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   {
+    "id": "/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+    "structure": true,
+    "maxDiff": 1,
+    "start": {
+     "dx": 0,
+     "dy": 1
+    },
+    "end": {
+     "dx": 0,
+     "dy": 0
+    }
+   },
+   {
+    "id": "dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+    "structure": true,
+    "maxDiff": 1,
+    "start": {
+     "dx": 0,
+     "dy": 1
+    },
+    "end": {
+     "dx": 0,
+     "dy": 0
+    }
+   },
+   {
+    "id": "/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729@@cart <- cart@@arg#0",
+    "structure": true,
+    "maxDiff": 0.005,
+    "start": {
+     "dx": 0,
+     "dy": 0
+    },
+    "end": {
+     "dx": 0,
+     "dy": 0
+    }
+   },
+   {
+    "id": "dit/docs/demo-workspace/src/app/checkout.ts:729@@couponCode <- couponCode@@arg#1",
+    "structure": true,
+    "maxDiff": 0.005,
+    "start": {
+     "dx": 0,
+     "dy": 0
+    },
+    "end": {
+     "dx": 0,
+     "dy": 0
+    }
+   },
+   {
+    "id": "dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+    "structure": true,
+    "maxDiff": 0.003,
+    "start": {
+     "dx": 0,
+     "dy": 0
+    },
+    "end": {
+     "dx": 0,
+     "dy": 0
+    }
+   }
+  ],
+  "metrics": {
+   "edges": 37,
+   "totalLength": 26352,
+   "maxLength": 1637,
+   "bends": 10,
+   "intersectingEdges": 8,
+   "intersections": 14,
+   "crossings": 159,
+   "overlapLength": 4381
+  }
+ },
+ "rows": [
+  {
+   "id": "rnal:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "-audit/docs/demo-workspace/src/inventory/stock.ts:93@@items <- cart.items@@arg#0",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "ethod:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1073@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1073@@cart <- cart@@arg#0",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "it/docs/demo-workspace/src/app/checkout.ts:1073@@couponCode <- couponCode@@arg#1",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "ev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:100@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "v/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729\",\"in-dataflow\"]",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "ev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729\",\"in-control\"]",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "v/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729\",\"in-dataflow\"]",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": ":/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:108@@@@",
+   "structure": true,
+   "maxDiff": 0.001,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "audit/docs/demo-workspace/src/notifications/mailer.ts:108@@order <- order@@arg#0",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "v/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1073\",\"in-control\"]",
+   "structure": true,
+   "maxDiff": 0.001,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1073\",\"in-dataflow\"]",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "l:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping/shipping.ts:109@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1073\",\"in-dataflow\"]",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": ">class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574@@@@",
+   "structure": true,
+   "maxDiff": 1,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 1
+   }
+  },
+  {
+   "id": "s/demo-workspace/src/app/checkout.ts:574@@orders <- new OrderRepository()@@arg#0",
+   "structure": true,
+   "maxDiff": 1,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 1
+   }
+  },
+  {
+   "id": "/demo-workspace/src/app/checkout.ts:574@@payments <- new PaymentGateway()@@arg#1",
+   "structure": true,
+   "maxDiff": 1,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 1
+   }
+  },
+  {
+   "id": "/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729@@cart <- cart@@arg#0",
+   "structure": true,
+   "maxDiff": 0.005,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "dit/docs/demo-workspace/src/app/checkout.ts:729@@couponCode <- couponCode@@arg#1",
+   "structure": true,
+   "maxDiff": 0.005,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+   "structure": true,
+   "maxDiff": 1,
+   "start": {
+    "dx": 0,
+    "dy": 1
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+   "structure": true,
+   "maxDiff": 1,
+   "start": {
+    "dx": 0,
+    "dy": 1
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": ">external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:127@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "xternal:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:45@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": ">external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:127@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": ">external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:127@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "xternal:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:45@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "3->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:0@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+   "structure": true,
+   "maxDiff": 0.003,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": ":/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt/formatReceipt.ts:95@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "audit/docs/demo-workspace/src/receipt/formatReceipt.ts:95@@order <- order@@arg#0",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "xternal:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:45@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "9->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:0@@@@",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  },
+  {
+   "id": "dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+   "structure": true,
+   "maxDiff": 0,
+   "start": {
+    "dx": 0,
+    "dy": 0
+   },
+   "end": {
+    "dx": 0,
+    "dy": 0
+   }
+  }
+ ]
+}

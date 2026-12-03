@@ -1,0 +1,177 @@
+[
+ {
+  "graph": "anchor-fixture",
+  "nodes": 21,
+  "relations": 40,
+  "decision": "original",
+  "reason": "fallback",
+  "totalMedianMs": 15.7,
+  "totalMinMs": 14.1,
+  "totalMaxMs": 21.2,
+  "stagesMedianMs": {
+   "aggregate": 0,
+   "cardOrder": 0.3,
+   "groupOrder": 2.2,
+   "localGuard": 0.2,
+   "guardBaseline": 5.8,
+   "globalGuard": 2.9,
+   "fallbackGuard": 3.9
+  },
+  "layoutSymbolMs": {
+   "original": 0.1,
+   "withOrders": 0.1
+  },
+  "peakRssMB": 68
+ },
+ {
+  "graph": "demo-d1",
+  "nodes": 18,
+  "relations": 42,
+  "decision": "original",
+  "reason": "fallback",
+  "totalMedianMs": 15.5,
+  "totalMinMs": 15.1,
+  "totalMaxMs": 16.1,
+  "stagesMedianMs": {
+   "aggregate": 0,
+   "cardOrder": 0.4,
+   "groupOrder": 4.2,
+   "localGuard": 0.3,
+   "guardBaseline": 6.6,
+   "globalGuard": 3.4,
+   "fallbackGuard": 0.4
+  },
+  "layoutSymbolMs": {
+   "original": 0.1,
+   "withOrders": 0.1
+  },
+  "peakRssMB": 68
+ },
+ {
+  "graph": "demo-d2",
+  "nodes": 35,
+  "relations": 64,
+  "decision": "original",
+  "reason": "fallback",
+  "totalMedianMs": 36.5,
+  "totalMinMs": 35,
+  "totalMaxMs": 38.3,
+  "stagesMedianMs": {
+   "aggregate": 0,
+   "cardOrder": 0.5,
+   "groupOrder": 6.6,
+   "localGuard": 0.4,
+   "guardBaseline": 10.1,
+   "globalGuard": 12.5,
+   "fallbackGuard": 5.6
+  },
+  "layoutSymbolMs": {
+   "original": 0.2,
+   "withOrders": 0.2
+  },
+  "peakRssMB": 85
+ },
+ {
+  "graph": "hono-context",
+  "nodes": 224,
+  "relations": 675,
+  "decision": "cards",
+  "reason": "accepted",
+  "totalMedianMs": 456.7,
+  "totalMinMs": 449.6,
+  "totalMaxMs": 480.9,
+  "stagesMedianMs": {
+   "aggregate": 0.2,
+   "cardOrder": 13.1,
+   "groupOrder": 30.7,
+   "localGuard": 1.5,
+   "guardBaseline": 142.3,
+   "globalGuard": 141.2,
+   "fallbackGuard": 125.7
+  },
+  "layoutSymbolMs": {
+   "original": 1.1,
+   "withOrders": 0.8
+  },
+  "peakRssMB": 244
+ },
+ {
+  "graph": "query-client",
+  "nodes": 336,
+  "relations": 942,
+  "decision": "c5lite",
+  "reason": "accepted",
+  "totalMedianMs": 854.2,
+  "totalMinMs": 844.3,
+  "totalMaxMs": 902.2,
+  "stagesMedianMs": {
+   "aggregate": 0.4,
+   "cardOrder": 35.1,
+   "groupOrder": 43.8,
+   "localGuard": 4,
+   "guardBaseline": 408.1,
+   "globalGuard": 357.5
+  },
+  "layoutSymbolMs": {
+   "original": 1.5,
+   "withOrders": 1.2
+  },
+  "peakRssMB": 475
+ },
+ {
+  "graph": "excalidraw-scene",
+  "nodes": 244,
+  "relations": 626,
+  "decision": "original",
+  "reason": "fallback",
+  "totalMedianMs": 970.9,
+  "totalMinMs": 946,
+  "totalMaxMs": 1004.9,
+  "stagesMedianMs": {
+   "aggregate": 0.2,
+   "cardOrder": 22.7,
+   "groupOrder": 46.5,
+   "localGuard": 3.8,
+   "guardBaseline": 401.8,
+   "globalGuard": 190.8,
+   "fallbackGuard": 299.3
+  },
+  "layoutSymbolMs": {
+   "original": 1.3,
+   "withOrders": 0.7
+  },
+  "peakRssMB": 475
+ },
+ {
+  "graph": "synthetic-650",
+  "nodes": 354,
+  "relations": 1266,
+  "decision": "original",
+  "reason": "budget",
+  "totalMedianMs": 0,
+  "totalMinMs": 0,
+  "totalMaxMs": 0,
+  "stagesMedianMs": {},
+  "layoutSymbolMs": {
+   "original": 2.8,
+   "withOrders": 2.9
+  },
+  "peakRssMB": 475
+ },
+ {
+  "graph": "vite-server",
+  "nodes": 1167,
+  "relations": 4849,
+  "decision": "original",
+  "reason": "budget",
+  "totalMedianMs": 1.6,
+  "totalMinMs": 1.6,
+  "totalMaxMs": 1.6,
+  "stagesMedianMs": {},
+  "layoutSymbolMs": {
+   "original": 29.4,
+   "withOrders": 30.8
+  },
+  "peakRssMB": 475
+ }
+]

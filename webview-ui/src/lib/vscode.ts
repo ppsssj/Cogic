@@ -80,6 +80,8 @@ export function isExtToWebviewMessage(x: unknown): x is ExtToWebviewMessage {
     t === "canvasRenderer" ||
     t === "semanticZoom" ||
     t === "edgeFocus" ||
+    t === "layoutOrder" ||
+    t === "layoutOrdersResult" ||
     t === "uiNotice" ||
     t === "flowExportResult" ||
     t === "runtimeDebug"

@@ -1,0 +1,53 @@
+{
+ "graph": "vite-server",
+ "role": "validation",
+ "nodes": 1167,
+ "relations": 4849,
+ "runs": [
+  {
+   "policy": "G0",
+   "mode": "guarded",
+   "decision": "original",
+   "reason": "budget",
+   "failures": [],
+   "rejectedContainers": 0,
+   "quality": {},
+   "timings": {},
+   "totalMs": 2
+  },
+  {
+   "policy": "G0",
+   "mode": "cards",
+   "decision": "original",
+   "reason": "budget",
+   "failures": [],
+   "rejectedContainers": 0,
+   "quality": {},
+   "timings": {},
+   "totalMs": 2
+  },
+  {
+   "policy": "G1",
+   "mode": "guarded",
+   "decision": "original",
+   "reason": "budget",
+   "failures": [],
+   "rejectedContainers": 0,
+   "quality": {},
+   "timings": {},
+   "totalMs": 2
+  },
+  {
+   "policy": "G1",
+   "mode": "cards",
+   "decision": "original",
+   "reason": "budget",
+   "failures": [],
+   "rejectedContainers": 0,
+   "quality": {},
+   "timings": {},
+   "totalMs": 2
+  }
+ ],
+ "peakRssMB": 51
+}
