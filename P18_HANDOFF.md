@@ -1,3 +1,52 @@
+# P18-C2A2 — Direct coordinate compound layout and semantic force validation (handoff)
+
+**Branch and base:**
+- branch `research/p18c2a2-direct-layout` from #91 (`6cbe43f`);
+- draft PR onto `research/p18c2a-layout-lab`.
+
+**Product code and product `package.json` / lock: unchanged.** Research files only:
+- `docs/p18/layout-lab`: `lab2.ts`, `run2.ts`, `stability2.ts`, `playground2`, `analyze2.py`, `raw2`;
+- a lab-only `package.json` for the libraries;
+- `docs/p18/p18c2a2`.
+
+## Verdict: **LAYOUT_SELECTION_PARTIAL**
+
+**Selected for P18-C2B: Option A, guarded C5-lite.**
+- Member-aware card order and hybrid container orders, with uniform weights.
+- Local and global guards, fallback B → C0.
+- Sticky per-container orders.
+
+**Results**
+- **Holdout** (query-client, 429 nodes, fixed before any run):
+  - Symbol: −9.3 % crossings, −10.7 % through, −12.7 % length, area +24 %;
+  - File: −33.8 % crossings, −26.5 % length.
+- Never worse than C0 on crossings or through-node edges.
+- **C4-Direct** (force coordinates used directly) vs C4-Order:
+  - better on crossings on 4 / 6 graphs;
+  - area ×37–88 on 255+ node graphs, and compaction gives the gain back;
+  - out of memory on vite.
+- **Packing loss:** most of the loss is at group containment, not the row-major packer.
+- **Real libraries ran:** fCoSE 2.2.0 (MIT) and elkjs 0.12.2 (EPL-2.0), in a lab-only package.
+  - ELK: Hono Symbol −38 % crossings at +86 % area; vite timed out.
+  - fCoSE: seed-unstable.
+  - ELK routing was never used.
+- **Semantic weights:** no independent effect. Degree normalization is a count effect with a length cost.
+- **Erratum:** the preset table in C2A doc 03 was wrong; the numbers were right. See `p18c2a2/04`.
+- **1,064 layout rows:** all hard constraints OK, relation set unchanged.
+
+**Unverified:**
+- live VS Code re-measure;
+- scripted Focus / Multi-Focus / Inspector / Auto SZ / root change;
+- vite C4-Direct and ELK;
+- timings are contaminated by a concurrent duplicate batch (up to about 2×).
+
+**Open:** P18-C1 650-node p95 frame time 25.8 ms vs 10 ms. Layout must add no frame-path cost.
+
+**Next:** the user reviews these results and the playground (`docs/p18/layout-lab/playground2`). P18-C2B then follows
+`docs/p18/p18c2a2/08`.
+
+---
+
 # P18-C2A — Relationship-aware compound layout experiment (handoff)
 
 **Branch and base:**

@@ -152,18 +152,20 @@ export function makeCtx(graph: GraphPayload, root: string): Ctx {
   return { graph, root, byId, cardOf, fileOf, folderChain, pairs };
 }
 
-export type WeightOptions = { weights: Weights; multiplicity: "sum" | "log"; degreeNormalize: boolean };
+export type WeightOptions = { weights: Weights; multiplicity: "sum" | "log" | "pair"; degreeNormalize: boolean; /** P18-C2A2: cap on a pair weight after multiplicity */ cap?: number };
 export const DEFAULT_WEIGHTS: WeightOptions = { weights: UNIFORM, multiplicity: "log", degreeNormalize: false };
 
 /** Weighted, undirected unit graph: unit = map(node) at some level (card, item in a folder, top folder). */
-function unitWeights(ctx: Ctx, unit: (cardOrFileNode: string) => string | null, w: WeightOptions) {
+export function unitWeights(ctx: Ctx, unit: (cardOrFileNode: string) => string | null, w: WeightOptions) {
   const raw = new Map<string, number>(); // "a|b" -> summed kind weights (a < b)
+  const count = new Map<string, number>(); // "a|b" -> relations (P18-C2A2 "pair" multiplicity)
   const dir = new Map<string, number>(); // "a>b" directed (for layered)
   for (const p of ctx.pairs) {
     const ua = unit(p.a), ub = unit(p.b);
     if (!ua || !ub || ua === ub) continue;
     const k = ua < ub ? `${ua}|${ub}` : `${ub}|${ua}`;
     raw.set(k, (raw.get(k) ?? 0) + (w.weights[p.kind] ?? 0));
+    count.set(k, (count.get(k) ?? 0) + 1);
     dir.set(`${ua}>${ub}`, (dir.get(`${ua}>${ub}`) ?? 0) + (w.weights[p.kind] ?? 0));
   }
   const deg = new Map<string, number>();
@@ -171,7 +173,9 @@ function unitWeights(ctx: Ctx, unit: (cardOrFileNode: string) => string | null, 
   const out = new Map<string, number>();
   for (const [k, v] of raw) {
     if (v <= 0) continue;
-    let x = w.multiplicity === "log" ? Math.log1p(v) : v;
+    // pair: the mean kind weight of the pair, independent of how many relations it has (P18-C2A2)
+    let x = w.multiplicity === "log" ? Math.log1p(v) : w.multiplicity === "pair" ? v / (count.get(k) ?? 1) : v;
+    if (w.cap !== undefined) x = Math.min(x, w.cap);
     if (w.degreeNormalize) { const [a, b] = k.split("|"); x /= Math.sqrt((deg.get(a) ?? 1) * (deg.get(b) ?? 1)); }
     out.set(k, x);
   }
@@ -208,7 +212,7 @@ function bary(partners: Array<{ x: number; y: number; w: number }>, own: { x: nu
 }
 
 /** Layered order of units (Eades cycle breaking, longest-path layers, barycenter sweeps); deterministic. */
-function layeredOrder(units: string[], und: Map<string, number>, dir: Map<string, number>, tie: (u: string) => number): string[] {
+export function layeredOrder(units: string[], und: Map<string, number>, dir: Map<string, number>, tie: (u: string) => number): string[] {
   const out = new Map(units.map((u) => [u, new Set<string>()]));
   for (const [k, v] of dir) { if (v <= 0) continue; const [a, b] = k.split(">"); if (!out.has(a) || !out.has(b) || a === b) continue; const back = dir.get(`${b}>${a}`) ?? 0; if (v > back || (v === back && a < b)) out.get(a)!.add(b); }
   // break remaining cycles by DFS (remove back edges)
@@ -237,7 +241,7 @@ function layeredOrder(units: string[], und: Map<string, number>, dir: Map<string
 }
 
 /** Force-directed 2D positions of units inside one container (only used to derive an order). */
-function forceOrder(units: string[], sizes: Map<string, { w: number; h: number }>, init: Map<string, { x: number; y: number }>, und: Map<string, number>, external: Map<string, Array<{ x: number; y: number; w: number }>>, iterations: number, seed: number) {
+export function forceOrder(units: string[], sizes: Map<string, { w: number; h: number }>, init: Map<string, { x: number; y: number }>, und: Map<string, number>, external: Map<string, Array<{ x: number; y: number; w: number }>>, iterations: number, seed: number) {
   rngState = seed * 7919 + 17;
   const P = new Map(units.map((u) => { const c = init.get(u) ?? { x: 0, y: 0 }; return [u, { x: c.x + (rnd() - 0.5) * 4, y: c.y + (rnd() - 0.5) * 4 }]; }));
   const avg = units.reduce((s, u) => s + Math.max(sizes.get(u)!.w, sizes.get(u)!.h), 0) / Math.max(1, units.length);
@@ -465,8 +469,8 @@ function freezeOrders(g: GraphPayload, files: ReadonlySet<string>, foldersC: Rea
   };
 }
 
-function fileNodeId(g: GraphPayload, file: string) { return g.nodes.find((n) => n.kind === "file" && n.file === file)?.id ?? `file:${file}`; }
-function boxCenters(boxes: Map<string, LayoutBox>): Centers { const m: Centers = new Map(); for (const [id, b] of boxes) m.set(id, { x: b.x + b.w / 2, y: b.y + b.h / 2 }); return m; }
+export function fileNodeId(g: GraphPayload, file: string) { return g.nodes.find((n) => n.kind === "file" && n.file === file)?.id ?? `file:${file}`; }
+export function boxCenters(boxes: Map<string, LayoutBox>): Centers { const m: Centers = new Map(); for (const [id, b] of boxes) m.set(id, { x: b.x + b.w / 2, y: b.y + b.h / 2 }); return m; }
 
 // ---------------------------------------------------------------------------------------------------------------
 // 4. Headless anchors, ports and routes (the P18-B rules of toReactFlowEdges / handleAnchor, from the size spec)

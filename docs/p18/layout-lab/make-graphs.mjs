@@ -21,6 +21,8 @@ const CASES = [
   { name: "anchor-fixture", role: "validation", root: path.join(repo, "docs/p18/fixtures/anchor-fixture"), src: "src", active: "src/shapes.ts", depth: 2 },
   { name: "hono-context", role: "validation", root: "C:/dev/p11/projects/hono", src: "src", active: "src/context.ts", depth: 2 },
   { name: "vite-server", role: "validation", root: "C:/dev/p11/projects/vite/packages/vite", src: "src", active: "src/node/server/index.ts", depth: 2 },
+  // P18-C2A2 final holdout, fixed before any C2A2 run and never used for tuning
+  { name: "query-client", role: "holdout", root: "C:/dev/p11/projects/query/packages/query-core", src: "src", active: "src/queryClient.ts", depth: 2 },
 ];
 const only = new Set(process.argv.slice(2));
 const outDir = path.join(here, "graphs");

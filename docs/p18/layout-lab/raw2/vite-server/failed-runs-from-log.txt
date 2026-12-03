@@ -1,0 +1,14 @@
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+## vite-server c4direct EXIT 134
+vite-server    symbol C7 ELK layered RIGHT               cross  1606744 len 100668219 thru  3081 bends   822 area  3322.8M gap 32 hard ok rel = 15905ms
+vite-server    symbol C7 ELK layered RIGHT +compact      cross  1593018 len  46006506 thru  4039 bends   987 area   842.5M gap 32 hard ok rel = 16154ms
+vite-server    symbol C7 ELK layered RIGHT no model order cross  1700295 len 110947527 thru  2983 bends   826 area  3737.9M gap 32 hard ok rel = 10296ms
+vite-server    symbol C7 ELK layered RIGHT no model order +compact cross  1579070 len  51297560 thru  4037 bends   986 area  1116.2M gap 32 hard ok rel = 10512ms
+## vite-server c7 EXIT 124
+FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+## vite-server c4direct EXIT 134
+vite-server    symbol C7 ELK layered RIGHT               cross  1606744 len 100668219 thru  3081 bends   822 area  3322.8M gap 32 hard ok rel = 16273ms
+vite-server    symbol C7 ELK layered RIGHT +compact      cross  1593018 len  46006506 thru  4039 bends   987 area   842.5M gap 32 hard ok rel = 16534ms
+vite-server    symbol C7 ELK layered RIGHT no model order cross  1700295 len 110947527 thru  2983 bends   826 area  3737.9M gap 32 hard ok rel = 15788ms
+vite-server    symbol C7 ELK layered RIGHT no model order +compact cross  1579070 len  51297560 thru  4037 bends   986 area  1116.2M gap 32 hard ok rel = 16038ms
+## vite-server c7 EXIT 124
