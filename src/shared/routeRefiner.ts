@@ -27,7 +27,14 @@ export const ROUTING_CONFIG: Record<Exclude<EdgeRoutingMode, "canonical">, Refin
   refined: { policy: { ...HYBRID, simplify: true }, guard: "G2", nudge: true },
 };
 
-const ROW_LEFT = 42, ROW_RIGHT = 13, HEADER_W = 220, HEADER_H = 46;
+const ROW_LEFT = 42, ROW_RIGHT = 13;
+/**
+ * P18-C3B §13: group headers as BOTH renderers draw them (.cgDesign: left 12 px, top 10 px inside the group, max-content
+ * up to min(90 %, 520 px), ~47 px high, measured live at x + 15, y + 13). The C1 model (a 220 × 46 pill centred on the
+ * top edge) is the old compatibility style; it left the drawn header 93 % uncovered on expanded groups. The text width
+ * is not known here, so the header obstacle takes its upper bound (never smaller than the drawn header).
+ */
+const HEADER_LEFT = 12, HEADER_TOP = 10, HEADER_H = 52, HEADER_MAX_PX = 520, HEADER_MAX_FRAC = 0.9, HEADER_SLACK = 6;
 
 /** Routing obstacles of a box set (OBSTACLE-MODEL.md). `rowsOf`: member-row count per class card. */
 export function routeObstaclesOf(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>): RouteObstacle[] {
@@ -41,8 +48,9 @@ export function routeObstaclesOf(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: 
         out.push({ id: `row:${id}:${i}`, owner: id, kind: "row", box: { x: b.x + ROW_LEFT, y: b.y + CLASS_ROWS.firstTop + i * CLASS_ROWS.pitch, w: b.w - ROW_LEFT - ROW_RIGHT, h: CLASS_ROWS.rowHeight } });
       }
     } else {
-      out.push({ id: `header:${id}`, owner: id, kind: "header", box: { x: b.x + b.w / 2 - HEADER_W / 2, y: b.y - HEADER_H * 0.46, w: HEADER_W, h: HEADER_H } });
-      if (!hasChild.has(id)) {out.push({ id, owner: id, kind: "group", box: { x: b.x, y: b.y + HEADER_H * 0.54, w: b.w, h: Math.max(0, b.h - HEADER_H * 0.54) } });}
+      out.push({ id: `header:${id}`, owner: id, kind: "header", box: { x: b.x + HEADER_LEFT, y: b.y + HEADER_TOP, w: Math.min(b.w - HEADER_LEFT, Math.min(HEADER_MAX_FRAC * b.w, HEADER_MAX_PX) + HEADER_SLACK), h: HEADER_H } });
+      // a collapsed group is one drawn box (its header inside it): the whole box is the obstacle, no seam
+      if (!hasChild.has(id)) {out.push({ id, owner: id, kind: "group", box: { x: b.x, y: b.y, w: b.w, h: b.h } });}
     }
   }
   return out;

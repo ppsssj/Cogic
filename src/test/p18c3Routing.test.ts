@@ -178,4 +178,12 @@ suite("P18-C3A selective obstacle-aware routing", () => {
     assert.strictEqual(swaps, 1, "one swap");
     assert.ok(r.stats.batchSlices > 1, "the batch ran over several slices");
   });
+
+  test("C3B §13: header obstacle sits where .cgDesign draws it (inside, top-left); a collapsed group is one box", () => {
+    const o = routeObstaclesOf(new Map<string, LayoutBox>([["F", { id: "F", parent: null, x: 100, y: 200, w: 400, h: 300, kind: "folderGroup" }], ["K", { id: "K", parent: "F", x: 140, y: 330, w: 200, h: 100, kind: "code" }], ["G", { id: "G", parent: null, x: 700, y: 200, w: 360, h: 174, kind: "folderGroup" }]]), new Map());
+    const h = o.find((x) => x.id === "header:F")!.box;
+    // live (P18-C3B probe): drawn header at x + 15, y + 13, 47 px high, content width ≤ min(90 %, 520)
+    assert.ok(h.x <= 115 && h.y <= 213 && h.y + h.h >= 260 && h.x + h.w >= 100 + 15 + 0.9 * 400 - 15 && h.y >= 200, JSON.stringify(h));
+    assert.deepStrictEqual(o.find((x) => x.id === "G")!.box, { x: 700, y: 200, w: 360, h: 174 });
+  });
 });

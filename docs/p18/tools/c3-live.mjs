@@ -83,6 +83,13 @@ const out = { name: NAME, file: FILE, depth: DEPTH, firstDrawMs, modes: {} };
 for (const mode of MODES) {
   // the level the layout is decided on does not matter (one decision for all levels); start from Symbol
   await f.locator('.viewOption[data-view="symbol"]').click(); await sleep(800);
+  // P18-C3B: long tasks (> 50 ms) and the largest frame gap in the webview while the mode settles
+  await f.evaluate(() => {
+    const w = window; w.__c3bPerf = { long: [], maxGap: 0, last: performance.now(), on: true };
+    try { const po = new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__c3bPerf.long.push(Math.round(e.duration)); }); po.observe({ type: "longtask", buffered: false }); w.__c3bPerf.po = po; } catch { w.__c3bPerf.long = null; }
+    const tick = () => { if (!w.__c3bPerf.on) return; const n = performance.now(); w.__c3bPerf.maxGap = Math.max(w.__c3bPerf.maxGap, n - w.__c3bPerf.last); w.__c3bPerf.last = n; requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
   const tMode = Date.now();
   setMode(mode);
   let s = null;
@@ -93,11 +100,15 @@ for (const mode of MODES) {
     if (r && r.mode === mode && (mode === "canonical" ? r.stats === null : r.stats && r.stats.pending === 0 && r.stats.settledAt !== null && i > 5)) break;
   }
   const settleMs = Date.now() - tMode;
+  const perf = await f.evaluate(() => { const p = window.__c3bPerf; p.on = false; p.po?.disconnect(); return { longTasks: p.long ? p.long.length : null, longMax: p.long && p.long.length ? Math.max(...p.long) : 0, maxFrameGapMs: Math.round(p.maxGap) }; });
   await sleep(1200);
-  const row = { status: s?.routing ?? null, settleMs, profile: s?.profile ?? null, views: {} };
+  const row = { status: s?.routing ?? null, settleMs, perf, profile: s?.profile ?? null, views: {} };
   for (const view of VIEWS) {
     await f.locator(`.viewOption[data-view="${view}"]`).click(); await sleep(1500);
     await f.locator('.canvasControls button[title="Fit Graph"]').first().click(); await sleep(1500);
+    // P18-C3B: measure only after this view's state has swapped to its final routes (vite File was measured too early)
+    for (let i = 0; i < 120 && mode !== "canonical"; i++) { const st = await f.evaluate(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.routing?.stats ?? null); if (st && st.pending === 0 && st.settledAt !== null) break; await sleep(500); }
+    await sleep(600);
     const m = await f.evaluate(() => { const x = window.__cogicWebglDebug?.metrics?.(); return x ? { edges: x.edges, crossings: x.crossings, intersectingEdges: x.intersectingEdges, intersections: x.intersections, bends: x.bends, totalLength: Math.round(x.totalLength), overlapLength: Math.round(x.overlapLength) } : null; });
     await sleep(800);
     const sv = await snap();
