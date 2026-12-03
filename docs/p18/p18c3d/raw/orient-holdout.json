@@ -1,0 +1,132 @@
+[
+ {
+  "graph": "excalidraw-history",
+  "role": "holdout-c3d",
+  "edges": 298,
+  "units": 154,
+  "O0": {
+   "decideMs": 0.34,
+   "drawMs": 5,
+   "sweeps": 1,
+   "evaluated": 0,
+   "nodesReoriented": 0,
+   "membersReoriented": 0,
+   "flips": {},
+   "estVsReal": {
+    "n": 0,
+    "spearman": null,
+    "realGainPositive": 0,
+    "estTotal": 0,
+    "realTotal": 0
+   },
+   "R0": {
+    "through": 218,
+    "intersections": 904,
+    "crossings": 8460,
+    "overlap": 229257,
+    "fan": 413131,
+    "unrelated": 27338,
+    "length": 909316,
+    "median": 2782,
+    "p95": 8077,
+    "detourMedian": 0.99,
+    "detourP95": 1.297,
+    "bends": 84,
+    "corners": 179,
+    "ownRow": 0,
+    "portMax": 98,
+    "routeMs": 0
+   },
+   "R3q": {
+    "through": 118,
+    "intersections": 551,
+    "crossings": 7670,
+    "overlap": 401591,
+    "fan": 373657,
+    "unrelated": 133567,
+    "length": 982719,
+    "median": 3063,
+    "p95": 8128,
+    "detourMedian": 1.005,
+    "detourP95": 1.393,
+    "bends": 456,
+    "corners": 350,
+    "ownRow": 0,
+    "portMax": 98,
+    "routeMs": 521
+   }
+  },
+  "O4": {
+   "decideMs": 39327.96,
+   "drawMs": 3,
+   "sweeps": 21,
+   "evaluated": 21,
+   "nodesReoriented": 9,
+   "membersReoriented": 0,
+   "flips": {
+    "right/left": 9
+   },
+   "estVsReal": {
+    "n": 9,
+    "spearman": -0.267,
+    "realGainPositive": 9,
+    "estTotal": 3916,
+    "realTotal": 1439
+   },
+   "R0": {
+    "through": 217,
+    "intersections": 900,
+    "crossings": 8378,
+    "overlap": 228336,
+    "fan": 413156,
+    "unrelated": 27335,
+    "length": 907877,
+    "median": 2782,
+    "p95": 8077,
+    "detourMedian": 0.99,
+    "detourP95": 1.297,
+    "bends": 85,
+    "corners": 179,
+    "ownRow": 0,
+    "portMax": 98,
+    "routeMs": 0
+   },
+   "R3q": {
+    "through": 115,
+    "intersections": 535,
+    "crossings": 7682,
+    "overlap": 396721,
+    "fan": 369880,
+    "unrelated": 133281,
+    "length": 981966,
+    "median": 3054,
+    "p95": 8128,
+    "detourMedian": 1.007,
+    "detourP95": 1.391,
+    "bends": 462,
+    "corners": 353,
+    "ownRow": 0,
+    "portMax": 98,
+    "routeMs": 436
+   }
+  },
+  "O0base": {
+   "through": 218,
+   "intersections": 904,
+   "crossings": 8460,
+   "overlap": 229257,
+   "fan": 413131,
+   "unrelated": 27338,
+   "length": 909316,
+   "median": 2782,
+   "p95": 8077,
+   "detourMedian": 0.99,
+   "detourP95": 1.297,
+   "bends": 84,
+   "corners": 179,
+   "ownRow": 0,
+   "portMax": 98,
+   "routeMs": 0
+  }
+ }
+]

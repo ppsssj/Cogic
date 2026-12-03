@@ -1,3 +1,25 @@
+# P18-C3D — node port orientation (handoff)
+
+**Branch and base:** `feat/p18c3d-port-orientation` from #97 (`7926e64`). Draft PR onto
+`feat/p18c3c-congestion-geometry`. Lab only; the default stays `canonical`; no product code changed.
+
+## Verdict: ORIENTATION_PARTIAL (pre-registered rule) · GEOMETRY_NOT_ADOPTED stands
+
+**Policies tested**
+- **O1 / O2 / O3 (± member rows):** fast (1–54 ms), and shorten canonical edges 0.1–2.6 %. Each breaks a bound
+  (through-node edges, own-row intersections or unrelated overlap) on some tuning graph.
+- **O4 (O3m switches verified on real routes):** qualifies, and passes the holdout `excalidraw-history`, but fails in
+  combination with refined routing (3 / 5 tuning graphs). It takes 0.3–234 s per state in the lab.
+
+**§9 reassessment:** two columns + O4 improves in 4 / 16 profile runs only.
+
+**Post-hoc lead:** member-row side selection with refined routing helps class-heavy graphs strongly (typeorm-em
+through-node −25 %, own-row −93 %) and hurts small ones. It is a candidate for a separate pre-registered phase.
+
+Docs: `docs/p18/p18c3d/` (REPORT.md first).
+
+---
+
 # P18-C3C — routing congestion reduction and adaptive class geometry (handoff)
 
 **Branch and base:** `feat/p18c3c-congestion-geometry` from #96 (`176fe6f`). Draft PR onto
