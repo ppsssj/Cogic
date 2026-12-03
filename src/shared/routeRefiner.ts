@@ -14,7 +14,7 @@
 import type { LayoutBox } from "./layoutTransition";
 import type { Cmd } from "./pathGeometry";
 import { CLASS_ROWS } from "./graphSizeSpec";
-import { HYBRID, ObstacleIndex, nudgeSelected, refineRoute, selectRoutes, type GuardPolicy, type NudgeOutcome, type RefinedRoute, type RouteEnds, type RouteMethod, type RouteObstacle, type RoutePolicy, type Selection } from "./obstacleRoute";
+import { HYBRID, ObstacleIndex, refineRoute, selectAndNudgeSteps, type BatchOutput, type GuardPolicy, type NudgeOutcome, type RefinedRoute, type RouteEnds, type RouteMethod, type RouteObstacle, type RoutePolicy, type Selection } from "./obstacleRoute";
 
 export type EdgeRoutingMode = "canonical" | "hybrid" | "refined";
 export const EDGE_ROUTING_SETTING = "experimental.edgeRouting";
@@ -53,6 +53,8 @@ export type RefinerStats = Record<RouteMethod, number> & {
   kept: number; known: number; queued: number; batches: number; guardRejected: number; lostHitReduction: number;
   nudgeApplied: number; nudgeFailed: Record<string, number>; refineMs: number; maxEdgeMs: number; maxSliceMs: number; batchMs: number;
   createdAt: number; settledAt: number | null; obstacles: number;
+  /** P18-C3B: the select + nudge batch runs in resumable steps across idle slices */
+  batchSlices: number; batchWorkMs: number; maxStepMs: number; restarts: number; slicesOver8: number; slicesOver50: number;
 };
 
 const cmdKey = (cmds: readonly Cmd[]) => { let s = ""; for (const c of cmds) {s += c.c + c.p.map((v) => Math.round(v * 100) / 100).join(",");} return s; };
@@ -66,6 +68,8 @@ export class RouteRefiner {
   private readonly queue = new Set<string>();
   private final: Map<string, { cmds: Cmd[]; key: string }> | null = null;
   private dirty = false;
+  private version = 0;
+  private job: { gen: Generator<unknown, void, unknown>; out: BatchOutput; version: number; start: number } | null = null;
   private serial = 0;
   decisions: Selection[] = [];
   outcomes: NudgeOutcome[] = [];
@@ -77,7 +81,7 @@ export class RouteRefiner {
     this.config = config;
     this.now = now;
     this.candidates = carried ?? new Map();
-    this.stats = { reuse: 0, samecard: 0, detour: 0, search: 0, fallback: 0, kept: this.candidates.size, known: 0, queued: 0, batches: 0, guardRejected: 0, lostHitReduction: 0, nudgeApplied: 0, nudgeFailed: {}, refineMs: 0, maxEdgeMs: 0, maxSliceMs: 0, batchMs: 0, createdAt: now(), settledAt: null, obstacles: this.index.obstacles.length };
+    this.stats = { reuse: 0, samecard: 0, detour: 0, search: 0, fallback: 0, kept: this.candidates.size, known: 0, queued: 0, batches: 0, guardRejected: 0, lostHitReduction: 0, nudgeApplied: 0, nudgeFailed: {}, refineMs: 0, maxEdgeMs: 0, maxSliceMs: 0, batchMs: 0, createdAt: now(), settledAt: null, obstacles: this.index.obstacles.length, batchSlices: 0, batchWorkMs: 0, maxStepMs: 0, restarts: 0, slicesOver8: 0, slicesOver50: 0 };
   }
 
   /** The refiner of the next displayed state: candidates whose corridor saw no obstacle change are kept. */
@@ -108,6 +112,7 @@ export class RouteRefiner {
         const c = this.candidates.get(id);
         if (!c || c.key !== key) {this.queue.add(id);}
         this.dirty = true;
+        this.version++;
       }
     }
     const f = this.final?.get(id);
@@ -136,27 +141,51 @@ export class RouteRefiner {
     this.stats.queued = this.queue.size;
     let changed = false;
     if (!this.queue.size && this.dirty) {
-      const tb = this.now();
-      const items = [...this.known.keys()].map((id) => this.candidates.get(id)).filter((c): c is Candidate => Boolean(c)).map(({ e, r }) => ({ e, r }));
-      const sel = selectRoutes(items, this.config.guard);
-      const n = this.config.nudge ? nudgeSelected(items, sel.chosen, this.index) : { final: sel.chosen, outcomes: [] as NudgeOutcome[] };
-      this.decisions = sel.decisions;
-      this.outcomes = n.outcomes;
-      this.final = new Map([...n.final].map(([id, cmds]) => [id, { cmds, key: this.known.get(id)!.key }]));
-      this.serial++;
-      this.dirty = false;
-      this.stats.batches++;
-      this.stats.batchMs = this.now() - tb;
-      const rej = sel.decisions.filter((d) => !d.accepted);
-      this.stats.guardRejected = rej.length;
-      this.stats.lostHitReduction = rej.reduce((s, d) => s + d.deltaHits, 0);
-      this.stats.nudgeApplied = n.outcomes.filter((o) => o.applied).length;
-      this.stats.nudgeFailed = {};
-      for (const o of n.outcomes) {if (!o.applied && o.reason) {this.stats.nudgeFailed[o.reason] = (this.stats.nudgeFailed[o.reason] ?? 0) + 1;}}
-      this.stats.settledAt = this.now();
-      changed = true;
+      // P18-C3B: selection + nudging as resumable steps within the slice budget; one swap when the job completes.
+      if (!this.job) {
+        const items = [...this.known.keys()].map((id) => this.candidates.get(id)).filter((c): c is Candidate => Boolean(c)).map(({ e, r }) => ({ e, r }));
+        const out: BatchOutput = { decisions: [], outcomes: [], final: new Map() };
+        this.job = { gen: selectAndNudgeSteps(items, this.index, this.config, out), out, version: this.version, start: this.now() };
+      }
+      const job = this.job;
+      let done = false;
+      while (!done && this.now() < end) {
+        const ts = this.now();
+        done = Boolean(job.gen.next().done);
+        const ms = this.now() - ts;
+        this.stats.batchWorkMs += ms;
+        this.stats.maxStepMs = Math.max(this.stats.maxStepMs, ms);
+      }
+      this.stats.batchSlices++;
+      if (done) {
+        this.job = null;
+        if (job.version !== this.version) {
+          // an edge became known while the job ran: its result is stale; start again (canonical stays drawn)
+          this.stats.restarts++;
+        } else {
+          const n = job.out;
+          this.decisions = n.decisions;
+          this.outcomes = n.outcomes;
+          this.final = new Map([...n.final].map(([id, cmds]) => [id, { cmds, key: this.known.get(id)!.key }]));
+          this.serial++;
+          this.dirty = false;
+          this.stats.batches++;
+          this.stats.batchMs = this.now() - job.start;
+          const rej = n.decisions.filter((d) => !d.accepted);
+          this.stats.guardRejected = rej.length;
+          this.stats.lostHitReduction = rej.reduce((s, d) => s + d.deltaHits, 0);
+          this.stats.nudgeApplied = n.outcomes.filter((o) => o.applied).length;
+          this.stats.nudgeFailed = {};
+          for (const o of n.outcomes) {if (!o.applied && o.reason) {this.stats.nudgeFailed[o.reason] = (this.stats.nudgeFailed[o.reason] ?? 0) + 1;}}
+          this.stats.settledAt = this.now();
+          changed = true;
+        }
+      }
     }
-    this.stats.maxSliceMs = Math.max(this.stats.maxSliceMs, this.now() - t0);
+    const slice = this.now() - t0;
+    this.stats.maxSliceMs = Math.max(this.stats.maxSliceMs, slice);
+    if (slice > 8) {this.stats.slicesOver8++;}
+    if (slice > 50) {this.stats.slicesOver50++;}
     return changed;
   }
 
