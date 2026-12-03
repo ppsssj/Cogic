@@ -1,0 +1,1286 @@
+{
+ "graph": "typeorm-entity-manager",
+ "role": "holdout-c3a2",
+ "peakRssMB": 431,
+ "rows": [
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R0",
+   "edges": 503,
+   "ms": 0,
+   "through": 215,
+   "hits": {
+    "card": 330,
+    "row": 0,
+    "header": 122,
+    "group": 0,
+    "own": 1032
+   },
+   "crossings": 28400,
+   "overlap": 939855,
+   "length": {
+    "total": 2038413,
+    "median": 4186,
+    "p95": 6947
+   },
+   "bends": 156,
+   "corners": {
+    "directional": 767,
+    "rounded": 503,
+    "waypoints": 1499
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1
+   },
+   "methods": {},
+   "guard": {
+    "evaluated": 0,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R3",
+   "edges": 503,
+   "ms": 2986.1,
+   "through": 11,
+   "hits": {
+    "card": 28,
+    "row": 0,
+    "header": 5,
+    "group": 0,
+    "own": 31
+   },
+   "crossings": 43517,
+   "overlap": 1680251,
+   "length": {
+    "total": 2372608,
+    "median": 5065,
+    "p95": 7740
+   },
+   "bends": 1423,
+   "corners": {
+    "directional": 1688,
+    "rounded": 14864,
+    "waypoints": 29939
+   },
+   "detourRatio": {
+    "median": 1.009,
+    "p95": 1.609
+   },
+   "methods": {
+    "samecard": 62,
+    "fallback": 14,
+    "detour": 140,
+    "search": 141,
+    "reuse": 146
+   },
+   "guard": {
+    "evaluated": 281,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R3+simplify",
+   "edges": 503,
+   "ms": 2273.3,
+   "through": 10,
+   "hits": {
+    "card": 23,
+    "row": 0,
+    "header": 3,
+    "group": 0,
+    "own": 31
+   },
+   "crossings": 42194,
+   "overlap": 2104416,
+   "length": {
+    "total": 2425281,
+    "median": 5130,
+    "p95": 8425
+   },
+   "bends": 1572,
+   "corners": {
+    "directional": 1264,
+    "rounded": 1257,
+    "waypoints": 2692
+   },
+   "detourRatio": {
+    "median": 1.08,
+    "p95": 1.647
+   },
+   "methods": {
+    "samecard": 62,
+    "fallback": 10,
+    "detour": 176,
+    "search": 109,
+    "reuse": 146
+   },
+   "guard": {
+    "evaluated": 285,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R3+G1",
+   "edges": 503,
+   "ms": 3142.1,
+   "through": 184,
+   "hits": {
+    "card": 288,
+    "row": 0,
+    "header": 108,
+    "group": 0,
+    "own": 934
+   },
+   "crossings": 27861,
+   "overlap": 1022361,
+   "length": {
+    "total": 2056746,
+    "median": 4205,
+    "p95": 6947
+   },
+   "bends": 317,
+   "corners": {
+    "directional": 831,
+    "rounded": 1179,
+    "waypoints": 2819
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.08
+   },
+   "methods": {
+    "samecard": 62,
+    "fallback": 14,
+    "detour": 140,
+    "search": 141,
+    "reuse": 146
+   },
+   "guard": {
+    "evaluated": 281,
+    "rejected": 248,
+    "lostHitReduction": 1266,
+    "avoidedCrossings": 17166
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R3+G2",
+   "edges": 503,
+   "ms": 3343.9,
+   "through": 162,
+   "hits": {
+    "card": 261,
+    "row": 0,
+    "header": 96,
+    "group": 0,
+    "own": 910
+   },
+   "crossings": 27999,
+   "overlap": 1038194,
+   "length": {
+    "total": 2064681,
+    "median": 4205,
+    "p95": 6958
+   },
+   "bends": 408,
+   "corners": {
+    "directional": 935,
+    "rounded": 4824,
+    "waypoints": 10085
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.115
+   },
+   "methods": {
+    "samecard": 62,
+    "fallback": 14,
+    "detour": 140,
+    "search": 141,
+    "reuse": 146
+   },
+   "guard": {
+    "evaluated": 281,
+    "rejected": 223,
+    "lostHitReduction": 1203,
+    "avoidedCrossings": 17577
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R3n (nudge)",
+   "edges": 503,
+   "ms": 3988.7,
+   "through": 11,
+   "hits": {
+    "card": 28,
+    "row": 0,
+    "header": 5,
+    "group": 0,
+    "own": 31
+   },
+   "crossings": 40749,
+   "overlap": 1626739,
+   "length": {
+    "total": 2371746,
+    "median": 5065,
+    "p95": 7740
+   },
+   "bends": 1364,
+   "corners": {
+    "directional": 1688,
+    "rounded": 14799,
+    "waypoints": 29874
+   },
+   "detourRatio": {
+    "median": 1.008,
+    "p95": 1.609
+   },
+   "methods": {
+    "samecard": 62,
+    "fallback": 14,
+    "detour": 140,
+    "search": 141,
+    "reuse": 146
+   },
+   "guard": {
+    "evaluated": 281,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "more crossings": 63,
+    "applied": 115,
+    "clearance": 17,
+    "more corners": 7,
+    "no shared channel": 79
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R3q (simplify+G2+nudge)",
+   "edges": 503,
+   "ms": 2555.7,
+   "through": 167,
+   "hits": {
+    "card": 271,
+    "row": 0,
+    "header": 97,
+    "group": 0,
+    "own": 909
+   },
+   "crossings": 27608,
+   "overlap": 1100495,
+   "length": {
+    "total": 2095144,
+    "median": 4281,
+    "p95": 7082
+   },
+   "bends": 377,
+   "corners": {
+    "directional": 842,
+    "rounded": 635,
+    "waypoints": 1714
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.245
+   },
+   "methods": {
+    "samecard": 62,
+    "fallback": 10,
+    "detour": 176,
+    "search": 109,
+    "reuse": 146
+   },
+   "guard": {
+    "evaluated": 285,
+    "rejected": 228,
+    "lostHitReduction": 1220,
+    "avoidedCrossings": 19471
+   },
+   "nudge": {
+    "applied": 40,
+    "more crossings": 12,
+    "no shared channel": 2,
+    "clearance": 3
+   },
+   "anchorsKept": true,
+   "nanFree": true,
+   "topBlockers": [
+    {
+     "id": "/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:21393",
+     "edges": 25,
+     "extraLength": 1346,
+     "extraCorners": 5.3
+    },
+    {
+     "id": "/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:23397",
+     "edges": 20,
+     "extraLength": 1202,
+     "extraCorners": 3
+    },
+    {
+     "id": "/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:19627",
+     "edges": 16,
+     "extraLength": 2731,
+     "extraCorners": 9.3
+    },
+    {
+     "id": "typeorm/packages/typeorm/src/query-builder/InsertQueryBuilder.ts:10820",
+     "edges": 15,
+     "extraLength": 0,
+     "extraCorners": 0
+    },
+    {
+     "id": "/typeorm/packages/typeorm/src/query-builder/result/DeleteResult.ts:139",
+     "edges": 14,
+     "extraLength": 1269,
+     "extraCorners": 3
+    },
+    {
+     "id": "folder:C:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder",
+     "edges": 13,
+     "extraLength": 0,
+     "extraCorners": 0
+    },
+    {
+     "id": "ojects/typeorm/packages/typeorm/src/query-builder/QueryBuilder.ts:8640",
+     "edges": 13,
+     "extraLength": 0,
+     "extraCorners": 0
+    },
+    {
+     "id": "ojects/typeorm/packages/typeorm/src/driver/types/IsolationLevel.ts:158",
+     "edges": 13,
+     "extraLength": 0,
+     "extraCorners": 0
+    },
+    {
+     "id": "typeorm/packages/typeorm/src/query-builder/InsertQueryBuilder.ts:15168",
+     "edges": 12,
+     "extraLength": 0,
+     "extraCorners": 0
+    },
+    {
+     "id": "jects/typeorm/packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+     "edges": 12,
+     "extraLength": 0,
+     "extraCorners": 0
+    },
+    {
+     "id": "ects/typeorm/packages/typeorm/src/driver/mongodb/bson.typings.ts:53123",
+     "edges": 10,
+     "extraLength": 531,
+     "extraCorners": 2.5
+    },
+    {
+     "id": "/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:21682",
+     "edges": 10,
+     "extraLength": 2284,
+     "extraCorners": 4.3
+    }
+   ],
+   "congestedChannels": [
+    [
+     "v4748",
+     113
+    ],
+    [
+     "h334",
+     52
+    ],
+    [
+     "h4769",
+     18
+    ],
+    [
+     "v4718",
+     15
+    ],
+    [
+     "v658",
+     12
+    ],
+    [
+     "h333",
+     10
+    ],
+    [
+     "v8652",
+     10
+    ],
+    [
+     "h4057",
+     8
+    ]
+   ],
+   "fallbackHotspots": [
+    [
+     "6,1",
+     5
+    ],
+    [
+     "9,1",
+     2
+    ],
+    [
+     "13,0",
+     2
+    ],
+    [
+     "7,1",
+     1
+    ]
+   ]
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R3q-G1 (simplify+G1+nudge)",
+   "edges": 503,
+   "ms": 2840.4,
+   "through": 174,
+   "hits": {
+    "card": 278,
+    "row": 0,
+    "header": 104,
+    "group": 0,
+    "own": 922
+   },
+   "crossings": 27586,
+   "overlap": 1068139,
+   "length": {
+    "total": 2082085,
+    "median": 4250,
+    "p95": 7023
+   },
+   "bends": 344,
+   "corners": {
+    "directional": 831,
+    "rounded": 611,
+    "waypoints": 1676
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.177
+   },
+   "methods": {
+    "samecard": 62,
+    "fallback": 10,
+    "detour": 176,
+    "search": 109,
+    "reuse": 146
+   },
+   "guard": {
+    "evaluated": 285,
+    "rejected": 238,
+    "lostHitReduction": 1247,
+    "avoidedCrossings": 19234
+   },
+   "nudge": {
+    "applied": 32,
+    "more crossings": 12,
+    "no shared channel": 2,
+    "clearance": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R3q-G0 (simplify+nudge, no guard)",
+   "edges": 503,
+   "ms": 2601.5,
+   "through": 10,
+   "hits": {
+    "card": 23,
+    "row": 0,
+    "header": 3,
+    "group": 0,
+    "own": 29
+   },
+   "crossings": 35830,
+   "overlap": 2033865,
+   "length": {
+    "total": 2420482,
+    "median": 5088,
+    "p95": 8425
+   },
+   "bends": 1500,
+   "corners": {
+    "directional": 1264,
+    "rounded": 1129,
+    "waypoints": 2564
+   },
+   "detourRatio": {
+    "median": 1.079,
+    "p95": 1.626
+   },
+   "methods": {
+    "samecard": 62,
+    "fallback": 10,
+    "detour": 176,
+    "search": 109,
+    "reuse": 146
+   },
+   "guard": {
+    "evaluated": 285,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "clearance": 14,
+    "more crossings": 52,
+    "applied": 193,
+    "no shared channel": 26
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "symbol",
+   "variant": "R3q reverse order",
+   "edges": 503,
+   "ms": 2720.6,
+   "through": 169,
+   "hits": {
+    "card": 259,
+    "row": 0,
+    "header": 105,
+    "group": 0,
+    "own": 844
+   },
+   "crossings": 27536,
+   "overlap": 1133441,
+   "length": {
+    "total": 2091155,
+    "median": 4245,
+    "p95": 7082
+   },
+   "bends": 440,
+   "corners": {
+    "directional": 868,
+    "rounded": 658,
+    "waypoints": 1758
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.209
+   },
+   "methods": {
+    "samecard": 62,
+    "fallback": 10,
+    "detour": 176,
+    "search": 109,
+    "reuse": 146
+   },
+   "guard": {
+    "evaluated": 285,
+    "rejected": 227,
+    "lostHitReduction": 1151,
+    "avoidedCrossings": 17754
+   },
+   "nudge": {
+    "more crossings": 35,
+    "applied": 18,
+    "no shared channel": 2,
+    "clearance": 3
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R0",
+   "edges": 79,
+   "ms": 0,
+   "through": 55,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 107,
+    "group": 91,
+    "own": 70
+   },
+   "crossings": 1193,
+   "overlap": 81997,
+   "length": {
+    "total": 195785,
+    "median": 2221,
+    "p95": 5014
+   },
+   "bends": 20,
+   "corners": {
+    "directional": 54,
+    "rounded": 54,
+    "waypoints": 150
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1
+   },
+   "methods": {},
+   "guard": {
+    "evaluated": 0,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R3",
+   "edges": 79,
+   "ms": 249.6,
+   "through": 23,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 51,
+    "group": 46,
+    "own": 32
+   },
+   "crossings": 1173,
+   "overlap": 134315,
+   "length": {
+    "total": 208782,
+    "median": 2572,
+    "p95": 5014
+   },
+   "bends": 155,
+   "corners": {
+    "directional": 217,
+    "rounded": 1580,
+    "waypoints": 3204
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.332
+   },
+   "methods": {
+    "search": 25,
+    "fallback": 32,
+    "detour": 18,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 43,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R3+simplify",
+   "edges": 79,
+   "ms": 189.1,
+   "through": 23,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 51,
+    "group": 46,
+    "own": 32
+   },
+   "crossings": 956,
+   "overlap": 160007,
+   "length": {
+    "total": 216771,
+    "median": 2696,
+    "p95": 5014
+   },
+   "bends": 168,
+   "corners": {
+    "directional": 138,
+    "rounded": 138,
+    "waypoints": 318
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.355
+   },
+   "methods": {
+    "search": 16,
+    "fallback": 32,
+    "detour": 27,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 43,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R3+G1",
+   "edges": 79,
+   "ms": 228.6,
+   "through": 39,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 76,
+    "group": 72,
+    "own": 45
+   },
+   "crossings": 1021,
+   "overlap": 106467,
+   "length": {
+    "total": 202684,
+    "median": 2384,
+    "p95": 5014
+   },
+   "bends": 83,
+   "corners": {
+    "directional": 125,
+    "rounded": 636,
+    "waypoints": 1315
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.33
+   },
+   "methods": {
+    "search": 25,
+    "fallback": 32,
+    "detour": 18,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 43,
+    "rejected": 22,
+    "lostHitReduction": 64,
+    "avoidedCrossings": 218
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R3+G2",
+   "edges": 79,
+   "ms": 250,
+   "through": 32,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 62,
+    "group": 60,
+    "own": 41
+   },
+   "crossings": 1035,
+   "overlap": 120394,
+   "length": {
+    "total": 205629,
+    "median": 2472,
+    "p95": 5014
+   },
+   "bends": 121,
+   "corners": {
+    "directional": 177,
+    "rounded": 1234,
+    "waypoints": 2511
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.33
+   },
+   "methods": {
+    "search": 25,
+    "fallback": 32,
+    "detour": 18,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 43,
+    "rejected": 11,
+    "lostHitReduction": 34,
+    "avoidedCrossings": 179
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R3n (nudge)",
+   "edges": 79,
+   "ms": 265.6,
+   "through": 23,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 51,
+    "group": 46,
+    "own": 32
+   },
+   "crossings": 1170,
+   "overlap": 112951,
+   "length": {
+    "total": 208798,
+    "median": 2572,
+    "p95": 5014
+   },
+   "bends": 154,
+   "corners": {
+    "directional": 216,
+    "rounded": 1580,
+    "waypoints": 3204
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.332
+   },
+   "methods": {
+    "search": 25,
+    "fallback": 32,
+    "detour": 18,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 43,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 30,
+    "clearance": 2,
+    "more corners": 3,
+    "more crossings": 7,
+    "no shared channel": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R3q (simplify+G2+nudge)",
+   "edges": 79,
+   "ms": 190.2,
+   "through": 32,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 62,
+    "group": 69,
+    "own": 38
+   },
+   "crossings": 831,
+   "overlap": 132807,
+   "length": {
+    "total": 209914,
+    "median": 2472,
+    "p95": 5014
+   },
+   "bends": 116,
+   "corners": {
+    "directional": 112,
+    "rounded": 112,
+    "waypoints": 266
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.355
+   },
+   "methods": {
+    "search": 16,
+    "fallback": 32,
+    "detour": 27,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 43,
+    "rejected": 14,
+    "lostHitReduction": 40,
+    "avoidedCrossings": 240
+   },
+   "nudge": {
+    "applied": 18,
+    "no shared channel": 3,
+    "more crossings": 6,
+    "clearance": 2
+   },
+   "anchorsKept": true,
+   "nanFree": true,
+   "topBlockers": [
+    {
+     "id": "p11/projects/typeorm/packages/typeorm/src/error/EntityNotFoundError.ts",
+     "edges": 12,
+     "extraLength": 91,
+     "extraCorners": 4.2
+    },
+    {
+     "id": "jects/typeorm/packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+     "edges": 9,
+     "extraLength": 744,
+     "extraCorners": 1.7
+    },
+    {
+     "id": "jects/typeorm/packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+     "edges": 8,
+     "extraLength": 1570,
+     "extraCorners": 5
+    },
+    {
+     "id": "1/projects/typeorm/packages/typeorm/src/driver/types/IsolationLevel.ts",
+     "edges": 8,
+     "extraLength": 1576,
+     "extraCorners": 4
+    },
+    {
+     "id": "jects/typeorm/packages/typeorm/src/query-builder/QueryPartialEntity.ts",
+     "edges": 7,
+     "extraLength": 325,
+     "extraCorners": 1
+    },
+    {
+     "id": "s/typeorm/packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+     "edges": 7,
+     "extraLength": 677,
+     "extraCorners": 1.3
+    },
+    {
+     "id": "jects/typeorm/packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+     "edges": 7,
+     "extraLength": 352,
+     "extraCorners": 0.7
+    },
+    {
+     "id": "folder:C:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder",
+     "edges": 7,
+     "extraLength": 1289,
+     "extraCorners": 3.7
+    },
+    {
+     "id": "folder:C:/dev/p11/projects/typeorm/packages/typeorm/src/driver/mongodb",
+     "edges": 6,
+     "extraLength": -79,
+     "extraCorners": 5.2
+    },
+    {
+     "id": "file:C:/dev/p11/projects/typeorm/packages/typeorm/src/driver/Driver.ts",
+     "edges": 6,
+     "extraLength": -63,
+     "extraCorners": 3.2
+    },
+    {
+     "id": "1/projects/typeorm/packages/typeorm/src/driver/mongodb/bson.typings.ts",
+     "edges": 6,
+     "extraLength": 493,
+     "extraCorners": 1.7
+    },
+    {
+     "id": "11/projects/typeorm/packages/typeorm/src/query-builder/QueryBuilder.ts",
+     "edges": 6,
+     "extraLength": 909,
+     "extraCorners": 2.7
+    }
+   ],
+   "congestedChannels": [
+    [
+     "v3014",
+     21
+    ],
+    [
+     "v3178",
+     19
+    ],
+    [
+     "h211",
+     8
+    ],
+    [
+     "h922",
+     8
+    ],
+    [
+     "h1100",
+     5
+    ],
+    [
+     "v228",
+     4
+    ],
+    [
+     "h454",
+     3
+    ],
+    [
+     "h210",
+     3
+    ]
+   ],
+   "fallbackHotspots": [
+    [
+     "6,0",
+     8
+    ],
+    [
+     "5,2",
+     4
+    ],
+    [
+     "7,1",
+     2
+    ],
+    [
+     "5,0",
+     2
+    ],
+    [
+     "3,1",
+     2
+    ],
+    [
+     "4,1",
+     2
+    ],
+    [
+     "4,2",
+     2
+    ],
+    [
+     "6,2",
+     1
+    ]
+   ]
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R3q-G1 (simplify+G1+nudge)",
+   "edges": 79,
+   "ms": 195.2,
+   "through": 37,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 71,
+    "group": 70,
+    "own": 40
+   },
+   "crossings": 842,
+   "overlap": 123275,
+   "length": {
+    "total": 208550,
+    "median": 2472,
+    "p95": 5014
+   },
+   "bends": 96,
+   "corners": {
+    "directional": 102,
+    "rounded": 102,
+    "waypoints": 246
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.355
+   },
+   "methods": {
+    "search": 16,
+    "fallback": 32,
+    "detour": 27,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 43,
+    "rejected": 19,
+    "lostHitReduction": 52,
+    "avoidedCrossings": 250
+   },
+   "nudge": {
+    "applied": 16,
+    "no shared channel": 3,
+    "more crossings": 4,
+    "clearance": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R3q-G0 (simplify+nudge, no guard)",
+   "edges": 79,
+   "ms": 201.7,
+   "through": 23,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 51,
+    "group": 46,
+    "own": 32
+   },
+   "crossings": 955,
+   "overlap": 144279,
+   "length": {
+    "total": 216804,
+    "median": 2696,
+    "p95": 5014
+   },
+   "bends": 168,
+   "corners": {
+    "directional": 138,
+    "rounded": 138,
+    "waypoints": 318
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.355
+   },
+   "methods": {
+    "search": 16,
+    "fallback": 32,
+    "detour": 27,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 43,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 31,
+    "no shared channel": 4,
+    "more crossings": 6,
+    "clearance": 2
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "typeorm-entity-manager",
+   "role": "holdout-c3a2",
+   "level": "file",
+   "variant": "R3q reverse order",
+   "edges": 79,
+   "ms": 238.4,
+   "through": 33,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 63,
+    "group": 70,
+    "own": 39
+   },
+   "crossings": 831,
+   "overlap": 132208,
+   "length": {
+    "total": 209501,
+    "median": 2472,
+    "p95": 5014
+   },
+   "bends": 112,
+   "corners": {
+    "directional": 110,
+    "rounded": 110,
+    "waypoints": 262
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.355
+   },
+   "methods": {
+    "search": 16,
+    "fallback": 32,
+    "detour": 27,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 43,
+    "rejected": 15,
+    "lostHitReduction": 43,
+    "avoidedCrossings": 307
+   },
+   "nudge": {
+    "applied": 17,
+    "no shared channel": 3,
+    "more crossings": 6,
+    "clearance": 2
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  }
+ ]
+}

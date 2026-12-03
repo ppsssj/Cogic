@@ -1,0 +1,437 @@
+{
+ "file": "src/app/checkout.ts",
+ "depth": "2",
+ "steps": [
+  {
+   "step": "reference (Symbol, hybrid settled)",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 50,
+    "maxEdgeMs": 6.1
+   }
+  },
+  {
+   "step": "level file (round 1)",
+   "mode": "refined",
+   "routes": 24,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 10,
+    "detour": 5,
+    "search": 2,
+    "fallback": 7,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 21,
+    "maxEdgeMs": 6.3
+   }
+  },
+  {
+   "step": "level folder (round 1)",
+   "mode": "refined",
+   "routes": 24,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 7,
+    "search": 3,
+    "fallback": 7,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 15,
+    "maxEdgeMs": 2.3
+   }
+  },
+  {
+   "step": "level symbol (round 1)",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 42,
+    "maxEdgeMs": 16.8
+   }
+  },
+  {
+   "step": "level detail (round 1)",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 6,
+    "detour": 3,
+    "search": 1,
+    "fallback": 0,
+    "kept": 37,
+    "pending": 0,
+    "refineMs": 2,
+    "maxEdgeMs": 0.7
+   }
+  },
+  {
+   "step": "level symbol (round 1)",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 2,
+    "search": 1,
+    "fallback": 0,
+    "kept": 37,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.6
+   }
+  },
+  {
+   "step": "level file (round 2)",
+   "mode": "refined",
+   "routes": 24,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 10,
+    "detour": 5,
+    "search": 2,
+    "fallback": 7,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 9,
+    "maxEdgeMs": 1.5
+   }
+  },
+  {
+   "step": "level folder (round 2)",
+   "mode": "refined",
+   "routes": 24,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 7,
+    "search": 3,
+    "fallback": 7,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 19,
+    "maxEdgeMs": 2.6
+   }
+  },
+  {
+   "step": "level symbol (round 2)",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 9,
+    "maxEdgeMs": 1.7
+   }
+  },
+  {
+   "step": "level detail (round 2)",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 6,
+    "detour": 3,
+    "search": 1,
+    "fallback": 0,
+    "kept": 37,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.3
+   }
+  },
+  {
+   "step": "level symbol (round 2)",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 2,
+    "search": 1,
+    "fallback": 0,
+    "kept": 37,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.3
+   }
+  },
+  {
+   "step": "Symbol after Auto SZ out / in",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 2,
+    "search": 1,
+    "fallback": 0,
+    "kept": 37,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.4
+   }
+  },
+  {
+   "step": "Edge Focus (one card)",
+   "mode": "refined",
+   "routes": 5,
+   "sameRoutes": false,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 1,
+   "stats": {
+    "reuse": 4,
+    "detour": 0,
+    "search": 0,
+    "fallback": 0,
+    "kept": 37,
+    "pending": 0,
+    "refineMs": 0,
+    "maxEdgeMs": 0.1
+   },
+   "clicked": "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574"
+  },
+  {
+   "step": "Multi-Focus (two cards)",
+   "mode": "refined",
+   "routes": 12,
+   "sameRoutes": false,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 2,
+   "stats": {
+    "reuse": 4,
+    "detour": 2,
+    "search": 2,
+    "fallback": 0,
+    "kept": 37,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.3
+   },
+   "twoSelected": true
+  },
+  {
+   "step": "Inspector shown",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 2,
+   "stats": {
+    "reuse": 6,
+    "detour": 4,
+    "search": 4,
+    "fallback": 0,
+    "kept": 37,
+    "pending": 0,
+    "refineMs": 2,
+    "maxEdgeMs": 0.3
+   }
+  },
+  {
+   "step": "Inspector hidden",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 2,
+   "stats": {
+    "reuse": 6,
+    "detour": 4,
+    "search": 4,
+    "fallback": 0,
+    "kept": 37,
+    "pending": 0,
+    "refineMs": 2,
+    "maxEdgeMs": 0.3
+   }
+  },
+  {
+   "step": "file collapsed",
+   "mode": "refined",
+   "routes": 17,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 1,
+   "stats": {
+    "reuse": 7,
+    "detour": 2,
+    "search": 2,
+    "fallback": 6,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 37,
+    "maxEdgeMs": 10
+   },
+   "group": "ocs/demo-workspace/src/app/checkout.ts:0"
+  },
+  {
+   "step": "file expanded again",
+   "mode": "refined",
+   "routes": 30,
+   "sameRoutes": false,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 1,
+   "stats": {
+    "reuse": 12,
+    "detour": 5,
+    "search": 4,
+    "fallback": 6,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 11,
+    "maxEdgeMs": 2
+   }
+  },
+  {
+   "step": "depth 1",
+   "mode": "refined",
+   "routes": 30,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 12,
+    "detour": 6,
+    "search": 3,
+    "fallback": 6,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 8,
+    "maxEdgeMs": 1.4
+   }
+  },
+  {
+   "step": "depth 2 again",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 24,
+    "maxEdgeMs": 8.6
+   }
+  },
+  {
+   "step": "root src/cart/cart.ts",
+   "mode": "refined",
+   "routes": 1,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 1,
+    "detour": 0,
+    "search": 0,
+    "fallback": 0,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 0,
+    "maxEdgeMs": 0.1
+   }
+  },
+  {
+   "step": "root src/app/checkout.ts again",
+   "mode": "refined",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "kept": 0,
+    "pending": 0,
+    "refineMs": 15,
+    "maxEdgeMs": 3.2
+   }
+  },
+  {
+   "step": "mode canonical (routing off)",
+   "mode": "canonical",
+   "routes": 37,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": null
+  }
+ ]
+}

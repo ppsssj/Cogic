@@ -10,7 +10,7 @@ import { attach, cogicFrame, command, dismissPopups, frameOffset, sleep } from "
 const OUT = process.argv[2], SHOTS = process.argv[3];
 const FILE = process.env.FILE, DEPTH = process.env.DEPTH ?? "2", NAME = process.env.NAME ?? "graph";
 const VIEWS = (process.env.VIEWS ?? "symbol,file,folder").split(",");
-const MODES = (process.env.MODES ?? "canonical,hybrid").split(",");
+const MODES = (process.env.MODES ?? "canonical,hybrid,refined").split(",");
 const SETTINGS = process.env.SETTINGS;
 const setMode = (mode) => {
   const s = JSON.parse(fs.readFileSync(SETTINGS, "utf8").replace(/^﻿/, ""));
@@ -90,7 +90,7 @@ for (const mode of MODES) {
     await sleep(200);
     s = await snap();
     const r = s?.routing;
-    if (r && r.mode === mode && (mode === "canonical" ? r.stats === null : r.stats && r.stats.pending === 0 && i > 5)) break;
+    if (r && r.mode === mode && (mode === "canonical" ? r.stats === null : r.stats && r.stats.pending === 0 && r.stats.settledAt !== null && i > 5)) break;
   }
   const settleMs = Date.now() - tMode;
   await sleep(1200);

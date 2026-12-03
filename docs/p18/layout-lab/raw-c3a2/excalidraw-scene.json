@@ -1,0 +1,1302 @@
+{
+ "graph": "excalidraw-scene",
+ "role": "holdout-c2b",
+ "peakRssMB": 498,
+ "rows": [
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R0",
+   "edges": 626,
+   "ms": 0,
+   "through": 429,
+   "hits": {
+    "card": 1771,
+    "row": 39,
+    "header": 64,
+    "group": 0,
+    "own": 356
+   },
+   "crossings": 26618,
+   "overlap": 730703,
+   "length": {
+    "total": 2436319,
+    "median": 3112,
+    "p95": 10592
+   },
+   "bends": 164,
+   "corners": {
+    "directional": 523,
+    "rounded": 481,
+    "waypoints": 1138
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1
+   },
+   "methods": {},
+   "guard": {
+    "evaluated": 0,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R3",
+   "edges": 626,
+   "ms": 2786.6,
+   "through": 58,
+   "hits": {
+    "card": 337,
+    "row": 14,
+    "header": 19,
+    "group": 0,
+    "own": 101
+   },
+   "crossings": 24341,
+   "overlap": 1714849,
+   "length": {
+    "total": 2702042,
+    "median": 3634,
+    "p95": 10748
+   },
+   "bends": 1581,
+   "corners": {
+    "directional": 1647,
+    "rounded": 10184,
+    "waypoints": 20473
+   },
+   "detourRatio": {
+    "median": 1.023,
+    "p95": 1.363
+   },
+   "methods": {
+    "reuse": 146,
+    "detour": 133,
+    "samecard": 30,
+    "search": 257,
+    "fallback": 60
+   },
+   "guard": {
+    "evaluated": 390,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R3+simplify",
+   "edges": 626,
+   "ms": 2089.2,
+   "through": 58,
+   "hits": {
+    "card": 330,
+    "row": 13,
+    "header": 15,
+    "group": 0,
+    "own": 100
+   },
+   "crossings": 24429,
+   "overlap": 1982649,
+   "length": {
+    "total": 2786439,
+    "median": 3746,
+    "p95": 10974
+   },
+   "bends": 1690,
+   "corners": {
+    "directional": 1122,
+    "rounded": 1113,
+    "waypoints": 2297
+   },
+   "detourRatio": {
+    "median": 1.032,
+    "p95": 1.381
+   },
+   "methods": {
+    "reuse": 146,
+    "detour": 239,
+    "samecard": 30,
+    "fallback": 61,
+    "search": 150
+   },
+   "guard": {
+    "evaluated": 389,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R3+G1",
+   "edges": 626,
+   "ms": 2638.6,
+   "through": 278,
+   "hits": {
+    "card": 1072,
+    "row": 24,
+    "header": 44,
+    "group": 0,
+    "own": 205
+   },
+   "crossings": 22870,
+   "overlap": 1213792,
+   "length": {
+    "total": 2577812,
+    "median": 3306,
+    "p95": 10736
+   },
+   "bends": 773,
+   "corners": {
+    "directional": 895,
+    "rounded": 3328,
+    "waypoints": 6817
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.336
+   },
+   "methods": {
+    "reuse": 146,
+    "detour": 133,
+    "samecard": 30,
+    "search": 257,
+    "fallback": 60
+   },
+   "guard": {
+    "evaluated": 390,
+    "rejected": 232,
+    "lostHitReduction": 874,
+    "avoidedCrossings": 3476
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R3+G2",
+   "edges": 626,
+   "ms": 2704.8,
+   "through": 177,
+   "hits": {
+    "card": 738,
+    "row": 21,
+    "header": 36,
+    "group": 0,
+    "own": 160
+   },
+   "crossings": 22965,
+   "overlap": 1336998,
+   "length": {
+    "total": 2607598,
+    "median": 3413,
+    "p95": 10736
+   },
+   "bends": 1125,
+   "corners": {
+    "directional": 1318,
+    "rounded": 7896,
+    "waypoints": 15938
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.342
+   },
+   "methods": {
+    "reuse": 146,
+    "detour": 133,
+    "samecard": 30,
+    "search": 257,
+    "fallback": 60
+   },
+   "guard": {
+    "evaluated": 390,
+    "rejected": 129,
+    "lostHitReduction": 484,
+    "avoidedCrossings": 2940
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R3n (nudge)",
+   "edges": 626,
+   "ms": 3131.8,
+   "through": 58,
+   "hits": {
+    "card": 337,
+    "row": 14,
+    "header": 19,
+    "group": 0,
+    "own": 101
+   },
+   "crossings": 24338,
+   "overlap": 1673840,
+   "length": {
+    "total": 2702237,
+    "median": 3634,
+    "p95": 10748
+   },
+   "bends": 1588,
+   "corners": {
+    "directional": 1647,
+    "rounded": 10184,
+    "waypoints": 20473
+   },
+   "detourRatio": {
+    "median": 1.023,
+    "p95": 1.363
+   },
+   "methods": {
+    "reuse": 146,
+    "detour": 133,
+    "samecard": 30,
+    "search": 257,
+    "fallback": 60
+   },
+   "guard": {
+    "evaluated": 390,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "no shared channel": 36,
+    "applied": 169,
+    "clearance": 47,
+    "more crossings": 116,
+    "more corners": 22
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R3q (simplify+G2+nudge)",
+   "edges": 626,
+   "ms": 2536.5,
+   "through": 225,
+   "hits": {
+    "card": 847,
+    "row": 21,
+    "header": 41,
+    "group": 0,
+    "own": 166
+   },
+   "crossings": 22440,
+   "overlap": 1321663,
+   "length": {
+    "total": 2626203,
+    "median": 3413,
+    "p95": 10748
+   },
+   "bends": 996,
+   "corners": {
+    "directional": 851,
+    "rounded": 827,
+    "waypoints": 1778
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.354
+   },
+   "methods": {
+    "reuse": 146,
+    "detour": 239,
+    "samecard": 30,
+    "fallback": 61,
+    "search": 150
+   },
+   "guard": {
+    "evaluated": 389,
+    "rejected": 174,
+    "lostHitReduction": 617,
+    "avoidedCrossings": 4217
+   },
+   "nudge": {
+    "clearance": 32,
+    "applied": 110,
+    "more crossings": 61,
+    "no shared channel": 12
+   },
+   "anchorsKept": true,
+   "nanFree": true,
+   "topBlockers": [
+    {
+     "id": "ace:C:/dev/p11/projects/excalidraw/packages/element/src/types.ts:10901",
+     "edges": 30,
+     "extraLength": 3648,
+     "extraCorners": 6.4
+    },
+    {
+     "id": "face:C:/dev/p11/projects/excalidraw/packages/element/src/types.ts:1080",
+     "edges": 27,
+     "extraLength": 2319,
+     "extraCorners": 4.2
+    },
+    {
+     "id": "ace:C:/dev/p11/projects/excalidraw/packages/element/src/types.ts:14615",
+     "edges": 27,
+     "extraLength": 3463,
+     "extraCorners": 6.3
+    },
+    {
+     "id": "/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:10084",
+     "edges": 26,
+     "extraLength": 33,
+     "extraCorners": -4.9
+    },
+    {
+     "id": "C:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:2194",
+     "edges": 24,
+     "extraLength": 5127,
+     "extraCorners": 6.8
+    },
+    {
+     "id": "C:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:2402",
+     "edges": 24,
+     "extraLength": 6014,
+     "extraCorners": 8.5
+    },
+    {
+     "id": "ace:C:/dev/p11/projects/excalidraw/packages/element/src/types.ts:10793",
+     "edges": 24,
+     "extraLength": 2809,
+     "extraCorners": 8.1
+    },
+    {
+     "id": "ace:C:/dev/p11/projects/excalidraw/packages/element/src/types.ts:10468",
+     "edges": 23,
+     "extraLength": 2303,
+     "extraCorners": 4.4
+    },
+    {
+     "id": "C:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:2593",
+     "edges": 22,
+     "extraLength": 5524,
+     "extraCorners": 9.5
+    },
+    {
+     "id": "face:C:/dev/p11/projects/excalidraw/packages/element/src/types.ts:7236",
+     "edges": 22,
+     "extraLength": 979,
+     "extraCorners": 1
+    },
+    {
+     "id": "C:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:1775",
+     "edges": 21,
+     "extraLength": 4479,
+     "extraCorners": 6.4
+    },
+    {
+     "id": "ace:C:/dev/p11/projects/excalidraw/packages/element/src/types.ts:13266",
+     "edges": 20,
+     "extraLength": 2356,
+     "extraCorners": 6.1
+    }
+   ],
+   "congestedChannels": [
+    [
+     "v6864",
+     40
+    ],
+    [
+     "h4102",
+     36
+    ],
+    [
+     "h212",
+     28
+    ],
+    [
+     "v12834",
+     20
+    ],
+    [
+     "v9056",
+     18
+    ],
+    [
+     "v4752",
+     18
+    ],
+    [
+     "v9396",
+     16
+    ],
+    [
+     "v4484",
+     13
+    ]
+   ],
+   "fallbackHotspots": [
+    [
+     "24,0",
+     12
+    ],
+    [
+     "24,1",
+     7
+    ],
+    [
+     "15,1",
+     5
+    ],
+    [
+     "22,0",
+     5
+    ],
+    [
+     "25,0",
+     3
+    ],
+    [
+     "18,0",
+     3
+    ],
+    [
+     "24,2",
+     2
+    ],
+    [
+     "20,1",
+     2
+    ]
+   ]
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R3q-G1 (simplify+G1+nudge)",
+   "edges": 626,
+   "ms": 2727.3,
+   "through": 289,
+   "hits": {
+    "card": 1102,
+    "row": 27,
+    "header": 42,
+    "group": 0,
+    "own": 203
+   },
+   "crossings": 22412,
+   "overlap": 1211279,
+   "length": {
+    "total": 2592914,
+    "median": 3354,
+    "p95": 10748
+   },
+   "bends": 765,
+   "corners": {
+    "directional": 762,
+    "rounded": 734,
+    "waypoints": 1614
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.342
+   },
+   "methods": {
+    "reuse": 146,
+    "detour": 239,
+    "samecard": 30,
+    "fallback": 61,
+    "search": 150
+   },
+   "guard": {
+    "evaluated": 389,
+    "rejected": 238,
+    "lostHitReduction": 916,
+    "avoidedCrossings": 4765
+   },
+   "nudge": {
+    "applied": 74,
+    "clearance": 26,
+    "more crossings": 43,
+    "no shared channel": 8
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R3q-G0 (simplify+nudge, no guard)",
+   "edges": 626,
+   "ms": 2517.4,
+   "through": 58,
+   "hits": {
+    "card": 330,
+    "row": 13,
+    "header": 15,
+    "group": 0,
+    "own": 100
+   },
+   "crossings": 24392,
+   "overlap": 1908040,
+   "length": {
+    "total": 2786480,
+    "median": 3746,
+    "p95": 10974
+   },
+   "bends": 1689,
+   "corners": {
+    "directional": 1122,
+    "rounded": 1112,
+    "waypoints": 2296
+   },
+   "detourRatio": {
+    "median": 1.032,
+    "p95": 1.379
+   },
+   "methods": {
+    "reuse": 146,
+    "detour": 239,
+    "samecard": 30,
+    "fallback": 61,
+    "search": 150
+   },
+   "guard": {
+    "evaluated": 389,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 198,
+    "more crossings": 104,
+    "clearance": 44,
+    "no shared channel": 43
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "symbol",
+   "variant": "R3q reverse order",
+   "edges": 626,
+   "ms": 2357,
+   "through": 231,
+   "hits": {
+    "card": 847,
+    "row": 24,
+    "header": 34,
+    "group": 0,
+    "own": 174
+   },
+   "crossings": 22361,
+   "overlap": 1368540,
+   "length": {
+    "total": 2637616,
+    "median": 3411,
+    "p95": 10748
+   },
+   "bends": 976,
+   "corners": {
+    "directional": 852,
+    "rounded": 827,
+    "waypoints": 1785
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.357
+   },
+   "methods": {
+    "reuse": 146,
+    "detour": 239,
+    "samecard": 30,
+    "fallback": 61,
+    "search": 150
+   },
+   "guard": {
+    "evaluated": 389,
+    "rejected": 180,
+    "lostHitReduction": 621,
+    "avoidedCrossings": 4288
+   },
+   "nudge": {
+    "clearance": 31,
+    "applied": 106,
+    "more crossings": 59,
+    "no shared channel": 13
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R0",
+   "edges": 87,
+   "ms": 0,
+   "through": 36,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 60,
+    "group": 64,
+    "own": 95
+   },
+   "crossings": 1120,
+   "overlap": 50574,
+   "length": {
+    "total": 145793,
+    "median": 1551,
+    "p95": 3477
+   },
+   "bends": 20,
+   "corners": {
+    "directional": 86,
+    "rounded": 84,
+    "waypoints": 212
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1
+   },
+   "methods": {},
+   "guard": {
+    "evaluated": 0,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R3",
+   "edges": 87,
+   "ms": 117.1,
+   "through": 13,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 20,
+    "group": 22,
+    "own": 35
+   },
+   "crossings": 1084,
+   "overlap": 114288,
+   "length": {
+    "total": 157452,
+    "median": 1733,
+    "p95": 3990
+   },
+   "bends": 197,
+   "corners": {
+    "directional": 311,
+    "rounded": 1091,
+    "waypoints": 2231
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.275
+   },
+   "methods": {
+    "search": 27,
+    "fallback": 32,
+    "detour": 22,
+    "reuse": 6
+   },
+   "guard": {
+    "evaluated": 49,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R3+simplify",
+   "edges": 87,
+   "ms": 120,
+   "through": 13,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 20,
+    "group": 22,
+    "own": 35
+   },
+   "crossings": 969,
+   "overlap": 134356,
+   "length": {
+    "total": 161395,
+    "median": 1749,
+    "p95": 3990
+   },
+   "bends": 193,
+   "corners": {
+    "directional": 184,
+    "rounded": 182,
+    "waypoints": 408
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.32
+   },
+   "methods": {
+    "detour": 36,
+    "fallback": 32,
+    "search": 13,
+    "reuse": 6
+   },
+   "guard": {
+    "evaluated": 49,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R3+G1",
+   "edges": 87,
+   "ms": 196.3,
+   "through": 26,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 43,
+    "group": 36,
+    "own": 71
+   },
+   "crossings": 981,
+   "overlap": 81817,
+   "length": {
+    "total": 153708,
+    "median": 1628,
+    "p95": 3990
+   },
+   "bends": 99,
+   "corners": {
+    "directional": 187,
+    "rounded": 532,
+    "waypoints": 1109
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.275
+   },
+   "methods": {
+    "search": 27,
+    "fallback": 32,
+    "detour": 22,
+    "reuse": 6
+   },
+   "guard": {
+    "evaluated": 49,
+    "rejected": 28,
+    "lostHitReduction": 73,
+    "avoidedCrossings": 163
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R3+G2",
+   "edges": 87,
+   "ms": 121.9,
+   "through": 15,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 23,
+    "group": 26,
+    "own": 48
+   },
+   "crossings": 1012,
+   "overlap": 106657,
+   "length": {
+    "total": 156689,
+    "median": 1733,
+    "p95": 3990
+   },
+   "bends": 171,
+   "corners": {
+    "directional": 269,
+    "rounded": 882,
+    "waypoints": 1809
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.275
+   },
+   "methods": {
+    "search": 27,
+    "fallback": 32,
+    "detour": 22,
+    "reuse": 6
+   },
+   "guard": {
+    "evaluated": 49,
+    "rejected": 9,
+    "lostHitReduction": 20,
+    "avoidedCrossings": 80
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R3n (nudge)",
+   "edges": 87,
+   "ms": 148.5,
+   "through": 13,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 20,
+    "group": 22,
+    "own": 35
+   },
+   "crossings": 1072,
+   "overlap": 106015,
+   "length": {
+    "total": 157511,
+    "median": 1733,
+    "p95": 3990
+   },
+   "bends": 196,
+   "corners": {
+    "directional": 310,
+    "rounded": 1091,
+    "waypoints": 2231
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.275
+   },
+   "methods": {
+    "search": 27,
+    "fallback": 32,
+    "detour": 22,
+    "reuse": 6
+   },
+   "guard": {
+    "evaluated": 49,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 28,
+    "clearance": 5,
+    "more crossings": 11,
+    "no shared channel": 4,
+    "more corners": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R3q (simplify+G2+nudge)",
+   "edges": 87,
+   "ms": 110.8,
+   "through": 18,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 26,
+    "group": 27,
+    "own": 55
+   },
+   "crossings": 876,
+   "overlap": 107431,
+   "length": {
+    "total": 157406,
+    "median": 1662,
+    "p95": 3990
+   },
+   "bends": 141,
+   "corners": {
+    "directional": 152,
+    "rounded": 150,
+    "waypoints": 344
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.32
+   },
+   "methods": {
+    "detour": 36,
+    "fallback": 32,
+    "search": 13,
+    "reuse": 6
+   },
+   "guard": {
+    "evaluated": 49,
+    "rejected": 16,
+    "lostHitReduction": 31,
+    "avoidedCrossings": 132
+   },
+   "nudge": {
+    "applied": 17,
+    "more crossings": 10,
+    "clearance": 5,
+    "no shared channel": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true,
+   "topBlockers": [
+    {
+     "id": "file:C:/dev/p11/projects/excalidraw/packages/element/src/shape.ts",
+     "edges": 13,
+     "extraLength": 2634,
+     "extraCorners": 11
+    },
+    {
+     "id": "C:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0",
+     "edges": 12,
+     "extraLength": 708,
+     "extraCorners": 4.8
+    },
+    {
+     "id": "ile:C:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0",
+     "edges": 11,
+     "extraLength": 1394,
+     "extraCorners": 5.3
+    },
+    {
+     "id": "file:C:/dev/p11/projects/excalidraw/packages/element/src/index.ts:0",
+     "edges": 9,
+     "extraLength": 957,
+     "extraCorners": 6.5
+    },
+    {
+     "id": "file:C:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:0",
+     "edges": 8,
+     "extraLength": 134,
+     "extraCorners": 6.8
+    },
+    {
+     "id": "ile:C:/dev/p11/projects/excalidraw/packages/element/src/sizeHelpers.ts",
+     "edges": 6,
+     "extraLength": 355,
+     "extraCorners": 2
+    },
+    {
+     "id": "file:C:/dev/p11/projects/excalidraw/packages/element/src/bounds.ts",
+     "edges": 5,
+     "extraLength": 430,
+     "extraCorners": 4
+    },
+    {
+     "id": "le:C:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:0",
+     "edges": 4,
+     "extraLength": 982,
+     "extraCorners": 3.3
+    },
+    {
+     "id": "file:C:/dev/p11/projects/excalidraw/packages/common/src/utils.ts",
+     "edges": 3,
+     "extraLength": -24,
+     "extraCorners": 1.2
+    },
+    {
+     "id": "folder:C:/dev/p11/projects/excalidraw/packages/excalidraw",
+     "edges": 3,
+     "extraLength": 314,
+     "extraCorners": 0.7
+    },
+    {
+     "id": "folder:C:/dev/p13/p18-edge-audit/node_modules/@types/node",
+     "edges": 3,
+     "extraLength": 197,
+     "extraCorners": 0.7
+    },
+    {
+     "id": "file:C:/dev/p11/projects/excalidraw/packages/common/src/random.ts",
+     "edges": 2,
+     "extraLength": 181,
+     "extraCorners": 1.7
+    }
+   ],
+   "congestedChannels": [
+    [
+     "v2422",
+     12
+    ],
+    [
+     "v3402",
+     12
+    ],
+    [
+     "v3566",
+     12
+    ],
+    [
+     "h688",
+     9
+    ],
+    [
+     "h444",
+     8
+    ],
+    [
+     "v2586",
+     8
+    ],
+    [
+     "h310",
+     7
+    ],
+    [
+     "v4056",
+     6
+    ]
+   ],
+   "fallbackHotspots": [
+    [
+     "6,1",
+     6
+    ],
+    [
+     "2,0",
+     5
+    ],
+    [
+     "6,0",
+     4
+    ],
+    [
+     "4,1",
+     3
+    ],
+    [
+     "5,0",
+     3
+    ],
+    [
+     "7,1",
+     2
+    ],
+    [
+     "4,0",
+     2
+    ],
+    [
+     "4,2",
+     2
+    ]
+   ]
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R3q-G1 (simplify+G1+nudge)",
+   "edges": 87,
+   "ms": 122.9,
+   "through": 26,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 43,
+    "group": 35,
+    "own": 69
+   },
+   "crossings": 877,
+   "overlap": 92026,
+   "length": {
+    "total": 156243,
+    "median": 1628,
+    "p95": 3990
+   },
+   "bends": 111,
+   "corners": {
+    "directional": 132,
+    "rounded": 130,
+    "waypoints": 304
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.32
+   },
+   "methods": {
+    "detour": 36,
+    "fallback": 32,
+    "search": 13,
+    "reuse": 6
+   },
+   "guard": {
+    "evaluated": 49,
+    "rejected": 26,
+    "lostHitReduction": 70,
+    "avoidedCrossings": 206
+   },
+   "nudge": {
+    "more crossings": 6,
+    "clearance": 3,
+    "applied": 13,
+    "no shared channel": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R3q-G0 (simplify+nudge, no guard)",
+   "edges": 87,
+   "ms": 102.6,
+   "through": 13,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 20,
+    "group": 22,
+    "own": 35
+   },
+   "crossings": 953,
+   "overlap": 129514,
+   "length": {
+    "total": 161454,
+    "median": 1749,
+    "p95": 3990
+   },
+   "bends": 193,
+   "corners": {
+    "directional": 184,
+    "rounded": 182,
+    "waypoints": 408
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.32
+   },
+   "methods": {
+    "detour": 36,
+    "fallback": 32,
+    "search": 13,
+    "reuse": 6
+   },
+   "guard": {
+    "evaluated": 49,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 27,
+    "no shared channel": 5,
+    "clearance": 5,
+    "more crossings": 12
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "excalidraw-scene",
+   "role": "holdout-c2b",
+   "level": "file",
+   "variant": "R3q reverse order",
+   "edges": 87,
+   "ms": 113.6,
+   "through": 17,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 25,
+    "group": 27,
+    "own": 52
+   },
+   "crossings": 877,
+   "overlap": 109223,
+   "length": {
+    "total": 158329,
+    "median": 1662,
+    "p95": 3990
+   },
+   "bends": 152,
+   "corners": {
+    "directional": 158,
+    "rounded": 156,
+    "waypoints": 356
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.32
+   },
+   "methods": {
+    "detour": 36,
+    "fallback": 32,
+    "search": 13,
+    "reuse": 6
+   },
+   "guard": {
+    "evaluated": 49,
+    "rejected": 13,
+    "lostHitReduction": 27,
+    "avoidedCrossings": 125
+   },
+   "nudge": {
+    "applied": 20,
+    "more crossings": 10,
+    "clearance": 5,
+    "no shared channel": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  }
+ ]
+}

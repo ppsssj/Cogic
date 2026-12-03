@@ -1,0 +1,1207 @@
+{
+ "graph": "demo-d1",
+ "role": "tuning",
+ "peakRssMB": 129,
+ "rows": [
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R0",
+   "edges": 42,
+   "ms": 0,
+   "through": 19,
+   "hits": {
+    "card": 17,
+    "row": 0,
+    "header": 15,
+    "group": 0,
+    "own": 2
+   },
+   "crossings": 138,
+   "overlap": 31312,
+   "length": {
+    "total": 63359,
+    "median": 1514,
+    "p95": 2915
+   },
+   "bends": 8,
+   "corners": {
+    "directional": 49,
+    "rounded": 43,
+    "waypoints": 136
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1
+   },
+   "methods": {},
+   "guard": {
+    "evaluated": 0,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3",
+   "edges": 42,
+   "ms": 45.3,
+   "through": 0,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 0,
+    "group": 0,
+    "own": 0
+   },
+   "crossings": 159,
+   "overlap": 32210,
+   "length": {
+    "total": 64562,
+    "median": 1559,
+    "p95": 2915
+   },
+   "bends": 61,
+   "corners": {
+    "directional": 96,
+    "rounded": 842,
+    "waypoints": 1705
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.084
+   },
+   "methods": {
+    "detour": 13,
+    "reuse": 19,
+    "samecard": 3,
+    "search": 7
+   },
+   "guard": {
+    "evaluated": 20,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+simplify",
+   "edges": 42,
+   "ms": 13.4,
+   "through": 0,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 0,
+    "group": 0,
+    "own": 1
+   },
+   "crossings": 182,
+   "overlap": 38253,
+   "length": {
+    "total": 66757,
+    "median": 1655,
+    "p95": 3036
+   },
+   "bends": 80,
+   "corners": {
+    "directional": 76,
+    "rounded": 77,
+    "waypoints": 175
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.292
+   },
+   "methods": {
+    "detour": 16,
+    "reuse": 19,
+    "samecard": 3,
+    "search": 4
+   },
+   "guard": {
+    "evaluated": 20,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G1",
+   "edges": 42,
+   "ms": 19.5,
+   "through": 12,
+   "hits": {
+    "card": 6,
+    "row": 0,
+    "header": 9,
+    "group": 0,
+    "own": 2
+   },
+   "crossings": 127,
+   "overlap": 31458,
+   "length": {
+    "total": 63821,
+    "median": 1514,
+    "p95": 2915
+   },
+   "bends": 32,
+   "corners": {
+    "directional": 62,
+    "rounded": 171,
+    "waypoints": 384
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.037
+   },
+   "methods": {
+    "detour": 13,
+    "reuse": 19,
+    "samecard": 3,
+    "search": 7
+   },
+   "guard": {
+    "evaluated": 20,
+    "rejected": 13,
+    "lostHitReduction": 17,
+    "avoidedCrossings": 34
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2",
+   "edges": 42,
+   "ms": 21.9,
+   "through": 2,
+   "hits": {
+    "card": 1,
+    "row": 0,
+    "header": 1,
+    "group": 0,
+    "own": 2
+   },
+   "crossings": 141,
+   "overlap": 31760,
+   "length": {
+    "total": 64348,
+    "median": 1559,
+    "p95": 2915
+   },
+   "bends": 57,
+   "corners": {
+    "directional": 89,
+    "rounded": 659,
+    "waypoints": 1342
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.084
+   },
+   "methods": {
+    "detour": 13,
+    "reuse": 19,
+    "samecard": 3,
+    "search": 7
+   },
+   "guard": {
+    "evaluated": 20,
+    "rejected": 3,
+    "lostHitReduction": 4,
+    "avoidedCrossings": 19
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3n (nudge)",
+   "edges": 42,
+   "ms": 55.4,
+   "through": 0,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 0,
+    "group": 0,
+    "own": 0
+   },
+   "crossings": 156,
+   "overlap": 28184,
+   "length": {
+    "total": 64555,
+    "median": 1559,
+    "p95": 2915
+   },
+   "bends": 60,
+   "corners": {
+    "directional": 96,
+    "rounded": 842,
+    "waypoints": 1705
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.084
+   },
+   "methods": {
+    "detour": 13,
+    "reuse": 19,
+    "samecard": 3,
+    "search": 7
+   },
+   "guard": {
+    "evaluated": 20,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 13,
+    "more corners": 1,
+    "more crossings": 6
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3q (simplify+G2+nudge)",
+   "edges": 42,
+   "ms": 17.5,
+   "through": 7,
+   "hits": {
+    "card": 4,
+    "row": 0,
+    "header": 3,
+    "group": 0,
+    "own": 3
+   },
+   "crossings": 135,
+   "overlap": 30167,
+   "length": {
+    "total": 65439,
+    "median": 1514,
+    "p95": 2924
+   },
+   "bends": 47,
+   "corners": {
+    "directional": 62,
+    "rounded": 61,
+    "waypoints": 155
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.172
+   },
+   "methods": {
+    "detour": 16,
+    "reuse": 19,
+    "samecard": 3,
+    "search": 4
+   },
+   "guard": {
+    "evaluated": 20,
+    "rejected": 8,
+    "lostHitReduction": 9,
+    "avoidedCrossings": 59
+   },
+   "nudge": {
+    "applied": 9,
+    "more crossings": 3
+   },
+   "anchorsKept": true,
+   "nanFree": true,
+   "topBlockers": [
+    {
+     "id": ":C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/discount.ts",
+     "edges": 5,
+     "extraLength": 486,
+     "extraCorners": 0.7
+    },
+    {
+     "id": ":/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93",
+     "edges": 4,
+     "extraLength": 84,
+     "extraCorners": 1.3
+    },
+    {
+     "id": "nal:C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:127",
+     "edges": 3,
+     "extraLength": 24,
+     "extraCorners": 0.5
+    },
+    {
+     "id": "p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:108",
+     "edges": 3,
+     "extraLength": 84,
+     "extraCorners": 1.3
+    },
+    {
+     "id": ":C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574",
+     "edges": 3,
+     "extraLength": 549,
+     "extraCorners": 3.5
+    },
+    {
+     "id": ":C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/subtotal.ts",
+     "edges": 2,
+     "extraLength": 635,
+     "extraCorners": 0
+    },
+    {
+     "id": "folder:C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping",
+     "edges": 2,
+     "extraLength": -2,
+     "extraCorners": 1
+    },
+    {
+     "id": "C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping/shipping.ts",
+     "edges": 2,
+     "extraLength": -2,
+     "extraCorners": 1
+    },
+    {
+     "id": ":/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/discount.ts:0",
+     "edges": 2,
+     "extraLength": -1,
+     "extraCorners": 0.7
+    },
+    {
+     "id": "file:C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/tax.ts",
+     "edges": 2,
+     "extraLength": -1,
+     "extraCorners": 0.7
+    },
+    {
+     "id": "folder:C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments",
+     "edges": 1,
+     "extraLength": 101,
+     "extraCorners": 1
+    },
+    {
+     "id": "/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts",
+     "edges": 1,
+     "extraLength": 101,
+     "extraCorners": 1
+    }
+   ],
+   "congestedChannels": [
+    [
+     "v740",
+     7
+    ],
+    [
+     "h334",
+     5
+    ],
+    [
+     "v710",
+     4
+    ],
+    [
+     "h509",
+     4
+    ],
+    [
+     "h500",
+     4
+    ],
+    [
+     "h556",
+     3
+    ],
+    [
+     "h491",
+     3
+    ],
+    [
+     "h1534",
+     2
+    ]
+   ],
+   "fallbackHotspots": []
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3q-G1 (simplify+G1+nudge)",
+   "edges": 42,
+   "ms": 12.5,
+   "through": 12,
+   "hits": {
+    "card": 9,
+    "row": 0,
+    "header": 11,
+    "group": 0,
+    "own": 3
+   },
+   "crossings": 126,
+   "overlap": 33374,
+   "length": {
+    "total": 65378,
+    "median": 1514,
+    "p95": 2924
+   },
+   "bends": 30,
+   "corners": {
+    "directional": 57,
+    "rounded": 55,
+    "waypoints": 156
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.172
+   },
+   "methods": {
+    "detour": 16,
+    "reuse": 19,
+    "samecard": 3,
+    "search": 4
+   },
+   "guard": {
+    "evaluated": 20,
+    "rejected": 13,
+    "lostHitReduction": 22,
+    "avoidedCrossings": 71
+   },
+   "nudge": {
+    "applied": 6,
+    "more crossings": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3q-G0 (simplify+nudge, no guard)",
+   "edges": 42,
+   "ms": 12.1,
+   "through": 0,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 0,
+    "group": 0,
+    "own": 1
+   },
+   "crossings": 179,
+   "overlap": 30069,
+   "length": {
+    "total": 66760,
+    "median": 1655,
+    "p95": 3036
+   },
+   "bends": 79,
+   "corners": {
+    "directional": 76,
+    "rounded": 77,
+    "waypoints": 175
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.292
+   },
+   "methods": {
+    "detour": 16,
+    "reuse": 19,
+    "samecard": 3,
+    "search": 4
+   },
+   "guard": {
+    "evaluated": 20,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 16,
+    "more crossings": 4
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3q reverse order",
+   "edges": 42,
+   "ms": 15,
+   "through": 4,
+   "hits": {
+    "card": 2,
+    "row": 0,
+    "header": 2,
+    "group": 0,
+    "own": 3
+   },
+   "crossings": 141,
+   "overlap": 27405,
+   "length": {
+    "total": 64431,
+    "median": 1507,
+    "p95": 2924
+   },
+   "bends": 65,
+   "corners": {
+    "directional": 70,
+    "rounded": 69,
+    "waypoints": 162
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.118
+   },
+   "methods": {
+    "detour": 16,
+    "reuse": 19,
+    "samecard": 3,
+    "search": 4
+   },
+   "guard": {
+    "evaluated": 20,
+    "rejected": 5,
+    "lostHitReduction": 6,
+    "avoidedCrossings": 43
+   },
+   "nudge": {
+    "applied": 11,
+    "more crossings": 4
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R0",
+   "edges": 24,
+   "ms": 0,
+   "through": 12,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 17,
+    "group": 10,
+    "own": 12
+   },
+   "crossings": 79,
+   "overlap": 13561,
+   "length": {
+    "total": 37022,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 0,
+   "corners": {
+    "directional": 22,
+    "rounded": 22,
+    "waypoints": 58
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1
+   },
+   "methods": {},
+   "guard": {
+    "evaluated": 0,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3",
+   "edges": 24,
+   "ms": 30.8,
+   "through": 5,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 5,
+    "group": 3,
+    "own": 9
+   },
+   "crossings": 112,
+   "overlap": 17977,
+   "length": {
+    "total": 38313,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 29,
+   "corners": {
+    "directional": 50,
+    "rounded": 332,
+    "waypoints": 678
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.148
+   },
+   "methods": {
+    "detour": 6,
+    "fallback": 9,
+    "search": 5,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 11,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3+simplify",
+   "edges": 24,
+   "ms": 17.4,
+   "through": 5,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 5,
+    "group": 3,
+    "own": 9
+   },
+   "crossings": 96,
+   "overlap": 24111,
+   "length": {
+    "total": 39335,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 37,
+   "corners": {
+    "directional": 41,
+    "rounded": 41,
+    "waypoints": 96
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.237
+   },
+   "methods": {
+    "detour": 8,
+    "fallback": 9,
+    "search": 3,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 11,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3+G1",
+   "edges": 24,
+   "ms": 17.5,
+   "through": 11,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 14,
+    "group": 9,
+    "own": 11
+   },
+   "crossings": 76,
+   "overlap": 15503,
+   "length": {
+    "total": 37180,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 10,
+   "corners": {
+    "directional": 29,
+    "rounded": 175,
+    "waypoints": 364
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.027
+   },
+   "methods": {
+    "detour": 6,
+    "fallback": 9,
+    "search": 5,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 11,
+    "rejected": 8,
+    "lostHitReduction": 17,
+    "avoidedCrossings": 37
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3+G2",
+   "edges": 24,
+   "ms": 18.2,
+   "through": 8,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 8,
+    "group": 9,
+    "own": 11
+   },
+   "crossings": 82,
+   "overlap": 17955,
+   "length": {
+    "total": 37325,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 21,
+   "corners": {
+    "directional": 43,
+    "rounded": 215,
+    "waypoints": 444
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.047
+   },
+   "methods": {
+    "detour": 6,
+    "fallback": 9,
+    "search": 5,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 11,
+    "rejected": 5,
+    "lostHitReduction": 11,
+    "avoidedCrossings": 33
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3n (nudge)",
+   "edges": 24,
+   "ms": 25.3,
+   "through": 5,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 5,
+    "group": 3,
+    "own": 9
+   },
+   "crossings": 112,
+   "overlap": 17652,
+   "length": {
+    "total": 38313,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 33,
+   "corners": {
+    "directional": 50,
+    "rounded": 332,
+    "waypoints": 678
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.148
+   },
+   "methods": {
+    "detour": 6,
+    "fallback": 9,
+    "search": 5,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 11,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 8,
+    "clearance": 1,
+    "more corners": 2
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3q (simplify+G2+nudge)",
+   "edges": 24,
+   "ms": 16.8,
+   "through": 8,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 8,
+    "group": 10,
+    "own": 11
+   },
+   "crossings": 76,
+   "overlap": 19218,
+   "length": {
+    "total": 37435,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 20,
+   "corners": {
+    "directional": 32,
+    "rounded": 32,
+    "waypoints": 78
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.051
+   },
+   "methods": {
+    "detour": 8,
+    "fallback": 9,
+    "search": 3,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 11,
+    "rejected": 6,
+    "lostHitReduction": 12,
+    "avoidedCrossings": 39
+   },
+   "nudge": {
+    "applied": 2,
+    "more crossings": 2,
+    "clearance": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true,
+   "topBlockers": [
+    {
+     "id": "file:C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts",
+     "edges": 9,
+     "extraLength": 101,
+     "extraCorners": 4.3
+    },
+    {
+     "id": "e:C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts",
+     "edges": 7,
+     "extraLength": 57,
+     "extraCorners": 2.3
+    },
+    {
+     "id": "dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts",
+     "edges": 2,
+     "extraLength": 32,
+     "extraCorners": 1.3
+    },
+    {
+     "id": "folder:C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments",
+     "edges": 1,
+     "extraLength": 0,
+     "extraCorners": 0
+    },
+    {
+     "id": "folder:C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping",
+     "edges": 1,
+     "extraLength": 0,
+     "extraCorners": 0
+    },
+    {
+     "id": ":C:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/discount.ts",
+     "edges": 1,
+     "extraLength": 0,
+     "extraCorners": 0
+    }
+   ],
+   "congestedChannels": [
+    [
+     "v228",
+     7
+    ],
+    [
+     "h211",
+     4
+    ],
+    [
+     "h454",
+     3
+    ],
+    [
+     "v818",
+     3
+    ],
+    [
+     "h210",
+     3
+    ],
+    [
+     "h766",
+     3
+    ],
+    [
+     "v1408",
+     1
+    ],
+    [
+     "h510",
+     1
+    ]
+   ],
+   "fallbackHotspots": [
+    [
+     "1,2",
+     2
+    ],
+    [
+     "1,0",
+     1
+    ],
+    [
+     "0,1",
+     1
+    ],
+    [
+     "2,0",
+     1
+    ],
+    [
+     "5,1",
+     1
+    ],
+    [
+     "3,0",
+     1
+    ],
+    [
+     "2,2",
+     1
+    ],
+    [
+     "3,1",
+     1
+    ]
+   ]
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3q-G1 (simplify+G1+nudge)",
+   "edges": 24,
+   "ms": 16.8,
+   "through": 10,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 12,
+    "group": 10,
+    "own": 11
+   },
+   "crossings": 76,
+   "overlap": 16650,
+   "length": {
+    "total": 37352,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 12,
+   "corners": {
+    "directional": 28,
+    "rounded": 28,
+    "waypoints": 70
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.036
+   },
+   "methods": {
+    "detour": 8,
+    "fallback": 9,
+    "search": 3,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 11,
+    "rejected": 8,
+    "lostHitReduction": 16,
+    "avoidedCrossings": 41
+   },
+   "nudge": {
+    "applied": 2,
+    "more crossings": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3q-G0 (simplify+nudge, no guard)",
+   "edges": 24,
+   "ms": 17.7,
+   "through": 5,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 5,
+    "group": 3,
+    "own": 9
+   },
+   "crossings": 96,
+   "overlap": 24111,
+   "length": {
+    "total": 39335,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 37,
+   "corners": {
+    "directional": 41,
+    "rounded": 41,
+    "waypoints": 96
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.237
+   },
+   "methods": {
+    "detour": 8,
+    "fallback": 9,
+    "search": 3,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 11,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 8,
+    "more crossings": 2,
+    "clearance": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "demo-d1",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3q reverse order",
+   "edges": 24,
+   "ms": 16.1,
+   "through": 8,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 8,
+    "group": 10,
+    "own": 11
+   },
+   "crossings": 76,
+   "overlap": 19218,
+   "length": {
+    "total": 37435,
+    "median": 1616,
+    "p95": 2518
+   },
+   "bends": 20,
+   "corners": {
+    "directional": 32,
+    "rounded": 32,
+    "waypoints": 78
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.051
+   },
+   "methods": {
+    "detour": 8,
+    "fallback": 9,
+    "search": 3,
+    "reuse": 4
+   },
+   "guard": {
+    "evaluated": 11,
+    "rejected": 6,
+    "lostHitReduction": 12,
+    "avoidedCrossings": 34
+   },
+   "nudge": {
+    "applied": 2,
+    "more crossings": 2,
+    "clearance": 1
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  }
+ ]
+}

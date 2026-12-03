@@ -1,26 +1,31 @@
 /**
- * P18-C3A: the renderer-independent route refiner of one displayed layout state. Both renderers (WebGL scene and
- * React Flow edges; the SVG export snapshots React Flow) pass their canonical route of an edge and get the same refined
+ * P18-C3A / C3A2: the renderer-independent route refiner of one displayed layout state. Both renderers (WebGL scene and
+ * React Flow edges; the SVG export snapshots React Flow) pass their canonical route of an edge and get the same final
  * commands, so the drawn path stays canonical and shared.
  *
- * - Obstacles come from the state's layout boxes (cards, member rows, group headers, collapsed group bodies).
- * - Cache per edge: valid while the canonical route is the same AND the obstacle signature over the route's corridor
- *   is the same (P18-C1 CACHE-INVALIDATION-SPEC §3). A new state (`next`) keeps the entries whose corridor saw no
- *   obstacle change, so only affected routes are recomputed; a removed obstacle changes the signature too, so a
- *   shorter route can come back.
- * - Budget: refinement work per frame is capped (`frameBudgetMs`). An edge over the budget is drawn with its canonical
- *   route for now and refined later (`drain`, from an idle callback); `onProgress` asks the renderers to redraw.
- * - Non-geometric changes (colour, hover, selection, Edge Focus) never reach it: they do not change the canonical route
- *   or the boxes.
+ * Work order (C3A2): a state is first drawn with its canonical routes (first usable view at once). In idle slices the
+ * refiner (A) refines every known edge's candidate (cached per edge, carried to the next state while its corridor saw
+ * no obstacle change), then (B) selects among candidates with the crossing guard and (C) nudges shared channels, both
+ * over every edge known in the state — never over a drawn subset, so Edge Focus / Multi-Focus cannot change lanes or
+ * choices. The final routes replace the canonical ones in ONE swap (no route changes in between). An edge first seen
+ * after the swap (a newly shown relation) is drawn canonical and triggers one new batch.
+ * Non-geometric changes (colour, hover, selection, focus) never reach it. It never runs during a transition (WebGL).
  */
 import type { LayoutBox } from "./layoutTransition";
 import type { Cmd } from "./pathGeometry";
 import { CLASS_ROWS } from "./graphSizeSpec";
-import { HYBRID, ObstacleIndex, refineRoute, type RefinedRoute, type RouteMethod, type RouteObstacle, type RoutePolicy } from "./obstacleRoute";
+import { HYBRID, ObstacleIndex, nudgeSelected, refineRoute, selectRoutes, type GuardPolicy, type NudgeOutcome, type RefinedRoute, type RouteEnds, type RouteMethod, type RouteObstacle, type RoutePolicy, type Selection } from "./obstacleRoute";
 
-export type EdgeRoutingMode = "canonical" | "hybrid";
+export type EdgeRoutingMode = "canonical" | "hybrid" | "refined";
 export const EDGE_ROUTING_SETTING = "experimental.edgeRouting";
-export function parseEdgeRoutingMode(v: unknown): EdgeRoutingMode { return v === "hybrid" ? "hybrid" : "canonical"; }
+export function parseEdgeRoutingMode(v: unknown): EdgeRoutingMode { return v === "hybrid" || v === "refined" ? v : "canonical"; }
+
+export type RefinerConfig = { policy: RoutePolicy; guard: GuardPolicy; nudge: boolean };
+/** hybrid = P18-C3A (no guard, no nudging); refined = P18-C3A2 (simplification + G2 crossing guard + validated nudging) */
+export const ROUTING_CONFIG: Record<Exclude<EdgeRoutingMode, "canonical">, RefinerConfig> = {
+  hybrid: { policy: HYBRID, guard: "G0", nudge: false },
+  refined: { policy: { ...HYBRID, simplify: true }, guard: "G2", nudge: true },
+};
 
 const ROW_LEFT = 42, ROW_RIGHT = 13, HEADER_W = 220, HEADER_H = 46;
 
@@ -43,94 +48,118 @@ export function routeObstaclesOf(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: 
   return out;
 }
 
-type Entry = { key: string; result: RefinedRoute; serial: number };
-export type RefinerStats = Record<RouteMethod, number> & { cacheHits: number; kept: number; deferred: number; refineMs: number; maxEdgeMs: number; obstacles: number; entries: number };
+type Candidate = { key: string; e: RouteEnds; r: RefinedRoute };
+export type RefinerStats = Record<RouteMethod, number> & {
+  kept: number; known: number; queued: number; batches: number; guardRejected: number; lostHitReduction: number;
+  nudgeApplied: number; nudgeFailed: Record<string, number>; refineMs: number; maxEdgeMs: number; maxSliceMs: number; batchMs: number;
+  createdAt: number; settledAt: number | null; obstacles: number;
+};
 
 const cmdKey = (cmds: readonly Cmd[]) => { let s = ""; for (const c of cmds) {s += c.c + c.p.map((v) => Math.round(v * 100) / 100).join(",");} return s; };
 
 export class RouteRefiner {
   readonly index: ObstacleIndex;
-  private readonly cache: Map<string, Entry>;
-  private serials = 0;
-  private spent = 0;
-  private readonly queue = new Map<string, { cmds: readonly Cmd[]; source: string; target: string; sameCard: boolean; key: string }>();
+  readonly config: RefinerConfig;
+  readonly now: () => number;
+  private readonly candidates: Map<string, Candidate>;
+  private readonly known = new Map<string, { key: string; e: RouteEnds }>();
+  private readonly queue = new Set<string>();
+  private final: Map<string, { cmds: Cmd[]; key: string }> | null = null;
+  private dirty = false;
+  private serial = 0;
+  decisions: Selection[] = [];
+  outcomes: NudgeOutcome[] = [];
   readonly stats: RefinerStats;
   onProgress: (() => void) | null = null;
 
-  readonly opts: { frameBudgetMs: number; policy: RoutePolicy; now: () => number };
-  constructor(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>, opts: { frameBudgetMs: number; policy: RoutePolicy; now: () => number } = { frameBudgetMs: 6, policy: HYBRID, now: () => 0 }, carried?: Map<string, Entry>, kept = 0) {
-    this.opts = opts;
+  constructor(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>, config: RefinerConfig = ROUTING_CONFIG.hybrid, now: () => number = () => 0, carried?: Map<string, Candidate>) {
     this.index = new ObstacleIndex(routeObstaclesOf(boxes, rowsOf));
-    this.cache = carried ?? new Map();
-    this.stats = { reuse: 0, samecard: 0, detour: 0, search: 0, fallback: 0, cacheHits: 0, kept, deferred: 0, refineMs: 0, maxEdgeMs: 0, obstacles: this.index.obstacles.length, entries: this.cache.size };
+    this.config = config;
+    this.now = now;
+    this.candidates = carried ?? new Map();
+    this.stats = { reuse: 0, samecard: 0, detour: 0, search: 0, fallback: 0, kept: this.candidates.size, known: 0, queued: 0, batches: 0, guardRejected: 0, lostHitReduction: 0, nudgeApplied: 0, nudgeFailed: {}, refineMs: 0, maxEdgeMs: 0, maxSliceMs: 0, batchMs: 0, createdAt: now(), settledAt: null, obstacles: this.index.obstacles.length };
   }
 
-  /** The refiner of the next displayed state: entries whose corridor saw no obstacle change are kept. */
-  next(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>): RouteRefiner {
+  /** The refiner of the next displayed state: candidates whose corridor saw no obstacle change are kept. */
+  next(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>, config: RefinerConfig = this.config): RouteRefiner {
     const probe = new ObstacleIndex(routeObstaclesOf(boxes, rowsOf));
-    const carried = new Map<string, Entry>();
-    for (const [id, e] of this.cache) {if (probe.signature(e.result.corridor) === e.result.signature) {carried.set(id, e);}}
-    const r = new RouteRefiner(boxes, rowsOf, this.opts, carried, carried.size);
+    const carried = new Map<string, Candidate>();
+    if (config === this.config) {for (const [id, c] of this.candidates) {if (probe.signature(c.r.corridor) === c.r.signature) {carried.set(id, c);}}}
+    const r = new RouteRefiner(boxes, rowsOf, config, this.now, carried);
     r.onProgress = this.onProgress;
     return r;
   }
 
-  /** Start of a renderer frame: the refinement budget is per frame. */
-  beginFrame() { this.spent = 0; }
+  /** Kept for renderer compatibility: no per-frame work any more (all refinement runs in idle slices). */
+  beginFrame() {}
 
-  /**
-   * The drawn commands of an edge: the cached refined route, a fresh one within the frame budget, or the canonical
-   * route (queued for later) when the budget is spent. `serial` changes whenever the drawn commands change.
-   */
+  /** The drawn commands: the final route once the state is settled, else the canonical route (queued for refinement). */
   route(id: string, canonicalKey: string | null, canonical: () => readonly Cmd[], source: string, target: string, sameCard = false): { cmds: readonly Cmd[]; serial: number; method: RouteMethod | "pending" } {
-    const hit0 = this.cache.get(id);
-    const quickKey = canonicalKey !== null ? `${source}|${target}|${sameCard ? 1 : 0}|k:${canonicalKey}` : null;
-    if (hit0 && quickKey && hit0.key === quickKey) { this.stats.cacheHits++; return { cmds: hit0.result.cmds, serial: hit0.serial, method: hit0.result.method }; }
-    const cmds = canonical();
-    const key = quickKey ?? `${source}|${target}|${sameCard ? 1 : 0}|${cmdKey(cmds)}`;
-    const hit = hit0;
-    if (hit && hit.key === key) { this.stats.cacheHits++; return { cmds: hit.result.cmds, serial: hit.serial, method: hit.result.method }; }
-    if (this.spent >= this.opts.frameBudgetMs) {
-      this.queue.set(id, { cmds, source, target, sameCard, key });
-      this.stats.deferred++;
-      return { cmds, serial: -1, method: "pending" };
+    const k0 = this.known.get(id);
+    const quick = canonicalKey !== null ? `${source}|${target}|${sameCard ? 1 : 0}|k:${canonicalKey}` : null;
+    let key = k0 && quick && k0.key === quick ? quick : null;
+    let cmds: readonly Cmd[] | null = null;
+    if (!key) {
+      cmds = canonical();
+      key = quick ?? `${source}|${target}|${sameCard ? 1 : 0}|${cmdKey(cmds)}`;
+      if (!k0 || k0.key !== key) {
+        this.known.set(id, { key, e: { id, cmds, source, target, sameCard } });
+        this.stats.known = this.known.size;
+        const c = this.candidates.get(id);
+        if (!c || c.key !== key) {this.queue.add(id);}
+        this.dirty = true;
+      }
     }
-    const e = this.compute(id, key, cmds, source, target, sameCard);
-    return { cmds: e.result.cmds, serial: e.serial, method: e.result.method };
+    const f = this.final?.get(id);
+    if (f && f.key === key) {return { cmds: f.cmds, serial: this.serial, method: this.candidates.get(id)?.r.method ?? "reuse" };}
+    return { cmds: cmds ?? this.known.get(id)!.e.cmds, serial: -1, method: "pending" };
   }
 
-  private compute(id: string, key: string, cmds: readonly Cmd[], source: string, target: string, sameCard: boolean): Entry {
-    const t0 = this.opts.now();
-    const result = refineRoute({ id, cmds, source, target, sameCard }, this.index, this.opts.policy);
-    const ms = this.opts.now() - t0;
-    this.spent += ms;
-    this.stats.refineMs += ms;
-    this.stats.maxEdgeMs = Math.max(this.stats.maxEdgeMs, ms);
-    this.stats[result.method]++;
-    const entry = { key, result, serial: ++this.serials };
-    this.cache.set(id, entry);
-    this.stats.entries = this.cache.size;
-    this.queue.delete(id);
-    return entry;
-  }
+  get pending() { return this.queue.size + (this.dirty ? 1 : 0); }
 
-  get pending() { return this.queue.size; }
-
-  /** Refine queued edges for up to `budgetMs` (an idle slice); true when something changed (redraw). */
+  /** One idle slice: refine queued candidates for up to `budgetMs`; once all are refined, one select + nudge batch. True when the drawn routes changed. */
   drain(budgetMs: number): boolean {
-    const end = this.opts.now() + budgetMs;
+    const t0 = this.now();
+    const end = t0 + budgetMs;
+    for (const id of [...this.queue]) {
+      if (this.now() >= end) {break;}
+      const k = this.known.get(id)!;
+      const t = this.now();
+      const r = refineRoute(k.e, this.index, this.config.policy);
+      const ms = this.now() - t;
+      this.stats.refineMs += ms;
+      this.stats.maxEdgeMs = Math.max(this.stats.maxEdgeMs, ms);
+      this.stats[r.method]++;
+      this.candidates.set(id, { key: k.key, e: k.e, r });
+      this.queue.delete(id);
+    }
+    this.stats.queued = this.queue.size;
     let changed = false;
-    for (const [id, q] of [...this.queue]) {
-      if (this.opts.now() >= end) {break;}
-      this.compute(id, q.key, q.cmds, q.source, q.target, q.sameCard);
+    if (!this.queue.size && this.dirty) {
+      const tb = this.now();
+      const items = [...this.known.keys()].map((id) => this.candidates.get(id)).filter((c): c is Candidate => Boolean(c)).map(({ e, r }) => ({ e, r }));
+      const sel = selectRoutes(items, this.config.guard);
+      const n = this.config.nudge ? nudgeSelected(items, sel.chosen, this.index) : { final: sel.chosen, outcomes: [] as NudgeOutcome[] };
+      this.decisions = sel.decisions;
+      this.outcomes = n.outcomes;
+      this.final = new Map([...n.final].map(([id, cmds]) => [id, { cmds, key: this.known.get(id)!.key }]));
+      this.serial++;
+      this.dirty = false;
+      this.stats.batches++;
+      this.stats.batchMs = this.now() - tb;
+      const rej = sel.decisions.filter((d) => !d.accepted);
+      this.stats.guardRejected = rej.length;
+      this.stats.lostHitReduction = rej.reduce((s, d) => s + d.deltaHits, 0);
+      this.stats.nudgeApplied = n.outcomes.filter((o) => o.applied).length;
+      this.stats.nudgeFailed = {};
+      for (const o of n.outcomes) {if (!o.applied && o.reason) {this.stats.nudgeFailed[o.reason] = (this.stats.nudgeFailed[o.reason] ?? 0) + 1;}}
+      this.stats.settledAt = this.now();
       changed = true;
     }
+    this.stats.maxSliceMs = Math.max(this.stats.maxSliceMs, this.now() - t0);
     return changed;
   }
 
-  /** Entries no longer drawn are dropped (the cache is exactly the drawn set, as the P18-C1 route cache). */
-  retain(ids: ReadonlySet<string>) { for (const id of [...this.cache.keys()]) {if (!ids.has(id)) {this.cache.delete(id);}} this.stats.entries = this.cache.size; }
-
-  /** Refined result of an edge (hits before / after, blockers, corridor) for diagnostics and later layout work. */
-  result(id: string): RefinedRoute | null { return this.cache.get(id)?.result ?? null; }
+  /** Refined candidate of an edge (hits before / after, blockers, corridor) for diagnostics and later layout work. */
+  result(id: string): RefinedRoute | null { return this.candidates.get(id)?.r ?? null; }
 }

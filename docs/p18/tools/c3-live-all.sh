@@ -22,6 +22,7 @@ for c in "$@"; do
     query) run query-client C:/dev/p11/projects/query/packages/query-core src/queryClient.ts 2 ;;
     s650) run synthetic-650 C:/dev/p13/p18-data/fixture-650 src/main.ts 3 ;;
     vite) run vite-server C:/dev/p11/projects/vite/packages/vite src/node/server/index.ts 2 ;;
+    typeorm) run typeorm-entity-manager C:/dev/p11/projects/typeorm/packages/typeorm src/entity-manager/EntityManager.ts 1 ;;
     excalidraw) run excalidraw-scene C:/dev/p11/projects/excalidraw/packages/element src/Scene.ts 2 ;;
   esac
 done

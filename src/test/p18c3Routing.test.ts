@@ -1,7 +1,8 @@
 import * as assert from "assert";
 import { bezierCommands } from "../shared/edgeRoute";
-import { ObstacleIndex, affectedRoutes, analyzeRoute, evaluateRoutes, nudgeChannels, refineRoute, type RouteObstacle, type RouteEnds } from "../shared/obstacleRoute";
-import { RouteRefiner, parseEdgeRoutingMode, routeObstaclesOf } from "../shared/routeRefiner";
+import { CrossingGrid, ObstacleIndex, affectedRoutes, analyzeRoute, cornerMetrics, evaluateRoutes, nudgeChannels, nudgeSelected, refineRoute, routeBatch, selectRoutes, simplifyRoute, HYBRID, type RouteObstacle, type RouteEnds } from "../shared/obstacleRoute";
+import { flatten } from "../shared/pathGeometry";
+import { ROUTING_CONFIG, RouteRefiner, parseEdgeRoutingMode, routeObstaclesOf } from "../shared/routeRefiner";
 import type { LayoutBox } from "../shared/layoutTransition";
 import type { Cmd } from "../shared/pathGeometry";
 
@@ -9,7 +10,7 @@ const card = (id: string, x: number, y: number, w = 200, h = 100): RouteObstacle
 /** source card A on the left, target card C on the right, unrelated card B in between on the straight line */
 const scene = () => [card("A", 0, 0), card("B", 400, -20, 200, 140), card("C", 800, 0)];
 const edge = (id = "e1"): RouteEnds => ({ id, source: "A", target: "C", cmds: bezierCommands(204, 50, "right", 796, 50, "left").cmds });
-const ends = (cmds: readonly Cmd[]) => [cmds[0].p.slice(0, 2), cmds[cmds.length - 1].p.slice(-2)];
+const ends_ = (cmds: readonly Cmd[]) => [cmds[0].p.slice(0, 2), cmds[cmds.length - 1].p.slice(-2)];
 
 suite("P18-C3A selective obstacle-aware routing", () => {
   test("a canonical route through an unrelated card is detected with its blocker", () => {
@@ -24,7 +25,7 @@ suite("P18-C3A selective obstacle-aware routing", () => {
     const a = refineRoute(edge(), index), b = refineRoute(edge(), index);
     assert.notStrictEqual(a.method, "fallback");
     assert.strictEqual(a.after.length, 0);
-    assert.deepStrictEqual(ends(a.cmds), ends(edge().cmds));
+    assert.deepStrictEqual(ends_(a.cmds), ends_(edge().cmds));
     assert.ok(a.cmds.every((c) => c.p.every(Number.isFinite)));
     assert.deepStrictEqual(a.cmds, b.cmds);
     // the drawn (rounded) result is re-checked: its flattened curve passes nothing
@@ -61,34 +62,38 @@ suite("P18-C3A selective obstacle-aware routing", () => {
     assert.strictEqual(new ObstacleIndex(scene()).signature(r1.corridor), r1.signature);
   });
 
-  test("refiner: cache per edge, kept across states when the corridor is unchanged, recomputed when an obstacle left", () => {
+  test("refiner: canonical first, one swap after the idle batch; candidates carried across states by corridor signature", () => {
     const box = (id: string, x: number, y: number, w = 200, h = 100): [string, LayoutBox] => [id, { id, parent: null, x, y, w, h, kind: "code" }];
     const boxes = new Map([box("A", 0, 0), box("B", 400, -20, 200, 140), box("C", 800, 0)]);
-    const r = new RouteRefiner(boxes, new Map(), { frameBudgetMs: 1e9, policy: { detour: true, search: true }, now: () => 0 });
+    const r = new RouteRefiner(boxes, new Map(), ROUTING_CONFIG.hybrid);
     const e = edge();
-    const first = r.route("e1", "k", () => e.cmds, "A", "C");
-    assert.notDeepStrictEqual(first.cmds, e.cmds);
-    assert.strictEqual(r.route("e1", "k", () => e.cmds, "A", "C").serial, first.serial, "cache hit");
+    const before = r.route("e1", "k", () => e.cmds, "A", "C");
+    assert.strictEqual(before.method, "pending");
+    assert.deepStrictEqual(before.cmds, e.cmds, "first usable view: canonical");
+    assert.ok(r.drain(1e9), "one batch, one change");
+    const after = r.route("e1", "k", () => e.cmds, "A", "C");
+    assert.notDeepStrictEqual(after.cmds, e.cmds);
+    assert.strictEqual(r.drain(1e9), false, "settled: no further change");
     const same = r.next(new Map(boxes), new Map());
     assert.strictEqual(same.stats.kept, 1);
     const gone = r.next(new Map([box("A", 0, 0), box("C", 800, 0)]), new Map());
-    assert.strictEqual(gone.stats.kept, 0, "the obstacle in the corridor left: recompute (a shorter route may come back)");
-    assert.deepStrictEqual(gone.route("e1", "k", () => e.cmds, "A", "C").cmds, e.cmds);
+    assert.strictEqual(gone.stats.kept, 0, "the obstacle in the corridor left: recompute");
+    gone.route("e1", "k", () => e.cmds, "A", "C");
+    gone.drain(1e9);
+    assert.deepStrictEqual(gone.route("e1", "k", () => e.cmds, "A", "C").cmds, e.cmds, "the canonical route comes back");
   });
 
-  test("refiner budget: over the frame budget the canonical route is drawn and the edge is refined later", () => {
+  test("refiner: a drawn subset (Edge Focus) after the swap changes no route and starts no batch", () => {
     const box = (id: string, x: number, y: number, w = 200, h = 100): [string, LayoutBox] => [id, { id, parent: null, x, y, w, h, kind: "code" }];
-    let clock = 0;
-    const r = new RouteRefiner(new Map([box("A", 0, 0), box("B", 400, -20, 200, 140), box("C", 800, 0)]), new Map(), { frameBudgetMs: 0, policy: { detour: true, search: true }, now: () => clock++ });
-    r.beginFrame();
-    const e = edge();
-    const now = r.route("e1", "k", () => e.cmds, "A", "C");
-    assert.strictEqual(now.method, "pending");
-    assert.deepStrictEqual(now.cmds, e.cmds);
-    assert.strictEqual(r.pending, 1);
-    assert.ok(r.drain(1e9));
+    const r = new RouteRefiner(new Map([box("A", 0, 0), box("B", 400, -20, 200, 140), box("C", 800, 0)]), new Map(), ROUTING_CONFIG.refined);
+    const e1 = edge("e1"), e2: RouteEnds = { ...edge("e2"), cmds: bezierCommands(204, 60, "right", 796, 60, "left").cmds };
+    for (const e of [e1, e2]) {r.route(e.id, e.id, () => e.cmds, "A", "C");}
+    r.drain(1e9);
+    const full = r.route("e1", "e1", () => e1.cmds, "A", "C").cmds;
+    // only e1 drawn now (focus): same result, nothing pending
+    assert.deepStrictEqual(r.route("e1", "e1", () => e1.cmds, "A", "C").cmds, full);
     assert.strictEqual(r.pending, 0);
-    assert.notStrictEqual(r.route("e1", "k", () => e.cmds, "A", "C").method, "pending");
+    assert.strictEqual(r.drain(1e9), false);
   });
 
   test("obstacles of a box set: cards, rows (owned by their card), headers, collapsed group bodies only", () => {
@@ -111,9 +116,43 @@ suite("P18-C3A selective obstacle-aware routing", () => {
     const out = nudgeChannels(r, index);
     for (const { e } of r) {
       const cmds = out.get(e.id)!;
-      assert.deepStrictEqual(ends(cmds), ends(e.cmds));
+      assert.deepStrictEqual(ends_(cmds), ends_(e.cmds));
       assert.ok(analyzeRoute({ ...e, cmds }, index).hits.length <= r.find((x) => x.e.id === e.id)!.r.after.length);
     }
-    assert.deepStrictEqual(["canonical", "hybrid", "canonical"], [undefined, "hybrid", "x"].map(parseEdgeRoutingMode));
+    assert.deepStrictEqual(["canonical", "hybrid", "refined", "canonical"], [undefined, "hybrid", "refined", "x"].map(parseEdgeRoutingMode));
+  });
+
+  test("C3A2 simplification keeps anchors and stubs and never adds hits; corner metrics count direction changes", () => {
+    const index = new ObstacleIndex(scene());
+    const zig: Cmd[] = [{ c: "M", p: [204, 50] }, { c: "L", p: [260, 50] }, { c: "L", p: [260, -60] }, { c: "L", p: [300, -60] }, { c: "L", p: [300, -70] }, { c: "L", p: [700, -70] }, { c: "L", p: [700, 50] }, { c: "L", p: [796, 50] }];
+    const pts = flatten(zig, 1000);
+    const s = simplifyRoute(pts, edge(), index);
+    assert.deepStrictEqual([s[0], s[s.length - 1]], [pts[0], pts[pts.length - 1]]);
+    assert.ok(s.length <= pts.length);
+    assert.ok(analyzeRoute({ ...edge(), cmds: s.map((p, i) => ({ c: i ? "L" : "M", p: [p.x, p.y] }) as Cmd) }, index).hits.length <= analyzeRoute({ ...edge(), cmds: zig }, index).hits.length);
+    assert.strictEqual(cornerMetrics([{ c: "M", p: [0, 0] }, { c: "L", p: [10, 0] }, { c: "L", p: [10, 10] }]).directional, 1);
+  });
+
+  test("C3A2 crossing guard: deterministic; G1 never adds crossings against the other chosen routes", () => {
+    const index = new ObstacleIndex(scene());
+    const ends: RouteEnds[] = [edge("e1"), { id: "x", source: "B", target: "B", sameCard: false, cmds: [{ c: "M", p: [500, -200] }, { c: "L", p: [500, 300] }] }];
+    const items = ends.map((e) => ({ e, r: refineRoute(e, index) }));
+    const a = selectRoutes(items, "G2"), b = selectRoutes(items, "G2");
+    assert.deepStrictEqual([...a.chosen], [...b.chosen]);
+    const g1 = selectRoutes(items, "G1");
+    const grid = new CrossingGrid();
+    for (const [id, cmds] of g1.chosen) {grid.set(id, flatten(cmds, 8));}
+    for (const d of g1.decisions) {if (d.accepted) {assert.ok(d.deltaCross <= 0);}}
+    assert.ok(routeBatch(ends, index, { policy: HYBRID, guard: "G1", nudge: true }).final.size === 2);
+  });
+
+  test("C3A2 validated nudging: anchors kept; a nudge that would add hits, crossings or corners is not applied", () => {
+    const index = new ObstacleIndex(scene());
+    const ends = [edge("e1"), { ...edge("e2"), cmds: bezierCommands(204, 60, "right", 796, 60, "left").cmds }];
+    const items = ends.map((e) => ({ e, r: refineRoute(e, index) }));
+    const sel = selectRoutes(items, "G0");
+    const n = nudgeSelected(items, sel.chosen, index);
+    for (const e of ends) {assert.deepStrictEqual(ends_(n.final.get(e.id)!), ends_(e.cmds));}
+    for (const o of n.outcomes) {if (o.applied) {assert.ok(analyzeRoute({ ...ends.find((x) => x.id === o.id)!, cmds: n.final.get(o.id)! }, index).hits.length <= items.find((x) => x.e.id === o.id)!.r.after.length);}}
   });
 });

@@ -9,7 +9,7 @@ import { attach, cogicFrame, command, dismissPopups, frameOffset, sleep } from "
 const OUT = process.argv[2];
 const FILE = process.env.FILE, OTHER = process.env.OTHER, DEPTH = process.env.DEPTH ?? "2", SETTINGS = process.env.SETTINGS;
 const setMode = (m) => { const s = JSON.parse(fs.readFileSync(SETTINGS, "utf8").replace(/^﻿/, "")); s["cogic.experimental.edgeRouting"] = m; fs.writeFileSync(SETTINGS, JSON.stringify(s, null, 2)); };
-setMode("hybrid");
+setMode(process.env.MODE ?? "hybrid");
 const ctx = await attach(Number(process.env.CDP_PORT ?? 9353));
 if (process.env.WS_TITLE) for (let i = 0; i < 60 && !(await ctx.page.title()).includes(process.env.WS_TITLE); i++) { for (const p of ctx.browser.contexts().flatMap((c) => c.pages())) if ((await p.title().catch(() => "")).includes(process.env.WS_TITLE)) ctx.page = p; await sleep(500); }
 const page = ctx.page;

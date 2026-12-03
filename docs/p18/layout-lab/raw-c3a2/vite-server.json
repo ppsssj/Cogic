@@ -1,0 +1,1304 @@
+{
+ "graph": "vite-server",
+ "role": "validation",
+ "peakRssMB": 2718,
+ "rows": [
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R0",
+   "edges": 4752,
+   "ms": 0,
+   "through": 3616,
+   "hits": {
+    "card": 26712,
+    "row": 6236,
+    "header": 1988,
+    "group": 0,
+    "own": 1880
+   },
+   "crossings": 1559601,
+   "overlap": 24930743,
+   "length": {
+    "total": 40897349,
+    "median": 7068,
+    "p95": 23166
+   },
+   "bends": 1154,
+   "corners": {
+    "directional": 7203,
+    "rounded": 6780,
+    "waypoints": 16159
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1
+   },
+   "methods": {},
+   "guard": {
+    "evaluated": 0,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R3",
+   "edges": 4752,
+   "ms": 19861.5,
+   "through": 2187,
+   "hits": {
+    "card": 20772,
+    "row": 5227,
+    "header": 1766,
+    "group": 0,
+    "own": 1097
+   },
+   "crossings": 1574922,
+   "overlap": 26291294,
+   "length": {
+    "total": 41359873,
+    "median": 7244,
+    "p95": 23166
+   },
+   "bends": 6128,
+   "corners": {
+    "directional": 9940,
+    "rounded": 36154,
+    "waypoints": 74079
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.274
+   },
+   "methods": {
+    "detour": 547,
+    "reuse": 786,
+    "search": 941,
+    "samecard": 321,
+    "fallback": 2157
+   },
+   "guard": {
+    "evaluated": 1488,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R3+simplify",
+   "edges": 4752,
+   "ms": 17731.8,
+   "through": 2165,
+   "hits": {
+    "card": 20645,
+    "row": 5186,
+    "header": 1761,
+    "group": 0,
+    "own": 1076
+   },
+   "crossings": 1572364,
+   "overlap": 26948342,
+   "length": {
+    "total": 41643747,
+    "median": 7311,
+    "p95": 23166
+   },
+   "bends": 7252,
+   "corners": {
+    "directional": 8757,
+    "rounded": 8515,
+    "waypoints": 18684
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.311
+   },
+   "methods": {
+    "detour": 759,
+    "reuse": 786,
+    "samecard": 321,
+    "fallback": 2135,
+    "search": 751
+   },
+   "guard": {
+    "evaluated": 1510,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R3+G1",
+   "edges": 4752,
+   "ms": 14168.2,
+   "through": 3236,
+   "hits": {
+    "card": 24863,
+    "row": 5815,
+    "header": 1905,
+    "group": 0,
+    "own": 1699
+   },
+   "crossings": 1543727,
+   "overlap": 25295589,
+   "length": {
+    "total": 41048885,
+    "median": 7141,
+    "p95": 23166
+   },
+   "bends": 2656,
+   "corners": {
+    "directional": 7784,
+    "rounded": 10827,
+    "waypoints": 24002
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.004
+   },
+   "methods": {
+    "detour": 547,
+    "reuse": 786,
+    "search": 941,
+    "samecard": 321,
+    "fallback": 2157
+   },
+   "guard": {
+    "evaluated": 1488,
+    "rejected": 1082,
+    "lostHitReduction": 5420,
+    "avoidedCrossings": 38585
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R3+G2",
+   "edges": 4752,
+   "ms": 14859.8,
+   "through": 3050,
+   "hits": {
+    "card": 24331,
+    "row": 5733,
+    "header": 1887,
+    "group": 0,
+    "own": 1594
+   },
+   "crossings": 1544077,
+   "overlap": 25319509,
+   "length": {
+    "total": 41074727,
+    "median": 7147,
+    "p95": 23166
+   },
+   "bends": 3294,
+   "corners": {
+    "directional": 8440,
+    "rounded": 19975,
+    "waypoints": 42232
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.062
+   },
+   "methods": {
+    "detour": 547,
+    "reuse": 786,
+    "search": 941,
+    "samecard": 321,
+    "fallback": 2157
+   },
+   "guard": {
+    "evaluated": 1488,
+    "rejected": 887,
+    "lostHitReduction": 4683,
+    "avoidedCrossings": 37762
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R3n (nudge)",
+   "edges": 4752,
+   "ms": 19974.9,
+   "through": 2187,
+   "hits": {
+    "card": 20772,
+    "row": 5227,
+    "header": 1766,
+    "group": 0,
+    "own": 1096
+   },
+   "crossings": 1574546,
+   "overlap": 26090889,
+   "length": {
+    "total": 41360074,
+    "median": 7244,
+    "p95": 23166
+   },
+   "bends": 6169,
+   "corners": {
+    "directional": 9936,
+    "rounded": 36150,
+    "waypoints": 74075
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.274
+   },
+   "methods": {
+    "detour": 547,
+    "reuse": 786,
+    "search": 941,
+    "samecard": 321,
+    "fallback": 2157
+   },
+   "guard": {
+    "evaluated": 1488,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "applied": 619,
+    "clearance": 124,
+    "more crossings": 433,
+    "longer": 4,
+    "more corners": 35,
+    "no shared channel": 273
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R3q (simplify+G2+nudge)",
+   "edges": 4752,
+   "ms": 14723.4,
+   "through": 3041,
+   "hits": {
+    "card": 24282,
+    "row": 5683,
+    "header": 1870,
+    "group": 0,
+    "own": 1566
+   },
+   "crossings": 1536952,
+   "overlap": 25491833,
+   "length": {
+    "total": 41211874,
+    "median": 7179,
+    "p95": 23166
+   },
+   "bends": 3602,
+   "corners": {
+    "directional": 7826,
+    "rounded": 7455,
+    "waypoints": 17148
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.163
+   },
+   "methods": {
+    "detour": 759,
+    "reuse": 786,
+    "samecard": 321,
+    "fallback": 2135,
+    "search": 751
+   },
+   "guard": {
+    "evaluated": 1510,
+    "rejected": 900,
+    "lostHitReduction": 4733,
+    "avoidedCrossings": 45273
+   },
+   "nudge": {
+    "clearance": 48,
+    "applied": 335,
+    "more crossings": 146,
+    "no shared channel": 81
+   },
+   "anchorsKept": true,
+   "nanFree": true,
+   "topBlockers": [
+    {
+     "id": "11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:5203",
+     "edges": 235,
+     "extraLength": 1175,
+     "extraCorners": 10.2
+    },
+    {
+     "id": "1/projects/vite/packages/vite/src/node/server/pluginContainer.ts:23623",
+     "edges": 225,
+     "extraLength": 1696,
+     "extraCorners": 4.9
+    },
+    {
+     "id": "erface:C:/dev/p11/projects/vite/packages/vite/src/node/config.ts:17416",
+     "edges": 175,
+     "extraLength": 2367,
+     "extraCorners": 11.8
+    },
+    {
+     "id": ":C:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779",
+     "edges": 173,
+     "extraLength": 548,
+     "extraCorners": 1.7
+    },
+    {
+     "id": "1/projects/vite/packages/vite/src/node/server/pluginContainer.ts:36313",
+     "edges": 164,
+     "extraLength": 2169,
+     "extraCorners": 2.1
+    },
+    {
+     "id": "nction:C:/dev/p11/projects/vite/packages/vite/src/node/config.ts:72638",
+     "edges": 128,
+     "extraLength": 456,
+     "extraCorners": 4.5
+    },
+    {
+     "id": "terface:C:/dev/p11/projects/vite/packages/vite/src/node/config.ts:8969",
+     "edges": 125,
+     "extraLength": 469,
+     "extraCorners": 1.7
+    },
+    {
+     "id": ":C:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:38195",
+     "edges": 118,
+     "extraLength": 225,
+     "extraCorners": 2.5
+    },
+    {
+     "id": "ev/p11/projects/vite/packages/vite/src/node/server/moduleGraph.ts:3104",
+     "edges": 116,
+     "extraLength": 2477,
+     "extraCorners": 8.5
+    },
+    {
+     "id": "/projects/vite/packages/vite/src/node/server/middlewares/error.ts:1543",
+     "edges": 115,
+     "extraLength": 18,
+     "extraCorners": -0.8
+    },
+    {
+     "id": "unction:C:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:39325",
+     "edges": 113,
+     "extraLength": 427,
+     "extraCorners": 1.1
+    },
+    {
+     "id": "1/projects/vite/packages/vite/src/node/server/pluginContainer.ts:32600",
+     "edges": 112,
+     "extraLength": 758,
+     "extraCorners": 3.2
+    }
+   ],
+   "congestedChannels": [
+    [
+     "h212",
+     185
+    ],
+    [
+     "h1622",
+     109
+    ],
+    [
+     "v11664",
+     88
+    ],
+    [
+     "h402",
+     76
+    ],
+    [
+     "v14004",
+     68
+    ],
+    [
+     "v15704",
+     64
+    ],
+    [
+     "h10665",
+     62
+    ],
+    [
+     "v16134",
+     59
+    ]
+   ],
+   "fallbackHotspots": [
+    [
+     "27,18",
+     58
+    ],
+    [
+     "31,15",
+     50
+    ],
+    [
+     "26,14",
+     39
+    ],
+    [
+     "30,13",
+     37
+    ],
+    [
+     "26,17",
+     37
+    ],
+    [
+     "27,17",
+     31
+    ],
+    [
+     "26,22",
+     31
+    ],
+    [
+     "49,4",
+     29
+    ]
+   ]
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R3q-G1 (simplify+G1+nudge)",
+   "edges": 4752,
+   "ms": 17145.2,
+   "through": 3165,
+   "hits": {
+    "card": 24730,
+    "row": 5759,
+    "header": 1884,
+    "group": 0,
+    "own": 1649
+   },
+   "crossings": 1536928,
+   "overlap": 25392373,
+   "length": {
+    "total": 41184369,
+    "median": 7169,
+    "p95": 23166
+   },
+   "bends": 3068,
+   "corners": {
+    "directional": 7703,
+    "rounded": 7314,
+    "waypoints": 16921
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.061
+   },
+   "methods": {
+    "detour": 759,
+    "reuse": 786,
+    "samecard": 321,
+    "fallback": 2135,
+    "search": 751
+   },
+   "guard": {
+    "evaluated": 1510,
+    "rejected": 1035,
+    "lostHitReduction": 5354,
+    "avoidedCrossings": 46215
+   },
+   "nudge": {
+    "clearance": 39,
+    "applied": 273,
+    "more crossings": 103,
+    "no shared channel": 60
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R3q-G0 (simplify+nudge, no guard)",
+   "edges": 4752,
+   "ms": 17004.4,
+   "through": 2165,
+   "hits": {
+    "card": 20645,
+    "row": 5186,
+    "header": 1761,
+    "group": 0,
+    "own": 1075
+   },
+   "crossings": 1571637,
+   "overlap": 26757093,
+   "length": {
+    "total": 41643638,
+    "median": 7311,
+    "p95": 23166
+   },
+   "bends": 7251,
+   "corners": {
+    "directional": 8757,
+    "rounded": 8505,
+    "waypoints": 18674
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.311
+   },
+   "methods": {
+    "detour": 759,
+    "reuse": 786,
+    "samecard": 321,
+    "fallback": 2135,
+    "search": 751
+   },
+   "guard": {
+    "evaluated": 1510,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "clearance": 108,
+    "applied": 708,
+    "more crossings": 421,
+    "no shared channel": 273
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "symbol",
+   "variant": "R3q reverse order",
+   "edges": 4752,
+   "ms": 16366.1,
+   "through": 3058,
+   "hits": {
+    "card": 24362,
+    "row": 5729,
+    "header": 1883,
+    "group": 0,
+    "own": 1590
+   },
+   "crossings": 1536719,
+   "overlap": 25464934,
+   "length": {
+    "total": 41203024,
+    "median": 7169,
+    "p95": 23166
+   },
+   "bends": 3523,
+   "corners": {
+    "directional": 7773,
+    "rounded": 7402,
+    "waypoints": 17050
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.151
+   },
+   "methods": {
+    "detour": 759,
+    "reuse": 786,
+    "samecard": 321,
+    "fallback": 2135,
+    "search": 751
+   },
+   "guard": {
+    "evaluated": 1510,
+    "rejected": 921,
+    "lostHitReduction": 4896,
+    "avoidedCrossings": 46413
+   },
+   "nudge": {
+    "clearance": 49,
+    "applied": 328,
+    "more crossings": 140,
+    "no shared channel": 72
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R0",
+   "edges": 1022,
+   "ms": 0,
+   "through": 723,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1949,
+    "group": 2375,
+    "own": 670
+   },
+   "crossings": 124948,
+   "overlap": 2681552,
+   "length": {
+    "total": 4730464,
+    "median": 3785,
+    "p95": 10523
+   },
+   "bends": 154,
+   "corners": {
+    "directional": 1278,
+    "rounded": 1272,
+    "waypoints": 2744
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1
+   },
+   "methods": {},
+   "guard": {
+    "evaluated": 0,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R3",
+   "edges": 1022,
+   "ms": 3945.1,
+   "through": 398,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1173,
+    "group": 1627,
+    "own": 436
+   },
+   "crossings": 128165,
+   "overlap": 3431268,
+   "length": {
+    "total": 4933622,
+    "median": 4167,
+    "p95": 10559
+   },
+   "bends": 1661,
+   "corners": {
+    "directional": 2865,
+    "rounded": 12429,
+    "waypoints": 25094
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.325
+   },
+   "methods": {
+    "fallback": 560,
+    "search": 291,
+    "detour": 142,
+    "reuse": 29
+   },
+   "guard": {
+    "evaluated": 433,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R3+simplify",
+   "edges": 1022,
+   "ms": 3601,
+   "through": 376,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1137,
+    "group": 1562,
+    "own": 434
+   },
+   "crossings": 125074,
+   "overlap": 3693102,
+   "length": {
+    "total": 5021900,
+    "median": 4309,
+    "p95": 10769
+   },
+   "bends": 1819,
+   "corners": {
+    "directional": 2173,
+    "rounded": 2163,
+    "waypoints": 4530
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.336
+   },
+   "methods": {
+    "fallback": 538,
+    "search": 214,
+    "detour": 241,
+    "reuse": 29
+   },
+   "guard": {
+    "evaluated": 455,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R3+G1",
+   "edges": 1022,
+   "ms": 3958.6,
+   "through": 634,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1752,
+    "group": 2126,
+    "own": 620
+   },
+   "crossings": 122385,
+   "overlap": 2905868,
+   "length": {
+    "total": 4801491,
+    "median": 3934,
+    "p95": 10523
+   },
+   "bends": 530,
+   "corners": {
+    "directional": 1549,
+    "rounded": 3050,
+    "waypoints": 6302
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.244
+   },
+   "methods": {
+    "fallback": 560,
+    "search": 291,
+    "detour": 142,
+    "reuse": 29
+   },
+   "guard": {
+    "evaluated": 433,
+    "rejected": 328,
+    "lostHitReduction": 1262,
+    "avoidedCrossings": 8160
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R3+G2",
+   "edges": 1022,
+   "ms": 4008.7,
+   "through": 593,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1674,
+    "group": 1995,
+    "own": 566
+   },
+   "crossings": 122414,
+   "overlap": 2974524,
+   "length": {
+    "total": 4823528,
+    "median": 3995,
+    "p95": 10523
+   },
+   "bends": 785,
+   "corners": {
+    "directional": 1941,
+    "rounded": 7030,
+    "waypoints": 14282
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.285
+   },
+   "methods": {
+    "fallback": 560,
+    "search": 291,
+    "detour": 142,
+    "reuse": 29
+   },
+   "guard": {
+    "evaluated": 433,
+    "rejected": 252,
+    "lostHitReduction": 999,
+    "avoidedCrossings": 7824
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R3n (nudge)",
+   "edges": 1022,
+   "ms": 4617.7,
+   "through": 398,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1173,
+    "group": 1627,
+    "own": 436
+   },
+   "crossings": 127674,
+   "overlap": 3378075,
+   "length": {
+    "total": 4934293,
+    "median": 4169,
+    "p95": 10559
+   },
+   "bends": 1667,
+   "corners": {
+    "directional": 2865,
+    "rounded": 12427,
+    "waypoints": 25092
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.325
+   },
+   "methods": {
+    "fallback": 560,
+    "search": 291,
+    "detour": 142,
+    "reuse": 29
+   },
+   "guard": {
+    "evaluated": 433,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "more crossings": 129,
+    "no shared channel": 75,
+    "applied": 173,
+    "clearance": 39,
+    "longer": 2,
+    "more corners": 15
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R3q (simplify+G2+nudge)",
+   "edges": 1022,
+   "ms": 3942,
+   "through": 575,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1636,
+    "group": 1959,
+    "own": 559
+   },
+   "crossings": 118989,
+   "overlap": 3059092,
+   "length": {
+    "total": 4875656,
+    "median": 4064,
+    "p95": 10681
+   },
+   "bends": 885,
+   "corners": {
+    "directional": 1671,
+    "rounded": 1661,
+    "waypoints": 3526
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.319
+   },
+   "methods": {
+    "fallback": 538,
+    "search": 214,
+    "detour": 241,
+    "reuse": 29
+   },
+   "guard": {
+    "evaluated": 455,
+    "rejected": 253,
+    "lostHitReduction": 1021,
+    "avoidedCrossings": 9323
+   },
+   "nudge": {
+    "more crossings": 48,
+    "applied": 106,
+    "clearance": 17,
+    "no shared channel": 31
+   },
+   "anchorsKept": true,
+   "nanFree": true,
+   "topBlockers": [
+    {
+     "id": "file:C:/dev/p11/projects/vite/packages/vite/src/node/idResolver.ts",
+     "edges": 74,
+     "extraLength": 3702,
+     "extraCorners": 6.4
+    },
+    {
+     "id": "file:C:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:0",
+     "edges": 70,
+     "extraLength": 6744,
+     "extraCorners": 19.2
+    },
+    {
+     "id": "p11/projects/vite/packages/vite/src/node/server/htmlSafeModulePaths.ts",
+     "edges": 68,
+     "extraLength": 1751,
+     "extraCorners": 5
+    },
+    {
+     "id": "file:C:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:0",
+     "edges": 64,
+     "extraLength": 672,
+     "extraCorners": 1.2
+    },
+    {
+     "id": "/p11/projects/vite/packages/vite/src/node/server/mixedModuleGraph.ts:0",
+     "edges": 61,
+     "extraLength": 411,
+     "extraCorners": 1
+    },
+    {
+     "id": "file:C:/dev/p11/projects/vite/packages/vite/src/node/typeUtils.ts:0",
+     "edges": 59,
+     "extraLength": 2804,
+     "extraCorners": 8.5
+    },
+    {
+     "id": "file:C:/dev/p11/projects/vite/packages/vite/src/node/http.ts:0",
+     "edges": 59,
+     "extraLength": 2313,
+     "extraCorners": 4.8
+    },
+    {
+     "id": "file:C:/dev/p11/projects/vite/packages/vite/src/node/server/send.ts",
+     "edges": 58,
+     "extraLength": 2563,
+     "extraCorners": 10.1
+    },
+    {
+     "id": "file:C:/dev/p11/projects/vite/packages/vite/src/node/env.ts:0",
+     "edges": 58,
+     "extraLength": 1587,
+     "extraCorners": 4.3
+    },
+    {
+     "id": "file:C:/dev/p11/projects/vite/packages/vite/src/node/environment.ts",
+     "edges": 55,
+     "extraLength": 2319,
+     "extraCorners": 6.4
+    },
+    {
+     "id": "C:/dev/p11/projects/vite/packages/vite/src/node/optimizer/optimizer.ts",
+     "edges": 54,
+     "extraLength": 1760,
+     "extraCorners": 2.1
+    },
+    {
+     "id": "file:C:/dev/p11/projects/vite/packages/vite/src/node/nodeResolve.ts",
+     "edges": 52,
+     "extraLength": 1279,
+     "extraCorners": 4
+    }
+   ],
+   "congestedChannels": [
+    [
+     "h3972",
+     52
+    ],
+    [
+     "h4328",
+     49
+    ],
+    [
+     "h996",
+     42
+    ],
+    [
+     "h2270",
+     39
+    ],
+    [
+     "h2026",
+     38
+    ],
+    [
+     "h5162",
+     33
+    ],
+    [
+     "v1506",
+     31
+    ],
+    [
+     "h3728",
+     29
+    ]
+   ],
+   "fallbackHotspots": [
+    [
+     "2,8",
+     25
+    ],
+    [
+     "5,4",
+     25
+    ],
+    [
+     "5,8",
+     19
+    ],
+    [
+     "6,4",
+     18
+    ],
+    [
+     "22,5",
+     14
+    ],
+    [
+     "6,7",
+     13
+    ],
+    [
+     "4,4",
+     13
+    ],
+    [
+     "9,5",
+     12
+    ]
+   ]
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R3q-G1 (simplify+G1+nudge)",
+   "edges": 1022,
+   "ms": 3885.8,
+   "through": 601,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1693,
+    "group": 2035,
+    "own": 589
+   },
+   "crossings": 119111,
+   "overlap": 3007064,
+   "length": {
+    "total": 4858534,
+    "median": 3995,
+    "p95": 10681
+   },
+   "bends": 743,
+   "corners": {
+    "directional": 1593,
+    "rounded": 1583,
+    "waypoints": 3370
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.312
+   },
+   "methods": {
+    "fallback": 538,
+    "search": 214,
+    "detour": 241,
+    "reuse": 29
+   },
+   "guard": {
+    "evaluated": 455,
+    "rejected": 292,
+    "lostHitReduction": 1184,
+    "avoidedCrossings": 9644
+   },
+   "nudge": {
+    "more crossings": 37,
+    "applied": 87,
+    "clearance": 14,
+    "no shared channel": 25
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R3q-G0 (simplify+nudge, no guard)",
+   "edges": 1022,
+   "ms": 3798.8,
+   "through": 376,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1137,
+    "group": 1562,
+    "own": 434
+   },
+   "crossings": 124296,
+   "overlap": 3625761,
+   "length": {
+    "total": 5022665,
+    "median": 4309,
+    "p95": 10769
+   },
+   "bends": 1818,
+   "corners": {
+    "directional": 2173,
+    "rounded": 2163,
+    "waypoints": 4530
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.336
+   },
+   "methods": {
+    "fallback": 538,
+    "search": 214,
+    "detour": 241,
+    "reuse": 29
+   },
+   "guard": {
+    "evaluated": 455,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {
+    "more crossings": 97,
+    "no shared channel": 94,
+    "applied": 230,
+    "clearance": 34
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "vite-server",
+   "role": "validation",
+   "level": "file",
+   "variant": "R3q reverse order",
+   "edges": 1022,
+   "ms": 3933.2,
+   "through": 570,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1622,
+    "group": 1942,
+    "own": 563
+   },
+   "crossings": 118981,
+   "overlap": 3089847,
+   "length": {
+    "total": 4881473,
+    "median": 4082,
+    "p95": 10681
+   },
+   "bends": 903,
+   "corners": {
+    "directional": 1681,
+    "rounded": 1671,
+    "waypoints": 3546
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.321
+   },
+   "methods": {
+    "fallback": 538,
+    "search": 214,
+    "detour": 241,
+    "reuse": 29
+   },
+   "guard": {
+    "evaluated": 455,
+    "rejected": 249,
+    "lostHitReduction": 994,
+    "avoidedCrossings": 9303
+   },
+   "nudge": {
+    "more crossings": 52,
+    "no shared channel": 33,
+    "applied": 104,
+    "clearance": 17
+   },
+   "anchorsKept": true,
+   "nanFree": true
+  }
+ ]
+}
