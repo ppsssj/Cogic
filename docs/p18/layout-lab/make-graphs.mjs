@@ -25,6 +25,10 @@ const CASES = [
   { name: "query-client", role: "holdout", root: "C:/dev/p11/projects/query/packages/query-core", src: "src", active: "src/queryClient.ts", depth: 2 },
   // P18-C2B holdout (fixed before any C2B run; recorded in PR #93), reused by P18-C3A as an independent graph
   // P18-C3A2 holdout, fixed before any C3A2 run: typeorm EntityManager.ts, depth 1. Never used for tuning.
+  // P18-C3D: the orientation fixture (tuning) and the holdout fixed before any C3D run (excalidraw's main package,
+  // history.ts, depth 2: a package and subgraph never used before).
+  { name: "orientation-fixture", role: "tuning-c3d", root: path.join(repo, "docs/p18/fixtures/orientation-fixture"), src: "src", active: "src/main.ts", depth: 3 },
+  { name: "excalidraw-history", role: "holdout-c3d", root: "C:/dev/p11/projects/excalidraw/packages/excalidraw", src: ".", active: "history.ts", depth: 2 },
   // P18-C3C: holdout fixed before any C3C Phase 2 run (date-fns: a repository never used before), and the Phase 3
   // class-geometry subject typeorm DataSource.ts (depth 1).
   { name: "datefns-format", role: "holdout-c3c", root: "C:/dev/p11/projects/date-fns/pkgs/core", src: "src", active: "src/format/index.ts", depth: 2 },

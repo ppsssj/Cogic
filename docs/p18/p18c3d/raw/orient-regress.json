@@ -1,0 +1,105 @@
+[
+ {
+  "graph": "demo-d2",
+  "role": "tuning",
+  "edges": 64,
+  "units": 24,
+  "geometry": {
+   "aspect": 1.6,
+   "twoCol": "none",
+   "tag": "",
+   "twoColumn": 0,
+   "width": 4296,
+   "height": 2610,
+   "fitZoom": 0.3724
+  },
+  "O0": {
+   "decideMs": 0.2,
+   "drawMs": 2,
+   "sweeps": 1,
+   "evaluated": 0,
+   "nodesReoriented": 0,
+   "membersReoriented": 0,
+   "flips": {},
+   "estVsReal": {
+    "n": 0,
+    "spearman": null,
+    "realGainPositive": 0,
+    "estTotal": 0,
+    "realTotal": 0
+   },
+   "R0": {
+    "through": 26,
+    "intersections": 39,
+    "crossings": 431,
+    "overlap": 29759,
+    "fan": 18234,
+    "unrelated": 0,
+    "length": 88932,
+    "median": 1168,
+    "p95": 3114,
+    "detourMedian": 0.979,
+    "detourP95": 1.658,
+    "bends": 27,
+    "corners": 69,
+    "ownRow": 7,
+    "portMax": 36,
+    "routeMs": 0
+   }
+  },
+  "O1": {
+   "decideMs": 1.14,
+   "drawMs": 1,
+   "sweeps": 2,
+   "evaluated": 72,
+   "nodesReoriented": 3,
+   "membersReoriented": 0,
+   "flips": {
+    "right/left": 3
+   },
+   "estVsReal": {
+    "n": 3,
+    "spearman": 0.5,
+    "realGainPositive": 3,
+    "estTotal": 2224,
+    "realTotal": 1146
+   },
+   "R0": {
+    "through": 28,
+    "intersections": 44,
+    "crossings": 423,
+    "overlap": 29767,
+    "fan": 18219,
+    "unrelated": 0,
+    "length": 87786,
+    "median": 1168,
+    "p95": 3114,
+    "detourMedian": 0.997,
+    "detourP95": 1.526,
+    "bends": 14,
+    "corners": 69,
+    "ownRow": 4,
+    "portMax": 36,
+    "routeMs": 0
+   }
+  },
+  "O0base": {
+   "through": 26,
+   "intersections": 39,
+   "crossings": 431,
+   "overlap": 29759,
+   "fan": 18234,
+   "unrelated": 0,
+   "length": 88932,
+   "median": 1168,
+   "p95": 3114,
+   "detourMedian": 0.979,
+   "detourP95": 1.658,
+   "bends": 27,
+   "corners": 69,
+   "ownRow": 7,
+   "portMax": 36,
+   "routeMs": 0
+  }
+ }
+]

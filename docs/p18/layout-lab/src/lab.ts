@@ -484,7 +484,11 @@ export type Drawn = { id: string; source: string; target: string; kind: Kind; so
 
 /** P18-C3C Phase 3: `twoCol` = class cards drawn with two member columns (declaration order: left column top-down, then
  * right); a left-column row's relations use its LEFT border, a right-column row's its RIGHT border (in and out). */
-export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, files: ReadonlySet<string>, foldersC: ReadonlySet<string>, root: string, twoCol?: ReadonlySet<string>): Drawn[] {
+/** P18-C3D: per-node control port orientation (cards, class headers, groups) and per-member row orientation. Absent =
+ * the product policy (control in LEFT / out RIGHT; rows in LEFT / out RIGHT). Dataflow-only, module and same-card
+ * handles are never re-oriented. */
+export type Orientation = { node: ReadonlyMap<string, { in: Side; out: Side }>; member: ReadonlyMap<string, { in: "left" | "right"; out: "left" | "right" }> };
+export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, files: ReadonlySet<string>, foldersC: ReadonlySet<string>, root: string, twoCol?: ReadonlySet<string>, orient?: Orientation): Drawn[] {
   const proj = projectEdges(graph, files, foldersC, root);
   const rows = new Map<string, { card: string; index: number }>();
   const childCount = new Map<string, number>();
@@ -509,7 +513,8 @@ export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, 
         return { x: col ? b.x + b.w - ROW_RIGHT + HANDLE : b.x + ROW_LEFT - HANDLE, y: y2, pos: col ? "right" : "left", member: true };
       }
       const y = b.y + CLASS_ROWS.firstTop + r.index * CLASS_ROWS.pitch + CLASS_ROWS.rowHeight / 2;
-      const right = m[1] === "out" || Boolean(m[2]);
+      const mo = !m[2] ? orient?.member.get(m[3]) : undefined;
+      const right = mo ? (m[1] === "out" ? mo.out : mo.in) === "right" : m[1] === "out" || Boolean(m[2]);
       return { x: right ? b.x + b.w - ROW_RIGHT + HANDLE : b.x + ROW_LEFT - HANDLE, y, pos: right ? "right" : "left", member: true };
     }
     const isGroup = b.kind === "fileGroup" || b.kind === "folderGroup";
@@ -517,6 +522,14 @@ export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, 
     if (handle === "out-module") return { x: b.x + b.w / 2 + GROUP_HEADER_W / 2, y: headerMid, pos: "right", member: false };
     if (handle === "out-module-dataflow") return { x: b.x + b.w / 2, y: b.y + GROUP_HEADER_H * 0.54, pos: "bottom", member: false };
     const cy = isGroup ? headerMid : hasRows(nodeId) ? b.y + CLASS_HEADER_ANCHOR_Y : b.y + b.h / 2;
+    const no = orient?.node.get(nodeId);
+    if (no && (handle === "in-control" || handle === "out-control")) {
+      const side = handle === "in-control" ? no.in : no.out;
+      if (side === "left") return { x: b.x - HANDLE, y: cy, pos: "left", member: false };
+      if (side === "right") return { x: b.x + b.w + HANDLE, y: cy, pos: "right", member: false };
+      if (side === "top") return { x: b.x + b.w / 2, y: b.y - HANDLE, pos: "top", member: false };
+      return { x: b.x + b.w / 2, y: b.y + b.h + HANDLE, pos: "bottom", member: false };
+    }
     if (handle === "in-control") return { x: b.x - HANDLE, y: cy, pos: "left", member: false };
     if (handle === "out-control" || handle === "in-control-right") return { x: b.x + b.w + HANDLE, y: cy, pos: "right", member: false };
     if (handle === "in-dataflow") return { x: b.x + b.w / 2, y: b.y - HANDLE, pos: "top", member: false };
@@ -527,7 +540,11 @@ export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, 
   const seg = new Map<string, Array<{ i: number; end: "s" | "t"; key: number; id: string }>>();
   ends.forEach(({ e, sHandle, tHandle }, i) => {
     for (const [end, node, h, other, oh] of [["s", e.source, sHandle, e.target, tHandle], ["t", e.target, tHandle, e.source, sHandle]] as const) {
-      let s = sideOf(h); if (!s) continue;
+      let s = sideOf(h);
+      // P18-C3D: a re-oriented control port groups by the side it is now on; dataflow ends on that side join it
+      if (orient && (orient.node.has(node) || /^(in|out)-child-(?!right-)/.test(h))) { const pp = point(node, h); if (pp && (s || orient.node.has(node))) s = s?.startsWith("row:") ? s.replace(/:(left|right)$/, `:${pp.pos}`) : `card:${pp.pos}`; }
+      else if (orient?.node.has(node) && (h === "in-dataflow" || h === "out-dataflow")) { const no = orient.node.get(node)!; const pp = point(node, h); if (pp && (no.in === pp.pos || no.out === pp.pos)) s = `card:${pp.pos}`; }
+      if (!s) continue;
       if (twoCol?.has(node) && s.startsWith("row:")) { const pp = point(node, h); if (pp) s = s.replace(/:(left|right)$/, `:${pp.pos}`); }
       const k = `${node}|${s}`; (seg.get(k) ?? seg.set(k, []).get(k)!).push({ i, end, key: point(other, oh)?.y ?? 0, id: e.id });
     }
