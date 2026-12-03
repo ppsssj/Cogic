@@ -1,0 +1,617 @@
+{
+ "name": "query-client",
+ "file": "src/queryClient.ts",
+ "depth": "2",
+ "firstDrawMs": 3845,
+ "modes": {
+  "canonical": {
+   "status": {
+    "mode": "canonical",
+    "stats": null
+   },
+   "settleMs": 242,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 26,
+    "swap": {
+     "count": 0,
+     "last": null,
+     "maxRebuildMs": 0,
+     "maxRenderMs": 0,
+     "maxFrameMs": 0
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 254,
+      "crossings": 8566,
+      "intersectingEdges": 71,
+      "intersections": 320,
+      "bends": 106,
+      "totalLength": 441661,
+      "overlapLength": 184583
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 3908,
+      "h": 3352,
+      "area": 13099616
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 22,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.19716881122971194,
+     "shot": "query-client-symbol-canonical.png",
+     "positions": {
+      "folder:C:/dev/p11/projects/query/node_modules/.pnpm/@types+node@24.19.2/node_modules/@types/node": [
+       0,
+       0,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/query/packages/query-core/src": [
+       580,
+       0,
+       3328,
+       3352
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/hydration.ts": [
+       614,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/infiniteQueryBehavior.ts": [
+       1104,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/mutation.ts": [
+       1594,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0": [
+       2084,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/mutationObserver.ts": [
+       2574,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0": [
+       3064,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:0": [
+       3554,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0": [
+       614,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0": [
+       1104,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0": [
+       1594,
+       478,
+       736,
+       2484
+      ],
+      "interface:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1103": [
+       1962,
+       602,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1222": [
+       1962,
+       792,
+       260,
+       96
+      ],
+      "class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858": [
+       1622,
+       602,
+       260,
+       2300
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/queryObserver.ts": [
+       2500,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/removable.ts": [
+       2990,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/retryer.ts": [
+       3480,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:0": [
+       614,
+       3142,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/timeoutManager.ts": [
+       1104,
+       3142,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0": [
+       1594,
+       3142,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0": [
+       2084,
+       3142,
+       320,
+       176
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 101,
+      "crossings": 1418,
+      "intersectingEdges": 27,
+      "intersections": 33,
+      "bends": 26,
+      "totalLength": 126751,
+      "overlapLength": 53068
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1858,
+      "h": 2150,
+      "area": 3994700
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 19,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.351328903654485,
+     "shot": "query-client-file-canonical.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 2,
+      "crossings": 1,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 2,
+      "totalLength": 1286,
+      "overlapLength": 8
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 568,
+      "area": 204480
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 2,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 1.3298541247484907,
+     "shot": "query-client-folder-canonical.png"
+    }
+   }
+  },
+  "refined": {
+   "status": {
+    "mode": "refined",
+    "stats": {
+     "reuse": 68,
+     "samecard": 41,
+     "detour": 105,
+     "search": 39,
+     "fallback": 1,
+     "kept": 0,
+     "known": 254,
+     "queued": 0,
+     "batches": 1,
+     "guardRejected": 44,
+     "lostHitReduction": 232,
+     "nudgeApplied": 53,
+     "nudgeFailed": {
+      "no shared channel": 18,
+      "more crossings": 25,
+      "clearance": 4
+     },
+     "refineMs": 63.10000014305115,
+     "maxEdgeMs": 2.4000000953674316,
+     "maxSliceMs": 8.700000047683716,
+     "batchMs": 644.9000000953674,
+     "createdAt": 28057.5,
+     "settledAt": 28915.39999985695,
+     "obstacles": 73,
+     "batchSlices": 27,
+     "batchWorkMs": 203.80000066757202,
+     "maxStepMs": 0.9000000953674316,
+     "restarts": 0,
+     "slicesOver8": 10,
+     "slicesOver50": 0,
+     "pending": 0
+    }
+   },
+   "settleMs": 1493,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 19,
+    "swap": {
+     "count": 1,
+     "last": {
+      "rebuildMs": 11.200000047683716,
+      "renderMs": 0.20000004768371582,
+      "frameMs": 11.5,
+      "edges": 254
+     },
+     "maxRebuildMs": 11.200000047683716,
+     "maxRenderMs": 0.20000004768371582,
+     "maxFrameMs": 11.5
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 254,
+      "crossings": 7107,
+      "intersectingEdges": 19,
+      "intersections": 49,
+      "bends": 545,
+      "totalLength": 466252,
+      "overlapLength": 271287
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 3908,
+      "h": 3352,
+      "area": 13099616
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 22,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 68,
+       "samecard": 41,
+       "detour": 105,
+       "search": 39,
+       "fallback": 1,
+       "kept": 0,
+       "known": 254,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 44,
+       "lostHitReduction": 232,
+       "nudgeApplied": 53,
+       "nudgeFailed": {
+        "no shared channel": 18,
+        "more crossings": 25,
+        "clearance": 4
+       },
+       "refineMs": 63.10000014305115,
+       "maxEdgeMs": 2.4000000953674316,
+       "maxSliceMs": 8.700000047683716,
+       "batchMs": 644.9000000953674,
+       "createdAt": 28057.5,
+       "settledAt": 28915.39999985695,
+       "obstacles": 73,
+       "batchSlices": 27,
+       "batchWorkMs": 203.80000066757202,
+       "maxStepMs": 0.9000000953674316,
+       "restarts": 0,
+       "slicesOver8": 10,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.19716881122971186,
+     "shot": "query-client-symbol-refined.png",
+     "positions": {
+      "folder:C:/dev/p11/projects/query/node_modules/.pnpm/@types+node@24.19.2/node_modules/@types/node": [
+       0,
+       0,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/query/packages/query-core/src": [
+       580,
+       0,
+       3328,
+       3352
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/hydration.ts": [
+       614,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/infiniteQueryBehavior.ts": [
+       1104,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/mutation.ts": [
+       1594,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0": [
+       2084,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/mutationObserver.ts": [
+       2574,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0": [
+       3064,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:0": [
+       3554,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0": [
+       614,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0": [
+       1104,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0": [
+       1594,
+       478,
+       736,
+       2484
+      ],
+      "interface:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1103": [
+       1962,
+       602,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1222": [
+       1962,
+       792,
+       260,
+       96
+      ],
+      "class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858": [
+       1622,
+       602,
+       260,
+       2300
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/queryObserver.ts": [
+       2500,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/removable.ts": [
+       2990,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/retryer.ts": [
+       3480,
+       478,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:0": [
+       614,
+       3142,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/timeoutManager.ts": [
+       1104,
+       3142,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0": [
+       1594,
+       3142,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0": [
+       2084,
+       3142,
+       320,
+       176
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 101,
+      "crossings": 931,
+      "intersectingEdges": 3,
+      "intersections": 4,
+      "bends": 252,
+      "totalLength": 143931,
+      "overlapLength": 98993
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1858,
+      "h": 2150,
+      "area": 3994700
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 19,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 20,
+       "samecard": 0,
+       "detour": 71,
+       "search": 10,
+       "fallback": 0,
+       "kept": 0,
+       "known": 101,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 18,
+       "lostHitReduction": 59,
+       "nudgeApplied": 48,
+       "nudgeFailed": {
+        "more crossings": 7,
+        "no shared channel": 6,
+        "clearance": 2
+       },
+       "refineMs": 76.00000047683716,
+       "maxEdgeMs": 4.099999904632568,
+       "maxSliceMs": 9.399999856948853,
+       "batchMs": 322.2999999523163,
+       "createdAt": 35590.39999985695,
+       "settledAt": 36338.799999952316,
+       "obstacles": 37,
+       "batchSlices": 14,
+       "batchWorkMs": 100.89999985694885,
+       "maxStepMs": 0.7000000476837158,
+       "restarts": 0,
+       "slicesOver8": 13,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.351328903654485,
+     "shot": "query-client-file-refined.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 2,
+      "crossings": 1,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 8,
+      "totalLength": 1675,
+      "overlapLength": 6
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 568,
+      "area": 204480
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 2,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 0,
+       "samecard": 0,
+       "detour": 1,
+       "search": 1,
+       "fallback": 0,
+       "kept": 0,
+       "known": 2,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 0,
+       "lostHitReduction": 0,
+       "nudgeApplied": 2,
+       "nudgeFailed": {},
+       "refineMs": 0.2999999523162842,
+       "maxEdgeMs": 0.20000004768371582,
+       "maxSliceMs": 0.5999999046325684,
+       "batchMs": 0.2999999523162842,
+       "createdAt": 40271.299999952316,
+       "settledAt": 40539.39999985695,
+       "obstacles": 4,
+       "batchSlices": 1,
+       "batchWorkMs": 0.2999999523162842,
+       "maxStepMs": 0.20000004768371582,
+       "restarts": 0,
+       "slicesOver8": 0,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 1.3298541247484907,
+     "shot": "query-client-folder-refined.png"
+    }
+   }
+  }
+ }
+}

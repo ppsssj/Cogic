@@ -1,3 +1,36 @@
+# P18-C3C — routing congestion reduction and adaptive class geometry (handoff)
+
+**Branch and base:** `feat/p18c3c-congestion-geometry` from #96 (`176fe6f`). Draft PR onto
+`feat/p18c3b-local-layout`.
+
+**Default unchanged** (`canonical`). Docs: `docs/p18/p18c3c/`; read REPORT.md first, then FINAL-ROUTING-DECISION.md
+for the routing contract.
+
+## Verdicts: PERF_PARTIAL · CONGESTION_PARTIAL · GEOMETRY_NOT_ADOPTED
+
+**Phase 1 (perf)**
+- **Crossing grid rewritten:** packed, versioned, stamped cells and resumable chunks.
+- **Results:** routes identical to C3B; batch work −22 … −52 %; live max batch unit ≤ 1.3 ms; 0 long tasks.
+- **Header obstacles** use the drawn widths that both renderers report (parity 0.03 px).
+- **Swap frame instrument** added: 2–17 ms, vite 39 ms.
+- **Not solved:** the 650 transition p95 is 27.1 ms.
+
+**Phase 2 (congestion)**
+- **R4-A** (per-edge detour ring spread) is adopted in `refined`: unrelated-relation overlap −4 … −81 % in the lab.
+- **R4-B** (width lanes) and **R4-C** (border runs) fail the pre-registered rule and stay lab options.
+- **No bundling:** the overlap is mostly fans that share an endpoint.
+
+**Phase 3 (class geometry, lab)**
+- Two member columns raise text scale where one tall class dominates, but raise crossings in most runs; the adaptive
+  rule (LayoutProfile packing score) does not avoid that. Not proposed for the product.
+
+**E2E:** the canonical-mode failures are caused by Auto Semantic Zoom folding groups after the suites expand them
+(with SZ off: 55/56, 18/19, 18/19). The suites need an update decision.
+
+**Next:** the user's visual review of `refined`; then P18-D/E/F/G against the routing contract.
+
+---
+
 # P18-C3B — resumable refined batch, header obstacle fix, local layout lab (handoff)
 
 **Branch and base:** `feat/p18c3b-local-layout` from #95 (`2baf510`). Draft PR onto

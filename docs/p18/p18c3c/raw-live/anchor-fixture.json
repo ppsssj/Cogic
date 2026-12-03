@@ -1,0 +1,433 @@
+{
+ "name": "anchor-fixture",
+ "file": "src/shapes.ts",
+ "depth": "2",
+ "firstDrawMs": 705,
+ "modes": {
+  "canonical": {
+   "status": {
+    "mode": "canonical",
+    "stats": null
+   },
+   "settleMs": 233,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 12,
+    "swap": {
+     "count": 0,
+     "last": null,
+     "maxRebuildMs": 0,
+     "maxRenderMs": 0,
+     "maxFrameMs": 0
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 32,
+      "crossings": 159,
+      "intersectingEdges": 4,
+      "intersections": 6,
+      "bends": 28,
+      "totalLength": 24959,
+      "overlapLength": 7444
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1294,
+      "h": 1255,
+      "area": 1623970
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 7,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5954680945020975,
+     "shot": "anchor-fixture-symbol-canonical.png",
+     "positions": {
+      "folder:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src": [
+       0,
+       0,
+       1294,
+       1255
+      ],
+      "file:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/logger.ts:0": [
+       34,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:0": [
+       524,
+       122,
+       736,
+       743
+      ],
+      "interface:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:176": [
+       892,
+       246,
+       260,
+       96
+      ],
+      "class:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:222": [
+       892,
+       436,
+       260,
+       172
+      ],
+      "class:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:444": [
+       552,
+       246,
+       260,
+       559
+      ],
+      "file:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/util.ts:0": [
+       34,
+       1045,
+       320,
+       176
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 11,
+      "crossings": 17,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 6,
+      "totalLength": 7702,
+      "overlapLength": 1567
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 878,
+      "h": 688,
+      "area": 604064
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 4,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.8776033192320207,
+     "shot": "anchor-fixture-file-canonical.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 0,
+      "crossings": 0,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 0,
+      "totalLength": 0,
+      "overlapLength": 0
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 174,
+      "area": 62640
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 1,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 2.1403769841269837,
+     "shot": "anchor-fixture-folder-canonical.png"
+    }
+   }
+  },
+  "refined": {
+   "status": {
+    "mode": "refined",
+    "stats": {
+     "reuse": 13,
+     "samecard": 9,
+     "detour": 7,
+     "search": 1,
+     "fallback": 2,
+     "kept": 0,
+     "known": 32,
+     "queued": 0,
+     "batches": 1,
+     "guardRejected": 3,
+     "lostHitReduction": 9,
+     "nudgeApplied": 4,
+     "nudgeFailed": {
+      "more crossings": 1
+     },
+     "refineMs": 8.899999856948853,
+     "maxEdgeMs": 1.7999999523162842,
+     "maxSliceMs": 8,
+     "batchMs": 26.200000047683716,
+     "createdAt": 23446.299999952316,
+     "settledAt": 23525.299999952316,
+     "obstacles": 17,
+     "batchSlices": 2,
+     "batchWorkMs": 9.300000190734863,
+     "maxStepMs": 0.9000000953674316,
+     "restarts": 0,
+     "slicesOver8": 0,
+     "slicesOver50": 0,
+     "pending": 0
+    }
+   },
+   "settleMs": 1459,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 10,
+    "swap": {
+     "count": 1,
+     "last": {
+      "rebuildMs": 1.7999999523162842,
+      "renderMs": 0.09999990463256836,
+      "frameMs": 2,
+      "edges": 32
+     },
+     "maxRebuildMs": 1.7999999523162842,
+     "maxRenderMs": 0.09999990463256836,
+     "maxFrameMs": 2
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 32,
+      "crossings": 166,
+      "intersectingEdges": 4,
+      "intersections": 6,
+      "bends": 46,
+      "totalLength": 26389,
+      "overlapLength": 8993
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1294,
+      "h": 1255,
+      "area": 1623970
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 7,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 13,
+       "samecard": 9,
+       "detour": 7,
+       "search": 1,
+       "fallback": 2,
+       "kept": 0,
+       "known": 32,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 3,
+       "lostHitReduction": 9,
+       "nudgeApplied": 4,
+       "nudgeFailed": {
+        "more crossings": 1
+       },
+       "refineMs": 8.899999856948853,
+       "maxEdgeMs": 1.7999999523162842,
+       "maxSliceMs": 8,
+       "batchMs": 26.200000047683716,
+       "createdAt": 23446.299999952316,
+       "settledAt": 23525.299999952316,
+       "obstacles": 17,
+       "batchSlices": 2,
+       "batchWorkMs": 9.300000190734863,
+       "maxStepMs": 0.9000000953674316,
+       "restarts": 0,
+       "slicesOver8": 0,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5954680945020976,
+     "shot": "anchor-fixture-symbol-refined.png",
+     "positions": {
+      "folder:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src": [
+       0,
+       0,
+       1294,
+       1255
+      ],
+      "file:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/logger.ts:0": [
+       34,
+       122,
+       320,
+       176
+      ],
+      "file:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:0": [
+       524,
+       122,
+       736,
+       743
+      ],
+      "interface:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:176": [
+       892,
+       246,
+       260,
+       96
+      ],
+      "class:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:222": [
+       892,
+       436,
+       260,
+       172
+      ],
+      "class:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:444": [
+       552,
+       246,
+       260,
+       559
+      ],
+      "file:c:/dev/p13/p18-edge-audit/docs/p18/fixtures/anchor-fixture/src/util.ts:0": [
+       34,
+       1045,
+       320,
+       176
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 11,
+      "crossings": 20,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 18,
+      "totalLength": 8059,
+      "overlapLength": 5015
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 878,
+      "h": 688,
+      "area": 604064
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 4,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 6,
+       "samecard": 0,
+       "detour": 5,
+       "search": 0,
+       "fallback": 0,
+       "kept": 0,
+       "known": 11,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 0,
+       "lostHitReduction": 0,
+       "nudgeApplied": 4,
+       "nudgeFailed": {
+        "no shared channel": 1
+       },
+       "refineMs": 1.9000000953674316,
+       "maxEdgeMs": 0.7000000476837158,
+       "maxSliceMs": 8,
+       "batchMs": 23.09999990463257,
+       "createdAt": 30555.700000047684,
+       "settledAt": 30813.5,
+       "obstacles": 7,
+       "batchSlices": 2,
+       "batchWorkMs": 6.700000047683716,
+       "maxStepMs": 0.7000000476837158,
+       "restarts": 0,
+       "slicesOver8": 0,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.8776033192320207,
+     "shot": "anchor-fixture-file-refined.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 11,
+      "crossings": 20,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 18,
+      "totalLength": 8059,
+      "overlapLength": 5015
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 878,
+      "h": 688,
+      "area": 604064
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 4,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 6,
+       "samecard": 0,
+       "detour": 5,
+       "search": 0,
+       "fallback": 0,
+       "kept": 0,
+       "known": 11,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 0,
+       "lostHitReduction": 0,
+       "nudgeApplied": 4,
+       "nudgeFailed": {
+        "no shared channel": 1
+       },
+       "refineMs": 1.8999998569488525,
+       "maxEdgeMs": 0.5,
+       "maxSliceMs": 6.599999904632568,
+       "batchMs": 4.700000047683716,
+       "createdAt": 57408.200000047684,
+       "settledAt": 57667.700000047684,
+       "obstacles": 7,
+       "batchSlices": 1,
+       "batchWorkMs": 4.700000047683716,
+       "maxStepMs": 0.6000001430511475,
+       "restarts": 0,
+       "slicesOver8": 0,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 1.0701885373392577,
+     "shot": "anchor-fixture-folder-refined.png"
+    }
+   }
+  }
+ }
+}
