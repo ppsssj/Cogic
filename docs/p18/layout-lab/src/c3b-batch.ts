@@ -1,6 +1,7 @@
 // P18-C3B Phase 1 lab check: the refiner in 8 ms slices (resumable select + nudge) gives exactly the synchronous
 // routeBatch result on real graphs; slice / step durations and the time of the one swap.
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { prepareGraph, drawnRoutes, groupState, layoutWith } from "./lab";
 import { canvasLayoutBoxes } from "../../../../src/shared/canvasLayout";
@@ -27,9 +28,10 @@ for (const name of process.argv.slice(2)) {
   const wall = performance.now() - t0;
   let diff = 0; for (const e of ends) if (JSON.stringify(r.route(e.id, e.id, () => e.cmds, e.source, e.target, e.sameCard).cmds) !== JSON.stringify(sync.final.get(e.id))) diff++;
   slices.sort((a, b) => a - b);
-  const row = { graph: name, edges: ends.length, identical: diff === 0, differing: diff, swaps, syncMs: Math.round(syncMs), slicedWorkMs: Math.round(r.stats.refineMs + r.stats.batchWorkMs), slices: slices.length, sliceP50: +slices[Math.floor(slices.length / 2)].toFixed(1), sliceP99: +slices[Math.floor(slices.length * 0.99)].toFixed(1), sliceMax: +slices[slices.length - 1].toFixed(1), over8: slices.filter((x) => x > 8.5).length, over50: slices.filter((x) => x > 50).length, maxEdgeMs: +r.stats.maxEdgeMs.toFixed(1), maxStepMs: +r.stats.maxStepMs.toFixed(1), batchSlices: r.stats.batchSlices, wallMs: Math.round(wall) };
+  const hash = createHash("sha256").update(JSON.stringify(ends.map((e) => [e.id, sync.final.get(e.id)]))).digest("hex").slice(0, 16);
+  const row = { graph: name, hash, edges: ends.length, identical: diff === 0, differing: diff, swaps, syncMs: Math.round(syncMs), slicedWorkMs: Math.round(r.stats.refineMs + r.stats.batchWorkMs), slices: slices.length, sliceP50: +slices[Math.floor(slices.length / 2)].toFixed(1), sliceP99: +slices[Math.floor(slices.length * 0.99)].toFixed(1), sliceMax: +slices[slices.length - 1].toFixed(1), over8: slices.filter((x) => x > 8.5).length, over50: slices.filter((x) => x > 50).length, maxEdgeMs: +r.stats.maxEdgeMs.toFixed(1), maxStepMs: +r.stats.maxStepMs.toFixed(1), batchSlices: r.stats.batchSlices, wallMs: Math.round(wall) };
   rows.push(row); console.log(JSON.stringify(row));
 }
 fs.mkdirSync("raw-c3b", { recursive: true });
-fs.writeFileSync(path.join("raw-c3b", "batch.json"), JSON.stringify(rows, null, 1));
+fs.mkdirSync(process.env.OUTDIR ?? "raw-c3b", { recursive: true }); fs.writeFileSync(path.join(process.env.OUTDIR ?? "raw-c3b", "batch.json"), JSON.stringify(rows, null, 1));
 process.exit(0);

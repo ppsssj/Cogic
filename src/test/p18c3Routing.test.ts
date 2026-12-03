@@ -2,6 +2,7 @@ import * as assert from "assert";
 import { bezierCommands } from "../shared/edgeRoute";
 import { CrossingGrid, ObstacleIndex, affectedRoutes, analyzeRoute, cornerMetrics, evaluateRoutes, nudgeChannels, nudgeSelected, refineRoute, routeBatch, selectAndNudgeSteps, selectRoutes, simplifyRoute, HYBRID, type RouteObstacle, type RouteEnds } from "../shared/obstacleRoute";
 import { flatten } from "../shared/pathGeometry";
+import { segmentsCross } from "../shared/geometryMetrics";
 import { ROUTING_CONFIG, RouteRefiner, parseEdgeRoutingMode, routeObstaclesOf } from "../shared/routeRefiner";
 import type { LayoutBox } from "../shared/layoutTransition";
 import type { Cmd } from "../shared/pathGeometry";
@@ -185,5 +186,28 @@ suite("P18-C3A selective obstacle-aware routing", () => {
     // live (P18-C3B probe): drawn header at x + 15, y + 13, 47 px high, content width ≤ min(90 %, 520)
     assert.ok(h.x <= 115 && h.y <= 213 && h.y + h.h >= 260 && h.x + h.w >= 100 + 15 + 0.9 * 400 - 15 && h.y >= 200, JSON.stringify(h));
     assert.deepStrictEqual(o.find((x) => x.id === "G")!.box, { x: 700, y: 200, w: 360, h: 174 });
+  });
+
+  test("C3C crossing grid: packed, versioned, stamped grid counts exactly what a brute-force pair test counts", () => {
+    let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const route = () => { const pts = [{ x: rnd() * 3000, y: rnd() * 2000 }]; for (let k = 0; k < 6; k++) {pts.push(k % 2 ? { x: pts[pts.length - 1].x, y: rnd() * 2000 } : { x: rnd() * 3000, y: pts[pts.length - 1].y });} if (rnd() < 0.3) {pts.push({ x: rnd() * 3000, y: rnd() * 2000 });} return pts; };
+    const lines = new Map<string, Array<{ x: number; y: number }>>();
+    const grid = new CrossingGrid();
+    for (let i = 0; i < 60; i++) { const id = `r${i}`; const l = route(); lines.set(id, l); grid.set(id, l); }
+    // replace and remove some (versioned entries must be ignored)
+    for (let i = 0; i < 15; i++) { const id = `r${i * 3}`; const l = route(); lines.set(id, l); grid.set(id, l); }
+    for (const id of ["r1", "r4"]) { lines.delete(id); grid.remove(id); }
+    const brute = (pts: Array<{ x: number; y: number }>, self: string) => { let n = 0; for (const [id, q] of lines) { if (id === self) {continue;} let hit = false; for (let a = 1; a < pts.length && !hit; a++) {for (let b = 1; b < q.length && !hit; b++) {if (segmentsCross(pts[a - 1], pts[a], q[b - 1], q[b])) {hit = true;}}} if (hit) {n++;} } return n; };
+    for (const [id, pts] of lines) {assert.strictEqual(grid.crossed(pts, id), brute(pts, id), id);}
+    const probe = route();
+    assert.strictEqual(grid.crossed(probe, "none"), brute(probe, "none"));
+  });
+
+  test("C3C header width: a reported drawn width narrows the header obstacle, never below the drawn header", () => {
+    const boxes = new Map<string, LayoutBox>([["F", { id: "F", parent: null, x: 100, y: 200, w: 900, h: 300, kind: "folderGroup" }]]);
+    const wide = routeObstaclesOf(boxes, new Map()).find((x) => x.id === "header:F")!.box;
+    const tight = routeObstaclesOf(boxes, new Map(), () => 140).find((x) => x.id === "header:F")!.box;
+    assert.ok(wide.w >= 520 && tight.w >= 140 && tight.w < 160, JSON.stringify({ wide, tight }));
+    assert.strictEqual(tight.x, wide.x);
   });
 });
