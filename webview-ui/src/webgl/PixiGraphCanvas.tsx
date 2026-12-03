@@ -38,6 +38,8 @@ declare global {
       geometry: () => ReturnType<GraphScene["debugGeometry"]>;
       /** P18-C1: canonical routes (world-space commands) per drawn edge. */
       routes?: () => ReturnType<GraphScene["debugRoutes"]>;
+      /** P18-D: labels and badges (world-space centre and size, declutter state). */
+      labels?: () => ReturnType<GraphScene["debugLabels"]>;
       /** P18-C1: geometry metrics of the drawn routes (for P18-C2 / C3). */
       metrics?: () => ReturnType<GraphScene["debugMetrics"]>;
       headerAt: (x: number, y: number) => string | null;
@@ -105,7 +107,7 @@ export function PixiGraphCanvas(props: Props) {
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
-        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y), requestRender: () => s.requestRender() };
+        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y), requestRender: () => s.requestRender() };
         setReady(true);
       })
       .catch((error) => {

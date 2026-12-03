@@ -82,12 +82,15 @@ import {
 } from "../../../src/shared/focusNeighborhood";
 import { classCardHeight, CLASS_ROWS, CODE_CARD } from "../../../src/shared/graphSizeSpec";
 import { isMemberHandle, portOffset, SAME_CARD_CLASS_TARGET, sameCardMemberTarget } from "../../../src/shared/edgeRoute";
-import { useRoutedPath, type EdgePortData } from "./routedEdge";
+import { useLabelPoint, useRoutedPath, type EdgePortData } from "./routedEdge";
 import { splitSymbolCaption, CAPTION_SEPARATOR } from "../../../src/shared/symbolCaption";
 import { ICON_STROKE_PX, symbolIconKind } from "../webgl/symbolIcons";
 import { SYMBOL_ICONS, type SymbolIconKind } from "../webgl/symbolIconSets";
 import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons";
-import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
+import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, routeObstaclesOf, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
+import { ObstacleIndex } from "../../../src/shared/obstacleRoute";
+import { labelPairKey } from "../../../src/shared/edgeLabel";
+import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
 import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths } from "../routeRefinerStore";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
@@ -1146,8 +1149,6 @@ function FlowMarker({ path }: { path: string }) {
   return <div ref={ref} className="cgFlowMarker" aria-hidden="true" />;
 }
 
-// Call and dataflow aggregates between the same groups meet at the same midpoint.
-const AGGREGATE_LABEL_OFFSET = 26;
 
 /** P18-B: a control relation (calls, constructs, references, updates) on the shared route (src/shared/edgeRoute.ts). */
 function ControlEdge(props: EdgeProps<DataflowEdgeData>) {
@@ -1159,7 +1160,11 @@ function DataflowEdge(props: EdgeProps<DataflowEdgeData>) {
   const { id, markerEnd, style, data } = props;
   // P18-B: the shared route: ports, member-row stubs, and lanes spread ALONG the border as in WebGL (P17-G.1a).
   // Until P18-B React Flow shifted every lane vertically, also at top / bottom handles (P18-A R-10).
-  const { d: edgePath, labelX, labelY } = useRoutedPath(props, "smoothstep");
+  const { d: edgePath } = useRoutedPath(props, "smoothstep");
+  // P18-D: the badge or label on the drawn route; a badge is sized by "<kind> ×<count>", a label by its text
+  const agg = data?.aggregate;
+  const at = useLabelPoint(id, edgePath, agg ? `${agg.kind} ×${agg.members.length}` : data?.label ?? null, data?.labelSlot, agg?.members.length ?? 1);
+  const labelX = at?.x ?? 0, labelY = at?.y ?? 0;
 
   return (
     <>
@@ -1170,12 +1175,7 @@ function DataflowEdge(props: EdgeProps<DataflowEdgeData>) {
         </EdgeLabelRenderer>
       ) : null}
       {data?.aggregate ? (
-        <AggregateBadge
-          data={data.aggregate}
-          x={labelX}
-          y={labelY}
-          offsetY={-AGGREGATE_LABEL_OFFSET}
-        />
+        <AggregateBadge data={data.aggregate} x={labelX} y={labelY} />
       ) : data?.label ? (
         <EdgeLabelRenderer>
           <div
@@ -1407,6 +1407,18 @@ function toReactFlowEdges(
     idx.sort((a, b) => span(a) - span(b) || (visibleEdges[a].id < visibleEdges[b].id ? -1 : 1)).forEach((i, lane) => sameCardLane.set(i, lane));
   }
 
+  // P18-D: labelled siblings between the same node pair get different preferred points on their routes
+  // (src/shared/edgeLabel.ts). Badges (aggregates) first, by kind then id, so a dataflow label that appears on focus
+  // never moves a badge; dataflow labels take the next slots.
+  const labelSlot = new Map<number, number>();
+  {
+    const byPair = new Map<string, number[]>();
+    visibleEdges.forEach((e, i) => { if (e.aggregated || e.kind === "dataflow") {const k = labelPairKey(e.source, e.target); byPair.set(k, [...(byPair.get(k) ?? []), i]);} });
+    for (const idx of byPair.values()) {
+      idx.sort((a, b) => Number(!visibleEdges[a].aggregated) - Number(!visibleEdges[b].aggregated) || (visibleEdges[a].kind < visibleEdges[b].kind ? -1 : visibleEdges[a].kind > visibleEdges[b].kind ? 1 : 0) || (visibleEdges[a].id < visibleEdges[b].id ? -1 : 1)).forEach((i, slot) => labelSlot.set(i, slot));
+    }
+  }
+
   return visibleEdges.map((e, edgeIndex) => {
     const label = e.label ?? e.kind;
     const isDataflow = e.kind === "dataflow";
@@ -1538,6 +1550,7 @@ function toReactFlowEdges(
         sourceMember: !ends[edgeIndex].sameCard && isMemberHandle(ends[edgeIndex].sourceHandle) ? true : undefined,
         targetMember: !ends[edgeIndex].sameCard && isMemberHandle(ends[edgeIndex].targetHandle) ? true : undefined,
         sameCardLane: sameCardLane.get(edgeIndex),
+        labelSlot: labelSlot.get(edgeIndex),
         ...(isDataflow
           ? {
               label: showDataflowLabel ? label : undefined,
@@ -3429,6 +3442,15 @@ export const CanvasPane = memo(function CanvasPane({
   if (!headerKeyRef.current || headerKeyRef.current.key !== headerSnapshot.key) headerKeyRef.current = { key: headerSnapshot.key, widths: headerSnapshot.widths };
   const headerWidthsForRouting = headerKeyRef.current.widths;
   const headersReady = headerSnapshot.missing === 0 || headerWaitOver;
+  // P18-D: what labels and badges avoid (cards, member rows, group headers at their drawn width, collapsed groups), for
+  // both renderers; one index per layout state (src/shared/edgeLabel.ts, labelPlacementStore).
+  const labelObstacleIndex = useMemo(
+    () => (layoutBoxes.size ? new ObstacleIndex(routeObstaclesOf(layoutBoxes, memberRows, (id) => headerWidthsForRouting.get(id))) : null),
+    [layoutBoxes, memberRows, headerWidthsForRouting],
+  );
+  useEffect(() => { setLabelObstacles(labelObstacleIndex); }, [labelObstacleIndex]);
+  // React Flow renders every element only for an export: then it places the labels in one pass like WebGL.
+  useEffect(() => { setLabelPlacementMode(renderAllForExport ? "global" : "edge"); }, [renderAllForExport]);
   const routeRefiner = useMemo(() => {
     if (edgeRoutingMode === "canonical" || !layoutBoxes.size || !headersReady) return null;
     const config = ROUTING_CONFIG[edgeRoutingMode];

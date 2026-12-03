@@ -28,6 +28,8 @@ import { injectFault } from "./fault";
 import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
 import { getRouteRefiner, reportHeaderWidth, scheduleRouteDrain, subscribeRouteRefiner } from "../routeRefinerStore";
+import { getLabelBlocked, labelObstaclesVersion, subscribeLabelPlacement } from "../labelPlacementStore";
+import { badgeSize, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
 import { ROUTE_HEADER_LEFT } from "../../../src/shared/routeRefiner";
 import type { Cmd } from "../../../src/shared/pathGeometry";
 import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
@@ -165,6 +167,8 @@ export type SceneStats = {
   transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number; breakdown: EdgeBreakdown; refines: number; refineMs: number; refineMaxMs: number };
   /** P18-C3C: frames that drew a refiner swap (its final routes): CPU edge rebuild (route keys, tessellation, mesh upload), render submit, whole frame */
   swap: { count: number; last: { rebuildMs: number; renderMs: number; frameMs: number; edges: number } | null; maxRebuildMs: number; maxRenderMs: number; maxFrameMs: number };
+  /** P18-D: the last label placement pass (labelled edges, ms) and how many passes ran */
+  labelPlacement?: { count: number; ms: number; passes: number };
 };
 
 /**
@@ -206,7 +210,6 @@ const SETTLE_MS = 180;
 // React Flow's default marker grey; WebGL draws an uncoloured arrowhead in the probed edge colour (P17-C.1), so the
 // head never outshines its edge. Kept for reference: React Flow still uses its own default.
 const DEFAULT_MARKER = "#b1b1b7";
-const AGGREGATE_LABEL_OFFSET = 26;
 
 function clamp(v: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, v));
@@ -281,6 +284,9 @@ export class GraphScene {
   private drawCalls = 0;
   private releaseRenderer: (() => void) | null = null;
   private edgeRebuildPending = false;
+  private labelPlacements = new Map<string, LabelPlacement>();
+  private labelPlaceKey = "";
+  private unsubscribeLabels: (() => void) | null = null;
   private swapBatches = 0;
   private swapRebuildMs: number | null = null;
   private nodesRebuildPending = false;
@@ -292,6 +298,8 @@ export class GraphScene {
     this.cb = cb;
     // P18-C3A: a new or progressed route refiner (hybrid routing) changes drawn routes: rebuild the edges once.
     this.unsubscribeRefiner = subscribeRouteRefiner(() => { this.edgeRebuildPending = true; this.requestRender(); });
+    // P18-D: new label obstacles (a new layout state) re-place the labels
+    this.unsubscribeLabels = subscribeLabelPlacement(() => { this.labelsRefreshPending = true; this.requestRender(); });
     this.probe = new StyleProbe(host);
     this.atlas = new Atlas(resolutionBucket(1, this.dpr));
     this.uiAtlas = new Atlas(resolutionBucket(1, this.dpr));
@@ -912,6 +920,8 @@ export class GraphScene {
       return l;
     };
     const labelSpecs: Array<Omit<LabelDisplay, "sprite">> = [];
+    // P18-D: labelled edges to place on their drawn routes (one pass per state, at rest)
+    const placeReq: Array<{ idx: number; item: LabelItem; key: string }> = [];
     let vertices = 0;
     const meshEntries: EdgeMeshEntry[] = [];
     const seenRoutes = new Set<string>();
@@ -938,7 +948,7 @@ export class GraphScene {
       const sa = handleAnchor(s, rightSideSourceOf(sHandle) ?? sHandle, this.probe);
       const ta = handleAnchor(t, rightSideSourceOf(tHandle) ?? tHandle, this.probe);
       if (!sa || !ta) continue;
-      const data = (e.data ?? {}) as EdgePortData & { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; marker?: boolean; aggregate?: AggregateData };
+      const data = (e.data ?? {}) as EdgePortData & { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; marker?: boolean; aggregate?: AggregateData; labelSlot?: number };
       const lane = data.lane ?? 0;
       // P18-B semantic anchors (src/shared/edgeRoute.ts): ports, member-row ends leaving the class card, same-card brackets.
       const sw = s.card?.w ?? s.w, tw = t.card?.w ?? t.w;
@@ -1057,7 +1067,8 @@ export class GraphScene {
         labelSpecs.push({
           x: geo.labelX,
           y: geo.labelY,
-          offsetY: isDataflow ? -AGGREGATE_LABEL_OFFSET : 0,
+          // P18-D: badges sit on their own route (placed below); the old fixed lift of dataflow badges is gone
+          offsetY: 0,
           // P17-F.1: badges scale with the world like nodes and edge labels (no screen-size floor when zoomed out).
           screenScale: false,
           w: p.w,
@@ -1072,6 +1083,7 @@ export class GraphScene {
           edgeId: e.id,
           alpha: (p.st.opacity < 1 ? p.st.opacity : info.muted && !info.selected ? 0.45 : 1) * fade,
         });
+        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: badgeSize(`${agg.kind} ×${agg.members.length}`), slot: data.labelSlot, priority: agg.members.length } });
       } else if (data.label) {
         const slot = this.probe.edgeLabelStyle();
         const text = data.label;
@@ -1094,6 +1106,7 @@ export class GraphScene {
           },
           alpha: (data.muted ? 0.28 : data.collapsedBridge ? 0.55 : 1) * fade,
         });
+        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: badgeSize(text), slot: data.labelSlot, priority: 1 } });
       }
     }
     for (const l of layers.values()) {
@@ -1118,6 +1131,19 @@ export class GraphScene {
       }
       this.stats.edgeVertices = vertices;
       work.graphics = work.contexts = layers.size * 3;
+    }
+    // P18-D: at rest, every label / badge on its drawn route (src/shared/edgeLabel.ts placeLabels): the same pass as the
+    // React Flow export. Reused while the routes, sizes and obstacles are unchanged (hover / focus / zoom never redo it).
+    // In a transition the route function's point is kept (no per-frame placement cost); the pass runs on the last frame.
+    if (!tr && placeReq.length) {
+      const tP = performance.now();
+      const key = `${labelObstaclesVersion()}#` + placeReq.map((r) => `${r.item.id}|${r.key}|${r.item.size.w}|${r.item.slot ?? 0}|${r.item.priority}`).join(";");
+      if (key !== this.labelPlaceKey) {
+        this.labelPlacements = placeLabels(placeReq.map((r) => r.item), getLabelBlocked());
+        this.labelPlaceKey = key;
+        this.stats.labelPlacement = { count: placeReq.length, ms: performance.now() - tP, passes: (this.stats.labelPlacement?.passes ?? 0) + 1 };
+      }
+      for (const r of placeReq) { const p = this.labelPlacements.get(r.item.id); if (p) { labelSpecs[r.idx].x = p.x; labelSpecs[r.idx].y = p.y; } }
     }
     const t1 = performance.now();
     this.rebuildLabels(labelSpecs);
@@ -1661,6 +1687,11 @@ export class GraphScene {
     return hit.type === "header" ? hit.node.id : null;
   }
 
+  /** P18-D: each label / badge in world space (centre, size), its edge, whether it is a badge and whether declutter hid it. */
+  debugLabels() {
+    return this.labels.map((l) => ({ edgeId: l.edgeId ?? null, x: l.x, y: l.y + l.offsetY, w: l.w, h: l.h, badge: Boolean(l.badge), count: l.badge?.info.count ?? null, covered: Boolean(l.covered) }));
+  }
+
   /** P18-C1: each drawn edge's canonical route (world-space M/L/Q/C commands) and label point, for parity checks. */
   debugRoutes() {
     return this.edges.map((e) => {
@@ -2057,6 +2088,7 @@ export class GraphScene {
 
   destroy() {
     this.unsubscribeRefiner?.();
+    this.unsubscribeLabels?.();
     this.unsubscribeRefiner = null;
     window.clearTimeout(this.refineTimer);
     this.unsubscribeSemantic?.();

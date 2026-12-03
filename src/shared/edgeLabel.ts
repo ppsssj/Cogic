@@ -1,0 +1,139 @@
+/**
+ * P18-D: where an edge's label or aggregate badge sits, on the route that is actually drawn (canonical or refined).
+ *
+ * Before P18-D both renderers used the route function's label point: the bezier's t = 0.5 point, React Flow's smooth-
+ * step centre (not always on the drawn line) or the same-card bracket's middle. With refined routing they kept the
+ * canonical point while drawing the refined route, so a badge could float away from its line.
+ *
+ * Now the point is chosen on the drawn polyline by arc length, deterministically:
+ *   - preferred fraction 0.5, shifted for the k-th labelled sibling between the same two nodes (`slot`), so badges of
+ *     different relation kinds between one pair do not stack on one point;
+ *   - candidates step outwards from it (±0.1 … ±0.3, clamped to 0.15 … 0.85);
+ *   - a candidate must keep ENDPOINT_CLEAR px of path from both ends (ports, member stubs, arrowheads), and its box must
+ *     not touch a card, member row, group header or collapsed group (`blocked` tests that, e.g. an ObstacleIndex);
+ *   - the first clear candidate wins; if none is clear, the one with the fewest touched obstacles (then the nearest
+ *     to the preferred fraction), reported as `clear: false`.
+ * The result depends only on the drawn commands, the label size, the slot and the obstacles: both renderers and the
+ * export get the same point for the same route. Nothing about the route, the nodes or the relations changes.
+ */
+import type { Cmd, Pt } from "./pathGeometry";
+
+export const ENDPOINT_CLEAR = 44;
+export const LABEL_PAD = 3;
+const SLOT_SHIFT = [0, -0.14, 0.14, -0.28, 0.28];
+const STEPS = [0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3];
+
+export type LabelBox = { x: number; y: number; w: number; h: number };
+export type LabelPlacement = { x: number; y: number; t: number; clear: boolean; hits: number };
+
+/** World size of an aggregate badge for its text (10 px bold, 8 px padding, 1 px border; what both renderers draw at zoom 1). */
+export function badgeSize(text: string): { w: number; h: number } {
+  return { w: Math.ceil(18 + 6.2 * text.length), h: 20 };
+}
+
+/**
+ * Points along the drawn commands by arc length, exactly on the curve: each Q / C is split into 8 parameter steps for
+ * the length table, and a point is evaluated with the curve's own formula at the interpolated parameter (no chord).
+ */
+function sampler(cmds: readonly Cmd[]) {
+  type Step = { a: Pt; len: number; acc: number; eval: (u: number) => Pt; u0: number; u1: number };
+  const steps: Step[] = [];
+  let cur: Pt = { x: 0, y: 0 }, total = 0;
+  const push = (from: Pt, to: Pt, f: (u: number) => Pt, u0: number, u1: number) => { const len = Math.hypot(to.x - from.x, to.y - from.y); steps.push({ a: from, len, acc: total, eval: f, u0, u1 }); total += len; };
+  for (const c of cmds) {
+    const p = c.p;
+    if (c.c === "M") { cur = { x: p[0], y: p[1] }; continue; }
+    if (c.c === "L") { const a = cur, b = { x: p[0], y: p[1] }; push(a, b, (u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }), 0, 1); cur = b; continue; }
+    const a = cur;
+    const f = c.c === "Q"
+      ? (u: number) => { const m = 1 - u; return { x: m * m * a.x + 2 * m * u * p[0] + u * u * p[2], y: m * m * a.y + 2 * m * u * p[1] + u * u * p[3] }; }
+      : (u: number) => { const m = 1 - u; return { x: m * m * m * a.x + 3 * m * m * u * p[0] + 3 * m * u * u * p[2] + u * u * u * p[4], y: m * m * m * a.y + 3 * m * m * u * p[1] + 3 * m * u * u * p[3] + u * u * u * p[5] }; };
+    let prev = a;
+    for (let k = 1; k <= 8; k++) { const q = f(k / 8); push(prev, q, f, (k - 1) / 8, k / 8); prev = q; }
+    cur = c.c === "Q" ? { x: p[2], y: p[3] } : { x: p[4], y: p[5] };
+  }
+  const at = (d: number): Pt => {
+    if (!steps.length) {return cur;}
+    if (d <= 0) {return steps[0].eval(steps[0].u0);}
+    if (d >= total) { const s = steps[steps.length - 1]; return s.eval(s.u1); }
+    let lo = 0, hi = steps.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (steps[m].acc <= d) {lo = m;} else {hi = m - 1;} }
+    const s = steps[lo]; const f = s.len ? (d - s.acc) / s.len : 0;
+    return s.eval(s.u0 + (s.u1 - s.u0) * f);
+  };
+  return { total, at };
+}
+
+export function labelPointOnPath(
+  cmds: readonly Cmd[],
+  size: { w: number; h: number },
+  opts: { slot?: number; blocked?: (box: LabelBox) => number } = {},
+): LabelPlacement {
+  const { total, at } = sampler(cmds);
+  const exact = (t: number) => at(t * total);
+  const centre = Math.min(0.85, Math.max(0.15, 0.5 + (SLOT_SHIFT[opts.slot ?? 0] ?? 0)));
+  const half = Math.max(size.w, size.h) / 2;
+  const clearEnds = total > 2 * (ENDPOINT_CLEAR + half);
+  let best: LabelPlacement | null = null;
+  for (const step of STEPS) {
+    const t = Math.min(0.85, Math.max(0.15, centre + step));
+    const d = t * total;
+    if (clearEnds && (d < ENDPOINT_CLEAR + half || total - d < ENDPOINT_CLEAR + half)) {continue;}
+    const p = at(d);
+    const box = { x: p.x - size.w / 2 - LABEL_PAD, y: p.y - size.h / 2 - LABEL_PAD, w: size.w + 2 * LABEL_PAD, h: size.h + 2 * LABEL_PAD };
+    const hits = opts.blocked ? opts.blocked(box) : 0;
+    if (hits === 0) { const q = exact(t); return { x: q.x, y: q.y, t, clear: true, hits: 0 }; }
+    if (!best || hits < best.hits) {best = { x: p.x, y: p.y, t, clear: false, hits };}
+  }
+  if (best) { const q = exact(best.t); return { ...best, x: q.x, y: q.y }; }
+  const q = exact(centre);
+  return { x: q.x, y: q.y, t: centre, clear: !opts.blocked, hits: 0 };
+}
+
+/** The `blocked` test over a set of obstacle boxes queried by area (e.g. ObstacleIndex.query). */
+export function obstacleCounter(query: (b: LabelBox) => ReadonlyArray<{ box: LabelBox; kind?: string }>) {
+  return (b: LabelBox) => {
+    let n = 0;
+    for (const o of query(b)) {
+      // expanded groups are containers, not drawn content: a label may sit inside one
+      if (o.kind === "group-open") {continue;}
+      if (b.x < o.box.x + o.box.w && o.box.x < b.x + b.w && b.y < o.box.y + o.box.h && o.box.y < b.y + b.h) {n++;}
+    }
+    return n;
+  };
+}
+
+export type LabelItem = { id: string; cmds: readonly Cmd[]; size: { w: number; h: number }; slot?: number; priority: number };
+
+/**
+ * P18-D (P2): every labelled edge of one drawn state in one pass, in a fixed order (priority, i.e. the member count,
+ * descending; then id). Each label is placed by `labelPointOnPath`, where the obstacles plus the labels placed before it
+ * count as blocked; so a badge avoids nodes, headers and earlier badges, and the badges with the most relations get
+ * the best spots. Deterministic: the same items give the same placements in any renderer. Placed boxes are kept in a
+ * 128 px grid (cost ≈ linear in the number of labels).
+ */
+export function placeLabels(items: readonly LabelItem[], blocked?: (box: LabelBox) => number): Map<string, LabelPlacement> {
+  const CELL = 128;
+  const grid = new Map<number, LabelBox[]>();
+  const key = (cx: number, cy: number) => (cx + 32768) * 65536 + (cy + 32768);
+  const cells = (b: LabelBox, f: (k: number) => void) => {
+    for (let cx = Math.floor(b.x / CELL); cx <= Math.floor((b.x + b.w) / CELL); cx++) {for (let cy = Math.floor(b.y / CELL); cy <= Math.floor((b.y + b.h) / CELL); cy++) {f(key(cx, cy));}}
+  };
+  const placedHits = (b: LabelBox) => {
+    const seen = new Set<LabelBox>(); let n = 0;
+    cells(b, (k) => { for (const o of grid.get(k) ?? []) { if (seen.has(o)) {continue;} seen.add(o); if (b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h) {n++;} } });
+    return n;
+  };
+  const out = new Map<string, LabelPlacement>();
+  const order = [...items].sort((a, b) => b.priority - a.priority || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const it of order) {
+    const p = labelPointOnPath(it.cmds, it.size, { slot: it.slot, blocked: (b) => (blocked ? blocked(b) : 0) + placedHits(b) });
+    out.set(it.id, p);
+    const box = { x: p.x - it.size.w / 2, y: p.y - it.size.h / 2, w: it.size.w, h: it.size.h };
+    cells(box, (k) => { const l = grid.get(k); if (l) {l.push(box);} else {grid.set(k, [box]);} });
+  }
+  return out;
+}
+
+/** The unordered node pair of a relation: labelled relations between the same pair are siblings (slot order). */
+export const labelPairKey = (source: string, target: string) => (source < target ? `${source}|${target}` : `${target}|${source}`);

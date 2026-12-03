@@ -1,10 +1,13 @@
 // P18-B: React Flow edges draw the same logical route as WebGL (src/shared/edgeRoute.ts). React Flow gives the handle
 // points; the port offsets, member-row stubs and same-card brackets come from the edge data computed once in
 // CanvasPane (toReactFlowEdges), and the card borders from React Flow's own node store.
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { useStore, type EdgeProps, type ReactFlowState } from "reactflow";
 import { commandsToPath, exitXFor, routeEdgeCommands, sameCardXFor, type RouteEnd, type RouteSpec, type Side } from "../../../src/shared/edgeRoute";
 import { getRouteRefiner, routeRefinerVersion, scheduleRouteDrain, subscribeRouteRefiner } from "../routeRefinerStore";
+import { labelPlacementFor, labelPlacementVersion, registerLabel, subscribeLabelPlacement, unregisterLabel } from "../labelPlacementStore";
+import { badgeSize } from "../../../src/shared/edgeLabel";
+import { parsePath, type Cmd } from "../../../src/shared/pathGeometry";
 
 /** Per-edge anchor data shared by both renderers (set in toReactFlowEdges). */
 export type EdgePortData = {
@@ -15,6 +18,8 @@ export type EdgePortData = {
   targetMember?: boolean;
   /** Same-card relation: its lane beside the card's right border. */
   sameCardLane?: number;
+  /** P18-D: the labelled edge's rank among labelled siblings between the same node pair (label placement). */
+  labelSlot?: number;
 };
 
 
@@ -44,7 +49,24 @@ export function useRoutedPath(p: EdgeProps<EdgePortData & { lane?: number }>, ki
     refiner.beginFrame();
     const r = refiner.route(p.id, null, () => canonical.cmds, source, target, spec.sameCardX !== undefined);
     if (refiner.pending) scheduleRouteDrain();
-    return { d: commandsToPath(r.cmds), labelX: canonical.labelX, labelY: canonical.labelY };
+    return { d: commandsToPath(r.cmds), cmds: r.cmds as Cmd[], labelX: canonical.labelX, labelY: canonical.labelY };
   }
-  return { d: commandsToPath(canonical.cmds), labelX: canonical.labelX, labelY: canonical.labelY };
+  return { d: commandsToPath(canonical.cmds), cmds: canonical.cmds, labelX: canonical.labelX, labelY: canonical.labelY };
+}
+
+/**
+ * P18-D: where this edge's label or badge sits, on the route actually drawn (src/shared/edgeLabel.ts). `text` sizes the
+ * label (an aggregate's "<kind> ×<count>", or the dataflow label); `priority` is its member count. Null `text`: no label.
+ */
+export function useLabelPoint(id: string, d: string, text: string | null, slot: number | undefined, priority: number) {
+  useSyncExternalStore(subscribeLabelPlacement, labelPlacementVersion);
+  const key = `${d}|${text ?? ""}|${slot ?? 0}|${priority}`;
+  // The drawn route is rebuilt from its path string (2-decimal rounding: ≤ 0.01 px from the commands WebGL places on).
+  const item = useMemo(() => (text === null ? null : { id, cmds: parsePath(d), size: badgeSize(text), slot, priority }), [id, d, text, slot, priority]);
+  useLayoutEffect(() => {
+    if (!item) {return;}
+    registerLabel(item, key);
+    return () => unregisterLabel(id);
+  }, [id, item, key]);
+  return item ? labelPlacementFor(item, key) : null;
 }
