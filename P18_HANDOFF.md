@@ -1,3 +1,35 @@
+# P18-C3B — resumable refined batch, header obstacle fix, local layout lab (handoff)
+
+**Branch and base:** `feat/p18c3b-local-layout` from #95 (`2baf510`). Draft PR onto
+`feat/p18c3a2-routing-refinement`.
+
+**Default unchanged** (`canonical`); no node moves in the product. Docs: `docs/p18/p18c3b/` (REPORT.md first).
+
+## Verdicts: **BATCH_FIX_PARTIAL** · **LOCAL_LAYOUT_PARTIAL**
+
+- **Phase 1 — resumable batch.**
+  - `selectRoutes`, `nudgeChannels` and `nudgeSelected` are step generators, driven by the refiner within its idle
+    slices. A stale job (an edge first seen mid-job) restarts; the swap still happens once.
+  - Identical to the synchronous batch on every edge of 8 graphs.
+  - Live: 0 long tasks above 50 ms on 9 graphs.
+  - Open: slices are 8 ms plus one step (≤ 18.7 ms live); one step on the full headless vite graph takes 108 ms; the
+    swap frame was not timed separately.
+- **§13 — the typeorm through-node regression.**
+  - Cause: the routing model placed headers in the compatibility style (a centred pill); `.cgDesign` draws them
+    inside the group at its top-left.
+  - Fixed with the width's upper bound. Typeorm refined: 4 → 0 through-node edges, 49 → 0 fallbacks.
+  - Refined now raises through-node edges on no graph.
+- **Phase 2 — local layout (lab only).**
+  - L1–L4 moves under hard constraints with incremental Δ, validated against full recomputation.
+  - At the pre-registered 10 s budget: −0.2 … −10 % through-node edges with canonical routes; nothing on the new
+    holdout; nothing within 500 ms on any graph.
+  - Layout + refined beats refined alone by ≤ 4.6 points.
+  - Not proposed for the product.
+- **Next (C3C):** refined routing's overlap and bends (channel-aware detours, lanes, bundling), the remaining long
+  steps, drawn header widths. See `docs/p18/p18c3b/P18-C3C-HANDOFF.md`.
+
+---
+
 # P18-C3A2 — Hybrid routing quality refinement (handoff)
 
 **Branch and base:**

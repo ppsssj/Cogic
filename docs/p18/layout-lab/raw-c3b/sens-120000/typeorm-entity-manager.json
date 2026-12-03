@@ -1,0 +1,253 @@
+{
+ "graph": "typeorm-entity-manager",
+ "role": "holdout-c3a2",
+ "edges": 503,
+ "searchMs": 128804,
+ "evaluated": 68,
+ "rejectedIllegal": 63,
+ "rejectedPolicy": 60,
+ "accepted": [
+  {
+   "round": 1,
+   "kind": "L1 translate",
+   "target": ":/dev/p11/projects/typeorm/packages/typeorm/src/query-runner",
+   "moves": [
+    [
+     ":/dev/p11/projects/typeorm/packages/typeorm/src/query-runner",
+     -128,
+     0
+    ]
+   ],
+   "dThrough": -4,
+   "dCross": -320,
+   "dLenPct": -0.03,
+   "atMs": 128699
+  }
+ ],
+ "checkpoints": {
+  "50": 0,
+  "100": 0,
+  "250": 0,
+  "500": 0,
+  "2000": 0,
+  "10000": 0,
+  "30000": 0,
+  "60000": 0,
+  "120000": 0
+ },
+ "validation": [
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -284
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -284
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 61
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 61
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -1
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -1
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 0
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 0
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -490
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -490
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -1,
+    "dCross": 62
+   },
+   "fullDelta": {
+    "dThrough": -1,
+    "dCross": 62
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 1
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 1
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -4
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -4
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 1,
+    "dCross": -654
+   },
+   "fullDelta": {
+    "dThrough": -41,
+    "dCross": -654
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -4,
+    "dCross": -52
+   },
+   "fullDelta": {
+    "dThrough": -4,
+    "dCross": -52
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 5
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 5
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 1,
+    "dCross": -1
+   },
+   "fullDelta": {
+    "dThrough": 1,
+    "dCross": -1
+   }
+  }
+ ],
+ "hard": {
+  "legalAll": true,
+  "sizesSame": true,
+  "relationsSame": true
+ },
+ "moved": 8,
+ "displacement": {
+  "mean": 128,
+  "max": 128
+ },
+ "results": {
+  "L0-R0": {
+   "through": 288,
+   "intersections": 629,
+   "crossings": 28400,
+   "overlap": 939855,
+   "length": 2038413,
+   "median": 4186,
+   "p95": 6947,
+   "bends": 156,
+   "corners": 767,
+   "hits": {
+    "card": 330,
+    "row": 0,
+    "header": 299,
+    "group": 0,
+    "own": 1032
+   },
+   "area": 70603578,
+   "ms": 7220
+  },
+  "L0-R3q": {
+   "through": 240,
+   "intersections": 527,
+   "crossings": 27968,
+   "overlap": 1073883,
+   "length": 2096997,
+   "median": 4242,
+   "p95": 7087,
+   "bends": 391,
+   "corners": 864,
+   "hits": {
+    "card": 261,
+    "row": 0,
+    "header": 266,
+    "group": 0,
+    "own": 954
+   },
+   "area": 70603578,
+   "ms": 8033
+  },
+  "Lopt-R0": {
+   "through": 284,
+   "intersections": 750,
+   "crossings": 28080,
+   "overlap": 936647,
+   "length": 2037763,
+   "median": 4186,
+   "p95": 6947,
+   "bends": 156,
+   "corners": 767,
+   "hits": {
+    "card": 402,
+    "row": 0,
+    "header": 348,
+    "group": 0,
+    "own": 1111
+   },
+   "area": 70603578,
+   "ms": 7498
+  },
+  "Lopt-R3q": {
+   "through": 238,
+   "intersections": 649,
+   "crossings": 27693,
+   "overlap": 1054734,
+   "length": 2093630,
+   "median": 4224,
+   "p95": 7087,
+   "bends": 383,
+   "corners": 860,
+   "hits": {
+    "card": 338,
+    "row": 0,
+    "header": 311,
+    "group": 0,
+    "own": 1033
+   },
+   "area": 70603578,
+   "ms": 8132
+  }
+ },
+ "peakRssMB": 577
+}

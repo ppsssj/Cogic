@@ -1,0 +1,470 @@
+{
+ "name": "synthetic-650",
+ "file": "src/main.ts",
+ "depth": "3",
+ "firstDrawMs": 1227,
+ "modes": {
+  "canonical": {
+   "status": {
+    "mode": "canonical",
+    "stats": null
+   },
+   "settleMs": 221,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 16
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 130,
+      "crossings": 1959,
+      "intersectingEdges": 9,
+      "intersections": 9,
+      "bends": 58,
+      "totalLength": 120765,
+      "overlapLength": 71927
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1524,
+      "h": 1206,
+      "area": 1837944
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 11,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5056008623922009,
+     "shot": "synthetic-650-symbol-canonical.png",
+     "positions": {
+      "folder:c:/dev/p13/p18-data/fixture-650/src": [
+       0,
+       0,
+       1524,
+       1206
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f0": [
+       600,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f1": [
+       1130,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f2": [
+       34,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f3": [
+       564,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f4": [
+       1094,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f5": [
+       34,
+       998,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f6": [
+       564,
+       998,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f7": [
+       1094,
+       998,
+       360,
+       174
+      ],
+      "file:c:/dev/p13/p18-data/fixture-650/src/main.ts:0": [
+       34,
+       122,
+       396,
+       342
+      ],
+      "function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264": [
+       62,
+       246,
+       260,
+       96
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 128,
+      "crossings": 2057,
+      "intersectingEdges": 26,
+      "intersections": 27,
+      "bends": 64,
+      "totalLength": 110425,
+      "overlapLength": 66283
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1040,
+      "area": 1547520
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "synthetic-650-file-canonical.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 128,
+      "crossings": 2057,
+      "intersectingEdges": 26,
+      "intersections": 27,
+      "bends": 64,
+      "totalLength": 110425,
+      "overlapLength": 66283
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1040,
+      "area": 1547520
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "synthetic-650-folder-canonical.png"
+    }
+   }
+  },
+  "refined": {
+   "status": {
+    "mode": "refined",
+    "stats": {
+     "reuse": 59,
+     "samecard": 0,
+     "detour": 47,
+     "search": 22,
+     "fallback": 2,
+     "kept": 0,
+     "known": 130,
+     "queued": 0,
+     "batches": 1,
+     "guardRejected": 36,
+     "lostHitReduction": 104,
+     "nudgeApplied": 19,
+     "nudgeFailed": {
+      "no shared channel": 5,
+      "more crossings": 7,
+      "clearance": 2
+     },
+     "refineMs": 24.90000009536743,
+     "maxEdgeMs": 1.2999999523162842,
+     "maxSliceMs": 8.899999856948853,
+     "batchMs": 180.29999995231628,
+     "createdAt": 24528.400000095367,
+     "settledAt": 24812.900000095367,
+     "obstacles": 19,
+     "batchSlices": 8,
+     "batchWorkMs": 63.99999976158142,
+     "maxStepMs": 3.4000000953674316,
+     "restarts": 0,
+     "slicesOver8": 6,
+     "slicesOver50": 0,
+     "pending": 0
+    }
+   },
+   "settleMs": 1571,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 18
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 130,
+      "crossings": 1854,
+      "intersectingEdges": 4,
+      "intersections": 4,
+      "bends": 172,
+      "totalLength": 126877,
+      "overlapLength": 88763
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1524,
+      "h": 1206,
+      "area": 1837944
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 11,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 59,
+       "samecard": 0,
+       "detour": 47,
+       "search": 22,
+       "fallback": 2,
+       "kept": 0,
+       "known": 130,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 36,
+       "lostHitReduction": 104,
+       "nudgeApplied": 19,
+       "nudgeFailed": {
+        "no shared channel": 5,
+        "more crossings": 7,
+        "clearance": 2
+       },
+       "refineMs": 24.90000009536743,
+       "maxEdgeMs": 1.2999999523162842,
+       "maxSliceMs": 8.899999856948853,
+       "batchMs": 180.29999995231628,
+       "createdAt": 24528.400000095367,
+       "settledAt": 24812.900000095367,
+       "obstacles": 19,
+       "batchSlices": 8,
+       "batchWorkMs": 63.99999976158142,
+       "maxStepMs": 3.4000000953674316,
+       "restarts": 0,
+       "slicesOver8": 6,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5056008623922009,
+     "shot": "synthetic-650-symbol-refined.png",
+     "positions": {
+      "folder:c:/dev/p13/p18-data/fixture-650/src": [
+       0,
+       0,
+       1524,
+       1206
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f0": [
+       600,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f1": [
+       1130,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f2": [
+       34,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f3": [
+       564,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f4": [
+       1094,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f5": [
+       34,
+       998,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f6": [
+       564,
+       998,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f7": [
+       1094,
+       998,
+       360,
+       174
+      ],
+      "file:c:/dev/p13/p18-data/fixture-650/src/main.ts:0": [
+       34,
+       122,
+       396,
+       342
+      ],
+      "function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264": [
+       62,
+       246,
+       260,
+       96
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 128,
+      "crossings": 2026,
+      "intersectingEdges": 13,
+      "intersections": 14,
+      "bends": 170,
+      "totalLength": 116538,
+      "overlapLength": 84635
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1040,
+      "area": 1547520
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 57,
+       "samecard": 0,
+       "detour": 47,
+       "search": 24,
+       "fallback": 0,
+       "kept": 0,
+       "known": 128,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 34,
+       "lostHitReduction": 96,
+       "nudgeApplied": 25,
+       "nudgeFailed": {
+        "clearance": 4,
+        "no shared channel": 5,
+        "more crossings": 3
+       },
+       "refineMs": 18.899999618530273,
+       "maxEdgeMs": 0.7999999523162842,
+       "maxSliceMs": 9.899999856948853,
+       "batchMs": 175.29999995231628,
+       "createdAt": 31830,
+       "settledAt": 32321.400000095367,
+       "obstacles": 19,
+       "batchSlices": 8,
+       "batchWorkMs": 57.80000019073486,
+       "maxStepMs": 4.699999809265137,
+       "restarts": 0,
+       "slicesOver8": 5,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "synthetic-650-file-refined.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 128,
+      "crossings": 2026,
+      "intersectingEdges": 13,
+      "intersections": 14,
+      "bends": 170,
+      "totalLength": 116538,
+      "overlapLength": 84635
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1040,
+      "area": 1547520
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 0,
+       "samecard": 0,
+       "detour": 0,
+       "search": 0,
+       "fallback": 0,
+       "kept": 128,
+       "known": 128,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 34,
+       "lostHitReduction": 96,
+       "nudgeApplied": 25,
+       "nudgeFailed": {
+        "clearance": 4,
+        "no shared channel": 5,
+        "more crossings": 3
+       },
+       "refineMs": 0,
+       "maxEdgeMs": 0,
+       "maxSliceMs": 8.599999904632568,
+       "batchMs": 153.40000009536743,
+       "createdAt": 36598.40000009537,
+       "settledAt": 36774.40000009537,
+       "obstacles": 19,
+       "batchSlices": 7,
+       "batchWorkMs": 50.90000009536743,
+       "maxStepMs": 2,
+       "restarts": 0,
+       "slicesOver8": 4,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "synthetic-650-folder-refined.png"
+    }
+   }
+  }
+ }
+}

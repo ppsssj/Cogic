@@ -1,0 +1,233 @@
+{
+ "graph": "synthetic-650",
+ "role": "tuning",
+ "edges": 1266,
+ "searchMs": 10348,
+ "evaluated": 29,
+ "rejectedIllegal": 33,
+ "rejectedPolicy": 29,
+ "accepted": [],
+ "checkpoints": {
+  "50": 0,
+  "100": 0,
+  "250": 0,
+  "500": 0,
+  "2000": 0,
+  "10000": 0
+ },
+ "validation": [
+  {
+   "inc": {
+    "dThrough": 2,
+    "dCross": 143
+   },
+   "fullDelta": {
+    "dThrough": 2,
+    "dCross": 143
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 179
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 179
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 2,
+    "dCross": 134
+   },
+   "fullDelta": {
+    "dThrough": 2,
+    "dCross": 134
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 1,
+    "dCross": 131
+   },
+   "fullDelta": {
+    "dThrough": 1,
+    "dCross": 131
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 3,
+    "dCross": 106
+   },
+   "fullDelta": {
+    "dThrough": 3,
+    "dCross": 106
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 8,
+    "dCross": 164
+   },
+   "fullDelta": {
+    "dThrough": 8,
+    "dCross": 164
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 5,
+    "dCross": 44
+   },
+   "fullDelta": {
+    "dThrough": 5,
+    "dCross": 44
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 192
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 192
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 67
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 67
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 44
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 44
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -6
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -6
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 4,
+    "dCross": 58
+   },
+   "fullDelta": {
+    "dThrough": 4,
+    "dCross": 58
+   }
+  }
+ ],
+ "hard": {
+  "legalAll": true,
+  "sizesSame": true,
+  "relationsSame": true
+ },
+ "moved": 0,
+ "displacement": {
+  "mean": 0,
+  "max": 0
+ },
+ "results": {
+  "L0-R0": {
+   "through": 1138,
+   "intersections": 7482,
+   "crossings": 218749,
+   "overlap": 3856713,
+   "length": 6167126,
+   "median": 4548,
+   "p95": 9177,
+   "bends": 28,
+   "corners": 1818,
+   "hits": {
+    "card": 5621,
+    "row": 0,
+    "header": 1861,
+    "group": 0,
+    "own": 247
+   },
+   "area": 67437384,
+   "ms": 9846
+  },
+  "L0-R3q": {
+   "through": 760,
+   "intersections": 5130,
+   "crossings": 205556,
+   "overlap": 4358799,
+   "length": 6323869,
+   "median": 4693,
+   "p95": 9201,
+   "bends": 1696,
+   "corners": 2123,
+   "hits": {
+    "card": 3903,
+    "row": 0,
+    "header": 1227,
+    "group": 0,
+    "own": 181
+   },
+   "area": 67437384,
+   "ms": 11329
+  },
+  "Lopt-R0": {
+   "through": 1138,
+   "intersections": 7482,
+   "crossings": 218749,
+   "overlap": 3856713,
+   "length": 6167126,
+   "median": 4548,
+   "p95": 9177,
+   "bends": 28,
+   "corners": 1818,
+   "hits": {
+    "card": 5621,
+    "row": 0,
+    "header": 1861,
+    "group": 0,
+    "own": 247
+   },
+   "area": 67437384,
+   "ms": 12389
+  },
+  "Lopt-R3q": {
+   "through": 760,
+   "intersections": 5130,
+   "crossings": 205556,
+   "overlap": 4358799,
+   "length": 6323869,
+   "median": 4693,
+   "p95": 9201,
+   "bends": 1696,
+   "corners": 2123,
+   "hits": {
+    "card": 3903,
+    "row": 0,
+    "header": 1227,
+    "group": 0,
+    "own": 181
+   },
+   "area": 67437384,
+   "ms": 13936
+  }
+ },
+ "peakRssMB": 963
+}

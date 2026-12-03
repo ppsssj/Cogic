@@ -1,0 +1,478 @@
+{
+ "name": "demo-d1",
+ "file": "src/app/checkout.ts",
+ "depth": "1",
+ "firstDrawMs": 655,
+ "modes": {
+  "canonical": {
+   "status": {
+    "mode": "canonical",
+    "stats": null
+   },
+   "settleMs": 236,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 16
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 30,
+      "crossings": 120,
+      "intersectingEdges": 5,
+      "intersections": 9,
+      "bends": 10,
+      "totalLength": 19578,
+      "overlapLength": 2741
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1440,
+      "area": 2142720
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 12,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "demo-d1-symbol-canonical.png",
+     "positions": {
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src": [
+       0,
+       0,
+       1488,
+       1440
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app": [
+       34,
+       122,
+       804,
+       576
+      ],
+      "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0": [
+       68,
+       244,
+       736,
+       420
+      ],
+      "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574": [
+       436,
+       368,
+       260,
+       236
+      ],
+      "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376": [
+       96,
+       368,
+       260,
+       96
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart": [
+       1008,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory": [
+       34,
+       878,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications": [
+       564,
+       878,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders": [
+       1094,
+       878,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments": [
+       34,
+       1232,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing": [
+       564,
+       1232,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping": [
+       1094,
+       1232,
+       360,
+       174
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 17,
+      "crossings": 47,
+      "intersectingEdges": 3,
+      "intersections": 3,
+      "bends": 4,
+      "totalLength": 12401,
+      "overlapLength": 2015
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1548,
+      "h": 1196,
+      "area": 1851408
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.4977620893318567,
+     "shot": "demo-d1-file-canonical.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 17,
+      "crossings": 57,
+      "intersectingEdges": 8,
+      "intersections": 9,
+      "bends": 0,
+      "totalLength": 12845,
+      "overlapLength": 3628
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 958,
+      "h": 1392,
+      "area": 1333536
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 9,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5426416256157635,
+     "shot": "demo-d1-folder-canonical.png"
+    }
+   }
+  },
+  "refined": {
+   "status": {
+    "mode": "refined",
+    "stats": {
+     "reuse": 14,
+     "samecard": 3,
+     "detour": 10,
+     "search": 1,
+     "fallback": 2,
+     "kept": 0,
+     "known": 30,
+     "queued": 0,
+     "batches": 1,
+     "guardRejected": 1,
+     "lostHitReduction": 5,
+     "nudgeApplied": 7,
+     "nudgeFailed": {
+      "clearance": 1,
+      "no shared channel": 1,
+      "more crossings": 1
+     },
+     "refineMs": 9.100000143051147,
+     "maxEdgeMs": 2.4000000953674316,
+     "maxSliceMs": 8.700000047683716,
+     "batchMs": 31.59999990463257,
+     "createdAt": 23415,
+     "settledAt": 23492.89999985695,
+     "obstacles": 21,
+     "batchSlices": 2,
+     "batchWorkMs": 14.799999952316284,
+     "maxStepMs": 1.5999999046325684,
+     "restarts": 0,
+     "slicesOver8": 1,
+     "slicesOver50": 0,
+     "pending": 0
+    }
+   },
+   "settleMs": 1526,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 18
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 30,
+      "crossings": 116,
+      "intersectingEdges": 1,
+      "intersections": 1,
+      "bends": 55,
+      "totalLength": 21533,
+      "overlapLength": 5549
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1440,
+      "area": 2142720
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 12,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 14,
+       "samecard": 3,
+       "detour": 10,
+       "search": 1,
+       "fallback": 2,
+       "kept": 0,
+       "known": 30,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 1,
+       "lostHitReduction": 5,
+       "nudgeApplied": 7,
+       "nudgeFailed": {
+        "clearance": 1,
+        "no shared channel": 1,
+        "more crossings": 1
+       },
+       "refineMs": 9.100000143051147,
+       "maxEdgeMs": 2.4000000953674316,
+       "maxSliceMs": 8.700000047683716,
+       "batchMs": 31.59999990463257,
+       "createdAt": 23415,
+       "settledAt": 23492.89999985695,
+       "obstacles": 21,
+       "batchSlices": 2,
+       "batchWorkMs": 14.799999952316284,
+       "maxStepMs": 1.5999999046325684,
+       "restarts": 0,
+       "slicesOver8": 1,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "demo-d1-symbol-refined.png",
+     "positions": {
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src": [
+       0,
+       0,
+       1488,
+       1440
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app": [
+       34,
+       122,
+       804,
+       576
+      ],
+      "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0": [
+       68,
+       244,
+       736,
+       420
+      ],
+      "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574": [
+       436,
+       368,
+       260,
+       236
+      ],
+      "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376": [
+       96,
+       368,
+       260,
+       96
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart": [
+       1008,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory": [
+       34,
+       878,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications": [
+       564,
+       878,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders": [
+       1094,
+       878,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments": [
+       34,
+       1232,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing": [
+       564,
+       1232,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping": [
+       1094,
+       1232,
+       360,
+       174
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 17,
+      "crossings": 47,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 31,
+      "totalLength": 13223,
+      "overlapLength": 4285
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1548,
+      "h": 1196,
+      "area": 1851408
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 10,
+       "samecard": 0,
+       "detour": 6,
+       "search": 1,
+       "fallback": 0,
+       "kept": 0,
+       "known": 17,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 1,
+       "lostHitReduction": 1,
+       "nudgeApplied": 5,
+       "nudgeFailed": {
+        "more crossings": 1
+       },
+       "refineMs": 5,
+       "maxEdgeMs": 1.7000000476837158,
+       "maxSliceMs": 8.199999809265137,
+       "batchMs": 25.40000009536743,
+       "createdAt": 30608.099999904633,
+       "settledAt": 30901.200000047684,
+       "obstacles": 18,
+       "batchSlices": 2,
+       "batchWorkMs": 8.400000095367432,
+       "maxStepMs": 2.5,
+       "restarts": 0,
+       "slicesOver8": 1,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.4977620893318567,
+     "shot": "demo-d1-file-refined.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 17,
+      "crossings": 37,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 36,
+      "totalLength": 14642,
+      "overlapLength": 9586
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 958,
+      "h": 1392,
+      "area": 1333536
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 9,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 8,
+       "samecard": 0,
+       "detour": 5,
+       "search": 4,
+       "fallback": 0,
+       "kept": 0,
+       "known": 17,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 0,
+       "lostHitReduction": 0,
+       "nudgeApplied": 7,
+       "nudgeFailed": {
+        "no shared channel": 2
+       },
+       "refineMs": 8.200000047683716,
+       "maxEdgeMs": 1.6000001430511475,
+       "maxSliceMs": 8.099999904632568,
+       "batchMs": 27.200000047683716,
+       "createdAt": 35279.59999990463,
+       "settledAt": 35594.89999985695,
+       "obstacles": 17,
+       "batchSlices": 2,
+       "batchWorkMs": 10.799999952316284,
+       "maxStepMs": 3.9000000953674316,
+       "restarts": 0,
+       "slicesOver8": 1,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5426416256157635,
+     "shot": "demo-d1-folder-refined.png"
+    }
+   }
+  }
+ }
+}

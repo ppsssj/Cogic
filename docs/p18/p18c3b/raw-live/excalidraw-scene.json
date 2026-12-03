@@ -1,0 +1,658 @@
+{
+ "name": "excalidraw-scene",
+ "file": "src/Scene.ts",
+ "depth": "2",
+ "firstDrawMs": 3324,
+ "modes": {
+  "canonical": {
+   "status": {
+    "mode": "canonical",
+    "stats": null
+   },
+   "settleMs": 241,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 21
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 138,
+      "crossings": 2591,
+      "intersectingEdges": 49,
+      "intersections": 202,
+      "bends": 44,
+      "totalLength": 218771,
+      "overlapLength": 80341
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 3418,
+      "h": 3302,
+      "area": 11286236
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 27,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.22543467357686198,
+     "shot": "excalidraw-scene-symbol-canonical.png",
+     "positions": {
+      "folder:c:/dev/p11/projects/excalidraw/node_modules/@types/lodash/common": [
+       0,
+       0,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/common/src": [
+       580,
+       0,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/element/src": [
+       0,
+       394,
+       2838,
+       2514
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/bounds.ts": [
+       34,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/elbowArrow.ts": [
+       524,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0": [
+       1014,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/frame.ts": [
+       1504,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:0": [
+       1994,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:0": [
+       2484,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0": [
+       34,
+       872,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:0": [
+       524,
+       872,
+       1076,
+       1646
+      ],
+      "interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:990": [
+       1232,
+       996,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:1028": [
+       552,
+       996,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:1074": [
+       1232,
+       1186,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:1165": [
+       552,
+       1186,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2098": [
+       552,
+       1376,
+       260,
+       236
+      ],
+      "interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2816": [
+       552,
+       1644,
+       260,
+       96
+      ],
+      "class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896": [
+       892,
+       996,
+       260,
+       1462
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0": [
+       1770,
+       872,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts": [
+       2260,
+       872,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/sizeHelpers.ts": [
+       34,
+       2698,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/textElement.ts": [
+       524,
+       2698,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:0": [
+       1014,
+       2698,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0": [
+       1504,
+       2698,
+       320,
+       176
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/excalidraw": [
+       3058,
+       394,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/fractional-indexing/src": [
+       0,
+       3128,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/math/src": [
+       580,
+       3128,
+       360,
+       174
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 80,
+      "crossings": 925,
+      "intersectingEdges": 17,
+      "intersections": 21,
+      "bends": 14,
+      "totalLength": 108853,
+      "overlapLength": 38033
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 2528,
+      "h": 2150,
+      "area": 5435200
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 20,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.30480051989150087,
+     "shot": "excalidraw-scene-file-canonical.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 11,
+      "crossings": 14,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 2,
+      "totalLength": 6162,
+      "overlapLength": 364
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 940,
+      "h": 962,
+      "area": 904280
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 6,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.7851945351945352,
+     "shot": "excalidraw-scene-folder-canonical.png"
+    }
+   }
+  },
+  "refined": {
+   "status": {
+    "mode": "refined",
+    "stats": {
+     "reuse": 31,
+     "samecard": 19,
+     "detour": 42,
+     "search": 13,
+     "fallback": 33,
+     "kept": 0,
+     "known": 138,
+     "queued": 0,
+     "batches": 1,
+     "guardRejected": 16,
+     "lostHitReduction": 52,
+     "nudgeApplied": 29,
+     "nudgeFailed": {
+      "no shared channel": 3,
+      "clearance": 3,
+      "more crossings": 4
+     },
+     "refineMs": 62.899999380111694,
+     "maxEdgeMs": 3.200000047683716,
+     "maxSliceMs": 12.400000095367432,
+     "batchMs": 362.7999999523163,
+     "createdAt": 26600.200000047684,
+     "settledAt": 27173.200000047684,
+     "obstacles": 68,
+     "batchSlices": 15,
+     "batchWorkMs": 127.40000057220459,
+     "maxStepMs": 9.900000095367432,
+     "restarts": 0,
+     "slicesOver8": 18,
+     "slicesOver50": 0,
+     "pending": 0
+    }
+   },
+   "settleMs": 1552,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 19
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 138,
+      "crossings": 2245,
+      "intersectingEdges": 25,
+      "intersections": 107,
+      "bends": 198,
+      "totalLength": 231979,
+      "overlapLength": 106348
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 3418,
+      "h": 3302,
+      "area": 11286236
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 27,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 31,
+       "samecard": 19,
+       "detour": 42,
+       "search": 13,
+       "fallback": 33,
+       "kept": 0,
+       "known": 138,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 16,
+       "lostHitReduction": 52,
+       "nudgeApplied": 29,
+       "nudgeFailed": {
+        "no shared channel": 3,
+        "clearance": 3,
+        "more crossings": 4
+       },
+       "refineMs": 62.899999380111694,
+       "maxEdgeMs": 3.200000047683716,
+       "maxSliceMs": 12.400000095367432,
+       "batchMs": 362.7999999523163,
+       "createdAt": 26600.200000047684,
+       "settledAt": 27173.200000047684,
+       "obstacles": 68,
+       "batchSlices": 15,
+       "batchWorkMs": 127.40000057220459,
+       "maxStepMs": 9.900000095367432,
+       "restarts": 0,
+       "slicesOver8": 18,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.22543467357686198,
+     "shot": "excalidraw-scene-symbol-refined.png",
+     "positions": {
+      "folder:c:/dev/p11/projects/excalidraw/node_modules/@types/lodash/common": [
+       0,
+       0,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/common/src": [
+       580,
+       0,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/element/src": [
+       0,
+       394,
+       2838,
+       2514
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/bounds.ts": [
+       34,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/elbowArrow.ts": [
+       524,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0": [
+       1014,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/frame.ts": [
+       1504,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:0": [
+       1994,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:0": [
+       2484,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0": [
+       34,
+       872,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:0": [
+       524,
+       872,
+       1076,
+       1646
+      ],
+      "interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:990": [
+       1232,
+       996,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:1028": [
+       552,
+       996,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:1074": [
+       1232,
+       1186,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:1165": [
+       552,
+       1186,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2098": [
+       552,
+       1376,
+       260,
+       236
+      ],
+      "interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2816": [
+       552,
+       1644,
+       260,
+       96
+      ],
+      "class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896": [
+       892,
+       996,
+       260,
+       1462
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0": [
+       1770,
+       872,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts": [
+       2260,
+       872,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/sizeHelpers.ts": [
+       34,
+       2698,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/textElement.ts": [
+       524,
+       2698,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:0": [
+       1014,
+       2698,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0": [
+       1504,
+       2698,
+       320,
+       176
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/excalidraw": [
+       3058,
+       394,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/fractional-indexing/src": [
+       0,
+       3128,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/excalidraw/packages/math/src": [
+       580,
+       3128,
+       360,
+       174
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 80,
+      "crossings": 586,
+      "intersectingEdges": 4,
+      "intersections": 4,
+      "bends": 195,
+      "totalLength": 125797,
+      "overlapLength": 89565
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 2528,
+      "h": 2150,
+      "area": 5435200
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 20,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 19,
+       "samecard": 0,
+       "detour": 44,
+       "search": 17,
+       "fallback": 0,
+       "kept": 0,
+       "known": 80,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 12,
+       "lostHitReduction": 31,
+       "nudgeApplied": 37,
+       "nudgeFailed": {
+        "no shared channel": 4,
+        "clearance": 3,
+        "more crossings": 5
+       },
+       "refineMs": 18.5,
+       "maxEdgeMs": 1.4000000953674316,
+       "maxSliceMs": 11.099999904632568,
+       "batchMs": 130,
+       "createdAt": 33979.700000047684,
+       "settledAt": 34427.200000047684,
+       "obstacles": 39,
+       "batchSlices": 6,
+       "batchWorkMs": 45.89999985694885,
+       "maxStepMs": 6.699999809265137,
+       "restarts": 0,
+       "slicesOver8": 6,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.30480051989150087,
+     "shot": "excalidraw-scene-file-refined.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 11,
+      "crossings": 11,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 12,
+      "totalLength": 6703,
+      "overlapLength": 956
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 940,
+      "h": 962,
+      "area": 904280
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 6,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 8,
+       "samecard": 0,
+       "detour": 2,
+       "search": 1,
+       "fallback": 0,
+       "kept": 0,
+       "known": 11,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 0,
+       "lostHitReduction": 0,
+       "nudgeApplied": 3,
+       "nudgeFailed": {},
+       "refineMs": 0.39999985694885254,
+       "maxEdgeMs": 0.20000004768371582,
+       "maxSliceMs": 1,
+       "batchMs": 0.6000001430511475,
+       "createdAt": 38664.299999952316,
+       "settledAt": 38926.5,
+       "obstacles": 12,
+       "batchSlices": 1,
+       "batchWorkMs": 0.6000001430511475,
+       "maxStepMs": 0.10000014305114746,
+       "restarts": 0,
+       "slicesOver8": 0,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.7851945351945352,
+     "shot": "excalidraw-scene-folder-refined.png"
+    }
+   }
+  }
+ }
+}
