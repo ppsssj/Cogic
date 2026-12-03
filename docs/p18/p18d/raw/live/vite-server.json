@@ -1,0 +1,1949 @@
+{
+ "name": "vite-server",
+ "file": "src/node/server/index.ts",
+ "depth": "2",
+ "firstDrawMs": 21708,
+ "modes": {
+  "canonical": {
+   "status": {
+    "mode": "canonical",
+    "stats": null
+   },
+   "settleMs": 245,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 27,
+    "swap": {
+     "count": 0,
+     "last": null,
+     "maxRebuildMs": 0,
+     "maxRenderMs": 0,
+     "maxFrameMs": 0
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "labels": {
+      "now": {
+       "badges": 470,
+       "nodeCollisions": 8,
+       "overlaps": 5,
+       "hiddenSim": 6,
+       "offPath": 3,
+       "maxDist": 2
+      },
+      "old": {
+       "badges": 470,
+       "nodeCollisions": 115,
+       "overlaps": 90,
+       "hiddenSim": 81,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "coveredNow": 6,
+      "placement": {
+       "count": 470,
+       "ms": 3.200000047683716,
+       "passes": 14
+      },
+      "stable": {
+       "passesBefore": 14,
+       "passesAfter": 14,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 884,
+      "crossings": 97018,
+      "intersectingEdges": 562,
+      "intersections": 2421,
+      "bends": 146,
+      "totalLength": 2647968,
+      "overlapLength": 1485719
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 6160,
+      "h": 6469,
+      "area": 39849040
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 118,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.11676567365236401,
+     "shot": "vite-server-symbol-canonical.png",
+     "positions": {
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+remapping@2.3.5/node_modules/@jridgewell/remapping/types": [
+       0,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+sourcemap-codec@1.6.0/node_modules/@jridgewell/sourcemap-codec/types": [
+       580,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping/types": [
+       1160,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@oxc-project+types@0.158.0/node_modules/@oxc-project/types": [
+       1740,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@rollup+pluginutils@5.5.1_rollup@4.64.9/node_modules/@rollup/pluginutils/types": [
+       2320,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@type-challenges+utils@0.1.1/node_modules/@type-challenges/utils": [
+       2900,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+escape-html@1.0.4/node_modules/@types/escape-html": [
+       3480,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+etag@1.8.4/node_modules/@types/etag": [
+       4060,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node": [
+       4640,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns": [
+       5220,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs": [
+       5800,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/web-globals": [
+       0,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+picomatch@4.0.3/node_modules/@types/picomatch/lib": [
+       580,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+ws@8.18.2/node_modules/@types/ws": [
+       1160,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@vitejs+devtools@0.8.2_@vit_e5c175e68a6589ec057e67e22eaf81e1/node_modules/@vitejs/devtools/dist": [
+       1740,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@voidzero-dev+vite-task-client@0.2.0/node_modules/@voidzero-dev/vite-task-client/src": [
+       2320,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/chokidar@3.6.0_patch_hash=e_8dcb1f2395f99baf0887c1e81b346072/node_modules/chokidar/types": [
+       2900,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/dotenv-expand@13.0.0_patch__99548d86f34c6fd2e2e2922d2662ceb6/node_modules/dotenv-expand/lib": [
+       3480,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/es-module-lexer@3.0.4/node_modules/es-module-lexer/types": [
+       4060,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib": [
+       4640,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/estree-walker@3.0.3/node_modules/estree-walker/types": [
+       5220,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/fresh-import@0.2.1/node_modules/fresh-import/dist": [
+       5800,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/host-validation-middleware@0.1.4/node_modules/host-validation-middleware/dist": [
+       0,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/http-proxy-3@1.23.3_ms@2.1.3/node_modules/http-proxy-3/dist/lib": [
+       580,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/http-proxy-3@1.23.3_ms@2.1.3/node_modules/http-proxy-3/dist/lib/http-proxy": [
+       1160,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/launch-editor-middleware@2.14.2/node_modules/launch-editor-middleware": [
+       1740,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist": [
+       2320,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/mrmime@2.0.1/node_modules/mrmime": [
+       2900,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/obug@1.0.2_ms@2.1.3/node_modules/obug/dist": [
+       3480,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/open@10.2.0/node_modules/open": [
+       4060,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/parse5@8.1.1/node_modules/parse5/dist/common": [
+       4640,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/parse5@8.1.1/node_modules/parse5/dist/tree-adapters": [
+       5220,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/periscopic@4.0.3/node_modules/periscopic/types": [
+       5800,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors": [
+       0,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist": [
+       580,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist/shared": [
+       1160,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/sirv@3.0.2_patch_hash=bdff2_7b97056b67923fc9d9d633fb49db9f35/node_modules/sirv": [
+       1740,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/std-env@4.3.0/node_modules/std-env/dist": [
+       2320,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/tinyexec@1.3.1/node_modules/tinyexec/dist": [
+       2900,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/tinyglobby@0.2.17/node_modules/tinyglobby/dist": [
+       3480,
+       1182,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src": [
+       0,
+       1576,
+       4906,
+       4893
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/module-runner": [
+       34,
+       1698,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node": [
+       564,
+       1698,
+       4308,
+       4383
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer": [
+       1578,
+       2532,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins": [
+       2108,
+       2532,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/server": [
+       598,
+       2888,
+       2844,
+       3159
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/environments": [
+       632,
+       5839,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares": [
+       1162,
+       5839,
+       360,
+       174
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/bundledDev.ts": [
+       632,
+       3010,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:0": [
+       1122,
+       3010,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0": [
+       1612,
+       3010,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/htmlSafeModulePaths.ts": [
+       2102,
+       3010,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:0": [
+       632,
+       3366,
+       2776,
+       1581
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365": [
+       2360,
+       3490,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:7616": [
+       1340,
+       3490,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:8163": [
+       2700,
+       3490,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:8988": [
+       660,
+       3870,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9145": [
+       1340,
+       3680,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9409": [
+       660,
+       4060,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9551": [
+       3040,
+       3490,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9609": [
+       1340,
+       3870,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10256": [
+       2360,
+       3680,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366": [
+       2700,
+       3680,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15220": [
+       3040,
+       3680,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15611": [
+       1000,
+       3870,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779": [
+       1680,
+       3490,
+       260,
+       1397
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:30150": [
+       2360,
+       3870,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:30824": [
+       2360,
+       4060,
+       260,
+       301
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:33439": [
+       2360,
+       4393,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:37177": [
+       1000,
+       4060,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:38195": [
+       2360,
+       4583,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:38946": [
+       2020,
+       3490,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:39994": [
+       1000,
+       4250,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:44371": [
+       1000,
+       4440,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:47127": [
+       1000,
+       4630,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:12650": [
+       660,
+       4440,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:12493": [
+       660,
+       4250,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:7492": [
+       660,
+       3680,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:7454": [
+       660,
+       3490,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:13797": [
+       1000,
+       3490,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:14137": [
+       1000,
+       3680,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:13737": [
+       660,
+       4630,
+       260,
+       96
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/mixedModuleGraph.ts:0": [
+       632,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/moduleGraph.ts:0": [
+       1122,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/moduleUrl.ts": [
+       1612,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/openBrowser.ts:0": [
+       2102,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0": [
+       2592,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/safeModulePaths.ts": [
+       3082,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/searchRoot.ts:0": [
+       632,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/send.ts": [
+       1122,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/sourcemap.ts": [
+       1612,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/transformRequest.ts:0": [
+       2102,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/warmup.ts": [
+       2592,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0": [
+       3082,
+       5483,
+       320,
+       176
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr": [
+       3612,
+       2888,
+       360,
+       174
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/assetSource.ts": [
+       598,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/baseEnvironment.ts": [
+       1088,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/build.ts": [
+       1578,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0": [
+       2068,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:0": [
+       2558,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/env.ts:0": [
+       3048,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts": [
+       3538,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/http.ts:0": [
+       4028,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/idResolver.ts": [
+       4518,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:0": [
+       598,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/nativeConfigCompat.ts": [
+       1088,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/nodeResolve.ts": [
+       1578,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts": [
+       2068,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0": [
+       2558,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/preview.ts": [
+       3048,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/publicDir.ts:0": [
+       3538,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/shortcuts.ts:0": [
+       4028,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/typeUtils.ts:0": [
+       4518,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0": [
+       598,
+       2532,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:0": [
+       1088,
+       2532,
+       320,
+       176
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/shared": [
+       34,
+       6261,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/types": [
+       564,
+       6261,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/types": [
+       5126,
+       1576,
+       360,
+       174
+      ]
+     }
+    },
+    "file": {
+     "labels": {
+      "now": {
+       "badges": 449,
+       "nodeCollisions": 9,
+       "overlaps": 14,
+       "hiddenSim": 15,
+       "offPath": 2,
+       "maxDist": 3
+      },
+      "old": {
+       "badges": 449,
+       "nodeCollisions": 89,
+       "overlaps": 167,
+       "hiddenSim": 118,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "coveredNow": 15,
+      "placement": {
+       "count": 449,
+       "ms": 4.5,
+       "passes": 20
+      },
+      "stable": {
+       "passesBefore": 20,
+       "passesAfter": 20,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 663,
+      "crossings": 54217,
+      "intersectingEdges": 376,
+      "intersections": 813,
+      "bends": 68,
+      "totalLength": 1756832,
+      "overlapLength": 996258
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 6160,
+      "h": 5420,
+      "area": 33387200
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 89,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.12508696660482374,
+     "shot": "vite-server-file-canonical.png"
+    },
+    "folder": {
+     "labels": {
+      "now": {
+       "badges": 449,
+       "nodeCollisions": 9,
+       "overlaps": 14,
+       "hiddenSim": 15,
+       "offPath": 2,
+       "maxDist": 3
+      },
+      "old": {
+       "badges": 449,
+       "nodeCollisions": 89,
+       "overlaps": 167,
+       "hiddenSim": 118,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "coveredNow": 15,
+      "placement": {
+       "count": 449,
+       "ms": 2.3000001907348633,
+       "passes": 21
+      },
+      "stable": {
+       "passesBefore": 21,
+       "passesAfter": 21,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 663,
+      "crossings": 54217,
+      "intersectingEdges": 376,
+      "intersections": 813,
+      "bends": 68,
+      "totalLength": 1756832,
+      "overlapLength": 996258
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 6160,
+      "h": 5420,
+      "area": 33387200
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 89,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.12508696660482374,
+     "shot": "vite-server-folder-canonical.png"
+    }
+   }
+  },
+  "refined": {
+   "status": {
+    "mode": "refined",
+    "stats": {
+     "reuse": 143,
+     "samecard": 19,
+     "detour": 344,
+     "search": 203,
+     "fallback": 175,
+     "kept": 0,
+     "known": 884,
+     "queued": 0,
+     "batches": 1,
+     "guardRejected": 216,
+     "lostHitReduction": 1079,
+     "nudgeApplied": 186,
+     "nudgeFailed": {
+      "more crossings": 72,
+      "clearance": 15,
+      "no shared channel": 55,
+      "more corners": 3
+     },
+     "refineMs": 778.9000008106232,
+     "maxEdgeMs": 15,
+     "maxSliceMs": 18,
+     "batchMs": 3902.9000000953674,
+     "createdAt": 67460.39999985695,
+     "settledAt": 73610.5,
+     "obstacles": 226,
+     "batchSlices": 157,
+     "batchWorkMs": 1244.5000009536743,
+     "maxStepMs": 1.2000000476837158,
+     "restarts": 0,
+     "slicesOver8": 100,
+     "slicesOver50": 0,
+     "pending": 0
+    }
+   },
+   "settleMs": 6559,
+   "perf": {
+    "longTasks": 1,
+    "longMax": 50,
+    "maxFrameGapMs": 51,
+    "swap": {
+     "count": 1,
+     "last": {
+      "rebuildMs": 46.799999952316284,
+      "renderMs": 1.5999999046325684,
+      "frameMs": 50.5,
+      "edges": 884
+     },
+     "maxRebuildMs": 46.799999952316284,
+     "maxRenderMs": 1.5999999046325684,
+     "maxFrameMs": 50.5
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "labels": {
+      "now": {
+       "badges": 470,
+       "nodeCollisions": 4,
+       "overlaps": 4,
+       "hiddenSim": 5,
+       "offPath": 2,
+       "maxDist": 2
+      },
+      "old": {
+       "badges": 470,
+       "nodeCollisions": 115,
+       "overlaps": 90,
+       "hiddenSim": 81,
+       "offPath": 182,
+       "maxDist": 1751
+      },
+      "coveredNow": 5,
+      "placement": {
+       "count": 470,
+       "ms": 8.399999856948853,
+       "passes": 30
+      },
+      "stable": {
+       "passesBefore": 30,
+       "passesAfter": 30,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 884,
+      "crossings": 85743,
+      "intersectingEdges": 314,
+      "intersections": 1324,
+      "bends": 1446,
+      "totalLength": 2814228,
+      "overlapLength": 1879974
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 6160,
+      "h": 6469,
+      "area": 39849040
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 118,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 143,
+       "samecard": 19,
+       "detour": 344,
+       "search": 203,
+       "fallback": 175,
+       "kept": 0,
+       "known": 884,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 216,
+       "lostHitReduction": 1079,
+       "nudgeApplied": 186,
+       "nudgeFailed": {
+        "more crossings": 72,
+        "clearance": 15,
+        "no shared channel": 55,
+        "more corners": 3
+       },
+       "refineMs": 778.9000008106232,
+       "maxEdgeMs": 15,
+       "maxSliceMs": 18,
+       "batchMs": 3902.9000000953674,
+       "createdAt": 67460.39999985695,
+       "settledAt": 73610.5,
+       "obstacles": 226,
+       "batchSlices": 157,
+       "batchWorkMs": 1244.5000009536743,
+       "maxStepMs": 1.2000000476837158,
+       "restarts": 0,
+       "slicesOver8": 100,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.11676567365236401,
+     "shot": "vite-server-symbol-refined.png",
+     "positions": {
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+remapping@2.3.5/node_modules/@jridgewell/remapping/types": [
+       0,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+sourcemap-codec@1.6.0/node_modules/@jridgewell/sourcemap-codec/types": [
+       580,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping/types": [
+       1160,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@oxc-project+types@0.158.0/node_modules/@oxc-project/types": [
+       1740,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@rollup+pluginutils@5.5.1_rollup@4.64.9/node_modules/@rollup/pluginutils/types": [
+       2320,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@type-challenges+utils@0.1.1/node_modules/@type-challenges/utils": [
+       2900,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+escape-html@1.0.4/node_modules/@types/escape-html": [
+       3480,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+etag@1.8.4/node_modules/@types/etag": [
+       4060,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node": [
+       4640,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns": [
+       5220,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs": [
+       5800,
+       0,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/web-globals": [
+       0,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+picomatch@4.0.3/node_modules/@types/picomatch/lib": [
+       580,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+ws@8.18.2/node_modules/@types/ws": [
+       1160,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@vitejs+devtools@0.8.2_@vit_e5c175e68a6589ec057e67e22eaf81e1/node_modules/@vitejs/devtools/dist": [
+       1740,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@voidzero-dev+vite-task-client@0.2.0/node_modules/@voidzero-dev/vite-task-client/src": [
+       2320,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/chokidar@3.6.0_patch_hash=e_8dcb1f2395f99baf0887c1e81b346072/node_modules/chokidar/types": [
+       2900,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/dotenv-expand@13.0.0_patch__99548d86f34c6fd2e2e2922d2662ceb6/node_modules/dotenv-expand/lib": [
+       3480,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/es-module-lexer@3.0.4/node_modules/es-module-lexer/types": [
+       4060,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib": [
+       4640,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/estree-walker@3.0.3/node_modules/estree-walker/types": [
+       5220,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/fresh-import@0.2.1/node_modules/fresh-import/dist": [
+       5800,
+       394,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/host-validation-middleware@0.1.4/node_modules/host-validation-middleware/dist": [
+       0,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/http-proxy-3@1.23.3_ms@2.1.3/node_modules/http-proxy-3/dist/lib": [
+       580,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/http-proxy-3@1.23.3_ms@2.1.3/node_modules/http-proxy-3/dist/lib/http-proxy": [
+       1160,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/launch-editor-middleware@2.14.2/node_modules/launch-editor-middleware": [
+       1740,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist": [
+       2320,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/mrmime@2.0.1/node_modules/mrmime": [
+       2900,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/obug@1.0.2_ms@2.1.3/node_modules/obug/dist": [
+       3480,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/open@10.2.0/node_modules/open": [
+       4060,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/parse5@8.1.1/node_modules/parse5/dist/common": [
+       4640,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/parse5@8.1.1/node_modules/parse5/dist/tree-adapters": [
+       5220,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/periscopic@4.0.3/node_modules/periscopic/types": [
+       5800,
+       788,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors": [
+       0,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist": [
+       580,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist/shared": [
+       1160,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/sirv@3.0.2_patch_hash=bdff2_7b97056b67923fc9d9d633fb49db9f35/node_modules/sirv": [
+       1740,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/std-env@4.3.0/node_modules/std-env/dist": [
+       2320,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/tinyexec@1.3.1/node_modules/tinyexec/dist": [
+       2900,
+       1182,
+       360,
+       174
+      ],
+      "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/tinyglobby@0.2.17/node_modules/tinyglobby/dist": [
+       3480,
+       1182,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src": [
+       0,
+       1576,
+       4906,
+       4893
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/module-runner": [
+       34,
+       1698,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node": [
+       564,
+       1698,
+       4308,
+       4383
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer": [
+       1578,
+       2532,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins": [
+       2108,
+       2532,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/server": [
+       598,
+       2888,
+       2844,
+       3159
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/environments": [
+       632,
+       5839,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares": [
+       1162,
+       5839,
+       360,
+       174
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/bundledDev.ts": [
+       632,
+       3010,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:0": [
+       1122,
+       3010,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0": [
+       1612,
+       3010,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/htmlSafeModulePaths.ts": [
+       2102,
+       3010,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:0": [
+       632,
+       3366,
+       2776,
+       1581
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365": [
+       2360,
+       3490,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:7616": [
+       1340,
+       3490,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:8163": [
+       2700,
+       3490,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:8988": [
+       660,
+       3870,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9145": [
+       1340,
+       3680,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9409": [
+       660,
+       4060,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9551": [
+       3040,
+       3490,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9609": [
+       1340,
+       3870,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10256": [
+       2360,
+       3680,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366": [
+       2700,
+       3680,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15220": [
+       3040,
+       3680,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15611": [
+       1000,
+       3870,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779": [
+       1680,
+       3490,
+       260,
+       1397
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:30150": [
+       2360,
+       3870,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:30824": [
+       2360,
+       4060,
+       260,
+       301
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:33439": [
+       2360,
+       4393,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:37177": [
+       1000,
+       4060,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:38195": [
+       2360,
+       4583,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:38946": [
+       2020,
+       3490,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:39994": [
+       1000,
+       4250,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:44371": [
+       1000,
+       4440,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:47127": [
+       1000,
+       4630,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:12650": [
+       660,
+       4440,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:12493": [
+       660,
+       4250,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:7492": [
+       660,
+       3680,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:7454": [
+       660,
+       3490,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:13797": [
+       1000,
+       3490,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:14137": [
+       1000,
+       3680,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:13737": [
+       660,
+       4630,
+       260,
+       96
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/mixedModuleGraph.ts:0": [
+       632,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/moduleGraph.ts:0": [
+       1122,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/moduleUrl.ts": [
+       1612,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/openBrowser.ts:0": [
+       2102,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0": [
+       2592,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/safeModulePaths.ts": [
+       3082,
+       5127,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/searchRoot.ts:0": [
+       632,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/send.ts": [
+       1122,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/sourcemap.ts": [
+       1612,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/transformRequest.ts:0": [
+       2102,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/warmup.ts": [
+       2592,
+       5483,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0": [
+       3082,
+       5483,
+       320,
+       176
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr": [
+       3612,
+       2888,
+       360,
+       174
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/assetSource.ts": [
+       598,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/baseEnvironment.ts": [
+       1088,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/build.ts": [
+       1578,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0": [
+       2068,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:0": [
+       2558,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/env.ts:0": [
+       3048,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts": [
+       3538,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/http.ts:0": [
+       4028,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/idResolver.ts": [
+       4518,
+       1820,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:0": [
+       598,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/nativeConfigCompat.ts": [
+       1088,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/nodeResolve.ts": [
+       1578,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts": [
+       2068,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0": [
+       2558,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/preview.ts": [
+       3048,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/publicDir.ts:0": [
+       3538,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/shortcuts.ts:0": [
+       4028,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/typeUtils.ts:0": [
+       4518,
+       2176,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0": [
+       598,
+       2532,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:0": [
+       1088,
+       2532,
+       320,
+       176
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/shared": [
+       34,
+       6261,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/src/types": [
+       564,
+       6261,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/vite/packages/vite/types": [
+       5126,
+       1576,
+       360,
+       174
+      ]
+     }
+    },
+    "file": {
+     "labels": {
+      "now": {
+       "badges": 449,
+       "nodeCollisions": 12,
+       "overlaps": 8,
+       "hiddenSim": 10,
+       "offPath": 2,
+       "maxDist": 3
+      },
+      "old": {
+       "badges": 449,
+       "nodeCollisions": 89,
+       "overlaps": 167,
+       "hiddenSim": 118,
+       "offPath": 166,
+       "maxDist": 1891
+      },
+      "coveredNow": 10,
+      "placement": {
+       "count": 449,
+       "ms": 3.299999952316284,
+       "passes": 37
+      },
+      "stable": {
+       "passesBefore": 37,
+       "passesAfter": 37,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 663,
+      "crossings": 48387,
+      "intersectingEdges": 178,
+      "intersections": 404,
+      "bends": 1114,
+      "totalLength": 1871211,
+      "overlapLength": 1304911
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 6160,
+      "h": 5420,
+      "area": 33387200
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 89,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 129,
+       "samecard": 0,
+       "detour": 318,
+       "search": 150,
+       "fallback": 66,
+       "kept": 0,
+       "known": 663,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 185,
+       "lostHitReduction": 880,
+       "nudgeApplied": 186,
+       "nudgeFailed": {
+        "more crossings": 51,
+        "clearance": 14,
+        "no shared channel": 32
+       },
+       "refineMs": 638.8999998569489,
+       "maxEdgeMs": 29.699999809265137,
+       "maxSliceMs": 34.69999980926514,
+       "batchMs": 3327.7000000476837,
+       "createdAt": 85008.59999990463,
+       "settledAt": 90280.59999990463,
+       "obstacles": 175,
+       "batchSlices": 134,
+       "batchWorkMs": 1058.7000002861023,
+       "maxStepMs": 1.2000000476837158,
+       "restarts": 0,
+       "slicesOver8": 84,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.12508696660482374,
+     "shot": "vite-server-file-refined.png"
+    },
+    "folder": {
+     "labels": {
+      "now": {
+       "badges": 449,
+       "nodeCollisions": 12,
+       "overlaps": 8,
+       "hiddenSim": 10,
+       "offPath": 2,
+       "maxDist": 3
+      },
+      "old": {
+       "badges": 449,
+       "nodeCollisions": 89,
+       "overlaps": 167,
+       "hiddenSim": 118,
+       "offPath": 166,
+       "maxDist": 1891
+      },
+      "coveredNow": 10,
+      "placement": {
+       "count": 449,
+       "ms": 2.5,
+       "passes": 39
+      },
+      "stable": {
+       "passesBefore": 39,
+       "passesAfter": 39,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 663,
+      "crossings": 48387,
+      "intersectingEdges": 178,
+      "intersections": 404,
+      "bends": 1114,
+      "totalLength": 1871211,
+      "overlapLength": 1304911
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 6160,
+      "h": 5420,
+      "area": 33387200
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 89,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 0,
+       "samecard": 0,
+       "detour": 0,
+       "search": 0,
+       "fallback": 0,
+       "kept": 663,
+       "known": 663,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 185,
+       "lostHitReduction": 880,
+       "nudgeApplied": 186,
+       "nudgeFailed": {
+        "more crossings": 51,
+        "clearance": 14,
+        "no shared channel": 32
+       },
+       "refineMs": 0,
+       "maxEdgeMs": 0,
+       "maxSliceMs": 8.299999952316284,
+       "batchMs": 3069.2000000476837,
+       "createdAt": 95938.5,
+       "settledAt": 99053.70000004768,
+       "obstacles": 175,
+       "batchSlices": 124,
+       "batchWorkMs": 986.3000009059906,
+       "maxStepMs": 1.0999999046325684,
+       "restarts": 0,
+       "slicesOver8": 22,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.12508696660482374,
+     "shot": "vite-server-folder-refined.png"
+    }
+   }
+  }
+ }
+}

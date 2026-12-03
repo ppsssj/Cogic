@@ -1,0 +1,705 @@
+{
+ "name": "typeorm-entity-manager",
+ "file": "src/entity-manager/EntityManager.ts",
+ "depth": "1",
+ "firstDrawMs": 8632,
+ "modes": {
+  "canonical": {
+   "status": {
+    "mode": "canonical",
+    "stats": null
+   },
+   "settleMs": 216,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 10,
+    "swap": {
+     "count": 0,
+     "last": null,
+     "maxRebuildMs": 0,
+     "maxRenderMs": 0,
+     "maxFrameMs": 0
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "labels": {
+      "now": {
+       "badges": 104,
+       "nodeCollisions": 0,
+       "overlaps": 0,
+       "hiddenSim": 0,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "old": {
+       "badges": 104,
+       "nodeCollisions": 1,
+       "overlaps": 7,
+       "hiddenSim": 6,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "coveredNow": 0,
+      "placement": {
+       "count": 104,
+       "ms": 1.5,
+       "passes": 6
+      },
+      "stable": {
+       "passesBefore": 6,
+       "passesAfter": 6,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 319,
+      "crossings": 15482,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 124,
+      "totalLength": 794235,
+      "overlapLength": 347218
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 4242,
+      "h": 4053,
+      "area": 17192826
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 15,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.18164443995419946,
+     "shot": "typeorm-entity-manager-symbol-canonical.png",
+     "positions": {
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src": [
+       0,
+       0,
+       4242,
+       4053
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common": [
+       34,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source": [
+       564,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver": [
+       1094,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager": [
+       1624,
+       122,
+       464,
+       3543
+      ],
+      "file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0": [
+       1658,
+       244,
+       396,
+       3387
+      ],
+      "class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576": [
+       1686,
+       368,
+       260,
+       3203
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/error": [
+       2258,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options": [
+       2788,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/metadata": [
+       3318,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence": [
+       3848,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder": [
+       34,
+       3845,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner": [
+       564,
+       3845,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository": [
+       1094,
+       3845,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util": [
+       1624,
+       3845,
+       360,
+       174
+      ]
+     }
+    },
+    "file": {
+     "labels": {
+      "now": {
+       "badges": 27,
+       "nodeCollisions": 2,
+       "overlaps": 0,
+       "hiddenSim": 0,
+       "offPath": 0,
+       "maxDist": 1
+      },
+      "old": {
+       "badges": 27,
+       "nodeCollisions": 7,
+       "overlaps": 8,
+       "hiddenSim": 9,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "coveredNow": 0,
+      "placement": {
+       "count": 27,
+       "ms": 1,
+       "passes": 8
+      },
+      "stable": {
+       "passesBefore": 8,
+       "passesAfter": 8,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 28,
+      "crossings": 115,
+      "intersectingEdges": 7,
+      "intersections": 8,
+      "bends": 4,
+      "totalLength": 23249,
+      "overlapLength": 5003
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1548,
+      "h": 1550,
+      "area": 2399400
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 14,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.4873271889400921,
+     "shot": "typeorm-entity-manager-file-canonical.png"
+    },
+    "folder": {
+     "labels": {
+      "now": {
+       "badges": 27,
+       "nodeCollisions": 1,
+       "overlaps": 1,
+       "hiddenSim": 1,
+       "offPath": 0,
+       "maxDist": 1
+      },
+      "old": {
+       "badges": 27,
+       "nodeCollisions": 7,
+       "overlaps": 8,
+       "hiddenSim": 10,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "coveredNow": 1,
+      "placement": {
+       "count": 27,
+       "ms": 1.5999999046325684,
+       "passes": 10
+      },
+      "stable": {
+       "passesBefore": 10,
+       "passesAfter": 10,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 28,
+      "crossings": 100,
+      "intersectingEdges": 9,
+      "intersections": 9,
+      "bends": 0,
+      "totalLength": 21674,
+      "overlapLength": 5225
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1392,
+      "area": 2071296
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 13,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "typeorm-entity-manager-folder-canonical.png"
+    }
+   }
+  },
+  "refined": {
+   "status": {
+    "mode": "refined",
+    "stats": {
+     "reuse": 94,
+     "samecard": 62,
+     "detour": 163,
+     "search": 0,
+     "fallback": 0,
+     "kept": 0,
+     "known": 319,
+     "queued": 0,
+     "batches": 1,
+     "guardRejected": 140,
+     "lostHitReduction": 1027,
+     "nudgeApplied": 11,
+     "nudgeFailed": {
+      "more crossings": 10,
+      "clearance": 1,
+      "no shared channel": 1
+     },
+     "refineMs": 68.19999980926514,
+     "maxEdgeMs": 2.799999952316284,
+     "maxSliceMs": 10.5,
+     "batchMs": 1773.0999999046326,
+     "createdAt": 41855.5,
+     "settledAt": 43868.40000009537,
+     "obstacles": 74,
+     "batchSlices": 72,
+     "batchWorkMs": 565.300000667572,
+     "maxStepMs": 1.2999999523162842,
+     "restarts": 0,
+     "slicesOver8": 29,
+     "slicesOver50": 0,
+     "pending": 0
+    }
+   },
+   "settleMs": 2370,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 20,
+    "swap": {
+     "count": 1,
+     "last": {
+      "rebuildMs": 18.600000143051147,
+      "renderMs": 0.40000009536743164,
+      "frameMs": 19.40000009536743,
+      "edges": 319
+     },
+     "maxRebuildMs": 18.600000143051147,
+     "maxRenderMs": 0.40000009536743164,
+     "maxFrameMs": 19.40000009536743
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "labels": {
+      "now": {
+       "badges": 104,
+       "nodeCollisions": 1,
+       "overlaps": 0,
+       "hiddenSim": 0,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "old": {
+       "badges": 104,
+       "nodeCollisions": 1,
+       "overlaps": 7,
+       "hiddenSim": 6,
+       "offPath": 3,
+       "maxDist": 609
+      },
+      "coveredNow": 0,
+      "placement": {
+       "count": 104,
+       "ms": 1.2999999523162842,
+       "passes": 15
+      },
+      "stable": {
+       "passesBefore": 15,
+       "passesAfter": 15,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 319,
+      "crossings": 15456,
+      "intersectingEdges": 0,
+      "intersections": 0,
+      "bends": 232,
+      "totalLength": 804881,
+      "overlapLength": 381593
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 4242,
+      "h": 4053,
+      "area": 17192826
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 15,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 94,
+       "samecard": 62,
+       "detour": 163,
+       "search": 0,
+       "fallback": 0,
+       "kept": 0,
+       "known": 319,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 140,
+       "lostHitReduction": 1027,
+       "nudgeApplied": 11,
+       "nudgeFailed": {
+        "more crossings": 10,
+        "clearance": 1,
+        "no shared channel": 1
+       },
+       "refineMs": 68.19999980926514,
+       "maxEdgeMs": 2.799999952316284,
+       "maxSliceMs": 10.5,
+       "batchMs": 1773.0999999046326,
+       "createdAt": 41855.5,
+       "settledAt": 43868.40000009537,
+       "obstacles": 74,
+       "batchSlices": 72,
+       "batchWorkMs": 565.300000667572,
+       "maxStepMs": 1.2999999523162842,
+       "restarts": 0,
+       "slicesOver8": 29,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.18164443995419943,
+     "shot": "typeorm-entity-manager-symbol-refined.png",
+     "positions": {
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src": [
+       0,
+       0,
+       4242,
+       4053
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common": [
+       34,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source": [
+       564,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver": [
+       1094,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager": [
+       1624,
+       122,
+       464,
+       3543
+      ],
+      "file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0": [
+       1658,
+       244,
+       396,
+       3387
+      ],
+      "class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576": [
+       1686,
+       368,
+       260,
+       3203
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/error": [
+       2258,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options": [
+       2788,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/metadata": [
+       3318,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence": [
+       3848,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder": [
+       34,
+       3845,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner": [
+       564,
+       3845,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository": [
+       1094,
+       3845,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util": [
+       1624,
+       3845,
+       360,
+       174
+      ]
+     }
+    },
+    "file": {
+     "labels": {
+      "now": {
+       "badges": 27,
+       "nodeCollisions": 2,
+       "overlaps": 0,
+       "hiddenSim": 0,
+       "offPath": 0,
+       "maxDist": 1
+      },
+      "old": {
+       "badges": 27,
+       "nodeCollisions": 7,
+       "overlaps": 8,
+       "hiddenSim": 9,
+       "offPath": 8,
+       "maxDist": 350
+      },
+      "coveredNow": 0,
+      "placement": {
+       "count": 27,
+       "ms": 1.2000000476837158,
+       "passes": 18
+      },
+      "stable": {
+       "passesBefore": 18,
+       "passesAfter": 18,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 28,
+      "crossings": 99,
+      "intersectingEdges": 1,
+      "intersections": 1,
+      "bends": 34,
+      "totalLength": 24831,
+      "overlapLength": 6826
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1548,
+      "h": 1550,
+      "area": 2399400
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 14,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 14,
+       "samecard": 0,
+       "detour": 10,
+       "search": 4,
+       "fallback": 0,
+       "kept": 0,
+       "known": 28,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 6,
+       "lostHitReduction": 13,
+       "nudgeApplied": 8,
+       "nudgeFailed": {},
+       "refineMs": 11.700000047683716,
+       "maxEdgeMs": 3.0999999046325684,
+       "maxSliceMs": 8,
+       "batchMs": 48.299999952316284,
+       "createdAt": 54539,
+       "settledAt": 54786,
+       "obstacles": 26,
+       "batchSlices": 3,
+       "batchWorkMs": 13.200000047683716,
+       "maxStepMs": 0.6000001430511475,
+       "restarts": 0,
+       "slicesOver8": 0,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.4873271889400921,
+     "shot": "typeorm-entity-manager-file-refined.png"
+    },
+    "folder": {
+     "labels": {
+      "now": {
+       "badges": 27,
+       "nodeCollisions": 1,
+       "overlaps": 0,
+       "hiddenSim": 0,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "old": {
+       "badges": 27,
+       "nodeCollisions": 7,
+       "overlaps": 8,
+       "hiddenSim": 10,
+       "offPath": 10,
+       "maxDist": 317
+      },
+      "coveredNow": 0,
+      "placement": {
+       "count": 27,
+       "ms": 0.20000004768371582,
+       "passes": 21
+      },
+      "stable": {
+       "passesBefore": 21,
+       "passesAfter": 21,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 28,
+      "crossings": 93,
+      "intersectingEdges": 2,
+      "intersections": 2,
+      "bends": 38,
+      "totalLength": 23668,
+      "overlapLength": 8124
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1392,
+      "area": 2071296
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 13,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 12,
+       "samecard": 0,
+       "detour": 12,
+       "search": 4,
+       "fallback": 0,
+       "kept": 0,
+       "known": 28,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 6,
+       "lostHitReduction": 12,
+       "nudgeApplied": 9,
+       "nudgeFailed": {
+        "no shared channel": 1
+       },
+       "refineMs": 8.400000095367432,
+       "maxEdgeMs": 2.4000000953674316,
+       "maxSliceMs": 8.099999904632568,
+       "batchMs": 3.299999952316284,
+       "createdAt": 61703.60000014305,
+       "settledAt": 61996.700000047684,
+       "obstacles": 25,
+       "batchSlices": 1,
+       "batchWorkMs": 3.299999952316284,
+       "maxStepMs": 0.20000004768371582,
+       "restarts": 0,
+       "slicesOver8": 1,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "typeorm-entity-manager-folder-refined.png"
+    }
+   }
+  }
+ }
+}
