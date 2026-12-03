@@ -73,7 +73,11 @@ function distToSegment(p: Pt, a: Pt, b: Pt): number {
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
-export function measureGeometry(edges: readonly MetricEdge[], obstacles: readonly Obstacle[]): GeometryMetrics {
+/**
+ * `opts.overlap: false` (P18-C2B layout guard) skips only the parallel-overlap pass (overlapLength and per-edge overlap
+ * stay 0); every other value is computed by the same code and is identical.
+ */
+export function measureGeometry(edges: readonly MetricEdge[], obstacles: readonly Obstacle[], opts: { overlap?: boolean } = {}): GeometryMetrics {
   const lines = edges.map((e) => flatten(e.cmds as Cmd[], FLATTEN_STEP));
   const per: EdgeGeometryMetrics[] = edges.map((e, i) => {
     const pts = lines[i];
@@ -136,7 +140,7 @@ export function measureGeometry(edges: readonly MetricEdge[], obstacles: readonl
   }
   for (const pair of crossedPairs) { const [a, b] = pair.split(":").map(Number); per[a].crossings++; per[b].crossings++; }
   // overlap: sampled points of a route within tolerance of another route's segment
-  lines.forEach((pts, e) => {
+  if (opts.overlap !== false) {lines.forEach((pts, e) => {
     let overlap = 0;
     for (let k = 1; k < pts.length; k++) {
       const mid = { x: (pts[k - 1].x + pts[k].x) / 2, y: (pts[k - 1].y + pts[k].y) / 2 };
@@ -144,7 +148,7 @@ export function measureGeometry(edges: readonly MetricEdge[], obstacles: readonl
       if (near.some((s) => s.e !== e && distToSegment(mid, s.a, s.b) <= OVERLAP_TOLERANCE)) {overlap += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);}
     }
     per[e].overlap = overlap;
-  });
+  });}
   return {
     edges: edges.length,
     totalLength: per.reduce((s, x) => s + x.length, 0),

@@ -1,0 +1,471 @@
+{
+ "graph": "anchor-fixture",
+ "role": "validation",
+ "nodes": 21,
+ "relations": 40,
+ "runs": [
+  {
+   "policy": "G0",
+   "mode": "guarded",
+   "decision": "original",
+   "reason": "fallback",
+   "failures": [
+    {
+     "level": "symbol",
+     "candidate": "c5lite",
+     "gate": "through",
+     "value": 24,
+     "limit": 14
+    },
+    {
+     "level": "file",
+     "candidate": "c5lite",
+     "gate": "crossings",
+     "value": 24,
+     "limit": 22
+    },
+    {
+     "level": "symbol",
+     "candidate": "cards",
+     "gate": "crossings",
+     "value": 324,
+     "limit": 322
+    }
+   ],
+   "rejectedContainers": 0,
+   "quality": {
+    "symbol": {
+     "c0": {
+      "edges": 40,
+      "crossings": 322,
+      "throughEdges": 14,
+      "bends": 26,
+      "totalLength": 40646.086120892105,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     },
+     "c5lite": {
+      "edges": 40,
+      "crossings": 315,
+      "throughEdges": 24,
+      "bends": 20,
+      "totalLength": 36346.52410108342,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     },
+     "cards": {
+      "edges": 40,
+      "crossings": 324,
+      "throughEdges": 14,
+      "bends": 26,
+      "totalLength": 40824.578610052755,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     }
+    },
+    "file": {
+     "c0": {
+      "edges": 13,
+      "crossings": 22,
+      "throughEdges": 1,
+      "bends": 6,
+      "totalLength": 10319.226467030488,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     },
+     "c5lite": {
+      "edges": 13,
+      "crossings": 24,
+      "throughEdges": 1,
+      "bends": 2,
+      "totalLength": 7911.480830404487,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     },
+     "cards": {
+      "edges": 13,
+      "crossings": 22,
+      "throughEdges": 1,
+      "bends": 6,
+      "totalLength": 10319.226467030488,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     }
+    },
+    "folder": {
+     "c0": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     },
+     "c5lite": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     },
+     "cards": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     }
+    }
+   },
+   "timings": {
+    "aggregate": 0,
+    "cardOrder": 3,
+    "groupOrder": 6,
+    "localGuard": 1,
+    "guardBaseline": 22,
+    "globalGuard": 8,
+    "fallbackGuard": 7
+   },
+   "totalMs": 89
+  },
+  {
+   "policy": "G0",
+   "mode": "cards",
+   "decision": "original",
+   "reason": "fallback",
+   "failures": [
+    {
+     "level": "symbol",
+     "candidate": "cards",
+     "gate": "crossings",
+     "value": 324,
+     "limit": 322
+    }
+   ],
+   "rejectedContainers": 0,
+   "quality": {
+    "symbol": {
+     "c0": {
+      "edges": 40,
+      "crossings": 322,
+      "throughEdges": 14,
+      "bends": 26,
+      "totalLength": 40646.086120892105,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     },
+     "cards": {
+      "edges": 40,
+      "crossings": 324,
+      "throughEdges": 14,
+      "bends": 26,
+      "totalLength": 40824.578610052755,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     }
+    },
+    "file": {
+     "c0": {
+      "edges": 13,
+      "crossings": 22,
+      "throughEdges": 1,
+      "bends": 6,
+      "totalLength": 10319.226467030488,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     },
+     "cards": {
+      "edges": 13,
+      "crossings": 22,
+      "throughEdges": 1,
+      "bends": 6,
+      "totalLength": 10319.226467030488,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     }
+    },
+    "folder": {
+     "c0": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     },
+     "cards": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     }
+    }
+   },
+   "timings": {
+    "aggregate": 0,
+    "cardOrder": 1,
+    "groupOrder": 2,
+    "localGuard": 0,
+    "guardBaseline": 8,
+    "fallbackGuard": 5
+   },
+   "totalMs": 16
+  },
+  {
+   "policy": "G1",
+   "mode": "guarded",
+   "decision": "original",
+   "reason": "fallback",
+   "failures": [
+    {
+     "level": "symbol",
+     "candidate": "c5lite",
+     "gate": "through",
+     "value": 24,
+     "limit": 14
+    },
+    {
+     "level": "file",
+     "candidate": "c5lite",
+     "gate": "crossings",
+     "value": 24,
+     "limit": 22
+    },
+    {
+     "level": "symbol",
+     "candidate": "cards",
+     "gate": "crossings",
+     "value": 324,
+     "limit": 322
+    }
+   ],
+   "rejectedContainers": 0,
+   "quality": {
+    "symbol": {
+     "c0": {
+      "edges": 40,
+      "crossings": 322,
+      "throughEdges": 14,
+      "bends": 26,
+      "totalLength": 40646.086120892105,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     },
+     "c5lite": {
+      "edges": 40,
+      "crossings": 315,
+      "throughEdges": 24,
+      "bends": 20,
+      "totalLength": 36346.52410108342,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     },
+     "cards": {
+      "edges": 40,
+      "crossings": 324,
+      "throughEdges": 14,
+      "bends": 26,
+      "totalLength": 40824.578610052755,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     }
+    },
+    "file": {
+     "c0": {
+      "edges": 13,
+      "crossings": 22,
+      "throughEdges": 1,
+      "bends": 6,
+      "totalLength": 10319.226467030488,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     },
+     "c5lite": {
+      "edges": 13,
+      "crossings": 24,
+      "throughEdges": 1,
+      "bends": 2,
+      "totalLength": 7911.480830404487,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     },
+     "cards": {
+      "edges": 13,
+      "crossings": 22,
+      "throughEdges": 1,
+      "bends": 6,
+      "totalLength": 10319.226467030488,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     }
+    },
+    "folder": {
+     "c0": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     },
+     "c5lite": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     },
+     "cards": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     }
+    }
+   },
+   "timings": {
+    "aggregate": 0,
+    "cardOrder": 0,
+    "groupOrder": 2,
+    "localGuard": 0,
+    "guardBaseline": 6,
+    "globalGuard": 5,
+    "fallbackGuard": 5
+   },
+   "totalMs": 20
+  },
+  {
+   "policy": "G1",
+   "mode": "cards",
+   "decision": "original",
+   "reason": "fallback",
+   "failures": [
+    {
+     "level": "symbol",
+     "candidate": "cards",
+     "gate": "crossings",
+     "value": 324,
+     "limit": 322
+    }
+   ],
+   "rejectedContainers": 0,
+   "quality": {
+    "symbol": {
+     "c0": {
+      "edges": 40,
+      "crossings": 322,
+      "throughEdges": 14,
+      "bends": 26,
+      "totalLength": 40646.086120892105,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     },
+     "cards": {
+      "edges": 40,
+      "crossings": 324,
+      "throughEdges": 14,
+      "bends": 26,
+      "totalLength": 40824.578610052755,
+      "bboxArea": 3308994,
+      "aspect": 1.2749844816883924,
+      "relationIds": 40
+     }
+    },
+    "file": {
+     "c0": {
+      "edges": 13,
+      "crossings": 22,
+      "throughEdges": 1,
+      "bends": 6,
+      "totalLength": 10319.226467030488,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     },
+     "cards": {
+      "edges": 13,
+      "crossings": 22,
+      "throughEdges": 1,
+      "bends": 6,
+      "totalLength": 10319.226467030488,
+      "bboxArea": 1044384,
+      "aspect": 2.2063953488372094,
+      "relationIds": 27
+     }
+    },
+    "folder": {
+     "c0": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     },
+     "cards": {
+      "edges": 2,
+      "crossings": 1,
+      "throughEdges": 0,
+      "bends": 0,
+      "totalLength": 805.9558527143936,
+      "bboxArea": 204480,
+      "aspect": 0.6338028169014085,
+      "relationIds": 2
+     }
+    }
+   },
+   "timings": {
+    "aggregate": 0,
+    "cardOrder": 0,
+    "groupOrder": 3,
+    "localGuard": 0,
+    "guardBaseline": 7,
+    "fallbackGuard": 4
+   },
+   "totalMs": 14
+  }
+ ],
+ "peakRssMB": 59
+}

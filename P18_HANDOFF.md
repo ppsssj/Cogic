@@ -1,3 +1,61 @@
+# P18-C2B — Guarded relationship-aware layout: product integration (handoff)
+
+**Branch and base:**
+- branch `feat/p18c2b-guarded-layout` from #92 (`6673c79`);
+- draft PR onto `research/p18c2a2-direct-layout`.
+
+**Product default: unchanged.** The new code is behind the hidden setting `cogic.experimental.layoutOrder` =
+`original` (default) | `cards` | `guarded`.
+
+**Unchanged:** version, Marketplace, dependencies, routing, analyzer, contract, GT, scorer, relations, trace, runtime
+debug, telemetry. No PR merged.
+
+## Verdict: **LAYOUT_PARTIAL**
+
+**Recommendation:** keep the original layout as the default. Do not adopt C5-lite or B as the default.
+
+**Built:**
+- `src/shared/relationOrder.ts`: pure, deterministic, guarded C5-lite; the same boxes as the C2A2 lab on 6 graphs.
+- `computeCanvasLayout(..., orders?)`: identical coordinates without orders.
+- `src/shared/layoutQuality.ts`: the guard's P18-C1 measure. `guardGeometry` equals `measureGeometry` and is about
+  5–7× faster.
+- `src/layout/*`: an extension-host worker thread; cancel = terminate.
+- `webview-ui/src/layoutOrderState.ts`: one order set per state, cache, inheritance on root / depth, deferral while
+  exploring, stale and cancel handling.
+
+**Guard (fixed before the new holdout excalidraw-scene):**
+- **G0 policy:** C5-lite 1, B 1, C0 6 of 8 lab graphs.
+- **G1:** C0 8 of 8.
+- **Holdout:** C0 under both. C5-lite there: −13 % crossings, −38 % length, −36 % area, but +10 % through-node
+  edges.
+- **Budget:** ≤ 1,200 relations, ≤ 900 cards, checked before any work.
+
+**Live VS Code:**
+- 8 graphs; no box moved in the default views.
+- 3 graphs over budget, 4 fell back, demo-d2 got B, which shows only when its files are expanded (2 cards; +1
+  through-node edge live).
+
+**Stability (demo-d2, live):**
+- Level round trips, Auto SZ, Edge Focus, a two-node Multi-Focus (asserted), Inspector, depth and root round trips:
+  0 boxes moved, no extra request.
+- Results arriving during user input are deferred; superseded requests are cancelled or dropped.
+
+**Tests:** 336 passing (327 + 9), lint and typecheck clean; renderer parity under guarded mode 37 / 37, max 1 px.
+
+**BLOCKED_ENV:** E2E suites (exports, focus, trace) stopped at their memory preflight. The memory is used by the user's
+own applications; nothing was bypassed.
+
+**Open:**
+- P18-C1 650-node p95 25.8 ms vs 10 ms (no per-frame work added; not re-measured);
+- the guard is a headless measure, so live numbers may differ;
+- live collapse → expand under guarded orders not scripted.
+
+**Next:**
+- The user reviews in the isolated profile (`docs/p18/p18c2b/REPORT.md`, "How to review") and decides on the default.
+- Then P18-C3 obstacle-aware routing, against the contract in `LAYOUT-ARCHITECTURE.md`.
+
+---
+
 # P18-C2A2 — Direct coordinate compound layout and semantic force validation (handoff)
 
 **Branch and base:**

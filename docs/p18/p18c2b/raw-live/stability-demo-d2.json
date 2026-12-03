@@ -1,0 +1,600 @@
+{
+ "name": "demo-d2",
+ "file": "src/app/checkout.ts",
+ "depth": "2",
+ "referenceRequests": 1,
+ "steps": [
+  {
+   "step": "guarded result (reference)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": null,
+   "roundTripMs": 224,
+   "workerMs": 103,
+   "timings": {
+    "aggregate": 0.5856000000203494,
+    "cardOrder": 7.834200000012061,
+    "groupOrder": 15.652000000001863,
+    "localGuard": 1.4133999999903608,
+    "guardBaseline": 50.37579999997979,
+    "globalGuard": 11.208400000003166,
+    "fallbackGuard": 10.237999999983003
+   },
+   "failures": [
+    {
+     "level": "symbol",
+     "candidate": "c5lite",
+     "gate": "crossings",
+     "value": 327,
+     "limit": 325
+    },
+    {
+     "level": "symbol",
+     "candidate": "c5lite",
+     "gate": "through",
+     "value": 28,
+     "limit": 26
+    }
+   ]
+  },
+  {
+   "step": "level file (round 1)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 206,
+    "y": 97,
+    "zoom": 0.277
+   },
+   "vsRef": null
+  },
+  {
+   "step": "level folder (round 1)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 206,
+    "y": 141,
+    "zoom": 0.277
+   },
+   "vsRef": null
+  },
+  {
+   "step": "level symbol (round 1)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   }
+  },
+  {
+   "step": "level detail (round 1)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": null
+  },
+  {
+   "step": "level symbol (round 1)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   }
+  },
+  {
+   "step": "level file (round 2)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 206,
+    "y": 97,
+    "zoom": 0.277
+   },
+   "vsRef": null
+  },
+  {
+   "step": "level folder (round 2)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 206,
+    "y": 141,
+    "zoom": 0.277
+   },
+   "vsRef": null
+  },
+  {
+   "step": "level symbol (round 2)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   }
+  },
+  {
+   "step": "level detail (round 2)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": null
+  },
+  {
+   "step": "level symbol (round 2)",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   }
+  },
+  {
+   "step": "auto SZ zoomed out",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 191,
+    "y": 226,
+    "zoom": 0.1
+   },
+   "vsRef": null
+  },
+  {
+   "step": "auto SZ zoomed in",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": -2534,
+    "y": -1748,
+    "zoom": 2.2
+   },
+   "vsRef": null
+  },
+  {
+   "step": "symbol after auto SZ",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": -2534,
+    "y": -1748,
+    "zoom": 2.2
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   }
+  },
+  {
+   "step": "edge focus: one node",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 1,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": -414,
+    "y": -305,
+    "zoom": 1.2
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   },
+   "clicked": "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574",
+   "selectedIds": [
+    "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574"
+   ]
+  },
+  {
+   "step": "multi-focus: two nodes",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 1,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": -414,
+    "y": -305,
+    "zoom": 1.2
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   },
+   "clicked": "function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376",
+   "selectedIds": [
+    "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574"
+   ],
+   "twoSelected": false
+  },
+  {
+   "step": "inspector shown",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 1,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": -414,
+    "y": -305,
+    "zoom": 1.2
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   }
+  },
+  {
+   "step": "inspector hidden",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 1,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 1,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": -414,
+    "y": -305,
+    "zoom": 1.2
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   }
+  },
+  {
+   "step": "depth 1",
+   "state": "applied",
+   "decision": "original",
+   "key": "1|0.9550359712230215|18.42.17qn7se.7fe0o3",
+   "requests": 2,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": true,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 28,
+    "y": 49,
+    "zoom": 0.319
+   },
+   "vsRef": {
+    "common": 12,
+    "mean": 107.9,
+    "max": 1117.5,
+    "moved": 2
+   }
+  },
+  {
+   "step": "depth 2 again",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 2,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   },
+   "sameKey": true
+  },
+  {
+   "step": "root src/cart/cart.ts",
+   "state": "applied",
+   "decision": "original",
+   "key": "1|0.9550359712230215|3.1.f1jy07.lpwky0",
+   "requests": 3,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": true,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 28,
+    "y": 100,
+    "zoom": 0.544
+   },
+   "vsRef": {
+    "common": 2,
+    "mean": 708.6,
+    "max": 769.3,
+    "moved": 2
+   }
+  },
+  {
+   "step": "root src/app/checkout.ts again",
+   "state": "applied",
+   "decision": "cards",
+   "key": "1|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 3,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   },
+   "sameKey": true
+  },
+  {
+   "step": "re-layout",
+   "state": "applied",
+   "decision": "cards",
+   "key": "2|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 4,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   },
+   "profile": {
+    "aspect": 0.9550359712230215,
+    "revision": 2
+   }
+  },
+  {
+   "step": "re-layout + immediate wheel (deferred expected unless instant)",
+   "state": "deferred",
+   "decision": "cards",
+   "key": "3|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 5,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": {
+    "common": 13,
+    "mean": 0,
+    "max": 0,
+    "moved": 0
+   }
+  },
+  {
+   "step": "race: cards/guarded x2",
+   "state": "deferred",
+   "decision": "cards",
+   "key": "3|0.9550359712230215|34.60.c8u4i8.1l4gubp",
+   "requests": 5,
+   "cancels": 0,
+   "staleReplies": 0,
+   "inherited": false,
+   "selected": 0,
+   "overlaps": 0,
+   "containment": 0,
+   "viewport": {
+    "x": 60,
+    "y": 30,
+    "zoom": 0.277
+   },
+   "vsRef": null
+  }
+ ]
+}

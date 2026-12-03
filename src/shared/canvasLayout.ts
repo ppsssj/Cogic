@@ -269,6 +269,99 @@ export function computeCanvasLayout(
   workspaceRoot?: string | null,
   /** P17-G.1b: the session's layout profile; without one the earlier fixed-width layout is used (baseline). */
   profile?: LayoutProfile | null,
+  /**
+   * P18-C2B: stored container orders (src/shared/relationOrder.ts). Absent, empty or without a profile: the layout is
+   * exactly the one above (same code path, same coordinates). Orders change only the order in which the same packing
+   * places cards in a file, files and sub-folders in a folder, and top-level folders; sizes, gaps, column rules,
+   * member order and the hierarchy are unchanged.
+   */
+  orders?: LayoutOrders | null,
+): CanvasLayout {
+  return computeCanvasLayoutWith(graph, collapsedFiles, collapsedFolders, workspaceRoot, profile, profile ? layoutHooksFor(orders) : {});
+}
+
+/** Order hooks of the packing (internal; relationOrder.ts drives them while it searches, LayoutOrders when stored). */
+export type LayoutHooks = {
+  /** Card columns of one file (ids, top-down per column), or null for the product's own placement. */
+  cardColumns?: (file: string, children: GraphNode[]) => string[][] | null;
+  /** Packing order of a folder's items (keys `file:<path>` / `folder:<path>`); returns the reordered items. */
+  folderItems?: <T extends { kind: "file" | "folder"; key: string }>(folderPath: string, items: T[]) => T[];
+  /** Packing order of the top-level folders. */
+  tops?: (paths: string[]) => string[];
+};
+
+/** Container orders kept for a layout state (serializable; ids and paths only, never positions). */
+export type LayoutOrders = {
+  version: 1;
+  /** file path → card ids per column, top-down */
+  cards: Record<string, string[][]>;
+  /** folder path → item keys (`file:<path>` / `folder:<path>`) in packing order */
+  folderItems: Record<string, string[]>;
+  /** top-level folder paths in packing order, or null */
+  tops: string[] | null;
+};
+
+/**
+ * Stored orders as packing hooks. Items an order does not know (a new node, a new file after a depth change) keep the
+ * product's order after the known ones; ids no longer present are skipped. So a stored order never drops or invents a
+ * node, and the same orders on the same state always give the same layout.
+ */
+export function layoutHooksFor(orders: LayoutOrders | null | undefined): LayoutHooks {
+  if (!orders) {return {};}
+  const hooks: LayoutHooks = {};
+  if (Object.keys(orders.cards).length) {
+    hooks.cardColumns = (file, children) => {
+      const stored = orders.cards[file];
+      if (!stored || children.length < 2) {return null;}
+      const present = new Set(children.map((n) => n.id));
+      const cols = stored.map((c) => c.filter((id) => present.has(id))).filter((c) => c.length);
+      const known = new Set(cols.flat());
+      const added = [...children].sort((a, b) => a.range.start.line - b.range.start.line || a.name.localeCompare(b.name)).filter((n) => !known.has(n.id)).map((n) => n.id);
+      if (!cols.length) {return null;}
+      if (added.length) {cols[cols.length - 1] = [...cols[cols.length - 1], ...added];}
+      return cols;
+    };
+  }
+  if (Object.keys(orders.folderItems).length) {
+    hooks.folderItems = (folderPath, items) => {
+      const stored = orders.folderItems[folderPath];
+      if (!stored) {return items;}
+      const pos = new Map(stored.map((k, i) => [k, i]));
+      return [...items].sort((a, b) => (pos.get(`${a.kind}:${a.key}`) ?? 1e9) - (pos.get(`${b.kind}:${b.key}`) ?? 1e9));
+    };
+  }
+  if (orders.tops) {
+    const pos = new Map(orders.tops.map((p, i) => [p, i]));
+    hooks.tops = (paths) => [...paths].sort((a, b) => (pos.get(a) ?? 1e9) - (pos.get(b) ?? 1e9) || a.localeCompare(b));
+  }
+  return hooks;
+}
+
+/** Cards of one file in stored columns, with the product's pitch (card height + rowSlack, minimum row height). */
+export function placeCardColumns(columns: GraphNode[][], sizeOf: (n: GraphNode) => { w: number; h: number }): { positions: Map<string, Positioned>; width: number; height: number } {
+  const { pad, headerH } = CANVAS_LAYOUT;
+  const pitch = (n: GraphNode) => Math.max(CODE_CARD.minRowHeight, sizeOf(n).h + CODE_CARD.rowSlack);
+  const positions = new Map<string, Positioned>();
+  let maxH = 0;
+  columns.forEach((col, ci) => {
+    let y = 0;
+    for (const n of col) {
+      positions.set(n.id, { x: pad + ci * CODE_CARD.columnWidth, y: headerH + pad + y });
+      y += pitch(n);
+    }
+    maxH = Math.max(maxH, y);
+  });
+  return { positions, width: pad * 2 + columns.length * CODE_CARD.columnWidth, height: headerH + pad * 2 + Math.max(CODE_CARD.minRowHeight, maxH) };
+}
+
+/** computeCanvasLayout with packing hooks (no hooks: the product layout). */
+export function computeCanvasLayoutWith(
+  graph: GraphPayload,
+  collapsedFiles: ReadonlySet<string>,
+  collapsedFolders: ReadonlySet<string>,
+  workspaceRoot: string | null | undefined,
+  profile: LayoutProfile | null | undefined,
+  hooks: LayoutHooks,
 ): CanvasLayout {
   const L = CANVAS_LAYOUT;
   const chainCache = new Map<string, string[]>();
@@ -311,8 +404,12 @@ export function computeCanvasLayout(
       const members = (childItemsByParentId.get(n.id) ?? []).length;
       return members ? { w: CODE_CARD.classWidth, h: classCardHeight(members) } : { w: CODE_CARD.classWidth, h: PLAIN_CARD_HEIGHT };
     };
+    const columns = !collapsed && profile && hooks.cardColumns ? hooks.cardColumns(file, children) : null;
+    const byId = columns ? new Map(children.map((n) => [n.id, n])) : null;
     const layout = collapsed
       ? { positions: new Map<string, Positioned>(), width: L.collapsedFile.width, height: L.headerH + L.pad * 2 + L.collapsedFile.extraH }
+      : columns && byId
+        ? placeCardColumns(columns.map((c) => c.map((id) => byId.get(id)!)), sizeOf)
       : profile
         ? layoutChildrenAdaptive(children, graph, sizeOf, fileTargetAspect(profile))
         : layoutChildrenByFlow(children, graph, {
@@ -356,10 +453,11 @@ export function computeCanvasLayout(
     const localFilePositions = new Map<string, Positioned>();
     const localFolderPositions = new Map<string, Positioned>();
     if (!collapsed) {
-      const items = [
+      let items = [
         ...directFileGroups.map((g) => ({ kind: "file" as const, key: g.file, width: g.width, height: g.height })),
         ...childFolderPaths.map((p) => ({ kind: "folder" as const, key: p, width: folders.get(p)?.width ?? 360, height: folders.get(p)?.height ?? 188 })),
       ];
+      if (hooks.folderItems) {items = hooks.folderItems(folderPath, items);}
       // P17-G.1b: with a profile, the row width comes from a deterministic search over candidate widths (aspect and
       // area of the packed content) instead of the fixed 1800 px.
       const rowWidth = profile ? chooseRowWidth(items, L.local.gapX, L.local.gapY, folderTargetAspect(profile)) : L.local.maxRowWidth;
@@ -394,7 +492,8 @@ export function computeCanvasLayout(
 
   const topLevel: CanvasLayout["topLevel"] = [];
   let x = 0, y = 0, rowH = 0;
-  const tops = [...folderPathSet].filter((p) => !parentOf.get(p)).sort((a, b) => a.localeCompare(b));
+  let tops = [...folderPathSet].filter((p) => !parentOf.get(p)).sort((a, b) => a.localeCompare(b));
+  if (hooks.tops) {tops = hooks.tops(tops);}
   const topRow = profile
     ? chooseRowWidth(tops.map((p) => ({ width: folders.get(p)?.width ?? 0, height: folders.get(p)?.height ?? 0 })), L.top.gapX, L.top.gapY, profile.aspect)
     : L.top.maxRowWidth;
@@ -483,7 +582,8 @@ export function fileTargetAspect(p: LayoutProfile): number {
 
 const aspectMiss = (w: number, h: number, target: number) => Math.abs(Math.log(Math.max(1, w) / Math.max(1, h) / target));
 
-/** Packs items row by row (path order kept) within owWidth; returns the packed size. */
+/** Packs items row by row (path order kept) within 
+owWidth; returns the packed size. */
 function packSize(items: ReadonlyArray<{ width: number; height: number }>, rowWidth: number, gapX: number, gapY: number) {
   let x = 0, y = 0, rowH = 0, w = 0;
   for (const it of items) {
