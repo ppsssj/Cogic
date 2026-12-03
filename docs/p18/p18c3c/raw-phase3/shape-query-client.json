@@ -1,0 +1,560 @@
+{
+ "graph": "query-client",
+ "role": "holdout",
+ "classes": [
+  {
+   "id": "1/projects/query/packages/query-core/src/queryClient.ts:1858",
+   "members": 34
+  },
+  {
+   "id": "dev/p11/projects/query/packages/query-core/src/query.ts:7298",
+   "members": 21
+  },
+  {
+   "id": "11/projects/query/packages/query-core/src/queryCache.ts:4474",
+   "members": 11
+  },
+  {
+   "id": "projects/query/packages/query-core/src/mutationCache.ts:4129",
+   "members": 11
+  },
+  {
+   "id": "/projects/query/packages/query-core/src/onlineManager.ts:506",
+   "members": 5
+  },
+  {
+   "id": "1/projects/query/packages/query-core/src/subscribable.ts:280",
+   "members": 4
+  },
+  {
+   "id": "/projects/query/packages/query-core/src/notifyManager.ts:757",
+   "members": 4
+  },
+  {
+   "id": "ev/p11/projects/query/packages/query-core/src/query.ts:21122",
+   "members": 3
+  }
+ ],
+ "runs": {
+  "1": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 8394,
+    "height": 8392,
+    "area": 70442448,
+    "aspect": 1,
+    "fitZoom": 0.1906,
+    "tallestClass": 2300,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 3,
+    "R0": {
+     "through": 536,
+     "crossings": 49677,
+     "overlap": 694042,
+     "length": 2223519,
+     "p95": 6366,
+     "corners": 863,
+     "bends": 344,
+     "ownRowHits": 772,
+     "routesThroughOwnRows": 205,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 313,
+     "crossings": 43368,
+     "overlap": 1245196,
+     "length": 2400373,
+     "p95": 6972,
+     "corners": 1369,
+     "bends": 1473,
+     "ownRowHits": 433,
+     "routesThroughOwnRows": 123,
+     "routeMs": 1672
+    }
+   },
+   "S1": {
+    "twoColumn": 8,
+    "twoColumnIds": [
+     "1/projects/query/packages/query-core/src/queryClient.ts:1858",
+     "11/projects/query/packages/query-core/src/queryCache.ts:4474",
+     "projects/query/packages/query-core/src/mutationCache.ts:4129",
+     "1/projects/query/packages/query-core/src/subscribable.ts:280",
+     "dev/p11/projects/query/packages/query-core/src/query.ts:7298",
+     "ev/p11/projects/query/packages/query-core/src/query.ts:21122",
+     "/projects/query/packages/query-core/src/notifyManager.ts:757",
+     "/projects/query/packages/query-core/src/onlineManager.ts:506"
+    ],
+    "width": 8377,
+    "height": 8619,
+    "area": 72201363,
+    "aspect": 0.972,
+    "fitZoom": 0.1856,
+    "tallestClass": 1204,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 556,
+     "crossings": 56006,
+     "overlap": 813973,
+     "length": 2495598,
+     "p95": 6760,
+     "corners": 915,
+     "bends": 435,
+     "ownRowHits": 537,
+     "routesThroughOwnRows": 107,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 349,
+     "crossings": 51811,
+     "overlap": 1322304,
+     "length": 2675178,
+     "p95": 7309,
+     "corners": 1337,
+     "bends": 1392,
+     "ownRowHits": 294,
+     "routesThroughOwnRows": 56,
+     "routeMs": 1662
+    }
+   },
+   "S2": {
+    "twoColumn": 5,
+    "twoColumnIds": [
+     "1/projects/query/packages/query-core/src/queryClient.ts:1858",
+     "/projects/query/packages/query-core/src/notifyManager.ts:757",
+     "11/projects/query/packages/query-core/src/queryCache.ts:4474",
+     "1/projects/query/packages/query-core/src/subscribable.ts:280",
+     "dev/p11/projects/query/packages/query-core/src/query.ts:7298"
+    ],
+    "width": 8377,
+    "height": 8619,
+    "area": 72201363,
+    "aspect": 0.972,
+    "fitZoom": 0.1856,
+    "tallestClass": 1204,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 1.7,
+    "layoutMs": 2,
+    "R0": {
+     "through": 551,
+     "crossings": 56080,
+     "overlap": 800050,
+     "length": 2481520,
+     "p95": 6760,
+     "corners": 905,
+     "bends": 422,
+     "ownRowHits": 574,
+     "routesThroughOwnRows": 118,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 346,
+     "crossings": 52424,
+     "overlap": 1329594,
+     "length": 2671013,
+     "p95": 7271,
+     "corners": 1321,
+     "bends": 1377,
+     "ownRowHits": 316,
+     "routesThroughOwnRows": 64,
+     "routeMs": 1647
+    }
+   }
+  },
+  "0.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 8506,
+    "height": 11976,
+    "area": 101867856,
+    "aspect": 0.71,
+    "fitZoom": 0.1881,
+    "tallestClass": 2300,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 556,
+     "crossings": 43041,
+     "overlap": 923786,
+     "length": 2817287,
+     "p95": 7726,
+     "corners": 856,
+     "bends": 312,
+     "ownRowHits": 656,
+     "routesThroughOwnRows": 152,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 323,
+     "crossings": 39231,
+     "overlap": 1472330,
+     "length": 3022991,
+     "p95": 8733,
+     "corners": 1270,
+     "bends": 1253,
+     "ownRowHits": 401,
+     "routesThroughOwnRows": 109,
+     "routeMs": 1823
+    }
+   },
+   "S1": {
+    "twoColumn": 8,
+    "twoColumnIds": [
+     "1/projects/query/packages/query-core/src/queryClient.ts:1858",
+     "11/projects/query/packages/query-core/src/queryCache.ts:4474",
+     "projects/query/packages/query-core/src/mutationCache.ts:4129",
+     "1/projects/query/packages/query-core/src/subscribable.ts:280",
+     "dev/p11/projects/query/packages/query-core/src/query.ts:7298",
+     "ev/p11/projects/query/packages/query-core/src/query.ts:21122",
+     "/projects/query/packages/query-core/src/notifyManager.ts:757",
+     "/projects/query/packages/query-core/src/onlineManager.ts:506"
+    ],
+    "width": 8377,
+    "height": 10139,
+    "area": 84934403,
+    "aspect": 0.826,
+    "fitZoom": 0.191,
+    "tallestClass": 1204,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 2,
+    "R0": {
+     "through": 555,
+     "crossings": 54574,
+     "overlap": 815498,
+     "length": 2571116,
+     "p95": 6924,
+     "corners": 915,
+     "bends": 431,
+     "ownRowHits": 544,
+     "routesThroughOwnRows": 107,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 341,
+     "crossings": 50064,
+     "overlap": 1360956,
+     "length": 2763993,
+     "p95": 7346,
+     "corners": 1347,
+     "bends": 1409,
+     "ownRowHits": 286,
+     "routesThroughOwnRows": 55,
+     "routeMs": 1919
+    }
+   },
+   "S2": {
+    "twoColumn": 3,
+    "twoColumnIds": [
+     "1/projects/query/packages/query-core/src/queryClient.ts:1858",
+     "/projects/query/packages/query-core/src/notifyManager.ts:757",
+     "dev/p11/projects/query/packages/query-core/src/query.ts:7298"
+    ],
+    "width": 8722,
+    "height": 10139,
+    "area": 88432358,
+    "aspect": 0.86,
+    "fitZoom": 0.1834,
+    "tallestClass": 1204,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 1.4,
+    "layoutMs": 2,
+    "R0": {
+     "through": 550,
+     "crossings": 53278,
+     "overlap": 752648,
+     "length": 2473535,
+     "p95": 6575,
+     "corners": 884,
+     "bends": 400,
+     "ownRowHits": 618,
+     "routesThroughOwnRows": 142,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 328,
+     "crossings": 49149,
+     "overlap": 1310398,
+     "length": 2667940,
+     "p95": 7197,
+     "corners": 1311,
+     "bends": 1367,
+     "ownRowHits": 471,
+     "routesThroughOwnRows": 99,
+     "routeMs": 1675
+    }
+   }
+  },
+  "1.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 10210,
+    "height": 7104,
+    "area": 72531840,
+    "aspect": 1.437,
+    "fitZoom": 0.1408,
+    "tallestClass": 2300,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 620,
+     "crossings": 43412,
+     "overlap": 825431,
+     "length": 2606759,
+     "p95": 7892,
+     "corners": 853,
+     "bends": 330,
+     "ownRowHits": 586,
+     "routesThroughOwnRows": 155,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 432,
+     "crossings": 40917,
+     "overlap": 1118185,
+     "length": 2713682,
+     "p95": 7940,
+     "corners": 1187,
+     "bends": 1135,
+     "ownRowHits": 444,
+     "routesThroughOwnRows": 120,
+     "routeMs": 1585
+    }
+   },
+   "S1": {
+    "twoColumn": 8,
+    "twoColumnIds": [
+     "1/projects/query/packages/query-core/src/queryClient.ts:1858",
+     "11/projects/query/packages/query-core/src/queryCache.ts:4474",
+     "projects/query/packages/query-core/src/mutationCache.ts:4129",
+     "1/projects/query/packages/query-core/src/subscribable.ts:280",
+     "dev/p11/projects/query/packages/query-core/src/query.ts:7298",
+     "ev/p11/projects/query/packages/query-core/src/query.ts:21122",
+     "/projects/query/packages/query-core/src/notifyManager.ts:757",
+     "/projects/query/packages/query-core/src/onlineManager.ts:506"
+    ],
+    "width": 9737,
+    "height": 6440,
+    "area": 62706280,
+    "aspect": 1.512,
+    "fitZoom": 0.1553,
+    "tallestClass": 1204,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 604,
+     "crossings": 51799,
+     "overlap": 774139,
+     "length": 2228377,
+     "p95": 6548,
+     "corners": 896,
+     "bends": 452,
+     "ownRowHits": 642,
+     "routesThroughOwnRows": 148,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 333,
+     "crossings": 45549,
+     "overlap": 1298578,
+     "length": 2389976,
+     "p95": 6894,
+     "corners": 1461,
+     "bends": 1779,
+     "ownRowHits": 327,
+     "routesThroughOwnRows": 69,
+     "routeMs": 1724
+    }
+   },
+   "S2": {
+    "twoColumn": 5,
+    "twoColumnIds": [
+     "1/projects/query/packages/query-core/src/queryClient.ts:1858",
+     "/projects/query/packages/query-core/src/notifyManager.ts:757",
+     "11/projects/query/packages/query-core/src/queryCache.ts:4474",
+     "projects/query/packages/query-core/src/mutationCache.ts:4129",
+     "1/projects/query/packages/query-core/src/subscribable.ts:280"
+    ],
+    "width": 10652,
+    "height": 6102,
+    "area": 64998504,
+    "aspect": 1.746,
+    "fitZoom": 0.1502,
+    "tallestClass": 1462,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 1.4,
+    "layoutMs": 2,
+    "R0": {
+     "through": 626,
+     "crossings": 48517,
+     "overlap": 892391,
+     "length": 2656047,
+     "p95": 8111,
+     "corners": 903,
+     "bends": 410,
+     "ownRowHits": 607,
+     "routesThroughOwnRows": 157,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 421,
+     "crossings": 45924,
+     "overlap": 1211344,
+     "length": 2772088,
+     "p95": 8269,
+     "corners": 1290,
+     "bends": 1336,
+     "ownRowHits": 422,
+     "routesThroughOwnRows": 112,
+     "routeMs": 1679
+    }
+   }
+  },
+  "2.4": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 13950,
+    "height": 6128,
+    "area": 85485600,
+    "aspect": 2.276,
+    "fitZoom": 0.1088,
+    "tallestClass": 2300,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 568,
+     "crossings": 46858,
+     "overlap": 1285045,
+     "length": 3621448,
+     "p95": 11040,
+     "corners": 824,
+     "bends": 338,
+     "ownRowHits": 353,
+     "routesThroughOwnRows": 132,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 402,
+     "crossings": 44247,
+     "overlap": 1519066,
+     "length": 3722064,
+     "p95": 11217,
+     "corners": 1142,
+     "bends": 982,
+     "ownRowHits": 303,
+     "routesThroughOwnRows": 114,
+     "routeMs": 2304
+    }
+   },
+   "S1": {
+    "twoColumn": 8,
+    "twoColumnIds": [
+     "1/projects/query/packages/query-core/src/queryClient.ts:1858",
+     "11/projects/query/packages/query-core/src/queryCache.ts:4474",
+     "projects/query/packages/query-core/src/mutationCache.ts:4129",
+     "1/projects/query/packages/query-core/src/subscribable.ts:280",
+     "dev/p11/projects/query/packages/query-core/src/query.ts:7298",
+     "ev/p11/projects/query/packages/query-core/src/query.ts:21122",
+     "/projects/query/packages/query-core/src/notifyManager.ts:757",
+     "/projects/query/packages/query-core/src/onlineManager.ts:506"
+    ],
+    "width": 13921,
+    "height": 5912,
+    "area": 82300952,
+    "aspect": 2.355,
+    "fitZoom": 0.1128,
+    "tallestClass": 1204,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 3,
+    "R0": {
+     "through": 609,
+     "crossings": 56559,
+     "overlap": 1457361,
+     "length": 3983329,
+     "p95": 12372,
+     "corners": 935,
+     "bends": 430,
+     "ownRowHits": 569,
+     "routesThroughOwnRows": 165,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 387,
+     "crossings": 52068,
+     "overlap": 1934385,
+     "length": 4118739,
+     "p95": 12701,
+     "corners": 1383,
+     "bends": 1459,
+     "ownRowHits": 341,
+     "routesThroughOwnRows": 98,
+     "routeMs": 2725
+    }
+   },
+   "S2": {
+    "twoColumn": 3,
+    "twoColumnIds": [
+     "1/projects/query/packages/query-core/src/queryClient.ts:1858",
+     "/projects/query/packages/query-core/src/notifyManager.ts:757",
+     "1/projects/query/packages/query-core/src/subscribable.ts:280"
+    ],
+    "width": 14397,
+    "height": 6076,
+    "area": 87476172,
+    "aspect": 2.369,
+    "fitZoom": 0.1097,
+    "tallestClass": 1462,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 1.5,
+    "layoutMs": 2,
+    "R0": {
+     "through": 594,
+     "crossings": 52234,
+     "overlap": 1412600,
+     "length": 4008586,
+     "p95": 12531,
+     "corners": 870,
+     "bends": 415,
+     "ownRowHits": 511,
+     "routesThroughOwnRows": 180,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 379,
+     "crossings": 47361,
+     "overlap": 1956914,
+     "length": 4153687,
+     "p95": 13866,
+     "corners": 1300,
+     "bends": 1375,
+     "ownRowHits": 307,
+     "routesThroughOwnRows": 109,
+     "routeMs": 2636
+    }
+   }
+  }
+ }
+}

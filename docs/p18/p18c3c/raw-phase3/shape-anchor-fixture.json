@@ -1,0 +1,496 @@
+{
+ "graph": "anchor-fixture",
+ "role": "validation",
+ "classes": [
+  {
+   "id": "dge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:444",
+   "members": 7
+  },
+  {
+   "id": "dge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:222",
+   "members": 1
+  },
+  {
+   "id": "edge-audit/docs/p18/fixtures/anchor-fixture/src/logger.ts:31",
+   "members": 1
+  }
+ ],
+ "runs": {
+  "1": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 2054,
+    "height": 1611,
+    "area": 3308994,
+    "aspect": 1.275,
+    "fitZoom": 0.779,
+    "tallestClass": 559,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 14,
+     "crossings": 322,
+     "overlap": 15101,
+     "length": 40646,
+     "p95": 1970,
+     "corners": 67,
+     "bends": 26,
+     "ownRowHits": 21,
+     "routesThroughOwnRows": 6,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 8,
+     "crossings": 255,
+     "overlap": 17730,
+     "length": 42233,
+     "p95": 2310,
+     "corners": 76,
+     "bends": 50,
+     "ownRowHits": 17,
+     "routesThroughOwnRows": 5,
+     "routeMs": 7
+    }
+   },
+   "S1": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "dge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:444"
+    ],
+    "width": 1591,
+    "height": 2135,
+    "area": 3396785,
+    "aspect": 0.745,
+    "fitZoom": 0.7494,
+    "tallestClass": 365,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 15,
+     "crossings": 301,
+     "overlap": 11703,
+     "length": 37576,
+     "p95": 1815,
+     "corners": 62,
+     "bends": 38,
+     "ownRowHits": 11,
+     "routesThroughOwnRows": 3,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 3,
+     "crossings": 284,
+     "overlap": 17074,
+     "length": 40663,
+     "p95": 1988,
+     "corners": 87,
+     "bends": 96,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 7
+    }
+   },
+   "S2": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 2054,
+    "height": 1611,
+    "area": 3308994,
+    "aspect": 1.275,
+    "fitZoom": 0.779,
+    "tallestClass": 559,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 0,
+    "R0": {
+     "through": 14,
+     "crossings": 322,
+     "overlap": 15101,
+     "length": 40646,
+     "p95": 1970,
+     "corners": 67,
+     "bends": 26,
+     "ownRowHits": 21,
+     "routesThroughOwnRows": 6,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 8,
+     "crossings": 255,
+     "overlap": 17730,
+     "length": 42233,
+     "p95": 2310,
+     "corners": 76,
+     "bends": 50,
+     "ownRowHits": 17,
+     "routesThroughOwnRows": 5,
+     "routeMs": 8
+    }
+   }
+  },
+  "0.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 1370,
+    "height": 2329,
+    "area": 3190730,
+    "aspect": 0.588,
+    "fitZoom": 1.145,
+    "tallestClass": 559,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 14,
+     "crossings": 307,
+     "overlap": 14008,
+     "length": 38026,
+     "p95": 1788,
+     "corners": 63,
+     "bends": 26,
+     "ownRowHits": 21,
+     "routesThroughOwnRows": 6,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 6,
+     "crossings": 243,
+     "overlap": 15703,
+     "length": 40090,
+     "p95": 1979,
+     "corners": 76,
+     "bends": 58,
+     "ownRowHits": 17,
+     "routesThroughOwnRows": 5,
+     "routeMs": 7
+    }
+   },
+   "S1": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "dge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:444"
+    ],
+    "width": 1709,
+    "height": 1953,
+    "area": 3337677,
+    "aspect": 0.875,
+    "fitZoom": 0.9362,
+    "tallestClass": 365,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 17,
+     "crossings": 315,
+     "overlap": 13483,
+     "length": 37407,
+     "p95": 1692,
+     "corners": 73,
+     "bends": 38,
+     "ownRowHits": 11,
+     "routesThroughOwnRows": 6,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 7,
+     "crossings": 298,
+     "overlap": 14098,
+     "length": 40497,
+     "p95": 2233,
+     "corners": 92,
+     "bends": 92,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 7
+    }
+   },
+   "S2": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 1370,
+    "height": 2329,
+    "area": 3190730,
+    "aspect": 0.588,
+    "fitZoom": 1.145,
+    "tallestClass": 559,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 0,
+    "R0": {
+     "through": 14,
+     "crossings": 307,
+     "overlap": 14008,
+     "length": 38026,
+     "p95": 1788,
+     "corners": 63,
+     "bends": 26,
+     "ownRowHits": 21,
+     "routesThroughOwnRows": 6,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 6,
+     "crossings": 243,
+     "overlap": 15703,
+     "length": 40090,
+     "p95": 1979,
+     "corners": 76,
+     "bends": 58,
+     "ownRowHits": 17,
+     "routesThroughOwnRows": 5,
+     "routeMs": 7
+    }
+   }
+  },
+  "1.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 2054,
+    "height": 1611,
+    "area": 3308994,
+    "aspect": 1.275,
+    "fitZoom": 0.6207,
+    "tallestClass": 559,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 14,
+     "crossings": 322,
+     "overlap": 15101,
+     "length": 40646,
+     "p95": 1970,
+     "corners": 67,
+     "bends": 26,
+     "ownRowHits": 21,
+     "routesThroughOwnRows": 6,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 8,
+     "crossings": 255,
+     "overlap": 17730,
+     "length": 42233,
+     "p95": 2310,
+     "corners": 76,
+     "bends": 50,
+     "ownRowHits": 17,
+     "routesThroughOwnRows": 5,
+     "routeMs": 7
+    }
+   },
+   "S1": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "dge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:444"
+    ],
+    "width": 2275,
+    "height": 1417,
+    "area": 3223675,
+    "aspect": 1.606,
+    "fitZoom": 0.7033,
+    "tallestClass": 365,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 15,
+     "crossings": 321,
+     "overlap": 12623,
+     "length": 40295,
+     "p95": 1887,
+     "corners": 66,
+     "bends": 38,
+     "ownRowHits": 11,
+     "routesThroughOwnRows": 3,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 5,
+     "crossings": 299,
+     "overlap": 17966,
+     "length": 42904,
+     "p95": 2225,
+     "corners": 87,
+     "bends": 88,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 7
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "dge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:444"
+    ],
+    "width": 2275,
+    "height": 1417,
+    "area": 3223675,
+    "aspect": 1.606,
+    "fitZoom": 0.7033,
+    "tallestClass": 365,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 0,
+    "R0": {
+     "through": 15,
+     "crossings": 321,
+     "overlap": 12623,
+     "length": 40295,
+     "p95": 1887,
+     "corners": 66,
+     "bends": 38,
+     "ownRowHits": 11,
+     "routesThroughOwnRows": 3,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 5,
+     "crossings": 299,
+     "overlap": 17966,
+     "length": 42904,
+     "p95": 2225,
+     "corners": 87,
+     "bends": 88,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 8
+    }
+   }
+  },
+  "2.4": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 2616,
+    "height": 1617,
+    "area": 4230072,
+    "aspect": 1.618,
+    "fitZoom": 0.4123,
+    "tallestClass": 559,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 13,
+     "crossings": 159,
+     "overlap": 15566,
+     "length": 38250,
+     "p95": 2154,
+     "corners": 62,
+     "bends": 40,
+     "ownRowHits": 6,
+     "routesThroughOwnRows": 4,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 4,
+     "crossings": 144,
+     "overlap": 21529,
+     "length": 41094,
+     "p95": 2774,
+     "corners": 79,
+     "bends": 74,
+     "ownRowHits": 4,
+     "routesThroughOwnRows": 2,
+     "routeMs": 7
+    }
+   },
+   "S1": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "dge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:444"
+    ],
+    "width": 2275,
+    "height": 1417,
+    "area": 3223675,
+    "aspect": 1.606,
+    "fitZoom": 0.4705,
+    "tallestClass": 365,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 13,
+     "crossings": 305,
+     "overlap": 13001,
+     "length": 37123,
+     "p95": 1760,
+     "corners": 68,
+     "bends": 38,
+     "ownRowHits": 10,
+     "routesThroughOwnRows": 3,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 6,
+     "crossings": 273,
+     "overlap": 15405,
+     "length": 38920,
+     "p95": 1760,
+     "corners": 82,
+     "bends": 70,
+     "ownRowHits": 5,
+     "routesThroughOwnRows": 1,
+     "routeMs": 6
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "dge-audit/docs/p18/fixtures/anchor-fixture/src/shapes.ts:444"
+    ],
+    "width": 2275,
+    "height": 1417,
+    "area": 3223675,
+    "aspect": 1.606,
+    "fitZoom": 0.4705,
+    "tallestClass": 365,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 0,
+    "R0": {
+     "through": 13,
+     "crossings": 305,
+     "overlap": 13001,
+     "length": 37123,
+     "p95": 1760,
+     "corners": 68,
+     "bends": 38,
+     "ownRowHits": 10,
+     "routesThroughOwnRows": 3,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 6,
+     "crossings": 273,
+     "overlap": 15405,
+     "length": 38920,
+     "p95": 1760,
+     "corners": 82,
+     "bends": 70,
+     "ownRowHits": 5,
+     "routesThroughOwnRows": 1,
+     "routeMs": 6
+    }
+   }
+  }
+ }
+}
