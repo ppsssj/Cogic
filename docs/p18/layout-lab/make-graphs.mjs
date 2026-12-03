@@ -25,6 +25,9 @@ const CASES = [
   { name: "query-client", role: "holdout", root: "C:/dev/p11/projects/query/packages/query-core", src: "src", active: "src/queryClient.ts", depth: 2 },
   // P18-C2B holdout (fixed before any C2B run; recorded in PR #93), reused by P18-C3A as an independent graph
   // P18-C3A2 holdout, fixed before any C3A2 run: typeorm EntityManager.ts, depth 1. Never used for tuning.
+  // P18-C3D.1: class-centric holdout from a repository never used before (pixi.js, the published ES modules of the
+  // version the webview depends on), fixed before any C3D.1 run.
+  { name: "pixi-graphics", role: "holdout-c3d1", root: path.join(repo, "webview-ui/node_modules/pixi.js/lib"), src: ".", active: "scene/graphics/shared/GraphicsContext.mjs", depth: 1, ext: /\.mjs$/, lang: "javascript" },
   // P18-C3D: the orientation fixture (tuning) and the holdout fixed before any C3D run (excalidraw's main package,
   // history.ts, depth 2: a package and subgraph never used before).
   { name: "orientation-fixture", role: "tuning-c3d", root: path.join(repo, "docs/p18/fixtures/orientation-fixture"), src: "src", active: "src/main.ts", depth: 3 },
@@ -45,11 +48,11 @@ fs.mkdirSync(outDir, { recursive: true });
 for (const c of CASES) {
   if (only.size && !only.has(c.name)) continue;
   const files = [];
-  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === "node_modules" || e.name.startsWith(".") || e.name === "__tests__" || e.name === "__tests_dts__") continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(e.name) && !/\.d\.ts$/.test(e.name)) files.push(p); } };
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === "node_modules" || e.name.startsWith(".") || e.name === "__tests__" || e.name === "__tests_dts__") continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (c.ext ? c.ext.test(e.name) : /\.(ts|tsx)$/.test(e.name) && !/\.d\.ts$/.test(e.name)) files.push(p); } };
   walk(path.join(c.root, c.src));
   const active = path.join(c.root, c.active);
   const t0 = performance.now();
-  const r = await analyzeWorkspaceDepth({ code: fs.readFileSync(active, "utf8"), fileName: active, languageId: "typescript", traceMode: false, graphDepth: c.depth, traceScope: "current-depth", workspaceRoot: c.root, filePaths: files, cacheEnabled: false, readFile: async (p) => fs.readFileSync(p, "utf8") });
+  const r = await analyzeWorkspaceDepth({ code: fs.readFileSync(active, "utf8"), fileName: active, languageId: c.lang ?? "typescript", traceMode: false, graphDepth: c.depth, traceScope: "current-depth", workspaceRoot: c.root, filePaths: files, cacheEnabled: false, readFile: async (p) => fs.readFileSync(p, "utf8") });
   const graph = r.graph ?? r;
   const ms = Math.round(performance.now() - t0);
   fs.writeFileSync(path.join(outDir, `${c.name}.json`), JSON.stringify({ name: c.name, role: c.role, workspaceRoot: c.root.replace(/\\/g, "/"), active: c.active, depth: c.depth, graph }));
