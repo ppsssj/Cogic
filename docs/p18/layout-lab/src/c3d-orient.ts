@@ -10,8 +10,8 @@ import path from "node:path";
 import { prepareGraph, drawnRoutes, groupState, layoutWith, type Drawn, type Orientation } from "./lab";
 import { canvasLayoutBoxes } from "../../../../src/shared/canvasLayout";
 import { CLASS_HEADER_ANCHOR_Y, CLASS_ROWS } from "../../../../src/shared/graphSizeSpec";
-import { measureGeometry, type Obstacle } from "../../../../src/shared/geometryMetrics";
-import { ObstacleIndex, analyzeRoute, cornerMetrics, evaluateRoutes, routeBatch, type RouteEnds } from "../../../../src/shared/obstacleRoute";
+import { measureGeometry, segmentHitsBox, type Obstacle } from "../../../../src/shared/geometryMetrics";
+import { ObstacleIndex, bboxOf, analyzeRoute, cornerMetrics, evaluateRoutes, routeBatch, type RouteEnds } from "../../../../src/shared/obstacleRoute";
 import { flatten, type Cmd } from "../../../../src/shared/pathGeometry";
 import { ROUTING_CONFIG, routeObstaclesOf } from "../../../../src/shared/routeRefiner";
 import { commandsToPath, type Side } from "../../../../src/shared/edgeRoute";
@@ -189,9 +189,50 @@ export function runGraph(name: string, arms: string[], refineArms: string[], svg
     }
     return { o, ms: performance.now() - t0, changes: kept, sweeps: tried, evaluated: tried, units: units.length };
   };
+  // P18-C3D.1 M2: M1 (member rows only) + cheap safety checks on straight stub-to-stub segments (PREREGISTRATION)
+  const M2 = { minGainPx: 80, minGainFrac: 0.15, budgetMs: 50 } as const;
+  const stubOf = (a: A, member: boolean) => member ? { x: a.pos === "right" ? a.box.x + a.box.w + 14 : a.box.x - 14, y: a.y } : { x: a.x + N(a.pos).x * PARAMS.stub, y: a.y + N(a.pos).y * PARAMS.stub };
+  const segHits = (p: { x: number; y: number }, q: { x: number; y: number }, ownCard: string, ends: [string, string]) => {
+    let foreign = 0, own = 0;
+    for (const ob of index.query(bboxOf([p, q], 2))) {
+      const b = { x: ob.box.x + 2, y: ob.box.y + 2, w: Math.max(0, ob.box.w - 4), h: Math.max(0, ob.box.h - 4) };
+      if (!segmentHitsBox(p, q, b)) continue;
+      if (ob.owner === ownCard) own++; else if (ob.owner !== ends[0] && ob.owner !== ends[1]) foreign++;
+    }
+    return { foreign, own };
+  };
+  const rowHits = (memberId: string, rs: Drawn[], o: Orientation) => {
+    const card = rowIndex.get(memberId)!.card; let foreign = 0, own = 0;
+    for (const r of rs) {
+      const a = anchor(r.source, r.sourceHandle, o), b = anchor(r.target, r.targetHandle, o);
+      const h = segHits(stubOf(a, memberH(r.sourceHandle)), stubOf(b, memberH(r.targetHandle)), card, [r.source, r.target]);
+      foreign += h.foreign; own += h.own;
+    }
+    return { foreign, own };
+  };
+  const m2 = () => {
+    const t0 = performance.now();
+    const m1 = decide("O0", true);
+    const member = new Map(m1.o.member); const o: Orientation = { node: m1.o.node, member };
+    const dropped: Record<string, number> = { gain: 0, foreign: 0, own: 0 };
+    for (const id of [...member.keys()].sort()) {
+      const rs = incident.get(`m:${id}`)!; const side = member.get(id)!;
+      const withCost = unitCost(rs, o), withHits = rowHits(id, rs, o);
+      member.delete(id);
+      const withoutCost = unitCost(rs, o), withoutHits = rowHits(id, rs, o);
+      const gain = withoutCost - withCost;
+      if (gain < Math.max(M2.minGainPx, M2.minGainFrac * withoutCost)) { dropped.gain++; continue; }
+      if (withHits.foreign > withoutHits.foreign) { dropped.foreign++; continue; }
+      if (withHits.own > withoutHits.own) { dropped.own++; continue; }
+      member.set(id, side);
+    }
+    const ms = performance.now() - t0;
+    const over = ms > M2.budgetMs;
+    return { o: over ? { node: new Map(), member: new Map() } as Orientation : o, ms, changes: member.size, sweeps: m1.sweeps, evaluated: m1.evaluated, units: m1.units, dropped, m1Switches: m1.o.member.size, budgetExceeded: over };
+  };
   for (const arm of arms) {
-    const [pol, mem] = arm === "O4" ? (["O3", true] as [PolicyId, boolean]) : armDefs[arm];
-    const dec = arm === "O4" ? o4() : decide(pol, mem);
+    const [pol, mem] = arm === "O4" ? (["O3", true] as [PolicyId, boolean]) : arm === "M0" ? (["O0", false] as [PolicyId, boolean]) : arm === "M1" || arm === "M2" ? (["O0", true] as [PolicyId, boolean]) : armDefs[arm];
+    const dec = arm === "O4" ? o4() : arm === "M2" ? m2() : decide(pol, mem);
     const tr = performance.now();
     const routes = drawnRoutes(g, boxes, st.files, st.folders, d.workspaceRoot, twoArg, dec.o);
     const drawMs = performance.now() - tr;
@@ -211,7 +252,7 @@ export function runGraph(name: string, arms: string[], refineArms: string[], svg
     const spearman = (() => { if (pairsEst.length < 3) return null; const a = rank(pairsEst.map((p) => p[0])), b = rank(pairsEst.map((p) => p[1])); const n = a.length; const ma = (n - 1) / 2; let num = 0, da = 0, db = 0; for (let i = 0; i < n; i++) { num += (a[i] - ma) * (b[i] - ma); da += (a[i] - ma) ** 2; db += (b[i] - ma) ** 2; } return +(num / Math.sqrt(da * db)).toFixed(3); })();
     const flips: Record<string, number> = {};
     for (const p of dec.o.node.values()) { const k = `${p.in}/${p.out}`; flips[k] = (flips[k] ?? 0) + 1; }
-    const res: Record<string, unknown> = { decideMs: +dec.ms.toFixed(2), drawMs: Math.round(drawMs), sweeps: dec.sweeps, evaluated: dec.evaluated, nodesReoriented: dec.o.node.size, membersReoriented: dec.o.member.size, flips, estVsReal: { n: pairsEst.length, spearman, realGainPositive: pairsEst.filter((p) => p[1] > 0).length, estTotal: Math.round(pairsEst.reduce((s, p) => s + p[0], 0)), realTotal: Math.round(pairsEst.reduce((s, p) => s + p[1], 0)) }, R0: { ...R0, fin: undefined } };
+    const res: Record<string, unknown> = { ...("dropped" in dec ? { m2: { dropped: (dec as { dropped: unknown }).dropped, m1Switches: (dec as { m1Switches: number }).m1Switches, budgetExceeded: (dec as { budgetExceeded: boolean }).budgetExceeded } } : {}), decideMs: +dec.ms.toFixed(2), drawMs: Math.round(drawMs), sweeps: dec.sweeps, evaluated: dec.evaluated, nodesReoriented: dec.o.node.size, membersReoriented: dec.o.member.size, flips, estVsReal: { n: pairsEst.length, spearman, realGainPositive: pairsEst.filter((p) => p[1] > 0).length, estTotal: Math.round(pairsEst.reduce((s, p) => s + p[0], 0)), realTotal: Math.round(pairsEst.reduce((s, p) => s + p[1], 0)) }, R0: { ...R0, fin: undefined } };
     if (refineArms.includes(arm)) { const R3 = measure(routes, "R3q"); res.R3q = { ...R3, fin: undefined }; if (svg) dump(name, arm, "R3q", R3.fin, dec.o); }
     if (svg) dump(name, arm, "R0", R0.fin, dec.o);
     out[arm] = res;

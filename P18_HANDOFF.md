@@ -1,3 +1,23 @@
+# P18-C3D.1 — targeted member port optimization (handoff)
+
+**Branch:** `feat/p18c3d1-member-ports` from #98. Draft PR onto `feat/p18c3d-port-orientation`. Lab only.
+
+## Verdict: MEMBER_PORTS_NOT_RECOMMENDED (M1, M2) → orientation research closed
+
+**M2** (member rows only, with cheap straight-segment safety checks, ≤ 42 ms per state):
+- improves 4 / 5 class-heavy graphs (EntityManager refined through-node −40 %, own-row 685 → 235);
+- breaks a safety bound on the orientation fixture (+1 through-node edge, +2,574 px unrelated overlap);
+- the new holdout (pixi.js GraphicsContext) switched no row, so it gave no evidence.
+
+**Next:**
+- P18-D/E/F/G on the C3C routing contract, with port sides on the product policy;
+- refined routing awaits the user's visual review;
+- "Member rows towards partners" stays a backlog item.
+
+Docs: `docs/p18/p18c3d1/REPORT.md`.
+
+---
+
 # P18-C3D — node port orientation (handoff)
 
 **Branch and base:** `feat/p18c3d-port-orientation` from #97 (`7926e64`). Draft PR onto
