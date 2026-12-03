@@ -1,0 +1,300 @@
+{
+ "name": "query-core",
+ "files": 23,
+ "nodes": 710,
+ "relations": 1861,
+ "buildMs": 4858,
+ "analysisFailures": 0,
+ "levels": {
+  "symbol": {
+   "units": 522,
+   "edges": 1275,
+   "relations": 1305,
+   "internal": 0,
+   "selfLoops": 1,
+   "externalRelations": 11,
+   "sccs": 3,
+   "unitsInCycles": 149,
+   "largestScc": 131,
+   "fanIn": {
+    "min": 0,
+    "median": 1,
+    "p90": 5,
+    "max": 78
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 2,
+    "p90": 6,
+    "max": 20
+   }
+  },
+  "file": {
+   "units": 23,
+   "edges": 105,
+   "relations": 1305,
+   "internal": 576,
+   "selfLoops": 1,
+   "externalRelations": 11,
+   "sccs": 1,
+   "unitsInCycles": 13,
+   "largestScc": 13,
+   "fanIn": {
+    "min": 0,
+    "median": 3,
+    "p90": 11,
+    "max": 14
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 5,
+    "p90": 8,
+    "max": 10
+   }
+  },
+  "folder": {
+   "units": 1,
+   "edges": 0,
+   "relations": 1305,
+   "internal": 1305,
+   "selfLoops": 1,
+   "externalRelations": 11,
+   "sccs": 0,
+   "unitsInCycles": 0,
+   "largestScc": 0,
+   "fanIn": {
+    "min": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0
+   }
+  }
+ },
+ "R1": {
+  "fileEdges": 105,
+  "explained": 97,
+  "precision": 0.9238,
+  "unexplained": [
+   [
+    "src/hydration.ts",
+    "src/mutationCache.ts",
+    2
+   ],
+   [
+    "src/hydration.ts",
+    "src/queryCache.ts",
+    3
+   ],
+   [
+    "src/mutationObserver.ts",
+    "src/mutationCache.ts",
+    2
+   ],
+   [
+    "src/queryClient.ts",
+    "src/subscribable.ts",
+    1
+   ],
+   [
+    "src/queryObserver.ts",
+    "src/queryCache.ts",
+    5
+   ],
+   [
+    "src/streamedQuery.ts",
+    "src/query.ts",
+    2
+   ],
+   [
+    "src/streamedQuery.ts",
+    "src/queryCache.ts",
+    1
+   ],
+   [
+    "src/streamedQuery.ts",
+    "src/queryClient.ts",
+    3
+   ]
+  ],
+  "unexplainedTransitivelyImported": 8,
+  "posthocTransitivePrecision": 1
+ },
+ "R2": {
+  "missedReexport": 19,
+  "missedTypeOnlyNotReexport": 0,
+  "missedOtherSample": [
+   [
+    "src/environmentManager.ts",
+    "src/utils.ts",
+    false
+   ],
+   [
+    "src/queryClient.ts",
+    "src/focusManager.ts",
+    false
+   ]
+  ],
+  "directImportEdges": 118,
+  "covered": 97,
+  "recall": 0.822,
+  "missedTypeOnly": 10,
+  "missedSample": [
+   [
+    "src/environmentManager.ts",
+    "src/utils.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/focusManager.ts",
+    true
+   ],
+   [
+    "src/index.ts",
+    "src/environmentManager.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/hydration.ts",
+    true
+   ],
+   [
+    "src/index.ts",
+    "src/infiniteQueryObserver.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/mutationCache.ts",
+    true
+   ],
+   [
+    "src/index.ts",
+    "src/mutationObserver.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/notifyManager.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/onlineManager.ts",
+    true
+   ],
+   [
+    "src/index.ts",
+    "src/queriesObserver.ts",
+    true
+   ],
+   [
+    "src/index.ts",
+    "src/queryCache.ts",
+    true
+   ],
+   [
+    "src/index.ts",
+    "src/queryClient.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/queryObserver.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/retryer.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/timeoutManager.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/utils.ts",
+    true
+   ],
+   [
+    "src/index.ts",
+    "src/streamedQuery.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/mutation.ts",
+    true
+   ],
+   [
+    "src/index.ts",
+    "src/query.ts",
+    true
+   ],
+   [
+    "src/index.ts",
+    "src/types.ts",
+    true
+   ],
+   [
+    "src/queryClient.ts",
+    "src/focusManager.ts",
+    false
+   ]
+  ]
+ },
+ "R3": {
+  "onlyImportExplainedByReexport": 0,
+  "onlyImportExplainedByReexportOrTypeOnly": 1,
+  "onlyImportUnexplained": [],
+  "cogicCyclicNotInValueImportCycles": 13,
+  "importCyclicFiles": 14,
+  "cogicCyclicFiles": 13,
+  "both": 13,
+  "jaccard": 0.9286,
+  "onlyImport": [
+   "src/environmentManager.ts"
+  ],
+  "onlyCogic": []
+ },
+ "R4": {
+  "deterministic": true
+ },
+ "P1": {
+  "metricMs": 17,
+  "heapMB": 7.5,
+  "oracleMs": 153,
+  "tsconfig": "C:/dev/p11/projects/query/packages/query-core/tsconfig.json",
+  "specifiers": 143,
+  "unresolvedInWorkspace": 0
+ },
+ "variants": {
+  "value": {
+   "edges": 79,
+   "relations": 496,
+   "sccs": 1,
+   "unitsInCycles": 11
+  },
+  "type": {
+   "edges": 76,
+   "relations": 809,
+   "sccs": 1,
+   "unitsInCycles": 11
+  },
+  "withDataflow": {
+   "edges": 105,
+   "relations": 1834,
+   "sccs": 1,
+   "unitsInCycles": 13
+  }
+ }
+}

@@ -1,0 +1,671 @@
+{
+ "name": "vite-node",
+ "files": 102,
+ "nodes": 2727,
+ "relations": 12281,
+ "buildMs": 44417,
+ "analysisFailures": 0,
+ "levels": {
+  "symbol": {
+   "units": 1725,
+   "edges": 4096,
+   "relations": 4163,
+   "internal": 0,
+   "selfLoops": 23,
+   "externalRelations": 1728,
+   "sccs": 10,
+   "unitsInCycles": 188,
+   "largestScc": 153,
+   "fanIn": {
+    "min": 0,
+    "median": 1,
+    "p90": 4,
+    "max": 121
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 1,
+    "p90": 6,
+    "max": 61
+   }
+  },
+  "file": {
+   "units": 126,
+   "edges": 720,
+   "relations": 4163,
+   "internal": 1828,
+   "selfLoops": 23,
+   "externalRelations": 1728,
+   "sccs": 1,
+   "unitsInCycles": 88,
+   "largestScc": 88,
+   "fanIn": {
+    "min": 0,
+    "median": 2,
+    "p90": 13,
+    "max": 71
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 4,
+    "p90": 14,
+    "max": 40
+   }
+  },
+  "folder": {
+   "units": 14,
+   "edges": 54,
+   "relations": 4163,
+   "internal": 2521,
+   "selfLoops": 23,
+   "externalRelations": 1728,
+   "sccs": 1,
+   "unitsInCycles": 8,
+   "largestScc": 8,
+   "fanIn": {
+    "min": 1,
+    "median": 4,
+    "p90": 7,
+    "max": 7
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 4,
+    "p90": 9,
+    "max": 11
+   }
+  }
+ },
+ "R1": {
+  "fileEdges": 720,
+  "explained": 672,
+  "precision": 0.9333,
+  "unexplained": [
+   [
+    "src/node/deprecations.ts",
+    "src/node/logger.ts",
+    1
+   ],
+   [
+    "src/node/optimizer/index.ts",
+    "src/node/baseEnvironment.ts",
+    2
+   ],
+   [
+    "src/node/optimizer/index.ts",
+    "src/node/logger.ts",
+    5
+   ],
+   [
+    "src/node/optimizer/optimizer.ts",
+    "src/node/logger.ts",
+    7
+   ],
+   [
+    "src/node/optimizer/optimizer.ts",
+    "src/node/server/hmr.ts",
+    1
+   ],
+   [
+    "src/node/optimizer/optimizer.ts",
+    "src/node/server/moduleGraph.ts",
+    1
+   ],
+   [
+    "src/node/optimizer/resolve.ts",
+    "src/node/baseEnvironment.ts",
+    1
+   ],
+   [
+    "src/node/optimizer/rolldownDepPlugin.ts",
+    "src/node/baseEnvironment.ts",
+    2
+   ],
+   [
+    "src/node/optimizer/scan.ts",
+    "src/node/logger.ts",
+    1
+   ],
+   [
+    "src/node/plugin.ts",
+    "src/node/logger.ts",
+    1
+   ],
+   [
+    "src/node/plugins/asset.ts",
+    "src/node/logger.ts",
+    1
+   ],
+   [
+    "src/node/plugins/asset.ts",
+    "src/node/server/moduleGraph.ts",
+    1
+   ],
+   [
+    "src/node/plugins/asset.ts",
+    "src/node/server/safeModulePaths.ts",
+    1
+   ],
+   [
+    "src/node/plugins/assetImportMetaUrl.ts",
+    "src/node/logger.ts",
+    1
+   ],
+   [
+    "src/node/plugins/css.ts",
+    "src/node/server/safeModulePaths.ts",
+    1
+   ],
+   [
+    "src/node/plugins/esbuild.ts",
+    "src/node/logger.ts",
+    1
+   ],
+   [
+    "src/node/plugins/esbuild.ts",
+    "src/node/server/hmr.ts",
+    1
+   ],
+   [
+    "src/node/plugins/esbuild.ts",
+    "src/node/server/moduleGraph.ts",
+    1
+   ],
+   [
+    "src/node/plugins/importAnalysis.ts",
+    "src/node/logger.ts",
+    2
+   ],
+   [
+    "src/node/plugins/importAnalysis.ts",
+    "src/node/server/safeModulePaths.ts",
+    1
+   ],
+   [
+    "src/node/plugins/prepareOutDir.ts",
+    "src/node/logger.ts",
+    1
+   ],
+   [
+    "src/node/plugins/worker.ts",
+    "src/node/server/moduleGraph.ts",
+    1
+   ],
+   [
+    "src/node/plugins/workerImportMetaUrl.ts",
+    "src/node/server/safeModulePaths.ts",
+    1
+   ],
+   [
+    "src/node/server/bundledDev.ts",
+    "src/node/baseEnvironment.ts",
+    1
+   ],
+   [
+    "src/node/server/bundledDev.ts",
+    "src/node/logger.ts",
+    4
+   ],
+   [
+    "src/node/server/environment.ts",
+    "src/node/logger.ts",
+    2
+   ],
+   [
+    "src/node/server/htmlSafeModulePaths.ts",
+    "src/node/server/pluginContainer.ts",
+    1
+   ],
+   [
+    "src/node/server/htmlSafeModulePaths.ts",
+    "src/node/server/safeModulePaths.ts",
+    1
+   ],
+   [
+    "src/node/server/index.ts",
+    "src/node/server/moduleGraph.ts",
+    3
+   ],
+   [
+    "src/node/server/middlewares/htmlFallback.ts",
+    "src/node/server/bundledDev.ts",
+    1
+   ],
+   [
+    "src/node/server/middlewares/indexHtml.ts",
+    "src/node/server/bundledDev.ts",
+    2
+   ],
+   [
+    "src/node/server/middlewares/memoryFiles.ts",
+    "src/node/server/bundledDev.ts",
+    1
+   ],
+   [
+    "src/node/server/middlewares/static.ts",
+    "src/node/logger.ts",
+    2
+   ],
+   [
+    "src/node/server/middlewares/static.ts",
+    "src/types/anymatch.d.ts",
+    1
+   ],
+   [
+    "src/node/server/middlewares/transform.ts",
+    "src/node/logger.ts",
+    3
+   ],
+   [
+    "src/node/server/middlewares/transform.ts",
+    "src/node/optimizer/index.ts",
+    2
+   ],
+   [
+    "src/node/server/middlewares/transform.ts",
+    "src/node/server/moduleGraph.ts",
+    2
+   ],
+   [
+    "src/node/server/middlewares/triggerLazyBundling.ts",
+    "src/node/logger.ts",
+    1
+   ],
+   [
+    "src/node/server/middlewares/triggerLazyBundling.ts",
+    "src/node/server/bundledDev.ts",
+    1
+   ],
+   [
+    "src/node/server/moduleUrl.ts",
+    "src/node/optimizer/index.ts",
+    1
+   ]
+  ],
+  "unexplainedTransitivelyImported": 48,
+  "posthocTransitivePrecision": 1
+ },
+ "R2": {
+  "missedReexport": 58,
+  "missedTypeOnlyNotReexport": 10,
+  "missedOtherSample": [
+   [
+    "src/node/build.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/cli.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/config.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/constants.ts",
+    "package.json",
+    false
+   ],
+   [
+    "src/node/http.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/nodeResolve.ts",
+    "misc/false.d.ts",
+    false
+   ],
+   [
+    "src/node/nodeResolve.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/nodeResolve.ts",
+    "src/node/utils.ts",
+    false
+   ],
+   [
+    "src/node/optimizer/index.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/optimizer/rolldownDepPlugin.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/optimizer/rolldownDepPlugin.ts",
+    "src/node/plugins/assetImportMetaUrl.ts",
+    false
+   ],
+   [
+    "src/node/optimizer/rolldownDepPlugin.ts",
+    "src/node/plugins/importAnalysis.ts",
+    false
+   ],
+   [
+    "src/node/optimizer/rolldownDepPlugin.ts",
+    "src/node/plugins/resolve.ts",
+    false
+   ],
+   [
+    "src/node/optimizer/scan.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/plugins/asset.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/plugins/assetImportMetaUrl.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/plugins/assetImportMetaUrl.ts",
+    "src/node/plugins/importAnalysis.ts",
+    false
+   ],
+   [
+    "src/node/plugins/assetImportMetaUrl.ts",
+    "src/node/plugins/importAnalysisBuild.ts",
+    false
+   ],
+   [
+    "src/node/plugins/clientInjections.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/plugins/css.ts",
+    "src/shared/constants.ts",
+    false
+   ],
+   [
+    "src/node/plugins/css.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/plugins/css.ts",
+    "src/node/plugins/oxc.ts",
+    false
+   ],
+   [
+    "src/node/plugins/dynamicImportVars.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/plugins/dynamicImportVars.ts",
+    "src/node/plugins/importAnalysis.ts",
+    false
+   ],
+   [
+    "src/node/plugins/dynamicImportVars.ts",
+    "src/node/plugins/worker.ts",
+    false
+   ]
+  ],
+  "directImportEdges": 783,
+  "covered": 654,
+  "recall": 0.8352,
+  "missedTypeOnly": 57,
+  "missedSample": [
+   [
+    "src/node/build.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/cli.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/config.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/constants.ts",
+    "package.json",
+    false
+   ],
+   [
+    "src/node/http.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "types/internal/rollupTypeCompat.d.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/config.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/plugin.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/environment.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/server/index.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/preview.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/build.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/optimizer/index.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/idResolver.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/plugins/css.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/plugins/esbuild.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/plugins/oxc.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/server/middlewares/error.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/server/environments/runnableEnvironment.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/server/environments/fetchableEnvironments.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/server/environment.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/ssr/runnerImport.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/ssr/fetchModule.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/ssr/runtime/serverModuleRunner.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/server/hmr.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/ssr/ssrTransform.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/constants.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/utils.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/server/send.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/logger.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/server/searchRoot.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/server/middlewares/static.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/env.ts",
+    false
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/assetSource.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/http.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/watch.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/ssr/index.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/plugins/html.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "src/node/plugins/json.ts",
+    true
+   ],
+   [
+    "src/node/index.ts",
+    "types/internal/esbuildOptions.d.ts",
+    true
+   ]
+  ]
+ },
+ "R3": {
+  "onlyImportExplainedByReexport": 2,
+  "onlyImportExplainedByReexportOrTypeOnly": 2,
+  "onlyImportUnexplained": [],
+  "cogicCyclicNotInValueImportCycles": 62,
+  "importCyclicFiles": 90,
+  "cogicCyclicFiles": 88,
+  "both": 88,
+  "jaccard": 0.9778,
+  "onlyImport": [
+   "src/node/index.ts",
+   "src/node/server/environments/fetchableEnvironments.ts"
+  ],
+  "onlyCogic": []
+ },
+ "R4": {
+  "deterministic": true
+ },
+ "P1": {
+  "metricMs": 75,
+  "heapMB": 30.3,
+  "oracleMs": 786,
+  "tsconfig": "C:/dev/p11/projects/vite/packages/vite/src/node/tsconfig.json",
+  "specifiers": 1314,
+  "unresolvedInWorkspace": 0
+ },
+ "variants": {
+  "value": {
+   "edges": 528,
+   "relations": 2515,
+   "sccs": 2,
+   "unitsInCycles": 60
+  },
+  "type": {
+   "edges": 341,
+   "relations": 1648,
+   "sccs": 1,
+   "unitsInCycles": 35
+  },
+  "withDataflow": {
+   "edges": 720,
+   "relations": 8727,
+   "sccs": 1,
+   "unitsInCycles": 88
+  }
+ }
+}

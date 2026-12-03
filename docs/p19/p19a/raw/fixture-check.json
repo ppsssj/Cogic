@@ -1,0 +1,235 @@
+{
+ "results": [
+  {
+   "name": "file units",
+   "ok": false,
+   "got": [
+    "src/a/alpha.ts",
+    "src/a/beta.ts",
+    "src/app/ext.ts",
+    "src/app/main.ts",
+    "src/b/c1.ts",
+    "src/b/c2.ts",
+    "src/b/c3.ts",
+    "src/d/flow.ts",
+    "src/d/sink.ts",
+    "src/f1/w.ts",
+    "src/f1/x.ts",
+    "src/f2/y.ts",
+    "src/f2/z.ts",
+    "src/iso/lonely.ts",
+    "src/lib/helper.ts",
+    "src/lib/index.ts",
+    "src/r/rec.ts",
+    "src/t/types.ts",
+    "src/t/use.ts"
+   ],
+   "want": [
+    "src/a/alpha.ts",
+    "src/a/beta.ts",
+    "src/app/ext.ts",
+    "src/app/main.ts",
+    "src/b/c1.ts",
+    "src/b/c2.ts",
+    "src/b/c3.ts",
+    "src/d/flow.ts",
+    "src/d/sink.ts",
+    "src/f1/w.ts",
+    "src/f1/x.ts",
+    "src/f2/y.ts",
+    "src/f2/z.ts",
+    "src/iso/lonely.ts",
+    "src/lib/helper.ts",
+    "src/r/rec.ts",
+    "src/t/types.ts",
+    "src/t/use.ts"
+   ]
+  },
+  {
+   "name": "file edges",
+   "ok": true
+  },
+  {
+   "name": "file fan [in, out]",
+   "ok": true
+  },
+  {
+   "name": "file instability",
+   "ok": true
+  },
+  {
+   "name": "file relIn",
+   "ok": true
+  },
+  {
+   "name": "file internal",
+   "ok": true
+  },
+  {
+   "name": "file externalOut",
+   "ok": true
+  },
+  {
+   "name": "file sccs",
+   "ok": true
+  },
+  {
+   "name": "folder units",
+   "ok": true
+  },
+  {
+   "name": "folder edges",
+   "ok": true
+  },
+  {
+   "name": "folder instability",
+   "ok": true
+  },
+  {
+   "name": "folder sccs",
+   "ok": true
+  },
+  {
+   "name": "symbol self-loops",
+   "ok": true
+  },
+  {
+   "name": "symbol scc names",
+   "ok": true
+  },
+  {
+   "name": "withDataflow: flow -> sink kept and more relations",
+   "ok": true
+  }
+ ],
+ "file": {
+  "edges": [
+   [
+    "src/a/alpha.ts",
+    "src/a/beta.ts",
+    1
+   ],
+   [
+    "src/a/beta.ts",
+    "src/a/alpha.ts",
+    1
+   ],
+   [
+    "src/app/main.ts",
+    "src/lib/helper.ts",
+    2
+   ],
+   [
+    "src/b/c1.ts",
+    "src/b/c2.ts",
+    1
+   ],
+   [
+    "src/b/c2.ts",
+    "src/b/c3.ts",
+    1
+   ],
+   [
+    "src/b/c3.ts",
+    "src/b/c1.ts",
+    1
+   ],
+   [
+    "src/d/flow.ts",
+    "src/d/sink.ts",
+    1
+   ],
+   [
+    "src/f1/x.ts",
+    "src/f2/y.ts",
+    1
+   ],
+   [
+    "src/f2/z.ts",
+    "src/f1/w.ts",
+    1
+   ],
+   [
+    "src/t/use.ts",
+    "src/t/types.ts",
+    1
+   ]
+  ],
+  "sccs": [
+   {
+    "id": 0,
+    "units": [
+     "src/a/alpha.ts",
+     "src/a/beta.ts"
+    ],
+    "edges": 2,
+    "exampleCycle": [
+     "src/a/alpha.ts",
+     "src/a/beta.ts"
+    ]
+   },
+   {
+    "id": 1,
+    "units": [
+     "src/b/c1.ts",
+     "src/b/c2.ts",
+     "src/b/c3.ts"
+    ],
+    "edges": 3,
+    "exampleCycle": [
+     "src/b/c1.ts",
+     "src/b/c2.ts",
+     "src/b/c3.ts"
+    ]
+   }
+  ]
+ },
+ "folder": {
+  "edges": [
+   [
+    "src/app",
+    "src/lib",
+    2
+   ],
+   [
+    "src/f1",
+    "src/f2",
+    1
+   ],
+   [
+    "src/f2",
+    "src/f1",
+    1
+   ]
+  ],
+  "sccs": [
+   {
+    "id": 0,
+    "units": [
+     "src/f1",
+     "src/f2"
+    ],
+    "edges": 2,
+    "exampleCycle": [
+     "src/f1",
+     "src/f2"
+    ]
+   }
+  ]
+ },
+ "symbolSccs": [
+  [
+   "alpha",
+   "beta"
+  ],
+  [
+   "c1",
+   "c2",
+   "c3"
+  ],
+  [
+   "even",
+   "odd"
+  ]
+ ]
+}

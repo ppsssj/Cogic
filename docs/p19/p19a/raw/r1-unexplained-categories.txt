@@ -1,0 +1,5 @@
+hono pairs listed 33 of 33 | relation kinds {'calls': 45} | target kinds {'external': 45}
+query-core pairs listed 8 of 8 | relation kinds {'calls': 19} | target kinds {'external': 19}
+excalidraw-element pairs listed 2 of 2 | relation kinds {'calls': 3} | target kinds {'external': 3}
+vite-node pairs listed 40 of 48 | relation kinds {'calls': 65} | target kinds {'external': 65}
+typeorm pairs listed 40 of 215 | relation kinds {'calls': 128} | target kinds {'external': 128}
