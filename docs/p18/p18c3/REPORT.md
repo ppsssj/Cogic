@@ -127,8 +127,8 @@ Reusable without moving any node (ROUTING-ARCHITECTURE.md, "Interfaces"):
 | Renderer parity (hybrid) | 37 / 37, 0 structure mismatches, max 1 px |
 | Live stability | demo-d2: levels, Auto SZ, Edge Focus, two-node Multi-Focus, Inspector, collapse → expand, depth, root (LIVE-VERIFICATION) |
 | **E2E export-viewport** (JSON / SVG / JPG export, viewport kept) | **52 / 52 hybrid, 52 / 52 canonical** (React Flow renderer, which the suite reads) |
-| E2E focus-context | hybrid 2 / 4, failing on a missing node click; canonical blocked by memory preflight, so the cause is **not attributed** (see the E2E section below) |
-| E2E aggregate-inspector, trace-steps, trace-exit | see the E2E section below |
+| E2E focus-context | hybrid 2 / 4 (not attributed); canonical BLOCKED_ENV |
+| E2E aggregate-inspector, trace-steps, trace-exit | **BLOCKED_ENV** in both modes (memory preflight 1,900 MiB < 2,200 MiB; nothing bypassed) |
 
 ## E2E details
 
@@ -138,7 +138,25 @@ Reusable without moving any node (ROUTING-ARCHITECTURE.md, "Interfaces"):
 - Each suite has a free-memory preflight (2,200 MiB). It was **not bypassed**, and no user process was closed.
 - Suites stopped by it are **BLOCKED_ENV**, meaning unverified, not passed.
 
-(Retry results are appended below when they finish.)
+**Retry**
+- focus-context canonical, retried after waiting 600 s for memory: **stopped again by its memory preflight**.
+- I stopped further retries. A retry would open E2E VS Code windows by itself whenever memory freed up.
+
+**Final E2E status**
+
+| suite | hybrid | canonical |
+|---|---|---|
+| export-viewport (JSON / SVG / JPG export, viewport kept) | **52 / 52** | **52 / 52** |
+| focus-context | 2 / 4 (a node click timed out) | BLOCKED_ENV |
+| aggregate-inspector | BLOCKED_ENV | BLOCKED_ENV |
+| trace-steps | BLOCKED_ENV | BLOCKED_ENV |
+| trace-exit | BLOCKED_ENV | BLOCKED_ENV |
+
+**focus-context hybrid 2 / 4 is not attributed:** without a canonical run on the same machine state, it cannot be told
+apart from a pre-existing suite or environment problem. The failing step clicks a React Flow node titled `process`
+and times out; the routes do not change nodes.
+
+**Trace and Runtime Debug** are therefore unverified end to end in this phase.
 
 ## Unverified
 
