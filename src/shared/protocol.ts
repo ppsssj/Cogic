@@ -1,4 +1,5 @@
 import type { DataflowMotionPolicy } from "./dataflowMotion";
+import type { EdgeRoutingMode } from "./routeRefiner";
 
 export type TraceScope = "single-file" | "current-depth";
 
@@ -302,6 +303,8 @@ export type ExtToWebviewMessage =
   | { type: "semanticZoom"; payload: { enabled: boolean } }
   /** The setting cogic.experimental.edgeFocus (P17-E), already parsed: on unless explicitly false (0.1.0). */
   | { type: "edgeFocus"; payload: { enabled: boolean } }
+  /** P18-C3A: hidden setting cogic.experimental.edgeRouting (canonical | hybrid) */
+  | { type: "edgeRouting"; payload: { mode: EdgeRoutingMode } }
   | { type: "analysisLifecycle"; requestId: string; state: "running" | "completed" | "cancelled" | "failed" | "superseded"; sequence?: number }
   /** Sent after a setTraceState is applied, with the graph generation the extension is at then. */
   | { type: "traceStateApplied"; payload: { traceMode: boolean; generation: number; requestId?: string } }

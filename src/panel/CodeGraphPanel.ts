@@ -35,6 +35,7 @@ import { DATAFLOW_MOTION_SETTING, parseDataflowMotionPolicy } from "../shared/da
 import { parseSemanticZoomEnabled, SEMANTIC_ZOOM_SETTING } from "../shared/semanticZoom";
 import { EDGE_FOCUS_SETTING, parseEdgeFocusEnabled } from "../shared/edgeFocus";
 import { parseCanvasRenderer } from "../shared/canvasRenderer";
+import { EDGE_ROUTING_SETTING, parseEdgeRoutingMode } from "../shared/routeRefiner";
 
 type AnalysisCacheEntry = {
   result: DepthAnalysisResult;
@@ -91,6 +92,14 @@ function getCanvasRenderer(): "reactflow" | "webgl" {
 /** cogic.experimental.semanticZoom (P17-A): Semantic Zoom is on unless the setting is explicitly false (0.1.0). */
 function getSemanticZoomEnabled() {
   return parseSemanticZoomEnabled(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SEMANTIC_ZOOM_SETTING));
+}
+
+/**
+ * cogic.experimental.edgeRouting (P18-C3A): not declared in package.json on purpose (hidden, for review). Unset or
+ * anything else: "canonical", the P18-C1 routes. "hybrid": selective obstacle-aware routing (obstacleRoute.ts).
+ */
+function getEdgeRoutingMode() {
+  return parseEdgeRoutingMode(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(EDGE_ROUTING_SETTING));
 }
 
 /** cogic.experimental.edgeFocus (P17-E): Edge Focus is on unless the setting is explicitly false (0.1.0). */
@@ -364,6 +373,7 @@ export class CodeGraphPanel {
             this.postCanvasRenderer();
             this.postSemanticZoom();
             this.postEdgeFocus();
+            this.postEdgeRouting();
             return this.postAnalysisCacheState();
           }
           if (msg.type === "switchHost") {
@@ -513,6 +523,7 @@ export class CodeGraphPanel {
     this.postCanvasRenderer();
     this.postSemanticZoom();
     this.postEdgeFocus();
+    this.postEdgeRouting();
     const runtimePayload = this.runtimeDebugBridge?.getLastPayload();
     if (runtimePayload) {
       this.panel.webview.postMessage({
@@ -695,6 +706,9 @@ export class CodeGraphPanel {
       if (e.affectsConfiguration(`${CONFIG_SECTION}.${EDGE_FOCUS_SETTING}`)) {
         this.postEdgeFocus();
       }
+      if (e.affectsConfiguration(`${CONFIG_SECTION}.${EDGE_ROUTING_SETTING}`)) {
+        this.postEdgeRouting();
+      }
       if (!e.affectsConfiguration("cogic.analysisCache.enabled")) {
         return;
       }
@@ -800,6 +814,10 @@ export class CodeGraphPanel {
       type: "canvasRenderer",
       payload: { renderer: getCanvasRenderer() },
     } satisfies ExtToWebviewMessage);
+  }
+
+  private postEdgeRouting() {
+    this.panel.webview.postMessage({ type: "edgeRouting", payload: { mode: getEdgeRoutingMode() } } satisfies ExtToWebviewMessage);
   }
 
   private postEdgeFocus() {

@@ -23,6 +23,8 @@ const CASES = [
   { name: "vite-server", role: "validation", root: "C:/dev/p11/projects/vite/packages/vite", src: "src", active: "src/node/server/index.ts", depth: 2 },
   // P18-C2A2 final holdout, fixed before any C2A2 run and never used for tuning
   { name: "query-client", role: "holdout", root: "C:/dev/p11/projects/query/packages/query-core", src: "src", active: "src/queryClient.ts", depth: 2 },
+  // P18-C2B holdout (fixed before any C2B run; recorded in PR #93), reused by P18-C3A as an independent graph
+  { name: "excalidraw-scene", role: "holdout-c2b", root: "C:/dev/p11/projects/excalidraw/packages/element", src: "src", active: "src/Scene.ts", depth: 2 },
 ];
 const only = new Set(process.argv.slice(2));
 const outDir = path.join(here, "graphs");

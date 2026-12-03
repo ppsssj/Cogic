@@ -1,0 +1,752 @@
+{
+ "graph": "query-client",
+ "role": "holdout",
+ "peakRssMB": 413,
+ "rows": [
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "symbol",
+   "variant": "R0 canonical",
+   "edges": 912,
+   "ms": 0,
+   "refineMs": 0,
+   "msPerEdge": 0,
+   "methods": {},
+   "reasons": {},
+   "visitedMax": 0,
+   "hitEdges": 624,
+   "hits": {
+    "card": 2365,
+    "row": 338,
+    "header": 69,
+    "group": 0,
+    "own": 927
+   },
+   "crossings": 43412,
+   "length": {
+    "total": 2606759,
+    "median": 2241,
+    "p95": 7892
+   },
+   "bends": 330,
+   "c1": {
+    "intersectingEdges": 624,
+    "intersections": 2772,
+    "crossings": 43412,
+    "overlapLength": 825431,
+    "bends": 330,
+    "totalLength": 2606759
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 912
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "symbol",
+   "variant": "R1 local detour",
+   "edges": 912,
+   "ms": 416.8,
+   "refineMs": 416.8,
+   "msPerEdge": 0.457,
+   "methods": {
+    "reuse": 151,
+    "fallback": 451,
+    "samecard": 118,
+    "detour": 192
+   },
+   "reasons": {
+    "detour: no-route": 252,
+    "detour: too-many-bends": 196,
+    "detour: too-long": 3
+   },
+   "visitedMax": 0,
+   "hitEdges": 450,
+   "hits": {
+    "card": 2085,
+    "row": 317,
+    "header": 57,
+    "group": 0,
+    "own": 718
+   },
+   "crossings": 45764,
+   "length": {
+    "total": 2643358,
+    "median": 2281,
+    "p95": 7900
+   },
+   "bends": 925,
+   "c1": {
+    "intersectingEdges": 450,
+    "intersections": 2459,
+    "crossings": 45764,
+    "overlapLength": 868705,
+    "bends": 925,
+    "totalLength": 2643358
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 912
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "symbol",
+   "variant": "R2 orthogonal search",
+   "edges": 912,
+   "ms": 594.2,
+   "refineMs": 594.2,
+   "msPerEdge": 0.652,
+   "methods": {
+    "reuse": 151,
+    "search": 483,
+    "samecard": 118,
+    "fallback": 160
+   },
+   "reasons": {
+    "search: too-many-bends": 85,
+    "search: no-route": 75
+   },
+   "visitedMax": 3195,
+   "hitEdges": 168,
+   "hits": {
+    "card": 656,
+    "row": 153,
+    "header": 25,
+    "group": 0,
+    "own": 328
+   },
+   "crossings": 44823,
+   "length": {
+    "total": 2901923,
+    "median": 2519,
+    "p95": 7950
+   },
+   "bends": 2278,
+   "c1": {
+    "intersectingEdges": 168,
+    "intersections": 834,
+    "crossings": 44823,
+    "overlapLength": 1936498,
+    "bends": 2278,
+    "totalLength": 2901923
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 912
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "symbol",
+   "variant": "R2s search + channel share cost",
+   "edges": 912,
+   "ms": 1022,
+   "refineMs": 1021.9,
+   "msPerEdge": 1.121,
+   "methods": {
+    "reuse": 151,
+    "search": 200,
+    "samecard": 118,
+    "fallback": 443
+   },
+   "reasons": {
+    "search: too-many-bends": 367,
+    "search: no-route": 76
+   },
+   "visitedMax": 3282,
+   "hitEdges": 436,
+   "hits": {
+    "card": 1764,
+    "row": 276,
+    "header": 57,
+    "group": 0,
+    "own": 780
+   },
+   "crossings": 45615,
+   "length": {
+    "total": 2717535,
+    "median": 2370,
+    "p95": 7940
+   },
+   "bends": 1242,
+   "c1": {
+    "intersectingEdges": 436,
+    "intersections": 2097,
+    "crossings": 45615,
+    "overlapLength": 815295,
+    "bends": 1242,
+    "totalLength": 2717535
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 912
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "symbol",
+   "variant": "R3 hybrid",
+   "edges": 912,
+   "ms": 619.2,
+   "refineMs": 619.2,
+   "msPerEdge": 0.679,
+   "methods": {
+    "reuse": 151,
+    "search": 318,
+    "samecard": 118,
+    "fallback": 133,
+    "detour": 192
+   },
+   "reasons": {
+    "detour: too-many-bends; search: too-many-bends": 13,
+    "detour: no-route; search: too-many-bends": 44,
+    "detour: too-many-bends; search: no-route": 22,
+    "detour: no-route; search: no-route": 51,
+    "detour: too-long; search: no-route": 1,
+    "detour: too-long; search: too-many-bends": 2
+   },
+   "visitedMax": 3195,
+   "hitEdges": 145,
+   "hits": {
+    "card": 624,
+    "row": 149,
+    "header": 22,
+    "group": 0,
+    "own": 275
+   },
+   "crossings": 47967,
+   "length": {
+    "total": 2845585,
+    "median": 2434,
+    "p95": 7951
+   },
+   "bends": 2279,
+   "c1": {
+    "intersectingEdges": 145,
+    "intersections": 795,
+    "crossings": 47967,
+    "overlapLength": 1646370,
+    "bends": 2279,
+    "totalLength": 2845585
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 912
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "symbol",
+   "variant": "R3s hybrid + channel share cost",
+   "edges": 912,
+   "ms": 1082.5,
+   "refineMs": 1082.5,
+   "msPerEdge": 1.187,
+   "methods": {
+    "reuse": 151,
+    "search": 132,
+    "samecard": 118,
+    "fallback": 319,
+    "detour": 192
+   },
+   "reasons": {
+    "detour: too-many-bends; search: too-many-bends": 96,
+    "detour: no-route; search: too-many-bends": 147,
+    "detour: too-many-bends; search: no-route": 22,
+    "detour: no-route; search: no-route": 51,
+    "detour: too-long; search: no-route": 1,
+    "detour: too-long; search: too-many-bends": 2
+   },
+   "visitedMax": 2969,
+   "hitEdges": 326,
+   "hits": {
+    "card": 1587,
+    "row": 248,
+    "header": 45,
+    "group": 0,
+    "own": 577
+   },
+   "crossings": 47499,
+   "length": {
+    "total": 2715033,
+    "median": 2309,
+    "p95": 7948
+   },
+   "bends": 1531,
+   "c1": {
+    "intersectingEdges": 326,
+    "intersections": 1880,
+    "crossings": 47499,
+    "overlapLength": 833595,
+    "bends": 1531,
+    "totalLength": 2715033
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 912
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "symbol",
+   "variant": "R3n hybrid + channel nudging",
+   "edges": 912,
+   "ms": 680.4,
+   "refineMs": 620.4,
+   "msPerEdge": 0.68,
+   "methods": {
+    "reuse": 151,
+    "search": 318,
+    "samecard": 118,
+    "fallback": 133,
+    "detour": 192
+   },
+   "reasons": {
+    "detour: too-many-bends; search: too-many-bends": 13,
+    "detour: no-route; search: too-many-bends": 44,
+    "detour: too-many-bends; search: no-route": 22,
+    "detour: no-route; search: no-route": 51,
+    "detour: too-long; search: no-route": 1,
+    "detour: too-long; search: too-many-bends": 2
+   },
+   "visitedMax": 3195,
+   "hitEdges": 145,
+   "hits": {
+    "card": 624,
+    "row": 149,
+    "header": 22,
+    "group": 0,
+    "own": 275
+   },
+   "crossings": 47901,
+   "length": {
+    "total": 2846241,
+    "median": 2433,
+    "p95": 7953
+   },
+   "bends": 2320,
+   "c1": {
+    "intersectingEdges": 145,
+    "intersections": 795,
+    "crossings": 47901,
+    "overlapLength": 1281532,
+    "bends": 2320,
+    "totalLength": 2846241
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 912
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "symbol",
+   "variant": "R2n search + channel nudging",
+   "edges": 912,
+   "ms": 584.8,
+   "refineMs": 575.5,
+   "msPerEdge": 0.631,
+   "methods": {
+    "reuse": 151,
+    "search": 483,
+    "samecard": 118,
+    "fallback": 160
+   },
+   "reasons": {
+    "search: too-many-bends": 85,
+    "search: no-route": 75
+   },
+   "visitedMax": 3195,
+   "hitEdges": 168,
+   "hits": {
+    "card": 656,
+    "row": 153,
+    "header": 25,
+    "group": 0,
+    "own": 328
+   },
+   "crossings": 44455,
+   "length": {
+    "total": 2900870,
+    "median": 2504,
+    "p95": 7950
+   },
+   "bends": 2191,
+   "c1": {
+    "intersectingEdges": 168,
+    "intersections": 834,
+    "crossings": 44455,
+    "overlapLength": 1514081,
+    "bends": 2191,
+    "totalLength": 2900870
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 912
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "file",
+   "variant": "R0 canonical",
+   "edges": 101,
+   "ms": 0,
+   "refineMs": 0,
+   "msPerEdge": 0,
+   "methods": {},
+   "reasons": {},
+   "visitedMax": 0,
+   "hitEdges": 51,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 45,
+    "group": 78,
+    "own": 95
+   },
+   "crossings": 1239,
+   "length": {
+    "total": 121349,
+    "median": 1008,
+    "p95": 2239
+   },
+   "bends": 44,
+   "c1": {
+    "intersectingEdges": 33,
+    "intersections": 45,
+    "crossings": 1239,
+    "overlapLength": 48917,
+    "bends": 44,
+    "totalLength": 121349
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 509
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "file",
+   "variant": "R1 local detour",
+   "edges": 101,
+   "ms": 11.5,
+   "refineMs": 11.5,
+   "msPerEdge": 0.114,
+   "methods": {
+    "detour": 38,
+    "fallback": 52,
+    "reuse": 11
+   },
+   "reasons": {
+    "detour: too-many-bends": 10,
+    "detour: no-route": 42
+   },
+   "visitedMax": 0,
+   "hitEdges": 33,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 40,
+    "group": 59,
+    "own": 54
+   },
+   "crossings": 1386,
+   "length": {
+    "total": 125680,
+    "median": 1127,
+    "p95": 2315
+   },
+   "bends": 193,
+   "c1": {
+    "intersectingEdges": 28,
+    "intersections": 40,
+    "crossings": 1386,
+    "overlapLength": 63862,
+    "bends": 193,
+    "totalLength": 125680
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 509
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "file",
+   "variant": "R2 orthogonal search",
+   "edges": 101,
+   "ms": 31.8,
+   "refineMs": 31.8,
+   "msPerEdge": 0.315,
+   "methods": {
+    "search": 63,
+    "fallback": 27,
+    "reuse": 11
+   },
+   "reasons": {
+    "search: no-route": 27
+   },
+   "visitedMax": 223,
+   "hitEdges": 10,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 13,
+    "group": 25,
+    "own": 27
+   },
+   "crossings": 994,
+   "length": {
+    "total": 135454,
+    "median": 1156,
+    "p95": 2492
+   },
+   "bends": 248,
+   "c1": {
+    "intersectingEdges": 10,
+    "intersections": 13,
+    "crossings": 994,
+    "overlapLength": 123973,
+    "bends": 248,
+    "totalLength": 135454
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 509
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "file",
+   "variant": "R2s search + channel share cost",
+   "edges": 101,
+   "ms": 68.1,
+   "refineMs": 68.1,
+   "msPerEdge": 0.674,
+   "methods": {
+    "search": 26,
+    "fallback": 64,
+    "reuse": 11
+   },
+   "reasons": {
+    "search: no-route": 27,
+    "search: too-many-bends": 37
+   },
+   "visitedMax": 556,
+   "hitEdges": 41,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 34,
+    "group": 63,
+    "own": 61
+   },
+   "crossings": 1285,
+   "length": {
+    "total": 129952,
+    "median": 1160,
+    "p95": 2474
+   },
+   "bends": 147,
+   "c1": {
+    "intersectingEdges": 25,
+    "intersections": 34,
+    "crossings": 1285,
+    "overlapLength": 53021,
+    "bends": 147,
+    "totalLength": 129952
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 509
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "file",
+   "variant": "R3 hybrid",
+   "edges": 101,
+   "ms": 31.9,
+   "refineMs": 31.9,
+   "msPerEdge": 0.316,
+   "methods": {
+    "detour": 38,
+    "search": 25,
+    "fallback": 27,
+    "reuse": 11
+   },
+   "reasons": {
+    "detour: no-route; search: no-route": 27
+   },
+   "visitedMax": 223,
+   "hitEdges": 10,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 13,
+    "group": 25,
+    "own": 27
+   },
+   "crossings": 1441,
+   "length": {
+    "total": 132674,
+    "median": 1135,
+    "p95": 2344
+   },
+   "bends": 281,
+   "c1": {
+    "intersectingEdges": 10,
+    "intersections": 13,
+    "crossings": 1441,
+    "overlapLength": 104734,
+    "bends": 281,
+    "totalLength": 132674
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 509
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "file",
+   "variant": "R3s hybrid + channel share cost",
+   "edges": 101,
+   "ms": 40.2,
+   "refineMs": 40.2,
+   "msPerEdge": 0.398,
+   "methods": {
+    "detour": 38,
+    "search": 16,
+    "fallback": 36,
+    "reuse": 11
+   },
+   "reasons": {
+    "detour: no-route; search: no-route": 27,
+    "detour: too-many-bends; search: too-many-bends": 3,
+    "detour: no-route; search: too-many-bends": 6
+   },
+   "visitedMax": 309,
+   "hitEdges": 19,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 21,
+    "group": 39,
+    "own": 36
+   },
+   "crossings": 1380,
+   "length": {
+    "total": 132250,
+    "median": 1142,
+    "p95": 2517
+   },
+   "bends": 257,
+   "c1": {
+    "intersectingEdges": 15,
+    "intersections": 21,
+    "crossings": 1380,
+    "overlapLength": 72950,
+    "bends": 257,
+    "totalLength": 132250
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 509
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "file",
+   "variant": "R3n hybrid + channel nudging",
+   "edges": 101,
+   "ms": 41.4,
+   "refineMs": 37,
+   "msPerEdge": 0.366,
+   "methods": {
+    "detour": 38,
+    "search": 25,
+    "fallback": 27,
+    "reuse": 11
+   },
+   "reasons": {
+    "detour: no-route; search: no-route": 27
+   },
+   "visitedMax": 223,
+   "hitEdges": 10,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 13,
+    "group": 25,
+    "own": 27
+   },
+   "crossings": 1456,
+   "length": {
+    "total": 133213,
+    "median": 1133,
+    "p95": 2344
+   },
+   "bends": 308,
+   "c1": {
+    "intersectingEdges": 10,
+    "intersections": 13,
+    "crossings": 1456,
+    "overlapLength": 85259,
+    "bends": 308,
+    "totalLength": 133213
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 509
+  },
+  {
+   "graph": "query-client",
+   "role": "holdout",
+   "level": "file",
+   "variant": "R2n search + channel nudging",
+   "edges": 101,
+   "ms": 37.2,
+   "refineMs": 36.5,
+   "msPerEdge": 0.361,
+   "methods": {
+    "search": 63,
+    "fallback": 27,
+    "reuse": 11
+   },
+   "reasons": {
+    "search: no-route": 27
+   },
+   "visitedMax": 223,
+   "hitEdges": 10,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 13,
+    "group": 25,
+    "own": 27
+   },
+   "crossings": 1117,
+   "length": {
+    "total": 135776,
+    "median": 1156,
+    "p95": 2492
+   },
+   "bends": 242,
+   "c1": {
+    "intersectingEdges": 10,
+    "intersections": 13,
+    "crossings": 1117,
+    "overlapLength": 103908,
+    "bends": 242,
+    "totalLength": 135776
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 509
+  }
+ ]
+}

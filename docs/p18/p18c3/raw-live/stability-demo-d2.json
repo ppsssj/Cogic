@@ -1,0 +1,481 @@
+{
+ "file": "src/app/checkout.ts",
+ "depth": "2",
+ "steps": [
+  {
+   "step": "reference (Symbol, hybrid settled)",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "cacheHits": 47,
+    "kept": 0,
+    "deferred": 57,
+    "pending": 0,
+    "refineMs": 30,
+    "maxEdgeMs": 4.4
+   }
+  },
+  {
+   "step": "level file (round 1)",
+   "mode": "hybrid",
+   "routes": 24,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 10,
+    "detour": 4,
+    "search": 3,
+    "fallback": 7,
+    "cacheHits": 48,
+    "kept": 0,
+    "deferred": 20,
+    "pending": 0,
+    "refineMs": 14,
+    "maxEdgeMs": 3.9
+   }
+  },
+  {
+   "step": "level folder (round 1)",
+   "mode": "hybrid",
+   "routes": 24,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 7,
+    "search": 3,
+    "fallback": 7,
+    "cacheHits": 48,
+    "kept": 0,
+    "deferred": 3,
+    "pending": 0,
+    "refineMs": 7,
+    "maxEdgeMs": 0.8
+   }
+  },
+  {
+   "step": "level symbol (round 1)",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "cacheHits": 74,
+    "kept": 0,
+    "deferred": 23,
+    "pending": 0,
+    "refineMs": 11,
+    "maxEdgeMs": 1.9
+   }
+  },
+  {
+   "step": "level detail (round 1)",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 6,
+    "detour": 3,
+    "search": 1,
+    "fallback": 0,
+    "cacheHits": 64,
+    "kept": 37,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.4
+   }
+  },
+  {
+   "step": "level symbol (round 1)",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 2,
+    "search": 1,
+    "fallback": 0,
+    "cacheHits": 64,
+    "kept": 37,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.5
+   }
+  },
+  {
+   "step": "level file (round 2)",
+   "mode": "hybrid",
+   "routes": 24,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 10,
+    "detour": 4,
+    "search": 3,
+    "fallback": 7,
+    "cacheHits": 48,
+    "kept": 0,
+    "deferred": 18,
+    "pending": 0,
+    "refineMs": 11,
+    "maxEdgeMs": 3.3
+   }
+  },
+  {
+   "step": "level folder (round 2)",
+   "mode": "hybrid",
+   "routes": 24,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 7,
+    "search": 3,
+    "fallback": 7,
+    "cacheHits": 24,
+    "kept": 0,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 5,
+    "maxEdgeMs": 0.6
+   }
+  },
+  {
+   "step": "level symbol (round 2)",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "cacheHits": 74,
+    "kept": 0,
+    "deferred": 24,
+    "pending": 0,
+    "refineMs": 10,
+    "maxEdgeMs": 1.8
+   }
+  },
+  {
+   "step": "level detail (round 2)",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 6,
+    "detour": 3,
+    "search": 1,
+    "fallback": 0,
+    "cacheHits": 64,
+    "kept": 37,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.2
+   }
+  },
+  {
+   "step": "level symbol (round 2)",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 2,
+    "search": 1,
+    "fallback": 0,
+    "cacheHits": 64,
+    "kept": 37,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.2
+   }
+  },
+  {
+   "step": "Symbol after Auto SZ out / in",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 7,
+    "detour": 2,
+    "search": 1,
+    "fallback": 0,
+    "cacheHits": 64,
+    "kept": 37,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.2
+   }
+  },
+  {
+   "step": "Edge Focus (one card)",
+   "mode": "hybrid",
+   "routes": 5,
+   "sameRoutes": false,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 1,
+   "stats": {
+    "reuse": 4,
+    "detour": 0,
+    "search": 0,
+    "fallback": 0,
+    "cacheHits": 6,
+    "kept": 37,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 0,
+    "maxEdgeMs": 0.1
+   },
+   "clicked": "class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574"
+  },
+  {
+   "step": "Multi-Focus (two cards)",
+   "mode": "hybrid",
+   "routes": 12,
+   "sameRoutes": false,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 2,
+   "stats": {
+    "reuse": 7,
+    "detour": 2,
+    "search": 2,
+    "fallback": 0,
+    "cacheHits": 13,
+    "kept": 5,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 1,
+    "maxEdgeMs": 0.2
+   },
+   "twoSelected": true
+  },
+  {
+   "step": "Inspector shown",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 2,
+   "stats": {
+    "reuse": 16,
+    "detour": 9,
+    "search": 7,
+    "fallback": 7,
+    "cacheHits": 93,
+    "kept": 5,
+    "deferred": 16,
+    "pending": 0,
+    "refineMs": 10,
+    "maxEdgeMs": 1.1
+   }
+  },
+  {
+   "step": "Inspector hidden",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 2,
+   "stats": {
+    "reuse": 16,
+    "detour": 9,
+    "search": 7,
+    "fallback": 7,
+    "cacheHits": 93,
+    "kept": 5,
+    "deferred": 16,
+    "pending": 0,
+    "refineMs": 10,
+    "maxEdgeMs": 1.1
+   }
+  },
+  {
+   "step": "file collapsed",
+   "mode": "hybrid",
+   "routes": 17,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 1,
+   "stats": {
+    "reuse": 7,
+    "detour": 2,
+    "search": 2,
+    "fallback": 6,
+    "cacheHits": 34,
+    "kept": 0,
+    "deferred": 5,
+    "pending": 0,
+    "refineMs": 6,
+    "maxEdgeMs": 1.6
+   },
+   "group": "ocs/demo-workspace/src/app/checkout.ts:0"
+  },
+  {
+   "step": "file expanded again",
+   "mode": "hybrid",
+   "routes": 30,
+   "sameRoutes": false,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 1,
+   "stats": {
+    "reuse": 11,
+    "detour": 2,
+    "search": 2,
+    "fallback": 0,
+    "cacheHits": 45,
+    "kept": 15,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 2,
+    "maxEdgeMs": 0.6
+   }
+  },
+  {
+   "step": "depth 1",
+   "mode": "hybrid",
+   "routes": 30,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 12,
+    "detour": 6,
+    "search": 3,
+    "fallback": 6,
+    "cacheHits": 30,
+    "kept": 0,
+    "deferred": 10,
+    "pending": 0,
+    "refineMs": 7,
+    "maxEdgeMs": 1.1
+   }
+  },
+  {
+   "step": "depth 2 again",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "cacheHits": 37,
+    "kept": 0,
+    "deferred": 22,
+    "pending": 0,
+    "refineMs": 9,
+    "maxEdgeMs": 1
+   }
+  },
+  {
+   "step": "root src/cart/cart.ts",
+   "mode": "hybrid",
+   "routes": 1,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 1,
+    "detour": 0,
+    "search": 0,
+    "fallback": 0,
+    "cacheHits": 0,
+    "kept": 0,
+    "deferred": 0,
+    "pending": 0,
+    "refineMs": 0,
+    "maxEdgeMs": 0
+   }
+  },
+  {
+   "step": "root src/app/checkout.ts again",
+   "mode": "hybrid",
+   "routes": 37,
+   "sameRoutes": true,
+   "nodesMoved": 0,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": {
+    "reuse": 15,
+    "detour": 7,
+    "search": 5,
+    "fallback": 7,
+    "cacheHits": 37,
+    "kept": 0,
+    "deferred": 24,
+    "pending": 0,
+    "refineMs": 10,
+    "maxEdgeMs": 1.3
+   }
+  },
+  {
+   "step": "mode canonical (routing off)",
+   "mode": "canonical",
+   "routes": 37,
+   "sameRoutes": null,
+   "nodesMoved": null,
+   "overlaps": 0,
+   "selected": 0,
+   "stats": null
+  }
+ ]
+}

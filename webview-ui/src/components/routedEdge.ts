@@ -1,9 +1,10 @@
 // P18-B: React Flow edges draw the same logical route as WebGL (src/shared/edgeRoute.ts). React Flow gives the handle
 // points; the port offsets, member-row stubs and same-card brackets come from the edge data computed once in
 // CanvasPane (toReactFlowEdges), and the card borders from React Flow's own node store.
-import { useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { useStore, type EdgeProps, type ReactFlowState } from "reactflow";
-import { exitXFor, routeEdge, sameCardXFor, type RouteEnd, type RouteSpec, type Side } from "../../../src/shared/edgeRoute";
+import { commandsToPath, exitXFor, routeEdgeCommands, sameCardXFor, type RouteEnd, type RouteSpec, type Side } from "../../../src/shared/edgeRoute";
+import { getRouteRefiner, routeRefinerVersion, scheduleRouteDrain, subscribeRouteRefiner } from "../routeRefinerStore";
 
 /** Per-edge anchor data shared by both renderers (set in toReactFlowEdges). */
 export type EdgePortData = {
@@ -35,5 +36,15 @@ export function useRoutedPath(p: EdgeProps<EdgePortData & { lane?: number }>, ki
   const s: RouteEnd = { x: p.sourceX, y: p.sourceY, pos: sPos, dy: d?.sourceDy, exitX: d?.sourceMember && Number.isFinite(sx) ? exitXFor(sx, sw, sPos) : undefined };
   const t: RouteEnd = { x: p.targetX, y: p.targetY, pos: tPos, dy: d?.targetDy, exitX: d?.targetMember && Number.isFinite(tx) ? exitXFor(tx, tw, tPos) : undefined };
   const spec: RouteSpec = { kind, lane: d?.lane ?? 0, sameCardX: d?.sameCardLane !== undefined && Number.isFinite(sx) ? sameCardXFor(sx, sw, d.sameCardLane) : undefined };
-  return routeEdge(s, t, spec);
+  // P18-C3A: with hybrid routing on, the shared refiner (the same instance and cache as WebGL) gives the drawn route.
+  useSyncExternalStore(subscribeRouteRefiner, routeRefinerVersion);
+  const canonical = routeEdgeCommands(s, t, spec);
+  const refiner = getRouteRefiner();
+  if (refiner && Number.isFinite(s.x) && Number.isFinite(t.x)) {
+    refiner.beginFrame();
+    const r = refiner.route(p.id, null, () => canonical.cmds, source, target, spec.sameCardX !== undefined);
+    if (refiner.pending) scheduleRouteDrain();
+    return { d: commandsToPath(r.cmds), labelX: canonical.labelX, labelY: canonical.labelY };
+  }
+  return { d: commandsToPath(canonical.cmds), labelX: canonical.labelX, labelY: canonical.labelY };
 }

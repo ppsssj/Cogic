@@ -27,6 +27,8 @@ import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
 import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
+import { getRouteRefiner, scheduleRouteDrain, subscribeRouteRefiner } from "../routeRefinerStore";
+import type { Cmd } from "../../../src/shared/pathGeometry";
 import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
   badgeParts,
@@ -279,9 +281,12 @@ export class GraphScene {
   private nodesRebuildPending = false;
   stats: SceneStats;
 
+  private unsubscribeRefiner: (() => void) | null = null;
   private constructor(host: HTMLElement, cb: SceneCallbacks) {
     this.host = host;
     this.cb = cb;
+    // P18-C3A: a new or progressed route refiner (hybrid routing) changes drawn routes: rebuild the edges once.
+    this.unsubscribeRefiner = subscribeRouteRefiner(() => { this.edgeRebuildPending = true; this.requestRender(); });
     this.probe = new StyleProbe(host);
     this.atlas = new Atlas(resolutionBucket(1, this.dpr));
     this.uiAtlas = new Atlas(resolutionBucket(1, this.dpr));
@@ -905,6 +910,10 @@ export class GraphScene {
     const marked = new Set<string>();
     if (!labelsOnly) this.labelEdges = [];
     const tr = this.trans;
+    // P18-C3A: hybrid routing refines static routes only (never during a transition: routes then follow the canonical
+    // route of the moving ends, and the final frame refines once, from the refiner's cache when it can).
+    const refiner = !labelsOnly && !tr && mesh ? getRouteRefiner() : null;
+    refiner?.beginFrame();
     for (const e of labelsOnly ? this.labelEdges : tr ? [...this.edges, ...tr.ghostEdges] : this.edges) {
       const s = this.vnodes.get(e.source) ?? tr?.ghosts.get(e.source)?.vnode;
       const t = this.vnodes.get(e.target) ?? tr?.ghosts.get(e.target)?.vnode;
@@ -935,11 +944,16 @@ export class GraphScene {
         // transition the stroke uses fixed subdivision (stable vertex count, in-place chunk updates); the last frame
         // (no transition) rebuilds with the exact adaptive subdivision.
         const tessMode = modeOf(e.id);
-        const key = `${e.type}|${tessMode}|${se.x}|${se.y}|${se.pos}|${se.dy ?? ""}|${se.exitX ?? ""}|${te.x}|${te.y}|${te.pos}|${te.dy ?? ""}|${te.exitX ?? ""}|${lane}|${sameCardX ?? ""}`;
+        const canonicalKey = `${e.type}|${se.x}|${se.y}|${se.pos}|${se.dy ?? ""}|${se.exitX ?? ""}|${te.x}|${te.y}|${te.pos}|${te.dy ?? ""}|${te.exitX ?? ""}|${lane}|${sameCardX ?? ""}`;
+        const tF = performance.now();
+        const refined = refiner ? refiner.route(e.id, canonicalKey, () => routedEdgePath(e.type, se, te, lane, sameCardX).cmds, e.source, e.target, sameCardX !== undefined) : null;
+        if (refiner) timing.routeMs += performance.now() - tF;
+        const key = `${e.type}|${tessMode}|${canonicalKey}${refined ? `|rr${refined.serial}` : ""}`;
         if (route?.key === key) { work.routesReused++; timing.routesReused++; }
         else {
           const tR = performance.now();
-          const geometry = routedEdgePath(e.type, se, te, lane, sameCardX);
+          const canonical = routedEdgePath(e.type, se, te, lane, sameCardX);
+          const geometry = refined ? { ...canonical, cmds: refined.cmds as Cmd[] } : canonical;
           const tT = performance.now();
           route = { key, geometry, commandCount: geometry.cmds.length, path: tessellateEdge(geometry.cmds, tessMode) };
           timing.routeMs += tT - tR;
@@ -1081,6 +1095,7 @@ export class GraphScene {
     if (!labelsOnly) {
       if (mesh) {
         for (const id of this.routes.keys()) if (!seenRoutes.has(id)) this.routes.delete(id);
+        if (refiner) { refiner.retain(seenRoutes); scheduleRouteDrain(); }
         const tM = performance.now();
         const chunks = mesh.update(meshEntries);
         timing.meshMs += performance.now() - tM;
@@ -2025,6 +2040,8 @@ export class GraphScene {
   };
 
   destroy() {
+    this.unsubscribeRefiner?.();
+    this.unsubscribeRefiner = null;
     window.clearTimeout(this.refineTimer);
     this.unsubscribeSemantic?.();
     this.unsubscribeSemantic = null;

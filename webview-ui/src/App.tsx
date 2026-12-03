@@ -33,6 +33,7 @@ import {
 import { configurePipelineProfile, newProfileRequestId, pipelineEnabled, profileWebview } from "./lib/pipelineProfile";
 import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../../src/shared/canvasRenderer";
 import { DEFAULT_SEMANTIC_ZOOM_ENABLED, type SemanticViewMode } from "../../src/shared/semanticZoom";
+import { parseEdgeRoutingMode, type EdgeRoutingMode } from "../../src/shared/routeRefiner";
 import { DEFAULT_EDGE_FOCUS_ENABLED, EMPTY_EDGE_FOCUS, focusOnly, isFocusEmpty, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
 
 import type { SemanticViewStatus } from "./components/CanvasPane";
@@ -611,6 +612,8 @@ export default function App() {
   const [edgeFocus, setEdgeFocus] = useState<EdgeFocus>(EMPTY_EDGE_FOCUS);
   // P17-E: setting cogic.experimental.edgeFocus; on unless the host says the setting is explicitly false.
   const [edgeFocusEnabled, setEdgeFocusEnabled] = useState(DEFAULT_EDGE_FOCUS_ENABLED);
+  // P18-C3A: hidden setting cogic.experimental.edgeRouting (canonical P18-C1 routes unless it says otherwise)
+  const [edgeRoutingMode, setEdgeRoutingMode] = useState<EdgeRoutingMode>("canonical");
   const edgeFocusEnabledRef = useRef(edgeFocusEnabled);
   edgeFocusEnabledRef.current = edgeFocusEnabled;
   // Every user change of the focus goes through here (the profile harness times it to the first stable frame).
@@ -973,6 +976,11 @@ export default function App() {
         const on = msg.payload.enabled === true;
         setEdgeFocusEnabled(on);
         if (!on) setEdgeFocus(EMPTY_EDGE_FOCUS);
+        return;
+      }
+
+      if (msg.type === "edgeRouting") {
+        setEdgeRoutingMode(parseEdgeRoutingMode(msg.payload.mode));
         return;
       }
 
@@ -2532,6 +2540,7 @@ export default function App() {
           dataflowMotion={dataflowMotion}
           renderer={canvasRenderer}
           semanticZoomEnabled={semanticZoomEnabled}
+          edgeRoutingMode={edgeRoutingMode}
           semanticViewMode={semanticViewMode}
           onSemanticViewStatus={setSemanticViewStatus}
           edgeFocus={edgeFocusEnabled ? edgeFocus : undefined}
