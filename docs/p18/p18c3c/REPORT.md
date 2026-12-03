@@ -26,7 +26,7 @@ Branch `feat/p18c3c-congestion-geometry` from #96 (`176fe6f`). Draft PR onto `fe
 | `85ee899` | Phase 1: crossing grid, resumable units, drawn header widths, swap-frame instrument |
 | `c89bd9f` | Phase 2: R4-A adopted; R4-B / R4-C lab options; holdout; harnesses |
 | `92edd5e` | Phase 3: lab only; two-column geometry |
-| (docs commit) | live verification, harness `EDGE_ROUTING`, reports |
+| `cc3bce4` | live verification, harness `EDGE_ROUTING`, reports |
 
 ## Answers (spec §9)
 
