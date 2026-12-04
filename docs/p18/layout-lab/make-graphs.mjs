@@ -1,0 +1,40 @@
+// P18-C2A: real analyzer graphs for the layout experiment (the panel's own analysis, compiled out/ of this branch).
+// Writes docs/p18/layout-lab/graphs/<name>.json = { name, role, workspaceRoot, active, depth, graph } (raw analyzer
+// payload; the lab applies the display-graph steps itself, as the product does).
+// Usage: node docs/p18/layout-lab/make-graphs.mjs [names...]
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
+const repo = path.resolve(here, "..", "..", "..");
+const { analyzeWorkspaceDepth } = require(path.join(repo, "out/analyzer/depth.js"));
+const { makeFixture } = await import(new URL("../../../e2e/dataflow-motion/make-fixture.mjs", import.meta.url));
+
+const fixture650 = "C:/dev/p13/p18-data/fixture-650";
+if (!fs.existsSync(path.join(fixture650, "src/main.ts"))) makeFixture(fixture650);
+
+const CASES = [
+  { name: "demo-d1", role: "tuning", root: path.join(repo, "docs/demo-workspace"), src: "src", active: "src/app/checkout.ts", depth: 1 },
+  { name: "demo-d2", role: "tuning", root: path.join(repo, "docs/demo-workspace"), src: "src", active: "src/app/checkout.ts", depth: 2 },
+  { name: "synthetic-650", role: "tuning", root: fixture650, src: "src", active: "src/main.ts", depth: 3 },
+  { name: "anchor-fixture", role: "validation", root: path.join(repo, "docs/p18/fixtures/anchor-fixture"), src: "src", active: "src/shapes.ts", depth: 2 },
+  { name: "hono-context", role: "validation", root: "C:/dev/p11/projects/hono", src: "src", active: "src/context.ts", depth: 2 },
+  { name: "vite-server", role: "validation", root: "C:/dev/p11/projects/vite/packages/vite", src: "src", active: "src/node/server/index.ts", depth: 2 },
+];
+const only = new Set(process.argv.slice(2));
+const outDir = path.join(here, "graphs");
+fs.mkdirSync(outDir, { recursive: true });
+for (const c of CASES) {
+  if (only.size && !only.has(c.name)) continue;
+  const files = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === "node_modules" || e.name.startsWith(".") || e.name === "__tests__" || e.name === "__tests_dts__") continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(e.name) && !/\.d\.ts$/.test(e.name)) files.push(p); } };
+  walk(path.join(c.root, c.src));
+  const active = path.join(c.root, c.active);
+  const t0 = performance.now();
+  const r = await analyzeWorkspaceDepth({ code: fs.readFileSync(active, "utf8"), fileName: active, languageId: "typescript", traceMode: false, graphDepth: c.depth, traceScope: "current-depth", workspaceRoot: c.root, filePaths: files, cacheEnabled: false, readFile: async (p) => fs.readFileSync(p, "utf8") });
+  const graph = r.graph ?? r;
+  const ms = Math.round(performance.now() - t0);
+  fs.writeFileSync(path.join(outDir, `${c.name}.json`), JSON.stringify({ name: c.name, role: c.role, workspaceRoot: c.root.replace(/\\/g, "/"), active: c.active, depth: c.depth, graph }));
+  console.log(JSON.stringify({ name: c.name, role: c.role, files: files.length, nodes: graph.nodes.length, relations: graph.edges.length, analysisMs: ms }));
+}
