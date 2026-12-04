@@ -152,4 +152,4 @@ offers the declarations (RELATION-INSPECTOR-CONTRACT.md §4).
 Check names: Esc clears the edge selection first; Esc did not clear the Focus at the same time; F2: Inspector count = badge count = members; F2: Inspector lists the same members as the selection (first page); Generate (a new analysis): relation selection cleared like the node selection (existing contract), no stale panel; click: relation detail opens; edge selected -> click on expanded group body clears it; edge selected -> node click: node selected, edge selection cleared; hover changes no selection; hover: tooltip with kind and ends; node selected -> edge click: edge selected, node selection cleared; where-it-happens note shown
 ## E2E and unit tests
 
-See REPORT.md §8. Results are filled in from `raw/p18e/e2e-*.txt` when the run finishes.
+See REPORT.md §8: all suites equal the P18-D baseline. Unit tests: 363 passing.

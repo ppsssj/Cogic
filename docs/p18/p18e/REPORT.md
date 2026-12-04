@@ -97,7 +97,29 @@ only when the same relation set is drawn as one edge.
 
 ### 8a. E2E
 
-E2E_TABLE
+All suites ran with the React Flow renderer, which they read; the memory preflight was never bypassed.
+
+| suite | P18-D (#100 before follow-up) | #100 with follow-up | P18-E (final) |
+|---|---|---|---|
+| export-viewport canonical | 52/52 | 52/52 | 52/52 |
+| export-viewport refined | 52/52 | 52/52 | 52/52 |
+| trace-steps | 20/20 | 20/20 | 20/20 |
+| aggregate-inspector | 24/25 (known: `calls ×25` badge covered) | 24/25, same | 24/25, same |
+| focus-context | 55/56 (known) | 55/56, same | 55/56, same |
+| trace-exit | 18/19 (known: `no folder /src/app`) | 18/19, same | 18/19, same |
+
+**Regressions found and fixed during this work:**
+
+| build | E2E result | cause | fix |
+|---|---|---|---|
+| the first follow-up | aggregate-inspector 18/19 | overview CSS hid React Flow badges | WebGL-only rule |
+| the first P18-E build | aggregate-inspector 15/16, focus-context 15/16 | React Flow edge interaction paths took node clicks under elevated edges | pane / group-body hit testing |
+
+Both reruns are in the table above.
+
+**WebGL live checks.** The WebGL measurements (accuracy, performance, interaction) ran on `cogic-p18e-3`. The later
+commit `95cc7c8` changes only React Flow event wiring and CSS. React Flow itself was checked live (`raw/p18e/out-rf-demo.json`:
+hover, click, count = members) and by the E2E.
 
 ## 9. Open problems and not verified
 
@@ -117,7 +139,7 @@ E2E_TABLE
 - Renderer fallback with a selection (by design the selection lives in App; not exercised live).
 - The expand-merge rebind (no live case).
 - The node ↔ edge checks on 4 of 5 graphs (no clean card point; they passed on demo).
-- No GIF was produced.
+- **GIF.** One short GIF was produced (hono: hover → click → detail).
 
 **Environment.** Free memory hovered around the 2,200 MiB E2E preflight (user applications). Some suites waited or
 were retried, and none was forced.
@@ -133,7 +155,19 @@ were retried, and none was forced.
 
 ## 11. PRs, branches and HEADs
 
-PR_TABLE
+| item | branch | HEAD | PR |
+|---|---|---|---|
+| P18-D + follow-up | `feat/p18d-edge-labels` | `fce0d1f` | #100 (draft; follow-up summarised in a PR comment) |
+| P18-E | `feat/p18e-edge-interaction` (from `fce0d1f`) | HEAD_P18E | PR_P18E (draft) |
+| P19-A | `feat/p19a-architecture-health` | `1c7a66c` | #101 (draft, **unchanged**) |
+
+**Changed files**
+
+| change | files |
+|---|---|
+| P18-D follow-up | `src/shared/edgeLabel.ts`, `edgeDetail.ts`, `focusNeighborhood.ts`, `src/test/p18dFollowup.test.ts`, `webview-ui/src/webgl/scene.ts`, `components/CanvasPane.tsx` |
+| P18-E | `src/shared/edgeHitIndex.ts` (new), `src/test/edgeHitIndex.test.ts` (new), `webview-ui/src/edgeHoverTip.ts` (new), `webgl/scene.ts`, `webgl/PixiGraphCanvas.tsx`, `components/CanvasPane.tsx` (+ .css), `AggregateEdge.tsx`, `AggregatePanel.tsx`, `Inspector.tsx` (+ .css), `App.tsx` |
+| docs | `docs/p18/p18e/*`, `docs/p21/BACKLOG.md` |
 
 ## 12. Review files
 
