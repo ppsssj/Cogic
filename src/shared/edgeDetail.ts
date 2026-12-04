@@ -35,6 +35,8 @@ export function createLowDetailMode(initial = false) {
  * is selected or related to the active Focus. Badge text is 10 px at zoom 1; below 6 px on screen it cannot be read,
  * so badges there add weight without information (the relation stays drawn; zoom in, Focus or the Inspector show it).
  * Policy values with a stated reason, not tuned: shown again at zoom ≥ 0.6, hidden below 0.55 (hysteresis).
+ * WebGL only: React Flow badges keep at least their screen size (max(1, 1/zoom)), so they stay legible at every zoom
+ * and the reason does not apply there.
  */
 export const BADGE_LEGIBLE_ZOOM = 0.6;
 export const BADGE_OVERVIEW_ZOOM = 0.55;

@@ -249,6 +249,18 @@ D0 is the shipped rule, simulated on the same screen. "Near" is the view after z
 - This is a visible policy change, made so the overview shows structure first. If the user prefers badges in the
   overview of small graphs, the threshold is one constant (`BADGE_OVERVIEW_ZOOM` / `BADGE_LEGIBLE_ZOOM`).
 
+### React Flow: the overview rule is not applied (decided after the E2E run)
+
+- **The first build applied D2 in React Flow too**, through a CSS class. The React Flow `aggregate-inspector` E2E then
+  could not click the `dataflow ×25` badge at the fit view: 18 / 19. P18-D scored 24 / 25 there.
+- **Re-reading the registered reason:**
+  - D2 rests on legibility: text below 6 px on screen.
+  - React Flow badges keep at least their screen size (`max(1, 1/zoom)`, the P18-D open item), so their text stays
+    10 px at every zoom.
+  - The reason does not hold in React Flow, so the rule is **WebGL only**. The class was removed (`edgeDetail.ts`
+    says why).
+- This is a renderer difference, recorded as such. The test assertions were not changed.
+
 ### Not verified live
 
 - The React Flow fallback for A / B / C. It uses the same shared functions, and C uses a CSS class, but no live probe
