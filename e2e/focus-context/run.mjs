@@ -293,7 +293,14 @@ try {
    */
   const expectFor = (center, s, relations, memberOf) => {
     const projected = new Map(s.projectedEdges.filter((e) => !e.aggregate).map((e) => [e.id, [e.source, e.target]]));
-    const displayedEnds = (id) => projected.get(id) ?? ends(id);
+    // Projection maps a member to its containing class card; Focus still operates on the
+    // original member ID. Only external endpoints can resolve to a different analyzed node.
+    const displayedEnds = (id) => {
+      const original = ends(id);
+      const drawn = projected.get(id);
+      if (!original || !drawn) return original;
+      return original.map((end, i) => end.startsWith("external:") ? drawn[i] : end);
+    };
     const touching = relations.filter((id) => displayedEnds(id)?.includes(center));
     const neighbors = new Set([center, ...touching.flatMap((id) => displayedEnds(id))]);
     const collapsed = s.nodes.filter((n) => n.collapsed).map((n) => n.id);
@@ -440,6 +447,11 @@ try {
   check("on: same badge counts", same(s2.badges.map((b) => `${b.key}`), s1.badges.map((b) => `${b.key}`)));
   const e2 = expectFor(processId, s2, rel.all, memberOfExpanded);
   result.process = e2.counts;
+  // Preserve the oracle inputs when a row disagrees, so endpoint projection can be audited.
+  if (e2.problems.length) {
+    const rows = new Set(e2.problems.filter((p) => p[0] === "row").map((p) => p[1]));
+    result.focusOracleDiagnostic = { center: processId, rows: [...rows], relations: rel.all, projectedEdges: s2.projectedEdges };
+  }
   check("on: center, 1-hop and context match the relation IDs", e2.problems.length === 0, e2.problems);
   check("on: there is context and there are 1-hop relations", e2.counts.context > 0 && e2.counts.contextEdges > 0 && e2.counts.relatedEdges > 0, e2.counts);
   check("on: related edges keep color, dash, marker and path", unchangedRelated(s1, s2).length === 0, unchangedRelated(s1, s2).slice(0, 2).map((id) => [s1.edges.find((e) => e.id === id), s2.edges.find((e) => e.id === id)]));
@@ -717,6 +729,9 @@ try {
   await sleep(900);
   const st = await snap();
   result.trace = { state: st.state, selected: tracedTitle, nodes: st.nodes.length };
+  if (st.state !== "paused" || st.focusClasses !== 0) {
+    result.traceDiagnostic = await frame.evaluate(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  }
   check("trace: a node selected during the trace is not dimmed around", st.state === "paused" && st.focusClasses === 0, st.state);
   check("trace: the trace highlight is kept", (await frame.locator(".cgNode--selected").count()) > 0);
   check("trace: canvas not empty", st.nodes.length > 0, st.nodes.length);

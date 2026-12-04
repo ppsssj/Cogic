@@ -1,0 +1,398 @@
+{
+ "checks": [
+  {
+   "name": "A: a normal graph with collapse, selection, Focus and a user view",
+   "pass": true,
+   "detail": {
+    "nodes": 5,
+    "edges": 7,
+    "collapsed": [
+     "folder:c:/dev/p13/p18e/e2e-p18g-continue1/trace-exit-canonical-false-reactflow/workspace/src/app",
+     "folder:c:/dev/p13/p18e/e2e-p18g-continue1/trace-exit-canonical-false-reactflow/workspace/src/svc"
+    ],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-continue1/trace-exit-canonical-false-reactflow/workspace/src/main.ts:99"
+    ],
+    "focus": "active",
+    "viewport": [
+     74.7099,
+     202.546,
+     0.566854
+    ]
+   }
+  },
+  {
+   "name": "A/B: the trace shows its own partial graph",
+   "pass": true,
+   "detail": {
+    "trace": "3 / 4",
+    "nodes": 3,
+    "edges": 1
+   }
+  },
+  {
+   "name": "A/B: leaving mid-trace restores the graph from before (IDs, collapse, root, depth)",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "A: selection and Focus come back",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "A: the view comes back to where the user left it",
+   "pass": true,
+   "detail": [
+    [
+     74.7099,
+     202.546,
+     0.566854
+    ],
+    [
+     74.7099,
+     202.546,
+     0.566854
+    ]
+   ]
+  },
+  {
+   "name": "A: the exit restored the snapshot",
+   "pass": true,
+   "detail": [
+    "restore"
+   ]
+  },
+  {
+   "name": "C: leaving at cursor 0 restores the graph from before",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "C: leaving at cursor 1 restores the graph from before",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "D: Finish at the last step restores the graph from before",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "D: a new trace starts again at 0 with the same total",
+   "pass": true,
+   "detail": "0 / 4"
+  },
+  {
+   "name": "D: the second exit restores it again, nothing carried over",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "D: every exit so far restored",
+   "pass": true,
+   "detail": [
+    "restore",
+    "restore",
+    "restore",
+    "restore",
+    "restore",
+    "reanalyze",
+    "reanalyze",
+    "reanalyze",
+    "empty",
+    "restore"
+   ]
+  },
+  {
+   "name": "F: a trace result after leaving never brings the trace back",
+   "pass": true,
+   "detail": {
+    "exit": "restore",
+    "droppedAfterExit": 0,
+    "trace": null
+   }
+  },
+  {
+   "name": "F: the normal graph from before is shown (restored, or analyzed again if no result had arrived)",
+   "pass": true,
+   "detail": [
+    "restore",
+    []
+   ]
+  },
+  {
+   "name": "E: the old graph is not restored for another file; it is analyzed again",
+   "pass": true,
+   "detail": {
+    "exit": "reanalyze",
+    "nodes": 11,
+    "edges": 18,
+    "root": null
+   }
+  },
+  {
+   "name": "E: the graph shown is a.ts's normal graph",
+   "pass": true,
+   "detail": [
+    {
+     "exit": "reanalyze",
+     "nodes": 11,
+     "edges": 18,
+     "root": null
+    },
+    {
+     "nodes": 11,
+     "edges": 18
+    }
+   ]
+  },
+  {
+   "name": "edit: the graph from before is not reused after an edit; it is analyzed again",
+   "pass": true,
+   "detail": {
+    "exit": "reanalyze",
+    "nodes": 11,
+    "trace": null
+   }
+  },
+  {
+   "name": "folder root, active file inside: analyzed again under the same folder root, same graph",
+   "pass": true,
+   "detail": [
+    {
+     "root": "Root folder: src",
+     "nodes": 1,
+     "logged": {
+      "root": "folder:src",
+      "graph": [
+       34,
+       93
+      ]
+     }
+    },
+    {
+     "exit": "reanalyze",
+     "root": "Root folder: src",
+     "nodes": 1,
+     "trace": null,
+     "logged": {
+      "root": "folder:src",
+      "graph": [
+       34,
+       93
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "folder root, active file outside: no file is picked; the root stays and the normal empty state shows",
+   "pass": true,
+   "detail": [
+    {
+     "root": "Root folder: app",
+     "nodes": 3,
+     "logged": {
+      "root": "folder:src",
+      "graph": [
+       34,
+       93
+      ]
+     }
+    },
+    {
+     "exit": "empty",
+     "nodes": 0,
+     "empty": "No graph yet",
+     "trace": null,
+     "logged": {
+      "root": "folder:app",
+      "graph": [
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "generation: the restore is confirmed by the acknowledgement of its own request (same generation)",
+   "pass": true,
+   "detail": {
+    "exit": "restore",
+    "verify": {
+     "outcome": "confirmed",
+     "requestId": "trace-state-22",
+     "restoredGeneration": 39,
+     "extensionGeneration": 39,
+     "queued": 0
+    },
+    "expand": [
+     "analysisResult.applied.expand.merge"
+    ]
+   }
+  },
+  {
+   "name": "generation: expanding a file on the restored graph is accepted, not dropped as stale",
+   "pass": true,
+   "detail": {
+    "exit": "restore",
+    "verify": {
+     "outcome": "confirmed",
+     "requestId": "trace-state-22",
+     "restoredGeneration": 39,
+     "extensionGeneration": 39,
+     "queued": 0
+    },
+    "expand": [
+     "analysisResult.applied.expand.merge"
+    ]
+   }
+  }
+ ],
+ "memory": {
+  "before": 2486,
+  "minimum": 1442,
+  "aborted": false,
+  "timeline": [
+   [
+    "start",
+    1528
+   ],
+   [
+    "end",
+    1570
+   ]
+  ]
+ },
+ "exits": [
+  "restore",
+  "restore",
+  "restore",
+  "restore",
+  "restore",
+  "reanalyze",
+  "reanalyze",
+  "reanalyze",
+  "empty",
+  "restore"
+ ],
+ "before": {
+  "nodes": 5,
+  "edges": 7,
+  "collapsed": [
+   "folder:c:/dev/p13/p18e/e2e-p18g-continue1/trace-exit-canonical-false-reactflow/workspace/src/app",
+   "folder:c:/dev/p13/p18e/e2e-p18g-continue1/trace-exit-canonical-false-reactflow/workspace/src/svc"
+  ],
+  "selected": [
+   "function:c:/dev/p13/p18e/e2e-p18g-continue1/trace-exit-canonical-false-reactflow/workspace/src/main.ts:99"
+  ],
+  "focus": "active",
+  "viewport": [
+   74.7099,
+   202.546,
+   0.566854
+  ]
+ },
+ "during": {
+  "trace": "3 / 4",
+  "nodes": 3,
+  "edges": 1
+ },
+ "afterA": {
+  "exit": "restore",
+  "viewport": [
+   74.7099,
+   202.546,
+   0.566854
+  ]
+ },
+ "race": {
+  "exit": "restore",
+  "droppedAfterExit": 0,
+  "trace": null
+ },
+ "beforeE": {
+  "nodes": 5,
+  "root": null
+ },
+ "windowsAfterOpen": 1,
+ "afterE": {
+  "exit": "reanalyze",
+  "nodes": 11,
+  "edges": 18,
+  "root": null
+ },
+ "refA": {
+  "nodes": 11,
+  "edges": 18
+ },
+ "afterEdit": {
+  "exit": "reanalyze",
+  "nodes": 11,
+  "trace": null
+ },
+ "folderInsideBefore": {
+  "root": "Root folder: src",
+  "nodes": 1,
+  "logged": {
+   "root": "folder:src",
+   "graph": [
+    34,
+    93
+   ]
+  }
+ },
+ "folderInside": {
+  "exit": "reanalyze",
+  "root": "Root folder: src",
+  "nodes": 1,
+  "trace": null,
+  "logged": {
+   "root": "folder:src",
+   "graph": [
+    34,
+    93
+   ]
+  }
+ },
+ "folderOutsideBefore": {
+  "root": "Root folder: app",
+  "nodes": 3,
+  "logged": {
+   "root": "folder:src",
+   "graph": [
+    34,
+    93
+   ]
+  }
+ },
+ "folderOutside": {
+  "exit": "empty",
+  "nodes": 0,
+  "empty": "No graph yet",
+  "trace": null,
+  "logged": {
+   "root": "folder:app",
+   "graph": [
+    0,
+    0
+   ]
+  }
+ },
+ "externalPicked": "external:c:/dev/p13/p18e/e2e-p18g-continue1/trace-exit-canonical-false-reactflow/workspace/src/svc/b.ts:64",
+ "generation": {
+  "exit": "restore",
+  "verify": {
+   "outcome": "confirmed",
+   "requestId": "trace-state-22",
+   "restoredGeneration": 39,
+   "extensionGeneration": 39,
+   "queued": 0
+  },
+  "expand": [
+   "analysisResult.applied.expand.merge"
+  ]
+ }
+}

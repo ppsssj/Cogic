@@ -1,0 +1,765 @@
+{
+ "checks": [
+  {
+   "name": "all groups expanded",
+   "pass": true,
+   "detail": [
+    {
+     "id": "folder:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src",
+     "collapsed": false
+    },
+    {
+     "id": "folder:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "folder:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/b.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/c.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/main.ts:0",
+     "collapsed": false
+    }
+   ]
+  },
+  {
+   "name": "expanded: both same-label relations are reachable",
+   "pass": true,
+   "detail": {
+    "twins": [
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ],
+    "aggregates": [
+     {
+      "relation": "dataflow ×2",
+      "ids": [
+       "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+       "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+      ],
+      "labels": [
+       "parameter ← argument: value <- word",
+       "parameter ← argument: value <- word"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "expanded: the same-label pair is one edge with a badge",
+   "pass": true,
+   "detail": [
+    {
+     "relation": "dataflow ×2",
+     "ids": [
+      "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+      "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+     ],
+     "labels": [
+      "parameter ← argument: value <- word",
+      "parameter ← argument: value <- word"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "expanded: no relation appears twice",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "expanded: 25 calls out of many.ts",
+   "pass": true
+  },
+  {
+   "name": "expanded: Param Flow focuses the chosen original",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×2",
+    "ids": [
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ],
+    "labels": [
+     "parameter ← argument: value <- word",
+     "parameter ← argument: value <- word"
+    ],
+    "active": [
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ]
+   }
+  },
+  {
+   "name": "expanded: label and count are both visible",
+   "pass": true,
+   "detail": "value <- word · dataflow ×2"
+  },
+  {
+   "name": "/src/svc: starts expanded",
+   "pass": true
+  },
+  {
+   "name": "/src/svc: collapse really changed the drawing",
+   "pass": true,
+   "detail": {
+    "before": [
+     92,
+     93
+    ],
+    "collapsed": [
+     48,
+     93
+    ],
+    "internal": 0,
+    "aggregates": [
+     "calls ×2",
+     "calls ×2",
+     "calls ×5",
+     "calls ×5",
+     "calls ×5",
+     "calls ×5",
+     "calls ×5",
+     "dataflow ×2",
+     "dataflow ×2",
+     "dataflow ×2",
+     "dataflow ×5",
+     "dataflow ×5",
+     "dataflow ×5",
+     "dataflow ×5",
+     "dataflow ×5"
+    ]
+   }
+  },
+  {
+   "name": "/src/svc: every crossing relation kept exactly once",
+   "pass": true,
+   "detail": {
+    "missing": [],
+    "extra": []
+   }
+  },
+  {
+   "name": "/src/svc: expanding restores edges and relations",
+   "pass": true,
+   "detail": {
+    "lost": [],
+    "added": []
+   }
+  },
+  {
+   "name": "/src/app: starts expanded",
+   "pass": true
+  },
+  {
+   "name": "/src/app: collapse really changed the drawing",
+   "pass": true,
+   "detail": {
+    "before": [
+     92,
+     93
+    ],
+    "collapsed": [
+     23,
+     77
+    ],
+    "internal": 16,
+    "aggregates": [
+     "calls ×5",
+     "calls ×4",
+     "calls ×5",
+     "calls ×5",
+     "calls ×5",
+     "calls ×5",
+     "calls ×5",
+     "dataflow ×5",
+     "dataflow ×4",
+     "dataflow ×5",
+     "dataflow ×5",
+     "dataflow ×5",
+     "dataflow ×5",
+     "dataflow ×5"
+    ]
+   }
+  },
+  {
+   "name": "/src/app: every crossing relation kept exactly once",
+   "pass": true,
+   "detail": {
+    "missing": [],
+    "extra": []
+   }
+  },
+  {
+   "name": "/src/app: expanding restores edges and relations",
+   "pass": true,
+   "detail": {
+    "lost": [],
+    "added": []
+   }
+  },
+  {
+   "name": "calls ×25 badge",
+   "pass": true
+  },
+  {
+   "name": "Show more: 20 then 25",
+   "pass": true,
+   "detail": {
+    "first": 20,
+    "moreText": "Show 5 more (5 left)",
+    "all": 25
+   }
+  },
+  {
+   "name": "Show more: the members are the 25 graph relations",
+   "pass": true
+  },
+  {
+   "name": "mouse click opens the panel",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×25",
+    "ids": [
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v4@@arg#0"
+    ],
+    "labels": [
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4"
+    ],
+    "active": []
+   }
+  },
+  {
+   "name": "paging restarts for another aggregate",
+   "pass": true
+  },
+  {
+   "name": "source end opens its file",
+   "pass": true
+  },
+  {
+   "name": "the aggregate stays open and focuses the member",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×25",
+    "ids": [
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v4@@arg#0"
+    ],
+    "labels": [
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4"
+    ],
+    "active": [
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v1@@arg#0"
+    ]
+   }
+  },
+  {
+   "name": "groups stay collapsed",
+   "pass": true
+  },
+  {
+   "name": "target end opens its file",
+   "pass": true
+  },
+  {
+   "name": "another aggregate replaces it",
+   "pass": true
+  },
+  {
+   "name": "Close clears",
+   "pass": true
+  },
+  {
+   "name": "filter clears",
+   "pass": true
+  },
+  {
+   "name": "filter: not resurrected",
+   "pass": true
+  },
+  {
+   "name": "expanding a group clears",
+   "pass": true
+  },
+  {
+   "name": "expanding: not resurrected",
+   "pass": true
+  },
+  {
+   "name": "clearing the root clears the selection",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "name": "root: no badge stays pressed",
+   "pass": true
+  },
+  {
+   "name": "changing the root clears the selection",
+   "pass": true
+  },
+  {
+   "name": "root: not resurrected",
+   "pass": true
+  },
+  {
+   "name": "wheel over a badge zooms",
+   "pass": true
+  },
+  {
+   "name": "pan moves the view",
+   "pass": true,
+   "detail": [
+    {
+     "x": 27.5893,
+     "y": 63.1692,
+     "zoom": 0.238497
+    },
+    {
+     "x": 67.5893,
+     "y": 73.1692,
+     "zoom": 0.238497
+    }
+   ]
+  },
+  {
+   "name": "pan keeps the edges",
+   "pass": true
+  },
+  {
+   "name": "edges never take pointer events",
+   "pass": true
+  },
+  {
+   "name": "zoom 0.1: edges are solid",
+   "pass": true,
+   "detail": [
+    {
+     "x": 39.9539,
+     "y": 82.943,
+     "zoom": 0.1
+    },
+    {
+     "lowClass": true,
+     "dash": [
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "zoom 0.1: calls ×25 opens",
+   "pass": true,
+   "detail": {
+    "relation": "calls ×25",
+    "ids": [
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@@@",
+     "calls:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@@@"
+    ],
+    "labels": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "active": []
+   }
+  },
+  {
+   "name": "zoom 0.1: dataflow ×2 opens",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×2",
+    "ids": [
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ],
+    "labels": [
+     "parameter ← argument: value <- word",
+     "parameter ← argument: value <- word"
+    ],
+    "active": []
+   }
+  },
+  {
+   "name": "zoom 0.1: dataflow ×25 opens",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×25",
+    "ids": [
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:48->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v1@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:124->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v2@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:200->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v3@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:0@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:65@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:130@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:195@@value <- v4@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/many.ts:276->external:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc/d.ts:260@@value <- v4@@arg#0"
+    ],
+    "labels": [
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v1",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v2",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v3",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4",
+     "parameter ← argument: value <- v4"
+    ],
+    "active": []
+   }
+  },
+  {
+   "name": "starting a trace clears the selection",
+   "pass": true
+  },
+  {
+   "name": "trace: an aggregate can be opened",
+   "pass": true
+  },
+  {
+   "name": "trace: the trace flow keeps precedence over the manual one",
+   "pass": true,
+   "detail": {
+    "traceFlow": [
+     "twice -> Pairvalue <- word"
+    ],
+    "during": {
+     "flow": [
+      "twice -> Pairvalue <- word"
+     ],
+     "panel": {
+      "relation": "dataflow ×2",
+      "ids": [
+       "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+       "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+      ],
+      "labels": [
+       "parameter ← argument: value <- word",
+       "parameter ← argument: value <- word"
+      ],
+      "active": [
+       "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "trace: the highlighted original is the traced one",
+   "pass": true,
+   "detail": {
+    "flow": [
+     "twice -> Pairvalue <- word"
+    ],
+    "panel": {
+     "relation": "dataflow ×2",
+     "ids": [
+      "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+      "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+     ],
+     "labels": [
+      "parameter ← argument: value <- word",
+      "parameter ← argument: value <- word"
+     ],
+     "active": [
+      "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ending the trace clears the selection",
+   "pass": true
+  }
+ ],
+ "memory": {
+  "before": 2372,
+  "minimum": 1173,
+  "aborted": false
+ },
+ "initialGroups": [
+  {
+   "id": "folder:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src",
+   "collapsed": false
+  },
+  {
+   "id": "folder:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app",
+   "collapsed": true
+  },
+  {
+   "id": "folder:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/svc",
+   "collapsed": true
+  },
+  {
+   "id": "file:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/main.ts:0",
+   "collapsed": false
+  }
+ ],
+ "expanded": {
+  "drawn": 92,
+  "reachable": 93,
+  "aggregates": [
+   {
+    "relation": "dataflow ×2",
+    "ids": [
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+     "dataflow:function:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-continue1/aggregate-inspector-canonical-false-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ],
+    "labels": [
+     "parameter ← argument: value <- word",
+     "parameter ← argument: value <- word"
+    ]
+   }
+  ]
+ },
+ "collapse /src/svc": {
+  "before": [
+   92,
+   93
+  ],
+  "collapsed": [
+   48,
+   93
+  ],
+  "internal": 0,
+  "aggregates": [
+   "calls ×2",
+   "calls ×2",
+   "calls ×5",
+   "calls ×5",
+   "calls ×5",
+   "calls ×5",
+   "calls ×5",
+   "dataflow ×2",
+   "dataflow ×2",
+   "dataflow ×2",
+   "dataflow ×5",
+   "dataflow ×5",
+   "dataflow ×5",
+   "dataflow ×5",
+   "dataflow ×5"
+  ]
+ },
+ "collapse /src/app": {
+  "before": [
+   92,
+   93
+  ],
+  "collapsed": [
+   23,
+   77
+  ],
+  "internal": 16,
+  "aggregates": [
+   "calls ×5",
+   "calls ×4",
+   "calls ×5",
+   "calls ×5",
+   "calls ×5",
+   "calls ×5",
+   "calls ×5",
+   "dataflow ×5",
+   "dataflow ×4",
+   "dataflow ×5",
+   "dataflow ×5",
+   "dataflow ×5",
+   "dataflow ×5",
+   "dataflow ×5"
+  ]
+ },
+ "trace": {
+  "total": "0 / 16",
+  "flow": [
+   "twice -> Pairvalue <- word"
+  ],
+  "badge": true,
+  "flowAfterEnd": []
+ }
+}
