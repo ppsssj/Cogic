@@ -1,0 +1,148 @@
+{
+ "file": "src/query-builder/SelectQueryBuilder.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "transition-bench.mjs": {
+   "state": {
+    "focus": {
+     "nodes": [],
+     "edges": []
+    },
+    "nodes": 186,
+    "edges": 755,
+    "labels": 0,
+    "zoom": 0.1,
+    "level": null,
+    "routing": "canonical"
+   },
+   "configs": {
+    "FINAL": [
+     {
+      "frames": 696,
+      "gap": {
+       "p50": 8.3,
+       "p95": 33.4,
+       "p99": 58.4,
+       "max": 75
+      },
+      "over33": 44,
+      "rebuildPerTrFrame": {
+       "n": 86,
+       "p50": 13.2,
+       "p95": 21.7,
+       "p99": 29.7,
+       "max": 29.7
+      },
+      "longTasks": [
+       59,
+       50,
+       51
+      ],
+      "gcFrames": 19,
+      "breakdown": {
+       "rebuilds": 86,
+       "edges": 69918,
+       "routesBuilt": 61788,
+       "routesReused": 8130,
+       "anchorMs": 214.4,
+       "routeMs": 71.3,
+       "tessellateMs": 491.2,
+       "meshMs": 196.8,
+       "otherMs": 223.4,
+       "chunkInPlace": 1238,
+       "chunkRebuilt": 206
+      },
+      "trFrames": 86,
+      "rebuildMs": 1124.4,
+      "refine": {
+       "n": 30,
+       "ms": 386.5,
+       "max": 31.6
+      },
+      "hit": {
+       "syncs": 50,
+       "setCalls": 21248,
+       "lastSyncMs": 5.599999904632568,
+       "maxSyncMs": 43.39999985694885,
+       "totalSyncMs": 540.8000009059906,
+       "edges": 755,
+       "segments": 36051,
+       "queries": 1,
+       "maxSliceMs": 9.299999952316284,
+       "lastSlices": 1
+      },
+      "rest": {
+       "motion": 0,
+       "exact": 755,
+       "hitStale": 0,
+       "hitDirty": false,
+       "transition": false
+      },
+      "a2": {
+       "translated": 0,
+       "maxDiff": null
+      }
+     }
+    ]
+   },
+   "cold": {
+    "frames": 687,
+    "gap": {
+     "p50": 8.3,
+     "p95": 33.4,
+     "p99": 58.4,
+     "max": 125.1
+    },
+    "over33": 44,
+    "rebuildPerTrFrame": {
+     "n": 82,
+     "p50": 15.2,
+     "p95": 22.6,
+     "p99": 35.1,
+     "max": 35.1
+    },
+    "longTasks": [
+     58,
+     56,
+     52,
+     55
+    ],
+    "gcFrames": 9,
+    "breakdown": {
+     "rebuilds": 82,
+     "edges": 66666,
+     "routesBuilt": 58536,
+     "routesReused": 8130,
+     "anchorMs": 206.4,
+     "routeMs": 63.9,
+     "tessellateMs": 556.1,
+     "meshMs": 184.7,
+     "otherMs": 229.3,
+     "chunkInPlace": 1162,
+     "chunkRebuilt": 206
+    },
+    "trFrames": 82,
+    "rebuildMs": 1179.7,
+    "refine": {
+     "n": 30,
+     "ms": 362.4,
+     "max": 31.6
+    },
+    "hit": {
+     "syncs": 30,
+     "setCalls": 12738,
+     "lastSyncMs": 19.899999856948853,
+     "maxSyncMs": 43.39999985694885,
+     "totalSyncMs": 453.900000333786,
+     "edges": 755,
+     "segments": 36051,
+     "queries": 1,
+     "maxSliceMs": 9.299999952316284,
+     "lastSlices": 3
+    }
+   }
+  }
+ }
+}

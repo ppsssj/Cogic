@@ -1,0 +1,1775 @@
+{
+ "file": "src/context.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "acc-levels.mjs": {
+   "flags": "{\"A1\":true,\"E1\":true,\"C1\":true,\"C2\":true,\"C3\":true}",
+   "symbol": {
+    "fit": {
+     "zoom": 0.2574496056091148,
+     "routes": 196,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 103,
+      "correct": 103,
+      "ambiguous": 148,
+      "ambiguousOk": 148,
+      "ambiguousReported": 148,
+      "gray": 49,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 103,
+       "ok": 103
+      },
+      "parallel (same pair)": {
+       "n": 62,
+       "ok": 62
+      },
+      "near a node border (<= 8 px)": {
+       "n": 82,
+       "ok": 82
+      },
+      "no badge drawn": {
+       "n": 103,
+       "ok": 103
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 92,
+       "ok": 92
+      },
+      "short (< 60 px)": {
+       "n": 5,
+       "ok": 5
+      },
+      "same-card bracket": {
+       "n": 9,
+       "ok": 9
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 152,
+      "reported": 3,
+      "examples": [
+       {
+        "gap": 1.0406366242140166,
+        "zoom": 0.2574496056091148,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3434@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/hono/src/context.ts:9216\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"out-child-method:c:/dev/p11/projects/hono/src/context.ts:13731\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3434@@@@",
+           0.003
+          ],
+          [
+           "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/hono/src/context.ts:9216\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"out-child-method:c:/dev/p11/projects/hono/src/context.ts:13731\",\"in-dataflow\"]",
+           1.041
+          ],
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3650@@@@",
+           1.456
+          ],
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:4928@@@@",
+           2.358
+          ],
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:5893@@@@",
+           3.028
+          ],
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3172@@@@",
+           3.24
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0842099667477965,
+        "zoom": 0.2574496056091148,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/hono/src/context.ts:2543->interface:c:/dev/p11/projects/hono/src/context.ts:2397@@@@",
+         "others": [
+          "references:method:c:/dev/p11/projects/hono/src/context.ts:20689->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:2543->interface:c:/dev/p11/projects/hono/src/context.ts:2397@@@@",
+           0.022
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:20689->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           1.091
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:20220->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           2.516
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:21430->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           3.296
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:21893->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           5.825
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0122089776813255,
+        "zoom": 0.2574496056091148,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:c:/dev/p11/projects/hono/src/client/client.ts:4121@@baseUrl <- '/'@@arg#0",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@c <- this@@arg#0"
+         ],
+         "near": [
+          [
+           "dataflow:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:c:/dev/p11/projects/hono/src/client/client.ts:4121@@baseUrl <- '/'@@arg#0",
+           0
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@c <- this@@arg#0",
+           1.012
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 0.9742486721319675,
+     "routes": 196,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 173,
+      "correct": 173,
+      "ambiguous": 91,
+      "ambiguousOk": 91,
+      "ambiguousReported": 91,
+      "gray": 36,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 173,
+       "ok": 173
+      },
+      "parallel (same pair)": {
+       "n": 96,
+       "ok": 96
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 148,
+       "ok": 148
+      },
+      "near a node border (<= 8 px)": {
+       "n": 55,
+       "ok": 55
+      },
+      "no badge drawn": {
+       "n": 169,
+       "ok": 169
+      },
+      "same-card bracket": {
+       "n": 43,
+       "ok": 43
+      },
+      "badge drawn": {
+       "n": 4,
+       "ok": 4
+      },
+      "long (> 1500 px)": {
+       "n": 28,
+       "ok": 28
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 209,
+      "reported": 19,
+      "examples": [
+       {
+        "gap": 1.3050872454765912,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:1687@@@@",
+         "others": [
+          "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:1687@@@@",
+           0.045
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           1.278
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:3434->interface:c:/dev/p11/projects/hono/src/context.ts:817@@@@",
+           2.134
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1936798939290156,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3434@@@@",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@arg <- arg@@arg#1"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3434@@@@",
+           0.043
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@arg <- arg@@arg#1",
+           1.194
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.096741463488145,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->external:c:/dev/p11/projects/hono/src/router.ts:2632@@@@",
+         "others": [
+          "references:interface:c:/dev/p11/projects/hono/src/context.ts:2894->interface:c:/dev/p11/projects/hono/src/context.ts:1687@@@@"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->external:c:/dev/p11/projects/hono/src/router.ts:2632@@@@",
+           0.038
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:2894->interface:c:/dev/p11/projects/hono/src/context.ts:1687@@@@",
+           1.156
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2311558628681594,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/hono/src/context.ts:8194->interface:c:/dev/p11/projects/hono/src/context.ts:8138@@@@",
+         "others": [
+          "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:1687@@@@"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:8194->interface:c:/dev/p11/projects/hono/src/context.ts:8138@@@@",
+           0.021
+          ],
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:1687@@@@",
+           1.276
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3157949433706326,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/hono/src/context.ts:18014->external:c:/dev/p11/projects/hono/src/utils/http-status.ts:1212@@@@",
+         "others": [
+          "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@",
+          "aggregate:[\"references\",\"interface:c:/dev/p11/projects/hono/src/context.ts:3650\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:18014->external:c:/dev/p11/projects/hono/src/utils/http-status.ts:1212@@@@",
+           0.06
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@",
+           1.348
+          ],
+          [
+           "aggregate:[\"references\",\"interface:c:/dev/p11/projects/hono/src/context.ts:3650\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"\",\"in-control\"]",
+           1.422
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1049906469776225,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@@@",
+         "others": [
+          "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3434@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@@@",
+           0
+          ],
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3434@@@@",
+           1.183
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20689->function:c:/dev/p11/projects/hono/src/context.ts:8927@@headers <- headers@@arg#1",
+           1.948
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:21430->function:c:/dev/p11/projects/hono/src/context.ts:8927@@contentType <- 'application/json'@@arg#0",
+           1.948
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:20220->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           4.307
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:20220->interface:c:/dev/p11/projects/hono/src/context.ts:817@@@@",
+           5.55
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.152715478760478,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->external:c:/dev/p11/projects/hono/src/request.ts:1052@@@@",
+         "others": [
+          "references:method:c:/dev/p11/projects/hono/src/context.ts:18014->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->external:c:/dev/p11/projects/hono/src/request.ts:1052@@@@",
+           0.065
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:18014->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           1.136
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1044473424902324,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/hono/src/context.ts:20689->external:c:/dev/p11/projects/hono/src/utils/http-status.ts:1446@@@@",
+         "others": [
+          "references:method:c:/dev/p11/projects/hono/src/context.ts:20689->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:20689->external:c:/dev/p11/projects/hono/src/utils/http-status.ts:1446@@@@",
+           0.053
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:20689->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@",
+           1.08
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:21430->function:c:/dev/p11/projects/hono/src/context.ts:8927@@headers <- headers@@arg#1",
+           5.022
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3524734082314247,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"interface:c:/dev/p11/projects/hono/src/context.ts:3650\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"\",\"in-control\"]",
+         "others": [
+          "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"interface:c:/dev/p11/projects/hono/src/context.ts:3650\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"\",\"in-control\"]",
+           0.133
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@",
+           1.398
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:18014->external:c:/dev/p11/projects/hono/src/utils/http-status.ts:1212@@@@",
+           4.8
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3464877282069758,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/hono/src/context.ts:5893->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+         "others": [
+          "references:method:c:/dev/p11/projects/hono/src/context.ts:21893->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:5893->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           0.052
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:21893->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@",
+           1.25
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0021238686317915,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@",
+         "others": [
+          "references:method:c:/dev/p11/projects/hono/src/context.ts:16082->external:c:/dev/p11/projects/hono/src/utils/http-status.ts:1212@@@@"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@",
+           0.025
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:16082->external:c:/dev/p11/projects/hono/src/utils/http-status.ts:1212@@@@",
+           1.017
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1352351800373413,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@arg <- arg@@arg#1",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@data <- text@@arg#0"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@arg <- arg@@arg#1",
+           0.009
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@data <- text@@arg#0",
+           1.135
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:21430->function:c:/dev/p11/projects/hono/src/context.ts:8927@@contentType <- 'application/json'@@arg#0",
+           4.814
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2330109121151775,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/hono/src/context.ts:21430->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+         "others": [
+          "aggregate:[\"references\",\"interface:c:/dev/p11/projects/hono/src/context.ts:7750\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:21430->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           0.033
+          ],
+          [
+           "aggregate:[\"references\",\"interface:c:/dev/p11/projects/hono/src/context.ts:7750\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"\",\"in-control\"]",
+           1.331
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3228494267304427,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:817@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-module-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:817@@@@",
+           0.019
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-module-dataflow\",\"in-dataflow\"]",
+           1.323
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.412737219664858,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/hono/src/context.ts:14885->interface:c:/dev/p11/projects/hono/src/context.ts:2397@@@@",
+         "others": [
+          "references:interface:c:/dev/p11/projects/hono/src/context.ts:3434->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:14885->interface:c:/dev/p11/projects/hono/src/context.ts:2397@@@@",
+           0.054
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:3434->interface:c:/dev/p11/projects/hono/src/context.ts:570@@@@",
+           1.379
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2022242768744984,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:21430->method:c:/dev/p11/projects/hono/src/context.ts:18014@@headers <- setDefaultContentType('application/json', headers)@@arg#2",
+         "others": [
+          "references:interface:c:/dev/p11/projects/hono/src/context.ts:3172->external:c:/dev/p11/projects/hono/src/types.ts:813@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:21430->method:c:/dev/p11/projects/hono/src/context.ts:18014@@headers <- setDefaultContentType('application/json', headers)@@arg#2",
+           0
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:3172->external:c:/dev/p11/projects/hono/src/types.ts:813@@@@",
+           1.278
+          ],
+          [
+           "aggregate:[\"references\",\"interface:c:/dev/p11/projects/hono/src/context.ts:7750\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"\",\"in-control\"]",
+           4.283
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.254431234550502,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/hono/src/context.ts:20220->method:c:/dev/p11/projects/hono/src/context.ts:18014@@@@",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20220->method:c:/dev/p11/projects/hono/src/context.ts:18014@@arg <- arg@@arg#1"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/hono/src/context.ts:20220->method:c:/dev/p11/projects/hono/src/context.ts:18014@@@@",
+           0.028
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20220->method:c:/dev/p11/projects/hono/src/context.ts:18014@@arg <- arg@@arg#1",
+           1.254
+          ],
+          [
+           "constructs:file:c:/dev/p11/projects/hono/src/context.ts:0->external:c:/dev/p11/projects/hono/src/request.ts:1052@@@@",
+           4.633
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0265938666720917,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@@@",
+         "others": [
+          "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3434@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/hono/src/context.ts:20689->method:c:/dev/p11/projects/hono/src/context.ts:18014@@@@",
+           0
+          ],
+          [
+           "references:class:c:/dev/p11/projects/hono/src/context.ts:9216->interface:c:/dev/p11/projects/hono/src/context.ts:3434@@@@",
+           0.977
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:20689->function:c:/dev/p11/projects/hono/src/context.ts:8927@@headers <- headers@@arg#1",
+           1.948
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:21430->function:c:/dev/p11/projects/hono/src/context.ts:8927@@contentType <- 'application/json'@@arg#0",
+           1.948
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/hono/src/context.ts:22724->method:c:/dev/p11/projects/hono/src/context.ts:19517@@status <- status ?? 302@@arg#1",
+           4.098
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3833067877388658,
+        "zoom": 0.9742486721319675,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"interface:c:/dev/p11/projects/hono/src/context.ts:3650\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"\",\"in-control\"]",
+         "others": [
+          "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"interface:c:/dev/p11/projects/hono/src/context.ts:3650\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"\",\"in-control\"]",
+           0.006
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/hono/src/context.ts:3650->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@",
+           1.351
+          ],
+          [
+           "references:method:c:/dev/p11/projects/hono/src/context.ts:18014->interface:c:/dev/p11/projects/hono/src/context.ts:8753@@@@",
+           4.712
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.421516262755102,
+     "routes": 51,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 118,
+      "correct": 118,
+      "ambiguous": 135,
+      "ambiguousOk": 135,
+      "ambiguousReported": 135,
+      "gray": 47,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 118,
+       "ok": 118
+      },
+      "parallel (same pair)": {
+       "n": 95,
+       "ok": 95
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 74,
+       "ok": 74
+      },
+      "near a node border (<= 8 px)": {
+       "n": 64,
+       "ok": 64
+      },
+      "no badge drawn": {
+       "n": 118,
+       "ok": 118
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 165,
+      "reported": 4,
+      "examples": [
+       {
+        "gap": 1.0247886162463435,
+        "zoom": 0.421516262755102,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           0.992
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0685992931566894,
+        "zoom": 0.421516262755102,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-control\",\"in-control\"]",
+           0.012
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.022
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           3.22
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/middleware\",\"out-control\",\"in-control\"]",
+           3.928
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0718763243660863,
+        "zoom": 0.421516262755102,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@@@",
+           1.061
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1608634471088852,
+        "zoom": 0.421516262755102,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           1.18
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           5.793
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.5951147343946386,
+     "routes": 51,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 215,
+      "correct": 215,
+      "ambiguous": 75,
+      "ambiguousOk": 75,
+      "ambiguousReported": 75,
+      "gray": 10,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 215,
+       "ok": 215
+      },
+      "parallel (same pair)": {
+       "n": 190,
+       "ok": 190
+      },
+      "long (> 1500 px)": {
+       "n": 132,
+       "ok": 132
+      },
+      "no badge drawn": {
+       "n": 111,
+       "ok": 111
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 128,
+       "ok": 128
+      },
+      "badge drawn": {
+       "n": 104,
+       "ok": 104
+      },
+      "near a node border (<= 8 px)": {
+       "n": 41,
+       "ok": 41
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 225,
+      "reported": 6,
+      "examples": [
+       {
+        "gap": 1.057384291465012,
+        "zoom": 1.5951147343946386,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+           0.003
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           1.078
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4116891600637393,
+        "zoom": 1.5951147343946386,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/hono.ts\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           0.108
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/hono.ts\",\"out-control\",\"in-control\"]",
+           1.414
+          ],
+          [
+           "constructs:file:c:/dev/p11/projects/hono/src/context.ts:0->external:c:/dev/p11/projects/hono/src/request.ts:1052@@@@",
+           3.895
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+           5.174
+          ],
+          [
+           "constructs:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:c:/dev/p11/projects/hono/src/hono.ts:586@@@@",
+           5.519
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1809310905262407,
+        "zoom": 1.5951147343946386,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           0.017
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+           1.156
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2518392985480358,
+        "zoom": 1.5951147343946386,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+           0.086
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.346
+          ],
+          [
+           "references:class:c:/dev/p11/projects/hono/src/request.ts:1052->external:c:/dev/p11/projects/hono/src/router.ts:2632@@@@",
+           4.47
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5618459113586596,
+        "zoom": 1.5951147343946386,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-dataflow\",\"in-dataflow\"]",
+          "dataflow:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:c:/dev/p11/projects/hono/src/middleware/logger/index.ts:2134@@fn <- logFn@@arg#0"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           0.069
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-dataflow\",\"in-dataflow\"]",
+           1.562
+          ],
+          [
+           "dataflow:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:c:/dev/p11/projects/hono/src/middleware/logger/index.ts:2134@@fn <- logFn@@arg#0",
+           1.562
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           5.117
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.601160833569028,
+        "zoom": 1.5951147343946386,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.547
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.4215162627551021,
+     "routes": 51,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 118,
+      "correct": 118,
+      "ambiguous": 135,
+      "ambiguousOk": 135,
+      "ambiguousReported": 135,
+      "gray": 47,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 118,
+       "ok": 118
+      },
+      "parallel (same pair)": {
+       "n": 95,
+       "ok": 95
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 74,
+       "ok": 74
+      },
+      "near a node border (<= 8 px)": {
+       "n": 64,
+       "ok": 64
+      },
+      "no badge drawn": {
+       "n": 118,
+       "ok": 118
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 165,
+      "reported": 4,
+      "examples": [
+       {
+        "gap": 1.0247886162464876,
+        "zoom": 0.4215162627551021,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           0.992
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0685992931568389,
+        "zoom": 0.4215162627551021,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-control\",\"in-control\"]",
+           0.012
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.022
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           3.22
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/middleware\",\"out-control\",\"in-control\"]",
+           3.928
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0718763243660128,
+        "zoom": 0.4215162627551021,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@@@",
+           1.061
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1608634471089234,
+        "zoom": 0.4215162627551021,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           1.18
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           5.793
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.5951147343946392,
+     "routes": 51,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 215,
+      "correct": 215,
+      "ambiguous": 75,
+      "ambiguousOk": 75,
+      "ambiguousReported": 75,
+      "gray": 10,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 215,
+       "ok": 215
+      },
+      "parallel (same pair)": {
+       "n": 190,
+       "ok": 190
+      },
+      "long (> 1500 px)": {
+       "n": 132,
+       "ok": 132
+      },
+      "no badge drawn": {
+       "n": 111,
+       "ok": 111
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 128,
+       "ok": 128
+      },
+      "badge drawn": {
+       "n": 104,
+       "ok": 104
+      },
+      "near a node border (<= 8 px)": {
+       "n": 41,
+       "ok": 41
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 225,
+      "reported": 6,
+      "examples": [
+       {
+        "gap": 1.0573842914652265,
+        "zoom": 1.5951147343946392,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+           0.003
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           1.078
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.411689160063477,
+        "zoom": 1.5951147343946392,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/hono.ts\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           0.108
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/hono.ts\",\"out-control\",\"in-control\"]",
+           1.414
+          ],
+          [
+           "constructs:file:c:/dev/p11/projects/hono/src/context.ts:0->external:c:/dev/p11/projects/hono/src/request.ts:1052@@@@",
+           3.895
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+           5.174
+          ],
+          [
+           "constructs:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:c:/dev/p11/projects/hono/src/hono.ts:586@@@@",
+           5.519
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.180931090525922,
+        "zoom": 1.5951147343946392,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           0.017
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+           1.156
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2518392985480358,
+        "zoom": 1.5951147343946392,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"out-control\",\"in-control\"]",
+           0.086
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.346
+          ],
+          [
+           "references:class:c:/dev/p11/projects/hono/src/request.ts:1052->external:c:/dev/p11/projects/hono/src/router.ts:2632@@@@",
+           4.47
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5618459113593417,
+        "zoom": 1.5951147343946392,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-dataflow\",\"in-dataflow\"]",
+          "dataflow:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:c:/dev/p11/projects/hono/src/middleware/logger/index.ts:2134@@fn <- logFn@@arg#0"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           0.069
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-dataflow\",\"in-dataflow\"]",
+           1.562
+          ],
+          [
+           "dataflow:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:c:/dev/p11/projects/hono/src/middleware/logger/index.ts:2134@@fn <- logFn@@arg#0",
+           1.562
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           5.117
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.601160833569345,
+        "zoom": 1.5951147343946392,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.547
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "h4": {
+    "before": {
+     "zoom": 0.4215162627551019,
+     "routes": 51,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 118,
+      "correct": 118,
+      "ambiguous": 135,
+      "ambiguousOk": 135,
+      "ambiguousReported": 135,
+      "gray": 47,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 118,
+       "ok": 118
+      },
+      "parallel (same pair)": {
+       "n": 95,
+       "ok": 95
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 74,
+       "ok": 74
+      },
+      "near a node border (<= 8 px)": {
+       "n": 64,
+       "ok": 64
+      },
+      "no badge drawn": {
+       "n": 118,
+       "ok": 118
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 165,
+      "reported": 4,
+      "examples": [
+       {
+        "gap": 1.0247886162465667,
+        "zoom": 0.4215162627551019,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/utils\",\"out-control\",\"in-control\"]",
+           0.992
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0685992931568389,
+        "zoom": 0.4215162627551019,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-control\",\"in-control\"]",
+           0.012
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.022
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           3.22
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/middleware\",\"out-control\",\"in-control\"]",
+           3.928
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0718763243660128,
+        "zoom": 0.4215162627551019,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@@@",
+           1.061
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1608634471089234,
+        "zoom": 0.4215162627551019,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:c:/dev/p11/projects/hono/src/router\",\"out-control\",\"in-control\"]",
+           1.18
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           5.793
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "afterSwap": {
+     "zoom": 0.4215162627551019,
+     "routes": 51,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 82,
+      "correct": 82,
+      "ambiguous": 202,
+      "ambiguousOk": 202,
+      "ambiguousReported": 202,
+      "gray": 16,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 82,
+       "ok": 82
+      },
+      "parallel (same pair)": {
+       "n": 68,
+       "ok": 68
+      },
+      "near a node border (<= 8 px)": {
+       "n": 62,
+       "ok": 62
+      },
+      "no badge drawn": {
+       "n": 82,
+       "ok": 82
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 58,
+       "ok": 58
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 98,
+      "reported": 1,
+      "examples": [
+       {
+        "gap": 1.0718763243660128,
+        "zoom": 0.4215162627551019,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/hono/src/context.ts:23469->external:c:/dev/p11/projects/hono/src/types.ts:2808@@@@",
+           1.061
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1,
+     "hitStats": {
+      "syncs": 10,
+      "setCalls": 698,
+      "lastSyncMs": 1.2000000476837158,
+      "maxSyncMs": 9.599999904632568,
+      "totalSyncMs": 17.09999966621399,
+      "edges": 51,
+      "segments": 1258,
+      "queries": 4002,
+      "maxSliceMs": 8.5,
+      "lastSlices": 1
+     }
+    },
+    "toggled": {
+     "x": 164.21464445153063,
+     "y": 145.70677216198987,
+     "id": "folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node",
+     "collapsed": true
+    },
+    "afterToggle": {
+     "zoom": 0.4215162627551019,
+     "routes": 6,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 227,
+      "correct": 227,
+      "ambiguous": 70,
+      "ambiguousOk": 70,
+      "ambiguousReported": 70,
+      "gray": 3,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 227,
+       "ok": 227
+      },
+      "parallel (same pair)": {
+       "n": 227,
+       "ok": 227
+      },
+      "near a node border (<= 8 px)": {
+       "n": 200,
+       "ok": 200
+      },
+      "badge drawn": {
+       "n": 117,
+       "ok": 117
+      },
+      "no badge drawn": {
+       "n": 110,
+       "ok": 110
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 50,
+       "ok": 50
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 230,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "afterToggleState": {
+     "x": 164.21464445153063,
+     "y": 145.70677216198987,
+     "collapsed": false
+    },
+    "afterReturnState": {
+     "collapsed": true
+    },
+    "afterReturn": {
+     "zoom": 0.4215162627551019,
+     "routes": 2,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 297,
+      "correct": 297,
+      "ambiguous": 1,
+      "ambiguousOk": 1,
+      "ambiguousReported": 1,
+      "gray": 2,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 297,
+       "ok": 297
+      },
+      "parallel (same pair)": {
+       "n": 297,
+       "ok": 297
+      },
+      "near a node border (<= 8 px)": {
+       "n": 297,
+       "ok": 297
+      },
+      "badge drawn": {
+       "n": 297,
+       "ok": 297
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 11,
+       "ok": 11
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 299,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   }
+  }
+ }
+}

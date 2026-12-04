@@ -1,0 +1,265 @@
+{
+ "file": "src/main.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "revision-stress.mjs": {
+   "samples": [
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 0,
+     "exact": 130,
+     "hitStale": 0,
+     "hitDirty": true,
+     "transition": false
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 128,
+     "exact": 0,
+     "hitStale": 128,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": true
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": false
+    },
+    {
+     "motion": 130,
+     "exact": 0,
+     "hitStale": 0,
+     "hitDirty": false,
+     "transition": false
+    },
+    {
+     "motion": 0,
+     "exact": 130,
+     "hitStale": 130,
+     "hitDirty": true,
+     "transition": false
+    },
+    {
+     "motion": 0,
+     "exact": 130,
+     "hitStale": 0,
+     "hitDirty": false,
+     "transition": false
+    }
+   ],
+   "invalidClean": 0,
+   "after": {
+    "motion": 0,
+    "exact": 130,
+    "hitStale": 0,
+    "hitDirty": false,
+    "transition": false
+   }
+  }
+ }
+}

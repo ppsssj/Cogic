@@ -1,0 +1,2154 @@
+{
+ "file": "src/entity-manager/EntityManager.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "acc-levels.mjs": {
+   "flags": "{\"A1\":true,\"E1\":true,\"C1\":true,\"C2\":true,\"C3\":true}",
+   "symbol": {
+    "fit": {
+     "zoom": 0.18164443995419946,
+     "routes": 319,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 32,
+      "correct": 32,
+      "ambiguous": 216,
+      "ambiguousOk": 216,
+      "ambiguousReported": 216,
+      "gray": 52,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 32,
+       "ok": 32
+      },
+      "parallel (same pair)": {
+       "n": 32,
+       "ok": 32
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 32,
+       "ok": 32
+      },
+      "near a node border (<= 8 px)": {
+       "n": 17,
+       "ok": 17
+      },
+      "no badge drawn": {
+       "n": 32,
+       "ok": 32
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 84,
+      "reported": 5,
+      "examples": [
+       {
+        "gap": 1.0284546047786807,
+        "zoom": 0.18164443995419946,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:49565->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/common/EntityTarget.ts:146@@@@",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:50285\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:49565->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/common/EntityTarget.ts:146@@@@",
+           0.005
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:50285\",\"in-control\"]",
+           1.022
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:50932\",\"in-control\"]",
+           2.411
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:48642\",\"in-control\"]",
+           2.661
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:51759\",\"in-control\"]",
+           3.76
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:47889\",\"in-control\"]",
+           4.197
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0418121609380933,
+        "zoom": 0.18164443995419946,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:48642->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:47161@@where <- where@@arg#1",
+         "others": [
+          "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:32602\",\"in-dataflow\"]",
+          "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:43621->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/SelectQueryBuilder.ts:5468@@findOptions <- options ?? {}@@arg#0"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:48642->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:47161@@where <- where@@arg#1",
+           0
+          ],
+          [
+           "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:32602\",\"in-dataflow\"]",
+           1.042
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:43621->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/SelectQueryBuilder.ts:5468@@findOptions <- options ?? {}@@arg#0",
+           1.042
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:48642->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:47161@@entityClass <- entityClass as any@@arg#0",
+           1.635
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:51759->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindOptionsWhere.ts:2166@@@@",
+           1.78
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:50932->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindOptionsWhere.ts:2166@@@@",
+           2.735
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0030435164098224,
+        "zoom": 0.18164443995419946,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39451\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39984\",\"in-control\"]",
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:38891\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39451\",\"in-control\"]",
+           0.004
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39984\",\"in-control\"]",
+           0.995
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:38891\",\"in-control\"]",
+           1.037
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:40519\",\"in-control\"]",
+           1.961
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:38371\",\"in-control\"]",
+           2.115
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:40982\",\"in-control\"]",
+           2.894
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0108502286523282,
+        "zoom": 0.18164443995419946,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:50285->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/result/UpdateResult.ts:204@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:49565\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:50285->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/result/UpdateResult.ts:204@@@@",
+           0.006
+          ],
+          [
+           "aggregate:[\"calls\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:49565\",\"in-control\"]",
+           1.008
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0488546493336204,
+        "zoom": 0.18164443995419946,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39984->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:16989@@@@",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:34787\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39984->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:16989@@@@",
+           0.012
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:34787\",\"in-control\"]",
+           1.044
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39451->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:16989@@@@",
+           3.456
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:35819\",\"in-control\"]",
+           4.914
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 0.6873844456154349,
+     "routes": 319,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 103,
+      "correct": 103,
+      "ambiguous": 170,
+      "ambiguousOk": 170,
+      "ambiguousReported": 170,
+      "gray": 27,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 103,
+       "ok": 103
+      },
+      "parallel (same pair)": {
+       "n": 103,
+       "ok": 103
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 100,
+       "ok": 100
+      },
+      "long (> 1500 px)": {
+       "n": 76,
+       "ok": 76
+      },
+      "near a node border (<= 8 px)": {
+       "n": 13,
+       "ok": 13
+      },
+      "badge drawn": {
+       "n": 21,
+       "ok": 21
+      },
+      "no badge drawn": {
+       "n": 82,
+       "ok": 82
+      },
+      "same-card bracket": {
+       "n": 36,
+       "ok": 36
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 130,
+      "reported": 9,
+      "examples": [
+       {
+        "gap": 1.0048417945089554,
+        "zoom": 0.6873844456154349,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:44894->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindManyOptions.ts:126@@@@",
+         "others": [
+          "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:37538->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959@@@@",
+          "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:37538->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959@@criteria <- criteria@@arg#0",
+          "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:37538->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959@@methodName <- \"restore\"@@arg#1"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:44894->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindManyOptions.ts:126@@@@",
+           0.011
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:37538->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959@@@@",
+           1.005
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:37538->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959@@criteria <- criteria@@arg#0",
+           1.005
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:37538->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959@@methodName <- \"restore\"@@arg#1",
+           1.005
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:44177->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindOptionsWhere.ts:2166@@@@",
+           4.03
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:45607->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindOptionsWhere.ts:2166@@@@",
+           4.282
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1650183837828405,
+        "zoom": 0.6873844456154349,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:41449\",\"in-control\"]",
+         "others": [
+          "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:9719->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner/QueryRunner.ts:1187@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:41449\",\"in-control\"]",
+           0.075
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:9719->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner/QueryRunner.ts:1187@@@@",
+           1.204
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:44177->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:16989@@@@",
+           4.275
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:14789->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts:3076@@@@",
+           5.272
+          ],
+          [
+           "constructs:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:14789->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts:2774@@@@",
+           5.272
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1492481065888955,
+        "zoom": 0.6873844456154349,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:35819->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts:4657@@entityTarget <- targetOrEntity@@arg#0",
+         "others": [
+          "aggregate:[\"calls\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959\",\"in-control\"]",
+          "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/util/OrmUtils.ts:503@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:35819->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts:4657@@entityTarget <- targetOrEntity@@arg#0",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959\",\"in-control\"]",
+           1.125
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/util/OrmUtils.ts:503@@@@",
+           1.125
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:37538->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver/mongodb/bson.typings.ts:53123@@@@",
+           1.586
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:33962->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository/UpdateOptions.ts:148@@@@",
+           3.956
+          ],
+          [
+           "aggregate:[\"calls\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:34787\",\"in-control\"]",
+           5.473
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.22204609015998,
+        "zoom": 0.6873844456154349,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:44894->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindManyOptions.ts:126@@@@",
+         "others": [
+          "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:46278->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:16989@@@@"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:44894->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindManyOptions.ts:126@@@@",
+           0
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:46278->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:16989@@@@",
+           1.211
+          ],
+          [
+           "aggregate:[\"calls\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:44177\",\"in-control\"]",
+           4.407
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1610218600862918,
+        "zoom": 0.6873844456154349,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:36445->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959@@methodName <- \"softDelete\"@@arg#1",
+         "others": [
+          "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:35819->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/result/DeleteResult.ts:139@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:36445->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959@@methodName <- \"softDelete\"@@arg#1",
+           0
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:35819->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/result/DeleteResult.ts:139@@@@",
+           1.15
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:37538\",\"in-control\"]",
+           1.5
+          ],
+          [
+           "aggregate:[\"calls\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:35819\",\"in-control\"]",
+           4.746
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:37538->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver/mongodb/bson.typings.ts:53123@@@@",
+           4.787
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.050434280978493,
+        "zoom": 0.6873844456154349,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39451->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindManyOptions.ts:126@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959\",\"in-dataflow\"]",
+          "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:35819->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts:4657@@entityTarget <- targetOrEntity@@arg#0",
+          "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:43621->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:16989@@target <- entityClass@@arg#0",
+          "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:54876->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/error/TreeRepositoryNotSupportedError.ts:97@@driver <- this.dataSource.driver@@arg#0"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39451->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindManyOptions.ts:126@@@@",
+           0.002
+          ],
+          [
+           "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:29959\",\"in-dataflow\"]",
+           1.05
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:35819->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts:4657@@entityTarget <- targetOrEntity@@arg#0",
+           1.05
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:43621->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:16989@@target <- entityClass@@arg#0",
+           1.05
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:54876->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/error/TreeRepositoryNotSupportedError.ts:97@@driver <- this.dataSource.driver@@arg#0",
+           1.05
+          ],
+          [
+           "constructs:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:42248->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/error/TypeORMError.ts:0@@@@",
+           3.136
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0327375456596428,
+        "zoom": 0.6873844456154349,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:51759->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/metadata/EntityMetadata.ts:22593@@@@",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:51759->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:32602@@target <- entityClass@@arg#0"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:51759->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/metadata/EntityMetadata.ts:22593@@@@",
+           0.019
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:51759->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:32602@@target <- entityClass@@arg#0",
+           1.033
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:51759->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:32602@@partialEntity <- values@@arg#2",
+           5.841
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2628536923677003,
+        "zoom": 0.6873844456154349,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:26864->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository/UpsertOptions.ts:280@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39984\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:26864->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository/UpsertOptions.ts:280@@@@",
+           0.043
+          ],
+          [
+           "aggregate:[\"calls\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:39984\",\"in-control\"]",
+           1.252
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:53484\",\"in-control\"]",
+           1.751
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0977185631853803,
+        "zoom": 0.6873844456154349,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:40982->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:42248@@where <- where@@arg#3",
+         "others": [
+          "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:50932->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindOptionsWhere.ts:2166@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:40982->method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:42248@@where <- where@@arg#3",
+           0
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:50932->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindOptionsWhere.ts:2166@@@@",
+           1.101
+          ],
+          [
+           "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:51759->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options/FindOptionsWhere.ts:2166@@@@",
+           4.445
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.4873271889400921,
+     "routes": 28,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 133,
+      "correct": 133,
+      "ambiguous": 129,
+      "ambiguousOk": 129,
+      "ambiguousReported": 129,
+      "gray": 38,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 133,
+       "ok": 133
+      },
+      "near a node border (<= 8 px)": {
+       "n": 53,
+       "ok": 53
+      },
+      "no badge drawn": {
+       "n": 133,
+       "ok": 133
+      },
+      "parallel (same pair)": {
+       "n": 118,
+       "ok": 118
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 78,
+       "ok": 78
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 171,
+      "reported": 14,
+      "examples": [
+       {
+        "gap": 1.0243935636126165,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           0.022
+          ],
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           1.025
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0020225495733706,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           0.019
+          ],
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           1.02
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-dataflow\",\"in-dataflow\"]",
+           5.783
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1251938384156308,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           0.045
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           1.093
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0937820836544943,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           0.023
+          ],
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           1.073
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0571041090418778,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           0.053
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           1.086
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0946562444305894,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.009
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]",
+           1.104
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           4.341
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           4.372
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]",
+           5.401
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0457839887984224,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           0.016
+          ],
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           1.066
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.019519730974695,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/error\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/error\",\"out-control\",\"in-control\"]",
+           0.024
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.056
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.096
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options\",\"out-control\",\"in-control\"]",
+           4.921
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1365124900713386,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           0.013
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           1.11
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2101331736921956,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner\",\"out-control\",\"in-control\"]",
+           0.018
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner\",\"out-control\",\"in-control\"]",
+           1.193
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.132293036181549,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           0.013
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           1.166
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1441115286193293,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           0.018
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           1.2
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.068302502197542,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.03
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.104
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           4.177
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.011430922844261,
+        "zoom": 0.4873271889400921,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           0.026
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           1.03
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.844158454216253,
+     "routes": 28,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 252,
+      "correct": 252,
+      "ambiguous": 29,
+      "ambiguousOk": 29,
+      "ambiguousReported": 29,
+      "gray": 19,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 252,
+       "ok": 252
+      },
+      "parallel (same pair)": {
+       "n": 241,
+       "ok": 241
+      },
+      "long (> 1500 px)": {
+       "n": 221,
+       "ok": 221
+      },
+      "badge drawn": {
+       "n": 252,
+       "ok": 252
+      },
+      "near a node border (<= 8 px)": {
+       "n": 28,
+       "ok": 28
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 154,
+       "ok": 154
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 271,
+      "reported": 17,
+      "examples": [
+       {
+        "gap": 1.7681319739738344,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           0.098
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.666
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.712755265782711,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           0.038
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.659
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4788394725659064,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.097
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.581
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5206073717615256,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.082
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.444
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4885608583985446,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           0.046
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.457
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.212563844624392,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.032
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.390706884669928,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.028
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.409
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4917815598789808,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.096
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.401
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.494931580337756,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.094
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.406
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.7326429684386635,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           0.085
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.814
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.731070152958806,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           0.082
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.805
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5076013038202596,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           0.006
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.5
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.686278479246704,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           0.006
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.677
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2650263096393815,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]",
+           0.043
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-dataflow\",\"in-dataflow\"]",
+           1.265
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.6027034612562443,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           0.109
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.5
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3588838996729768,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.029
+          ],
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.397
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1455501666658847,
+        "zoom": 1.844158454216253,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.054
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-dataflow\",\"in-dataflow\"]",
+           1.146
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.5178331413210444,
+     "routes": 28,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 117,
+      "correct": 117,
+      "ambiguous": 136,
+      "ambiguousOk": 136,
+      "ambiguousReported": 136,
+      "gray": 47,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 113,
+       "ok": 113
+      },
+      "near a node border (<= 8 px)": {
+       "n": 31,
+       "ok": 31
+      },
+      "no badge drawn": {
+       "n": 117,
+       "ok": 117
+      },
+      "straight": {
+       "n": 4,
+       "ok": 4
+      },
+      "parallel (same pair)": {
+       "n": 103,
+       "ok": 103
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 71,
+       "ok": 71
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 164,
+      "reported": 19,
+      "examples": [
+       {
+        "gap": 1.1036807965113615,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           0.013
+          ],
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           1.089
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-dataflow\",\"in-dataflow\"]",
+           3.001
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1575421951089633,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           0.047
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           1.122
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1794372107507458,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/error\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/error\",\"out-control\",\"in-control\"]",
+           0.029
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options\",\"out-control\",\"in-control\"]",
+           1.125
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           5.405
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           5.455
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2217645575348177,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           0.03
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           1.233
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2164462932844504,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           0.048
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           1.182
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0408966520397271,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           0.019
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           1.055
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1463862896272607,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           0.054
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           1.171
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.172355680149722,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]",
+           0.036
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           1.198
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner\",\"out-control\",\"in-control\"]",
+           2.044
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner\",\"out-control\",\"in-control\"]",
+           3.94
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           4.234
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           4.372
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1095820599313688,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]",
+           1.113
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           4.628
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           4.659
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util\",\"out-control\",\"in-control\"]",
+           5.714
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0397920675933952,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           0.013
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           1.02
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1230212153965664,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           0.02
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           1.147
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.094660916255433,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           0.015
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           1.087
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-dataflow\",\"in-dataflow\"]",
+           1.801
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0869792795266346,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           0.036
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver\",\"out-control\",\"in-control\"]",
+           1.13
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.190508739618894,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           0.046
+          ],
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           1.215
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0521792761277868,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           0.012
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-control\",\"in-control\"]",
+           1.099
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.108530195322611,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           0.016
+          ],
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           1.117
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-dataflow\",\"in-dataflow\"]",
+           2.367
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1502415909835302,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           0.046
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           1.122
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-dataflow\",\"in-dataflow\"]",
+           5.922
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1567846575392418,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           0.028
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-control\",\"in-control\"]",
+           1.167
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1256431896348282,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-control\",\"in-control\"]",
+           0.008
+          ],
+          [
+           "references:class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source/DataSource.ts:3128@@@@",
+           1.149
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source\",\"out-dataflow\",\"in-dataflow\"]",
+           3.551
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.9596000122988404,
+     "routes": 28,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 241,
+      "correct": 241,
+      "ambiguous": 49,
+      "ambiguousOk": 49,
+      "ambiguousReported": 49,
+      "gray": 10,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 241,
+       "ok": 241
+      },
+      "parallel (same pair)": {
+       "n": 232,
+       "ok": 232
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 90,
+       "ok": 90
+      },
+      "badge drawn": {
+       "n": 233,
+       "ok": 233
+      },
+      "long (> 1500 px)": {
+       "n": 177,
+       "ok": 177
+      },
+      "near a node border (<= 8 px)": {
+       "n": 16,
+       "ok": 16
+      },
+      "no badge drawn": {
+       "n": 8,
+       "ok": 8
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 251,
+      "reported": 10,
+      "examples": [
+       {
+        "gap": 1.5448560937958975,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.08
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.623
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4493810504088829,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.053
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.512
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0641029017984158,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.046
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.024
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0358765478007725,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.089
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.95
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0401541579071285,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.083
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.127
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1343393124828387,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.077
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.207
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4147354793950286,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.088
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.507
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0460697371175218,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence\",\"out-dataflow\",\"in-dataflow\"]",
+           1.199
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4696551770884858,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.026
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.504
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0586267079103966,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           0.055
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder\",\"out-control\",\"in-control\"]",
+           1.01
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   }
+  }
+ }
+}

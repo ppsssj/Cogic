@@ -1,0 +1,2000 @@
+{
+ "file": "src/main.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "acc-levels.mjs": {
+   "flags": "{\"A1\":true,\"E1\":true,\"C1\":true,\"C2\":true,\"C3\":true}",
+   "symbol": {
+    "fit": {
+     "zoom": 0.5056008623922009,
+     "routes": 130,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 90,
+      "correct": 90,
+      "ambiguous": 201,
+      "ambiguousOk": 201,
+      "ambiguousReported": 201,
+      "gray": 9,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 90,
+       "ok": 90
+      },
+      "parallel (same pair)": {
+       "n": 90,
+       "ok": 90
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 77,
+       "ok": 77
+      },
+      "no badge drawn": {
+       "n": 90,
+       "ok": 90
+      },
+      "near a node border (<= 8 px)": {
+       "n": 35,
+       "ok": 35
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 99,
+      "reported": 5,
+      "examples": [
+       {
+        "gap": 1.1373556858378038,
+        "zoom": 0.5056008623922009,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f3/hub.ts:192@@@@",
+         "others": [
+          "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f6/hub.ts:192@@input <- n@@arg#0",
+          "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f7/hub.ts:192@@input <- n@@arg#0"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f3/hub.ts:192@@@@",
+           0.026
+          ],
+          [
+           "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f6/hub.ts:192@@input <- n@@arg#0",
+           1.137
+          ],
+          [
+           "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f7/hub.ts:192@@input <- n@@arg#0",
+           1.137
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+           2.402
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+           2.402
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+           3.413
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0950677576568069,
+        "zoom": 0.5056008623922009,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           0.011
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.095
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.095
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           4.906
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1739665073420156,
+        "zoom": 0.5056008623922009,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f3/hub.ts:192@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f3/hub.ts:192@@@@",
+           0.017
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.174
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           1.174
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           4.018
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           4.939
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           5.362
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0833833504788262,
+        "zoom": 0.5056008623922009,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           0.029
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           1.11
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.108425590072479,
+        "zoom": 0.5056008623922009,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@@@",
+         "others": [
+          "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@@@"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@@@",
+           0.028
+          ],
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@@@",
+           1.103
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.9133102482287896,
+     "routes": 130,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 127,
+      "correct": 127,
+      "ambiguous": 154,
+      "ambiguousOk": 154,
+      "ambiguousReported": 154,
+      "gray": 19,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 127,
+       "ok": 127
+      },
+      "parallel (same pair)": {
+       "n": 127,
+       "ok": 127
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 51,
+       "ok": 51
+      },
+      "long (> 1500 px)": {
+       "n": 79,
+       "ok": 79
+      },
+      "badge drawn": {
+       "n": 106,
+       "ok": 106
+      },
+      "no badge drawn": {
+       "n": 21,
+       "ok": 21
+      },
+      "near a node border (<= 8 px)": {
+       "n": 14,
+       "ok": 14
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 146,
+      "reported": 15,
+      "examples": [
+       {
+        "gap": 1.4634977497859543,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           1.643
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3538718813659838,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           0.039
+          ],
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@",
+           1.239
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2297240202401651,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@",
+           0.115
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           1.269
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1683284667962415,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.177
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.352
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+           1.88
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+           1.88
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3770696296845817,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           0.227
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.323
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.913515606797887,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           0.251
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+           1.914
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+           1.914
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5813877725058534,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.197
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.633
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1031335233787605,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+           0.164
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           1.23
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3838328211248958,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+           0.102
+          ],
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@",
+           1.589
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.7793988681306545,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           0.071
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.626
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5803147146859242,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           1.761
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4686621781620919,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.166
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.711
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           3.525
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1778245342094895,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           0.057
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           1.128
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.9660578450909252,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           0.214
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.77
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           4.987
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2952378919049892,
+        "zoom": 1.9133102482287896,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           0.058
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+           1.295
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-dataflow\",\"in-dataflow\"]",
+           1.295
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+           1.295
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+           1.295
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+           1.295
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.5178331413210446,
+     "routes": 128,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 81,
+      "correct": 81,
+      "ambiguous": 190,
+      "ambiguousOk": 190,
+      "ambiguousReported": 190,
+      "gray": 29,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 81,
+       "ok": 81
+      },
+      "parallel (same pair)": {
+       "n": 81,
+       "ok": 81
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 77,
+       "ok": 77
+      },
+      "no badge drawn": {
+       "n": 81,
+       "ok": 81
+      },
+      "near a node border (<= 8 px)": {
+       "n": 25,
+       "ok": 25
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 110,
+      "reported": 8,
+      "examples": [
+       {
+        "gap": 1.1360444722266945,
+        "zoom": 0.5178331413210446,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@",
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           0.07
+          ],
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@",
+           1.136
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           1.159
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           1.531
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           3.925
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           4.617
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1585992925616768,
+        "zoom": 0.5178331413210446,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@@@",
+         "others": [
+          "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@@@"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@@@",
+           0.058
+          ],
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@@@",
+           1.105
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           4.249
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0250043796460981,
+        "zoom": 0.5178331413210446,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f5/hub.ts:192@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f5/hub.ts:192@@@@",
+           0.001
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.07
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           3.716
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.168150805943469,
+        "zoom": 0.5178331413210446,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           1.168
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.168
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           4.319
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           5.512
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]",
+           5.721
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1409154774443664,
+        "zoom": 0.5178331413210446,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f3/hub.ts:192@@@@",
+         "others": [
+          "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@input <- n@@arg#0"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f3/hub.ts:192@@@@",
+           0.042
+          ],
+          [
+           "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@input <- n@@arg#0",
+           1.141
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0775232498139504,
+        "zoom": 0.5178331413210446,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           0.051
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.026
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+           1.726
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]",
+           2.213
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           3.196
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2167471556151668,
+        "zoom": 0.5178331413210446,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+           0.011
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2535916880224838,
+        "zoom": 0.5178331413210446,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           0.048
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.231
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]",
+           4.688
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           5.415
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           5.415
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.9596000122988413,
+     "routes": 128,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 141,
+      "correct": 141,
+      "ambiguous": 144,
+      "ambiguousOk": 144,
+      "ambiguousReported": 144,
+      "gray": 15,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 141,
+       "ok": 141
+      },
+      "parallel (same pair)": {
+       "n": 141,
+       "ok": 141
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 55,
+       "ok": 55
+      },
+      "long (> 1500 px)": {
+       "n": 103,
+       "ok": 103
+      },
+      "no badge drawn": {
+       "n": 32,
+       "ok": 32
+      },
+      "badge drawn": {
+       "n": 109,
+       "ok": 109
+      },
+      "near a node border (<= 8 px)": {
+       "n": 9,
+       "ok": 9
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 156,
+      "reported": 12,
+      "examples": [
+       {
+        "gap": 1.4386345257155946,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.041
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.439
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.206870115486305,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@input <- n@@arg#0",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@input <- n@@arg#0",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           1.25
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.574048163330474,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           0.185
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           1.574
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           5.215
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3998996691106527,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           0.154
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           1.4
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.4
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5766545636310543,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.044
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.66
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           1.725
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+           3.013
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+           3.062
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-dataflow\",\"in-dataflow\"]",
+           4.558
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.7207014821382383,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.045
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.721
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           2.744
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-dataflow\",\"in-dataflow\"]",
+           3.674
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           3.674
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+           3.691
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.692150568055483,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.227
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]",
+           1.682
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.431384228284924,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           1.611
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0461684676793652,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+           0.155
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+           1.046
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+           1.046
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-dataflow\",\"in-dataflow\"]",
+           1.046
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-dataflow\",\"in-dataflow\"]",
+           2.194
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+           2.194
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5041943276334162,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.17
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.753
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1197415999053342,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.116
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.281
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5715389953126462,
+        "zoom": 1.9596000122988413,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           1.757
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.5178331413210444,
+     "routes": 128,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 81,
+      "correct": 81,
+      "ambiguous": 190,
+      "ambiguousOk": 190,
+      "ambiguousReported": 190,
+      "gray": 29,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 81,
+       "ok": 81
+      },
+      "parallel (same pair)": {
+       "n": 81,
+       "ok": 81
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 77,
+       "ok": 77
+      },
+      "no badge drawn": {
+       "n": 81,
+       "ok": 81
+      },
+      "near a node border (<= 8 px)": {
+       "n": 25,
+       "ok": 25
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 110,
+      "reported": 8,
+      "examples": [
+       {
+        "gap": 1.1360444722266227,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@",
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           0.07
+          ],
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f4/hub.ts:192@@@@",
+           1.136
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           1.159
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           1.531
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           3.925
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           4.617
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1585992925617052,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@@@",
+         "others": [
+          "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@@@"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@@@",
+           0.058
+          ],
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@@@",
+           1.105
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           4.249
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0250043796461619,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f5/hub.ts:192@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f5/hub.ts:192@@@@",
+           0.001
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.07
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           3.716
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1681508059433554,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           1.168
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.168
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           4.319
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           5.512
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]",
+           5.721
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1409154774444232,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f3/hub.ts:192@@@@",
+         "others": [
+          "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@input <- n@@arg#0"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f3/hub.ts:192@@@@",
+           0.042
+          ],
+          [
+           "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f0/hub.ts:192@@input <- n@@arg#0",
+           1.141
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0775232498139504,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           0.051
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.026
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+           1.726
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]",
+           2.213
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           3.196
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2167471556151668,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+           0.011
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+           1.217
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2535916880225304,
+        "zoom": 0.5178331413210444,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           0.048
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.231
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]",
+           4.688
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           5.415
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           5.415
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.9596000122988404,
+     "routes": 128,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 141,
+      "correct": 141,
+      "ambiguous": 144,
+      "ambiguousOk": 144,
+      "ambiguousReported": 144,
+      "gray": 15,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 141,
+       "ok": 141
+      },
+      "parallel (same pair)": {
+       "n": 141,
+       "ok": 141
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 55,
+       "ok": 55
+      },
+      "long (> 1500 px)": {
+       "n": 103,
+       "ok": 103
+      },
+      "no badge drawn": {
+       "n": 32,
+       "ok": 32
+      },
+      "badge drawn": {
+       "n": 109,
+       "ok": 109
+      },
+      "near a node border (<= 8 px)": {
+       "n": 9,
+       "ok": 9
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 156,
+      "reported": 12,
+      "examples": [
+       {
+        "gap": 1.4386345257155833,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.041
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           1.439
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2068701154851178,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@input <- n@@arg#0",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264->external:c:/dev/p13/p18-data/fixture-650/src/f1/hub.ts:192@@input <- n@@arg#0",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-control\",\"in-control\"]",
+           1.25
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.574048163330474,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           0.185
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           1.574
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           5.215
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3998996691107095,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-control\",\"in-control\"]",
+           0.154
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           1.4
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.4
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5766545636311018,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.044
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.66
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           1.725
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+           3.013
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+           3.062
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-dataflow\",\"in-dataflow\"]",
+           4.558
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.7207014821383588,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.045
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.721
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-control\",\"in-control\"]",
+           2.744
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-dataflow\",\"in-dataflow\"]",
+           3.674
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"out-dataflow\",\"in-dataflow\"]",
+           3.674
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+           3.691
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.6921505680552917,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.227
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-control\",\"in-control\"]",
+           1.682
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.431384228284924,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           1.611
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.046168467679422,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-dataflow\",\"in-dataflow\"]",
+           0.155
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f5\",\"out-dataflow\",\"in-dataflow\"]",
+           1.046
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"out-dataflow\",\"in-dataflow\"]",
+           1.046
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"out-dataflow\",\"in-dataflow\"]",
+           1.046
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-dataflow\",\"in-dataflow\"]",
+           2.194
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-dataflow\",\"in-dataflow\"]",
+           2.194
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5041943276332972,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f6\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.17
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f7\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.753
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1197415999053342,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           0.116
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+           1.281
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5715389953126462,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"out-control\",\"in-control\"]",
+           0
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f2\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f4\",\"out-control\",\"in-control\"]",
+           1.757
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   }
+  }
+ }
+}

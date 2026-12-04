@@ -1,0 +1,1553 @@
+{
+ "file": "src/queryClient.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "acc-levels.mjs": {
+   "flags": "{\"A1\":true,\"E1\":true,\"C1\":true,\"C2\":true,\"C3\":true}",
+   "symbol": {
+    "fit": {
+     "zoom": 0.19716881122971194,
+     "routes": 254,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 43,
+      "correct": 43,
+      "ambiguous": 209,
+      "ambiguousOk": 209,
+      "ambiguousReported": 209,
+      "gray": 48,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 43,
+       "ok": 43
+      },
+      "parallel (same pair)": {
+       "n": 32,
+       "ok": 32
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 36,
+       "ok": 36
+      },
+      "near a node border (<= 8 px)": {
+       "n": 28,
+       "ok": 28
+      },
+      "no badge drawn": {
+       "n": 43,
+       "ok": 43
+      },
+      "short (< 60 px)": {
+       "n": 3,
+       "ok": 3
+      },
+      "same-card bracket": {
+       "n": 1,
+       "ok": 1
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 91,
+      "reported": 1,
+      "examples": [
+       {
+        "gap": 1.0754682606591928,
+        "zoom": 0.19716881122971194,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:27728->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:27728->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.075
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.075
+          ],
+          [
+           "references:file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0->external:c:/dev/p11/projects/query/packages/query-core/src/timeoutManager.ts:9957@@@@",
+           1.082
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:26761->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:22479@@options <- options as any@@arg#0",
+           1.618
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:26761->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:22479@@@@",
+           4.445
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 0.746132246238658,
+     "routes": 254,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 120,
+      "correct": 120,
+      "ambiguous": 136,
+      "ambiguousOk": 136,
+      "ambiguousReported": 136,
+      "gray": 44,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 119,
+       "ok": 119
+      },
+      "parallel (same pair)": {
+       "n": 113,
+       "ok": 113
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 110,
+       "ok": 110
+      },
+      "same-card bracket": {
+       "n": 53,
+       "ok": 53
+      },
+      "no badge drawn": {
+       "n": 88,
+       "ok": 88
+      },
+      "near a node border (<= 8 px)": {
+       "n": 33,
+       "ok": 33
+      },
+      "long (> 1500 px)": {
+       "n": 48,
+       "ok": 48
+      },
+      "badge drawn": {
+       "n": 32,
+       "ok": 32
+      },
+      "straight": {
+       "n": 1,
+       "ok": 1
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 164,
+      "reported": 18,
+      "examples": [
+       {
+        "gap": 1.1557814762445184,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:18091->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:16701\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:18091->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:16701\",\"in-control\"]",
+           1.126
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:18091\",\"in-control\"]",
+           2.698
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268\",\"in-control\"]",
+           4.192
+          ],
+          [
+           "aggregate:[\"calls\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938\",\"in-control\"]",
+           5.335
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2511639846994462,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+         "others": [
+          "aggregate:[\"references\",\"interface:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1222\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"interface:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1222\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"\",\"in-control\"]",
+           1.204
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0027507993246745,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:37674@@@@",
+         "others": [
+          "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:40653->external:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:7928@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:37674@@@@",
+           0.024
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:40653->external:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:7928@@@@",
+           0.972
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:34536@@@@",
+           3.804
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3138346256566367,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:27728->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991@@@@",
+         "others": [
+          "references:class:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:506->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:27728->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991@@@@",
+           0
+          ],
+          [
+           "references:class:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:506->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@",
+           1.25
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2808678000122418,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:18091->external:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:11326@@filters <- filters@@arg#0",
+         "others": [
+          "references:interface:c:/dev/p11/projects/query/packages/query-core/src/types.ts:73491->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:18091->external:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:11326@@filters <- filters@@arg#0",
+           0
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/query/packages/query-core/src/types.ts:73491->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           1.22
+          ],
+          [
+           "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186\",\"in-dataflow\"]",
+           4
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:37674@@options <- { queryKey }@@arg#0",
+           4
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2502339080865612,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:18091->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+         "others": [
+          "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:22479->external:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:18091->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+           0.103
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:22479->external:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660@@@@",
+           1.281
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:16701\",\"in-control\"]",
+           1.617
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+           1.961
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@filters <- { type: 'active', predicate: (query) => queriesToRefetch.has(query), }@@arg#0",
+           1.961
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@options <- options@@arg#1",
+           1.961
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1826698828226387,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:14241->external:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:1972@@callback <- () => { queryCache.findAll(filters).forEach((query) => { queryCache.remove(qu...@@arg#0",
+         "others": [
+          "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:14241->external:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:1972@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:14241->external:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:1972@@callback <- () => { queryCache.findAll(filters).forEach((query) => { queryCache.remove(qu...@@arg#0",
+           0
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:14241->external:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:1972@@@@",
+           1.209
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:12210\",\"in-control\"]",
+           2.584
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:2675@@@@",
+           3.512
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:3545@@@@",
+           3.572
+          ],
+          [
+           "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:2859\",\"in-dataflow\"]",
+           4.483
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2598995708702856,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186\",\"in-dataflow\"]",
+         "others": [
+          "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:16701->external:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:1972@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:16701->external:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:1972@@@@",
+           1.262
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:29727->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:6785@@@@",
+           2.985
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.120700553684777,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:12210\",\"in-control\"]",
+         "others": [
+          "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:2675@@@@",
+          "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:3545@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:12210\",\"in-control\"]",
+           0.002
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:2675@@@@",
+           1.134
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:3545@@@@",
+           1.3
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:8582->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:759@@@@",
+           2.431
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:14241->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:759@@@@",
+           2.507
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:6785->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:4980@@@@",
+           3.354
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1781718577347355,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:29727->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:6785@@@@",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:16701\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:29727->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:6785@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:16701\",\"in-control\"]",
+           1.122
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:40653->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:8816@@@@",
+           2.505
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:759@@@@",
+           2.975
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:3138@@@@",
+           3.301
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:14241->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:759@@@@",
+           4.695
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0012841470344453,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:4356->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:759@@@@",
+         "others": [
+          "references:interface:c:/dev/p11/projects/query/packages/query-core/src/types.ts:73491->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+          "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:4994->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:1582@@@@"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:4356->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:759@@@@",
+           0.003
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/query/packages/query-core/src/types.ts:73491->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           0.956
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:4994->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:1582@@@@",
+           1.017
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:6785->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:4980@@@@",
+           3.398
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:8582->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:759@@@@",
+           4.534
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:28707->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:27728@@options <- options@@arg#0",
+           5.818
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.042002341010587,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:18091->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:16701\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:18091->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:16701\",\"in-control\"]",
+           1.074
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@@@",
+           2.414
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@filters <- { type: 'active', predicate: (query) => queriesToRefetch.has(query), }@@arg#0",
+           2.414
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938@@options <- options@@arg#1",
+           2.414
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:22479->external:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660@@@@",
+           3.226
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2602129641069353,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:14241->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:759@@@@",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:14241->external:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:759@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186\",\"in-control\"]",
+           1.161
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:15268->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:13060@@@@",
+           1.931
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:8582->external:c:/dev/p11/projects/query/packages/query-core/src/types.ts:3425@@@@",
+           5.689
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2270267333870493,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938->external:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:1972@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938->external:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:1972@@@@",
+           0.039
+          ],
+          [
+           "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991\",\"in-dataflow\"]",
+           1.227
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:19938->external:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:1972@@callback <- () => this.#queryCache .findAll(filters) .filter((query) => !query.isDisabled...@@arg#0",
+           1.392
+          ],
+          [
+           "aggregate:[\"references\",\"interface:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1222\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"\",\"in-control\"]",
+           3.742
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/query/packages/query-core/src/types.ts:73491->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           5.355
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0106564431210239,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:27728->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991@@options <- options as any@@arg#0",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:27728->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991@@options <- options as any@@arg#0",
+           0.001
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:0\",\"out-control\",\"in-control\"]",
+           0.951
+          ],
+          [
+           "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991\",\"in-dataflow\"]",
+           3.352
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:37674@@@@",
+           3.363
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:37674@@options <- options@@arg#0",
+           3.363
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0097478071020585,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:506->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@",
+         "others": [
+          "references:file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0->external:c:/dev/p11/projects/query/packages/query-core/src/timeoutManager.ts:9957@@@@",
+          "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:2859->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:30668@@@@"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:506->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@",
+           0.01
+          ],
+          [
+           "references:file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0->external:c:/dev/p11/projects/query/packages/query-core/src/timeoutManager.ts:9957@@@@",
+           1.022
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:2859->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:30668@@@@",
+           1.252
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0441742015105646,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:12210->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186\",\"in-dataflow\"]",
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186\",\"in-control\"]",
+          "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:37674@@options <- { queryKey }@@arg#0"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:12210->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"dataflow\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186\",\"in-dataflow\"]",
+           1.044
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186\",\"in-control\"]",
+           1.044
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:10186->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:37674@@options <- { queryKey }@@arg#0",
+           1.044
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:12210->external:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:11326@@@@",
+           2.427
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:5851\",\"in-control\"]",
+           3.611
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1144791548152493,
+        "zoom": 0.746132246238658,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:25250->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991@@@@",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:22479\",\"in-control\"]",
+          "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:22479->external:c:/dev/p11/projects/query/packages/query-core/src/types.ts:23542@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:25250->method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:22479\",\"in-control\"]",
+           1.138
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:22479->external:c:/dev/p11/projects/query/packages/query-core/src/types.ts:23542@@@@",
+           1.138
+          ],
+          [
+           "aggregate:[\"references\",\"interface:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1103\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"\",\"in-control\"]",
+           2.916
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:23991\",\"in-control\"]",
+           4.591
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.351328903654485,
+     "routes": 101,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 105,
+      "correct": 105,
+      "ambiguous": 153,
+      "ambiguousOk": 153,
+      "ambiguousReported": 153,
+      "gray": 42,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 105,
+       "ok": 105
+      },
+      "parallel (same pair)": {
+       "n": 84,
+       "ok": 84
+      },
+      "near a node border (<= 8 px)": {
+       "n": 44,
+       "ok": 44
+      },
+      "no badge drawn": {
+       "n": 105,
+       "ok": 105
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 93,
+       "ok": 93
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 147,
+      "reported": 4,
+      "examples": [
+       {
+        "gap": 1.0939376141159238,
+        "zoom": 0.351328903654485,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           0.037
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           1.05
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           2.115
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/query.ts:21122->external:c:/dev/p11/projects/query/packages/query-core/src/infiniteQueryBehavior.ts:793@@@@",
+           5.508
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.100126444942032,
+        "zoom": 0.351328903654485,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:interface:c:/dev/p11/projects/query/packages/query-core/src/types.ts:66382->external:c:/dev/p11/projects/query/packages/query-core/src/mutation.ts:919@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"out-control\",\"in-control\"]",
+           0.004
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/query/packages/query-core/src/types.ts:66382->external:c:/dev/p11/projects/query/packages/query-core/src/mutation.ts:919@@@@",
+           1.066
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/query/packages/query-core/src/types.ts:73491->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           1.551
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/hydration.ts\",\"out-control\",\"in-control\"]",
+           2.563
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0513239171589248,
+        "zoom": 0.351328903654485,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/retryer.ts\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+           0.001
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/retryer.ts\",\"out-control\",\"in-control\"]",
+           1.051
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+           1.291
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1393711522523484,
+        "zoom": 0.351328903654485,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+           0.011
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+           1.125
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.3295095832721826,
+     "routes": 101,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 171,
+      "correct": 171,
+      "ambiguous": 106,
+      "ambiguousOk": 106,
+      "ambiguousReported": 106,
+      "gray": 23,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 171,
+       "ok": 171
+      },
+      "parallel (same pair)": {
+       "n": 130,
+       "ok": 130
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 106,
+       "ok": 106
+      },
+      "long (> 1500 px)": {
+       "n": 107,
+       "ok": 107
+      },
+      "near a node border (<= 8 px)": {
+       "n": 15,
+       "ok": 15
+      },
+      "no badge drawn": {
+       "n": 79,
+       "ok": 79
+      },
+      "badge drawn": {
+       "n": 92,
+       "ok": 92
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 194,
+      "reported": 18,
+      "examples": [
+       {
+        "gap": 1.5023968456405328,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:506->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/retryer.ts\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:506->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@",
+           0.043
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.502
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/retryer.ts\",\"out-dataflow\",\"in-dataflow\"]",
+           1.502
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+           5.439
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+           5.439
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3408435349878687,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"folder:C:/dev/p11/projects/query/node_modules/.pnpm/@types+node@24.19.2/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@config <- { client, queryKey, queryHash, options: client.defaultQueryOptions(options), ...@@arg#0"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"folder:C:/dev/p11/projects/query/node_modules/.pnpm/@types+node@24.19.2/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+           0.124
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@config <- { client, queryKey, queryHash, options: client.defaultQueryOptions(options), ...@@arg#0",
+           1.341
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:30668->external:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:3278@@@@",
+           1.836
+          ],
+          [
+           "constructs:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@@@",
+           2.442
+          ],
+          [
+           "references:class:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298->external:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:4474@@@@",
+           3.428
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/hydration.ts\",\"out-control\",\"in-control\"]",
+           3.9
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0533723443171565,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"out-control\",\"in-control\"]",
+           0.074
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:0\",\"out-control\",\"in-control\"]",
+           1.023
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3965761594943729,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:30668->external:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:3278@@@@",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4933->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:40034@@options <- options@@arg#0"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:30668->external:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:3278@@@@",
+           0.022
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4933->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:40034@@options <- options@@arg#0",
+           1.397
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0462000124812212,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "constructs:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"out-control\",\"in-control\"]",
+           0.038
+          ],
+          [
+           "constructs:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@@@",
+           1.094
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0703821597198346,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           0.018
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           1.071
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           2.151
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4912826244976076,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           0.047
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           1.53
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"folder:C:/dev/p11/projects/query/node_modules/.pnpm/@types+node@24.19.2/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+           2.159
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           2.985
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.240781484439117,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           0.028
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           1.195
+          ],
+          [
+           "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           2.439
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5233205859827381,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           0.013
+          ],
+          [
+           "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           1.542
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           1.555
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5335739801637525,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           0.014
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           1.528
+          ],
+          [
+           "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           3.065
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2440108971390464,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:506->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:506->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@",
+           0.039
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+           1.272
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/utils.ts:0\",\"out-control\",\"in-control\"]",
+           1.272
+          ],
+          [
+           "references:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:13178->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:1279@@@@",
+           3.16
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.5713654681581204,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           0.046
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:0\",\"out-control\",\"in-control\"]",
+           1.522
+          ],
+          [
+           "constructs:class:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:1858->external:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129@@@@",
+           3.121
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2364839936684575,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4933->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:40034@@options <- options@@arg#0",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@config <- { client, queryKey, queryHash, options: client.defaultQueryOptions(options), ...@@arg#0"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4933->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:40034@@options <- options@@arg#0",
+           0
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@config <- { client, queryKey, queryHash, options: client.defaultQueryOptions(options), ...@@arg#0",
+           1.236
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0471014622093917,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@config <- { client, queryKey, queryHash, options: client.defaultQueryOptions(options), ...@@arg#0",
+         "others": [
+          "calls:class:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:31219@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@config <- { client, queryKey, queryHash, options: client.defaultQueryOptions(options), ...@@arg#0",
+           0
+          ],
+          [
+           "calls:class:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:31219@@@@",
+           1.11
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           3.189
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1874178355782588,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "calls:class:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:31219@@@@",
+         "others": [
+          "constructs:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@@@"
+         ],
+         "near": [
+          [
+           "calls:class:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:31219@@@@",
+           0.064
+          ],
+          [
+           "constructs:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@@@",
+           1.122
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           4.988
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4933->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:40034@@options <- options@@arg#0",
+           4.988
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3148018978364509,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:30668->external:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:3278@@@@",
+         "others": [
+          "references:file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0->external:c:/dev/p11/projects/query/packages/query-core/src/timeoutManager.ts:9957@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:30668->external:c:/dev/p11/projects/query/packages/query-core/src/onlineManager.ts:3278@@@@",
+           0.03
+          ],
+          [
+           "references:file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0->external:c:/dev/p11/projects/query/packages/query-core/src/timeoutManager.ts:9957@@@@",
+           1.236
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           4.453
+          ],
+          [
+           "calls:class:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298->external:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:31219@@@@",
+           4.503
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1543646829806484,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0->external:c:/dev/p11/projects/query/packages/query-core/src/timeoutManager.ts:9957@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/query/packages/query-core/src/queryClient.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"out-control\",\"in-control\"]",
+           0.072
+          ],
+          [
+           "references:file:c:/dev/p11/projects/query/packages/query-core/src/notifyManager.ts:0->external:c:/dev/p11/projects/query/packages/query-core/src/timeoutManager.ts:9957@@@@",
+           1.132
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/query/packages/query-core/src/queryCache.ts:5660->external:c:/dev/p11/projects/query/packages/query-core/src/query.ts:7298@@config <- { client, queryKey, queryHash, options: client.defaultQueryOptions(options), ...@@arg#0",
+           3.442
+          ],
+          [
+           "calls:class:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@",
+           4.005
+          ],
+          [
+           "references:class:c:/dev/p11/projects/query/packages/query-core/src/mutationCache.ts:4129->external:c:/dev/p11/projects/query/packages/query-core/src/subscribable.ts:280@@@@",
+           4.005
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1276024898088683,
+        "zoom": 1.3295095832721826,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/hydration.ts\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"folder:C:/dev/p11/projects/query/node_modules/.pnpm/@types+node@24.19.2/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/query/packages/query-core/src/types.ts:0\",\"file:c:/dev/p11/projects/query/packages/query-core/src/hydration.ts\",\"out-control\",\"in-control\"]",
+           0.008
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/query/packages/query-core/src/query.ts:0\",\"folder:C:/dev/p11/projects/query/node_modules/.pnpm/@types+node@24.19.2/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+           1.061
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "folder": {
+    "fit": {
+     "zoom": 1.3298541247484907,
+     "routes": 2,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 300,
+      "correct": 300,
+      "ambiguous": 0,
+      "ambiguousOk": 0,
+      "ambiguousReported": 0,
+      "gray": 0,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "straight": {
+       "n": 112,
+       "ok": 112
+      },
+      "parallel (same pair)": {
+       "n": 300,
+       "ok": 300
+      },
+      "badge drawn": {
+       "n": 300,
+       "ok": 300
+      },
+      "curved": {
+       "n": 188,
+       "ok": 188
+      },
+      "near a node border (<= 8 px)": {
+       "n": 29,
+       "ok": 29
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 300,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": null,
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 2.2,
+     "routes": 2,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 300,
+      "correct": 300,
+      "ambiguous": 0,
+      "ambiguousOk": 0,
+      "ambiguousReported": 0,
+      "gray": 0,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 221,
+       "ok": 221
+      },
+      "parallel (same pair)": {
+       "n": 300,
+       "ok": 300
+      },
+      "badge drawn": {
+       "n": 300,
+       "ok": 300
+      },
+      "straight": {
+       "n": 79,
+       "ok": 79
+      },
+      "long (> 1500 px)": {
+       "n": 79,
+       "ok": 79
+      },
+      "near a node border (<= 8 px)": {
+       "n": 19,
+       "ok": 19
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 300,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": null,
+     "H3": 1
+    }
+   }
+  }
+ }
+}

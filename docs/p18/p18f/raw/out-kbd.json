@@ -1,0 +1,75 @@
+{
+ "file": "src/main.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "kbd-dump.mjs": {
+   "n": 253,
+   "sample": [
+    [
+     "group:folder:c:/dev/p13/p18-data/fixture-650/src",
+     "true",
+     ""
+    ],
+    [
+     "group:folder:c:/dev/p13/p18-data/fixture-650/src/f0",
+     "false",
+     ""
+    ],
+    [
+     "group:folder:c:/dev/p13/p18-data/fixture-650/src/f1",
+     "false",
+     ""
+    ],
+    [
+     "group:folder:c:/dev/p13/p18-data/fixture-650/src/f2",
+     "false",
+     ""
+    ],
+    [
+     "group:folder:c:/dev/p13/p18-data/fixture-650/src/f3",
+     "false",
+     ""
+    ],
+    [
+     "group:folder:c:/dev/p13/p18-data/fixture-650/src/f4",
+     "false",
+     ""
+    ],
+    [
+     "group:folder:c:/dev/p13/p18-data/fixture-650/src/f5",
+     "false",
+     ""
+    ],
+    [
+     "group:folder:c:/dev/p13/p18-data/fixture-650/src/f6",
+     "false",
+     ""
+    ],
+    [
+     "group:folder:c:/dev/p13/p18-data/fixture-650/src/f7",
+     "false",
+     ""
+    ],
+    [
+     "group:file:c:/dev/p13/p18-data/fixture-650/src/main.ts:0",
+     "true",
+     ""
+    ],
+    [
+     "node:function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264",
+     null,
+     ""
+    ],
+    [
+     "badge:aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-control\",\"in-control\"]",
+     null,
+     ""
+    ]
+   ],
+   "stats": 8,
+   "geo": 11
+  }
+ }
+}

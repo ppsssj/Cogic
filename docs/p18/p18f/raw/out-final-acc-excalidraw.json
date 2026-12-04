@@ -1,0 +1,1281 @@
+{
+ "file": "src/Scene.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "acc-levels.mjs": {
+   "flags": "{\"A1\":true,\"E1\":true,\"C1\":true,\"C2\":true,\"C3\":true}",
+   "symbol": {
+    "fit": {
+     "zoom": 0.22543467357686198,
+     "routes": 138,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 91,
+      "correct": 91,
+      "ambiguous": 160,
+      "ambiguousOk": 160,
+      "ambiguousReported": 160,
+      "gray": 49,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 91,
+       "ok": 91
+      },
+      "parallel (same pair)": {
+       "n": 76,
+       "ok": 76
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 84,
+       "ok": 84
+      },
+      "near a node border (<= 8 px)": {
+       "n": 71,
+       "ok": 71
+      },
+      "no badge drawn": {
+       "n": 91,
+       "ok": 91
+      },
+      "same-card bracket": {
+       "n": 8,
+       "ok": 8
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 140,
+      "reported": 8,
+      "examples": [
+       {
+        "gap": 1.073624401364662,
+        "zoom": 0.22543467357686198,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11880->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4355@@@@",
+         "others": [
+          "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11063->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11880->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4355@@@@",
+           0
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11063->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           1.058
+          ],
+          [
+           "references:function:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:8511->external:c:/dev/p11/projects/excalidraw/packages/common/src/utility-types.ts:683@@@@",
+           2.977
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:7618->external:c:/dev/p11/projects/excalidraw/packages/common/src/utils.ts:22904@@@@",
+           3.47
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11880->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:9099@@@@",
+           4.544
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11384->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           4.973
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.081155452353036,
+        "zoom": 0.22543467357686198,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11063->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+         "others": [
+          "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11880->external:c:/dev/p11/projects/excalidraw/packages/common/src/utility-types.ts:0@@@@",
+          "references:file:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:0->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11063->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           0.013
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11880->external:c:/dev/p11/projects/excalidraw/packages/common/src/utility-types.ts:0@@@@",
+           1.085
+          ],
+          [
+           "references:file:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:0->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           1.088
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2816->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           1.335
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           2.025
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:8511@@element <- elements[i]@@arg#0",
+           2.025
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0275666975925333,
+        "zoom": 0.22543467357686198,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/frame.ts\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/bounds.ts\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/frame.ts\",\"out-dataflow\",\"in-dataflow\"]",
+           0.002
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/bounds.ts\",\"out-dataflow\",\"in-dataflow\"]",
+           1.028
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-dataflow\",\"in-dataflow\"]",
+           1.028
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0537065049446863,
+        "zoom": 0.22543467357686198,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041\",\"in-control\"]",
+         "others": [
+          "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:7614->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041\",\"in-control\"]",
+           0.009
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:7614->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           1.068
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6806\",\"in-control\"]",
+           2.064
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           2.834
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6544\",\"in-control\"]",
+           3.724
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4898\",\"in-control\"]",
+           4.451
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0670680582544965,
+        "zoom": 0.22543467357686198,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"function:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2098\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-child-interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2457\",\"in-control\"]",
+         "others": [
+          "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041->function:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:1165@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"function:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2098\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-child-interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2457\",\"in-control\"]",
+           0.012
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041->function:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:1165@@@@",
+           1.061
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           2.613
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2457->interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2264@@@@",
+           3.499
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:9245->interface:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:1028@@@@",
+           4.793
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.081488639099291,
+        "zoom": 0.22543467357686198,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11063->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670@@id <- element.containerId@@arg#0"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           0.016
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11063->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670@@id <- element.containerId@@arg#0",
+           1.081
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6806\",\"in-control\"]",
+           2.3
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6544\",\"in-control\"]",
+           2.326
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11063->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670@@@@",
+           3.336
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-child-method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4898\",\"in-control\"]",
+           3.531
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0686066218704888,
+        "zoom": 0.22543467357686198,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4898->external:c:/dev/p11/projects/excalidraw/packages/excalidraw/types.ts:9596@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4898->external:c:/dev/p11/projects/excalidraw/packages/excalidraw/types.ts:9596@@@@",
+           0.002
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.09
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:0\",\"out-control\",\"in-control\"]",
+           1.429
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:2840->external:c:/dev/p11/projects/excalidraw/packages/element/src/sizeHelpers.ts:2268@@@@",
+           2.002
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:7741->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:8807@@@@",
+           3.993
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1243036053814026,
+        "zoom": 0.22543467357686198,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/excalidraw\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/excalidraw\",\"out-control\",\"in-control\"]",
+           0.018
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@@@",
+           1.102
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 0.8530967870979157,
+     "routes": 138,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 182,
+      "correct": 182,
+      "ambiguous": 90,
+      "ambiguousOk": 90,
+      "ambiguousReported": 90,
+      "gray": 28,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 182,
+       "ok": 182
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 140,
+       "ok": 140
+      },
+      "no badge drawn": {
+       "n": 136,
+       "ok": 136
+      },
+      "parallel (same pair)": {
+       "n": 158,
+       "ok": 158
+      },
+      "same-card bracket": {
+       "n": 82,
+       "ok": 82
+      },
+      "long (> 1500 px)": {
+       "n": 63,
+       "ok": 63
+      },
+      "badge drawn": {
+       "n": 46,
+       "ok": 46
+      },
+      "near a node border (<= 8 px)": {
+       "n": 49,
+       "ok": 49
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 210,
+      "reported": 10,
+      "examples": [
+       {
+        "gap": 1.2334286325200103,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "calls:class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@@@",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]",
+           1.192
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0316696076737084,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]",
+         "others": [
+          "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4898->external:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:4395@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]",
+           0.081
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4898->external:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:4395@@@@",
+           1.093
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0576339938146697,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:10112->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@nextElements <- nextElements@@arg#0",
+         "others": [
+          "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:7614->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:10112->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@nextElements <- nextElements@@arg#0",
+           0
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:7614->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           1.025
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11880->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:9099@@@@",
+           4.808
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3023566030585556,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]",
+         "others": [
+          "dataflow:class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@nextElements <- elements@@arg#0"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]",
+           0.016
+          ],
+          [
+           "dataflow:class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@nextElements <- elements@@arg#0",
+           1.302
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6806->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@@@",
+           2.782
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1172782307290012,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11063->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670@@id <- element.containerId@@arg#0",
+         "others": [
+          "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:7614->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11063->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670@@id <- element.containerId@@arg#0",
+           0
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:7614->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           1.045
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.200508737707168,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11384->external:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:3832@@@@",
+         "others": [
+          "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1492->external:c:/dev/p11/projects/excalidraw/packages/element/src/sizeHelpers.ts:1776@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11384->external:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:3832@@@@",
+           0.021
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1492->external:c:/dev/p11/projects/excalidraw/packages/element/src/sizeHelpers.ts:1776@@@@",
+           1.143
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0025392766830123,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11384->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4355@@@@",
+         "others": [
+          "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11384->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:4355@@@@",
+           0
+          ],
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]",
+           1.03
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2319937655705502,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]",
+         "others": [
+          "dataflow:class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@options <- options@@arg#1"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"\",\"in-control\"]",
+           0.038
+          ],
+          [
+           "dataflow:class:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:2896->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@options <- options@@arg#1",
+           1.232
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0604205903063304,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:10112->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@nextElements <- nextElements@@arg#0",
+         "others": [
+          "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:7614->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:10112->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041@@nextElements <- nextElements@@arg#0",
+           0
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:7614->external:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:6777@@@@",
+           1.03
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1545564904592922,
+        "zoom": 0.8530967870979157,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6806->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@@@",
+         "others": [
+          "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6806->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670@@id <- id@@arg#0"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6806->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@@@",
+           0.01
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6806->method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6670@@id <- id@@arg#0",
+           1.155
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.3048005198915008,
+     "routes": 80,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 123,
+      "correct": 123,
+      "ambiguous": 139,
+      "ambiguousOk": 139,
+      "ambiguousReported": 139,
+      "gray": 38,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 123,
+       "ok": 123
+      },
+      "parallel (same pair)": {
+       "n": 89,
+       "ok": 89
+      },
+      "no badge drawn": {
+       "n": 123,
+       "ok": 123
+      },
+      "near a node border (<= 8 px)": {
+       "n": 57,
+       "ok": 57
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 89,
+       "ok": 89
+      },
+      "short (< 60 px)": {
+       "n": 9,
+       "ok": 9
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 161,
+      "reported": 6,
+      "examples": [
+       {
+        "gap": 1.0791364673324675,
+        "zoom": 0.3048005198915008,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"out-control\",\"in-control\"]",
+           0.008
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@@@",
+           1.053
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           3.058
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+           3.102
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/textElement.ts:10023@@@@",
+           3.325
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:8511@@@@",
+           5.555
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1097807482781472,
+        "zoom": 0.3048005198915008,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:2793@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:8041->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:2793@@@@",
+           0.001
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.115
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0448824290297074,
+        "zoom": 0.3048005198915008,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts:2843@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts:2843@@@@",
+           0.01
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           1.032
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:3937@@@@",
+           1.176
+          ],
+          [
+           "references:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/math/src/types.ts:160@@@@",
+           1.26
+          ],
+          [
+           "references:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts:2065@@@@",
+           1.398
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11880->external:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:714@@@@",
+           2.091
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0843938786232588,
+        "zoom": 0.3048005198915008,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/math/src\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/math/src\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-dataflow\",\"in-dataflow\"]",
+           1.109
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0285546907557546,
+        "zoom": 0.3048005198915008,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/textElement.ts\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+          "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6806->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@element <- element@@arg#0"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/textElement.ts\",\"out-control\",\"in-control\"]",
+           0.009
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.029
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/selection.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.029
+          ],
+          [
+           "dataflow:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:6806->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@element <- element@@arg#0",
+           1.029
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0379996479445448,
+        "zoom": 0.3048005198915008,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/index.ts:1361@@@@",
+           0.033
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+           1.073
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"out-control\",\"in-control\"]",
+           2.076
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           5.084
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:2425->external:c:/dev/p11/projects/excalidraw/packages/element/src/textElement.ts:10023@@@@",
+           5.323
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.1534354502771655,
+     "routes": 80,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 157,
+      "correct": 157,
+      "ambiguous": 129,
+      "ambiguousOk": 129,
+      "ambiguousReported": 129,
+      "gray": 14,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 157,
+       "ok": 157
+      },
+      "parallel (same pair)": {
+       "n": 116,
+       "ok": 116
+      },
+      "long (> 1500 px)": {
+       "n": 76,
+       "ok": 76
+      },
+      "near a node border (<= 8 px)": {
+       "n": 19,
+       "ok": 19
+      },
+      "no badge drawn": {
+       "n": 82,
+       "ok": 82
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 85,
+       "ok": 85
+      },
+      "badge drawn": {
+       "n": 75,
+       "ok": 75
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 171,
+      "reported": 8,
+      "examples": [
+       {
+        "gap": 1.4426297081293455,
+        "zoom": 1.1534354502771655,
+        "hit": {
+         "type": "edge",
+         "id": "references:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/math/src/types.ts:160@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/fractional-indexing/src\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "references:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/math/src/types.ts:160@@@@",
+           0.059
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/fractional-indexing/src\",\"out-dataflow\",\"in-dataflow\"]",
+           1.443
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.275452310116682,
+        "zoom": 1.1534354502771655,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+           0.021
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+           1.305
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1899183190665816,
+        "zoom": 1.1534354502771655,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+           0.101
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+           1.081
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0422782957327001,
+        "zoom": 1.1534354502771655,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts:2843@@@@",
+         "others": [
+          "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11880->external:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:714@@@@"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts:2843@@@@",
+           0.024
+          ],
+          [
+           "references:method:c:/dev/p11/projects/excalidraw/packages/element/src/Scene.ts:11880->external:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:714@@@@",
+           1.042
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:3937@@@@",
+           3.395
+          ],
+          [
+           "references:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts:2065@@@@",
+           3.491
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/types.ts:0\",\"out-control\",\"in-control\"]",
+           4.137
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3423111301988497,
+        "zoom": 1.1534354502771655,
+        "hit": {
+         "type": "edge",
+         "id": "references:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/math/src/types.ts:160@@@@",
+         "others": [
+          "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:3937@@@@"
+         ],
+         "near": [
+          [
+           "references:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/math/src/types.ts:160@@@@",
+           0.001
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:3937@@@@",
+           1.415
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2610140252160353,
+        "zoom": 1.1534354502771655,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+           0.001
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-control\",\"in-control\"]",
+           1.269
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.3329388679583758,
+        "zoom": 1.1534354502771655,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts:2843@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/fractional-indexing/src\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/shape.ts:2843@@@@",
+           0.032
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/excalidraw/packages/element/src/fractionalIndex.ts:0\",\"folder:c:/dev/p11/projects/excalidraw/packages/fractional-indexing/src\",\"out-dataflow\",\"in-dataflow\"]",
+           1.333
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.164078975214754,
+        "zoom": 1.1534354502771655,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:function:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:7741->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:8807@@element <- element@@arg#0",
+         "others": [
+          "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:3937@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:function:c:/dev/p11/projects/excalidraw/packages/element/src/groups.ts:7741->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:8807@@element <- element@@arg#0",
+           0
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/excalidraw/packages/element/src/mutateElement.ts:1247->external:c:/dev/p11/projects/excalidraw/packages/element/src/typeChecks.ts:3937@@@@",
+           1.179
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.7851945351945352,
+     "routes": 11,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 253,
+      "correct": 253,
+      "ambiguous": 26,
+      "ambiguousOk": 26,
+      "ambiguousReported": 26,
+      "gray": 21,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 226,
+       "ok": 226
+      },
+      "parallel (same pair)": {
+       "n": 229,
+       "ok": 229
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 126,
+       "ok": 126
+      },
+      "near a node border (<= 8 px)": {
+       "n": 27,
+       "ok": 27
+      },
+      "badge drawn": {
+       "n": 253,
+       "ok": 253
+      },
+      "straight": {
+       "n": 27,
+       "ok": 27
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 274,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 2.2,
+     "routes": 11,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 282,
+      "correct": 282,
+      "ambiguous": 14,
+      "ambiguousOk": 14,
+      "ambiguousReported": 14,
+      "gray": 4,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 282,
+       "ok": 282
+      },
+      "parallel (same pair)": {
+       "n": 231,
+       "ok": 231
+      },
+      "badge drawn": {
+       "n": 282,
+       "ok": 282
+      },
+      "long (> 1500 px)": {
+       "n": 31,
+       "ok": 31
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 136,
+       "ok": 136
+      },
+      "near a node border (<= 8 px)": {
+       "n": 11,
+       "ok": 11
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 286,
+      "reported": 3,
+      "examples": [
+       {
+        "gap": 1.9343078045712883,
+        "zoom": 2.2,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/math/src\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/math/src\",\"out-control\",\"in-control\"]",
+           0.094
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-dataflow\",\"in-dataflow\"]",
+           1.792
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/math/src\",\"out-control\",\"in-control\"]",
+           5.472
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.4033453418767863,
+        "zoom": 2.2,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/fractional-indexing/src\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/excalidraw\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/fractional-indexing/src\",\"out-control\",\"in-control\"]",
+           0.205
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/excalidraw\",\"out-control\",\"in-control\"]",
+           1.403
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.6998873250914206,
+        "zoom": 2.2,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/math/src\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/common/src\",\"out-dataflow\",\"in-dataflow\"]",
+           0.147
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/math/src\",\"out-control\",\"in-control\"]",
+           1.649
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/excalidraw/packages/element/src\",\"folder:c:/dev/p11/projects/excalidraw/packages/math/src\",\"out-control\",\"in-control\"]",
+           3.886
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   }
+  }
+ }
+}
