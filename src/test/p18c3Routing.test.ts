@@ -1,6 +1,6 @@
 import * as assert from "assert";
 import { bezierCommands } from "../shared/edgeRoute";
-import { CrossingGrid, ObstacleIndex, affectedRoutes, analyzeRoute, cornerMetrics, evaluateRoutes, nudgeChannels, nudgeSelected, refineRoute, routeBatch, selectRoutes, simplifyRoute, HYBRID, type RouteObstacle, type RouteEnds } from "../shared/obstacleRoute";
+import { CrossingGrid, ObstacleIndex, affectedRoutes, analyzeRoute, cornerMetrics, evaluateRoutes, nudgeChannels, nudgeSelected, refineRoute, routeBatch, selectAndNudgeSteps, selectRoutes, simplifyRoute, HYBRID, type RouteObstacle, type RouteEnds } from "../shared/obstacleRoute";
 import { flatten } from "../shared/pathGeometry";
 import { ROUTING_CONFIG, RouteRefiner, parseEdgeRoutingMode, routeObstaclesOf } from "../shared/routeRefiner";
 import type { LayoutBox } from "../shared/layoutTransition";
@@ -154,5 +154,36 @@ suite("P18-C3A selective obstacle-aware routing", () => {
     const n = nudgeSelected(items, sel.chosen, index);
     for (const e of ends) {assert.deepStrictEqual(ends_(n.final.get(e.id)!), ends_(e.cmds));}
     for (const o of n.outcomes) {if (o.applied) {assert.ok(analyzeRoute({ ...ends.find((x) => x.id === o.id)!, cmds: n.final.get(o.id)! }, index).hits.length <= items.find((x) => x.e.id === o.id)!.r.after.length);}}
+  });
+
+  test("C3B resumable batch: stepping one unit at a time gives exactly the synchronous result; refiner swaps once", () => {
+    const index = new ObstacleIndex(scene());
+    const ends: RouteEnds[] = [edge("e1"), { ...edge("e2"), cmds: bezierCommands(204, 60, "right", 796, 60, "left").cmds }, { ...edge("e3"), cmds: bezierCommands(204, 40, "right", 796, 70, "left").cmds }];
+    const cfg = { policy: { ...HYBRID, simplify: true }, guard: "G2" as const, nudge: true };
+    const sync = routeBatch(ends, index, cfg);
+    const out = { decisions: [] as typeof sync.decisions, outcomes: [] as typeof sync.outcomes, final: new Map<string, Cmd[]>() };
+    const g = selectAndNudgeSteps(sync.items, index, cfg, out);
+    let steps = 0;
+    while (!g.next().done) {steps++;}
+    assert.ok(steps > 3, "work is split into steps");
+    assert.deepStrictEqual([...out.final], [...sync.final]);
+    assert.deepStrictEqual(out.decisions, sync.decisions);
+    assert.deepStrictEqual(out.outcomes, sync.outcomes);
+    const box = (id: string, x: number, y: number, w = 200, h = 100): [string, LayoutBox] => [id, { id, parent: null, x, y, w, h, kind: "code" }];
+    let t = 0;
+    const r = new RouteRefiner(new Map([box("A", 0, 0), box("B", 400, -20, 200, 140), box("C", 800, 0)]), new Map(), ROUTING_CONFIG.refined, () => t++);
+    for (const e of ends) {r.route(e.id, e.id, () => e.cmds, "A", "C");}
+    let swaps = 0;
+    for (let i = 0; i < 500 && r.pending; i++) {if (r.drain(3)) {swaps++;}}
+    assert.strictEqual(swaps, 1, "one swap");
+    assert.ok(r.stats.batchSlices > 1, "the batch ran over several slices");
+  });
+
+  test("C3B §13: header obstacle sits where .cgDesign draws it (inside, top-left); a collapsed group is one box", () => {
+    const o = routeObstaclesOf(new Map<string, LayoutBox>([["F", { id: "F", parent: null, x: 100, y: 200, w: 400, h: 300, kind: "folderGroup" }], ["K", { id: "K", parent: "F", x: 140, y: 330, w: 200, h: 100, kind: "code" }], ["G", { id: "G", parent: null, x: 700, y: 200, w: 360, h: 174, kind: "folderGroup" }]]), new Map());
+    const h = o.find((x) => x.id === "header:F")!.box;
+    // live (P18-C3B probe): drawn header at x + 15, y + 13, 47 px high, content width ≤ min(90 %, 520)
+    assert.ok(h.x <= 115 && h.y <= 213 && h.y + h.h >= 260 && h.x + h.w >= 100 + 15 + 0.9 * 400 - 15 && h.y >= 200, JSON.stringify(h));
+    assert.deepStrictEqual(o.find((x) => x.id === "G")!.box, { x: 700, y: 200, w: 360, h: 174 });
   });
 });

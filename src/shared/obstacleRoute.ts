@@ -504,17 +504,29 @@ export const NUDGE = { gap: 6, maxLanes: 4 } as const;
  * than before keeps its un-nudged polyline. Returns the nudged commands per route id.
  */
 export function nudgeChannels(routes: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, index: ObstacleIndex): Map<string, Cmd[]> {
+  const out = new Map<string, Cmd[]>();
+  drive(nudgeChannelsSteps(routes, index, out));
+  return out;
+}
+
+/** P18-C3B: runs a resumable step generator to completion (the synchronous form; identical results). */
+export function drive(g: Generator<unknown, void, unknown>) { while (!g.next().done) { /* every step */ } }
+
+/** nudgeChannels as resumable steps: one yield per route scanned, per run placed, per route rounded and checked. */
+export function* nudgeChannelsSteps(routes: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, index: ObstacleIndex, out: Map<string, Cmd[]>): Generator<unknown, void, unknown> {
   type Run = { route: number; seg: number; horizontal: boolean; at: number; lo: number; hi: number };
   const lines = routes.map(({ r }) => (r.pts ? r.pts.map((p) => ({ ...p })) : null));
   const runs: Run[] = [];
-  lines.forEach((pts, route) => {
-    if (!pts) {return;}
+  for (let route = 0; route < lines.length; route++) {
+    const pts = lines[route];
+    yield;
+    if (!pts) {continue;}
     for (let seg = 2; seg < pts.length - 1; seg++) {
       const a = pts[seg - 1], b = pts[seg];
       if (Math.abs(a.y - b.y) < 0.5 && Math.abs(a.x - b.x) > 1) {runs.push({ route, seg, horizontal: true, at: Math.round(a.y), lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) });}
       else if (Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) > 1) {runs.push({ route, seg, horizontal: false, at: Math.round(a.x), lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) });}
     }
-  });
+  }
   const groups = new Map<string, Run[]>();
   for (const r of runs) { const k = `${r.horizontal ? "h" : "v"}${r.at}`; const l = groups.get(k); if (l) {l.push(r);} else {groups.set(k, [r]);} }
   for (const list of groups.values()) {
@@ -523,6 +535,7 @@ export function nudgeChannels(routes: ReadonlyArray<{ e: RouteEnds; r: RefinedRo
     // greedy lanes: a run takes the lowest lane not used by an overlapping run of another route
     const placed: Array<Run & { lane: number }> = [];
     for (const r of list) {
+      yield;
       const used = new Set(placed.filter((p) => p.route !== r.route && p.lo < r.hi && r.lo < p.hi).map((p) => p.lane));
       let lane = 0;
       while (used.has(lane) && lane < NUDGE.maxLanes * 2) {lane++;}
@@ -536,15 +549,15 @@ export function nudgeChannels(routes: ReadonlyArray<{ e: RouteEnds; r: RefinedRo
       if (r.horizontal) { a.y += off; b.y += off; } else { a.x += off; b.x += off; }
     }
   }
-  const out = new Map<string, Cmd[]>();
-  routes.forEach(({ e, r }, i) => {
+  for (let i = 0; i < routes.length; i++) {
+    const { e, r } = routes[i];
     const pts = lines[i];
-    if (!pts || !r.pts) { out.set(e.id, r.cmds); return; }
+    yield;
+    if (!pts || !r.pts) { out.set(e.id, r.cmds); continue; }
     const cmds = roundedCommands(pts);
     const before = analyzeRoute({ ...e, cmds: r.cmds }, index).hits.length;
     out.set(e.id, analyzeRoute({ ...e, cmds }, index).hits.length <= before ? cmds : r.cmds);
-  });
-  return out;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -640,16 +653,24 @@ export type Selection = { id: string; accepted: boolean; deltaCross: number; del
  *   G0 accept (P18-C3A); G1 deltaCross ≤ 0; G2 deltaCross ≤ min(cap, rate × deltaHits).
  */
 export function selectRoutes(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, policy: GuardPolicy, opts: { reverse?: boolean; rate?: number; cap?: number } = {}): { chosen: Map<string, Cmd[]>; decisions: Selection[] } {
+  const out = { chosen: new Map<string, Cmd[]>(), decisions: [] as Selection[] };
+  drive(selectRoutesSteps(items, policy, opts, out));
+  return out;
+}
+
+/** selectRoutes as resumable steps (one yield per edge entered in the grid, one per decision); same order, same state. */
+export function* selectRoutesSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, policy: GuardPolicy, opts: { reverse?: boolean; rate?: number; cap?: number }, out: { chosen: Map<string, Cmd[]>; decisions: Selection[] }): Generator<unknown, void, unknown> {
   const rate = opts.rate ?? G2.rate, cap = opts.cap ?? G2.cap;
-  const chosen = new Map<string, Cmd[]>();
+  const chosen = out.chosen;
   const grid = new CrossingGrid();
-  const canon = new Map(items.map(({ e }) => [e.id, flatten(e.cmds as Cmd[], FLAT)]));
-  for (const { e } of items) {grid.set(e.id, canon.get(e.id)!); chosen.set(e.id, e.cmds as Cmd[]);}
+  const canon = new Map<string, Pt[]>();
+  for (const { e } of items) { canon.set(e.id, flatten(e.cmds as Cmd[], FLAT)); grid.set(e.id, canon.get(e.id)!); chosen.set(e.id, e.cmds as Cmd[]); yield; }
   const order = [...items].sort((a, b) => (a.e.id < b.e.id ? -1 : a.e.id > b.e.id ? 1 : 0));
   if (opts.reverse) {order.reverse();}
-  const decisions: Selection[] = [];
+  const decisions = out.decisions;
   for (const { e, r } of order) {
     if (r.method !== "detour" && r.method !== "search") {continue;}
+    yield;
     const candPts = flatten(r.cmds, FLAT);
     const dc = grid.crossed(candPts, e.id) - grid.crossed(canon.get(e.id)!, e.id);
     const dh = r.before.length - r.after.length;
@@ -657,7 +678,6 @@ export function selectRoutes(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRout
     decisions.push({ id: e.id, accepted: ok, deltaCross: dc, deltaHits: dh, reason: ok ? null : `crossings +${dc} for ${dh} fewer hits` });
     if (ok) { chosen.set(e.id, r.cmds); grid.set(e.id, candPts); }
   }
-  return { chosen, decisions };
 }
 
 export type NudgeOutcome = { id: string; applied: boolean; reason: string | null };
@@ -670,18 +690,28 @@ export const NUDGE_CLEARANCE = 4;
  * final routes, length ≤ +5 %, no more directional corners. A route failing any check keeps its un-nudged route.
  */
 export function nudgeSelected(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, chosen: Map<string, Cmd[]>, index: ObstacleIndex): { final: Map<string, Cmd[]>; outcomes: NudgeOutcome[] } {
+  const out = { final: new Map<string, Cmd[]>(), outcomes: [] as NudgeOutcome[] };
+  drive(nudgeSelectedSteps(items, chosen, index, out));
+  return out;
+}
+
+/** nudgeSelected as resumable steps (channel nudging steps, then one yield per grid entry and per validated route). */
+export function* nudgeSelectedSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, chosen: Map<string, Cmd[]>, index: ObstacleIndex, out: { final: Map<string, Cmd[]>; outcomes: NudgeOutcome[] }): Generator<unknown, void, unknown> {
   const eligible = items.filter(({ e, r }) => r.pts && chosen.get(e.id) === r.cmds);
-  const nudged = nudgeChannels(eligible, index);
-  const final = new Map(chosen);
+  const nudged = new Map<string, Cmd[]>();
+  yield* nudgeChannelsSteps(eligible, index, nudged);
+  const final = out.final;
+  for (const [id, cmds] of chosen) {final.set(id, cmds);}
   const grid = new CrossingGrid();
-  for (const [id, cmds] of chosen) {grid.set(id, flatten(cmds, FLAT));}
+  for (const [id, cmds] of chosen) { grid.set(id, flatten(cmds, FLAT)); yield; }
   const near = (cmds: Cmd[], e: RouteEnds) => {
     const pts = flatten(cmds, FLAT); const { head, tail } = stubs(pts, e, index);
     let n = 0; for (let k = head + 1; k <= tail; k++) {if (index.segmentHit(pts[k - 1], pts[k], () => false, NUDGE_CLEARANCE)) {n++;}}
     return n;
   };
-  const outcomes: NudgeOutcome[] = [];
+  const outcomes = out.outcomes;
   for (const { e, r } of [...eligible].sort((a, b) => (a.e.id < b.e.id ? -1 : 1))) {
+    yield;
     const before = r.cmds, after = nudged.get(e.id)!;
     if (after === before) { outcomes.push({ id: e.id, applied: false, reason: "no shared channel" }); continue; }
     const pa = flatten(after, FLAT), pb = flatten(before, FLAT);
@@ -695,10 +725,18 @@ export function nudgeSelected(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRou
     if (!reason) { final.set(e.id, after); grid.set(e.id, pa); }
     outcomes.push({ id: e.id, applied: !reason, reason });
   }
-  return { final, outcomes };
 }
 
 export type BatchConfig = { policy: RoutePolicy; guard: GuardPolicy; nudge: boolean; reverse?: boolean; rate?: number; cap?: number };
+
+export type BatchOutput = { decisions: Selection[]; outcomes: NudgeOutcome[]; final: Map<string, Cmd[]> };
+/** Selection then nudging of refined items, as resumable steps (P18-C3B); `out` is complete when the generator ends. */
+export function* selectAndNudgeSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, index: ObstacleIndex, cfg: Omit<BatchConfig, "policy">, out: BatchOutput): Generator<unknown, void, unknown> {
+  const sel = { chosen: new Map<string, Cmd[]>(), decisions: out.decisions };
+  yield* selectRoutesSteps(items, cfg.guard, cfg, sel);
+  if (cfg.nudge) {yield* nudgeSelectedSteps(items, sel.chosen, index, { final: out.final, outcomes: out.outcomes });}
+  else {for (const [id, cmds] of sel.chosen) {out.final.set(id, cmds);}}
+}
 
 /** The whole state's routing as the product refiner runs it (refine → select → nudge); the lab calls the same. */
 export function routeBatch(ends: readonly RouteEnds[], index: ObstacleIndex, cfg: BatchConfig) {

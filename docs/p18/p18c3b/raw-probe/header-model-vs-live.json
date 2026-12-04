@@ -1,0 +1,282 @@
+[
+ {
+  "id": "r:c:/dev/p11/projects/typeorm/packages/typeorm/src",
+  "kind": "folder",
+  "collapsed": false,
+  "live": {
+   "x": 15.000000000000027,
+   "y": 12.999999999999886,
+   "w": 74.8896484375,
+   "h": 47
+  },
+  "model": {
+   "x": 2011,
+   "y": -21.16,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0,
+  "coveredByModelBody": 0,
+  "uncovered": 1
+ },
+ {
+  "id": "v/p11/projects/typeorm/packages/typeorm/src/common",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 49.00000000000004,
+   "y": 135.00000000000009,
+   "w": 149.572265625,
+   "h": 47
+  },
+  "model": {
+   "x": 104,
+   "y": 100.84000000000003,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.16,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.09
+ },
+ {
+  "id": "/projects/typeorm/packages/typeorm/src/data-source",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 579,
+   "y": 135.00000000000009,
+   "w": 163.029296875,
+   "h": 47
+  },
+  "model": {
+   "x": 634.0000000000001,
+   "y": 100.84000000000003,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.17,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.08
+ },
+ {
+  "id": "v/p11/projects/typeorm/packages/typeorm/src/driver",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 1109,
+   "y": 135.00000000000009,
+   "w": 135.197265625,
+   "h": 47
+  },
+  "model": {
+   "x": 1164.0000000000002,
+   "y": 100.84000000000003,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.15,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.1
+ },
+ {
+  "id": "ojects/typeorm/packages/typeorm/src/entity-manager",
+  "kind": "folder",
+  "collapsed": false,
+  "live": {
+   "x": 1639.0000000000002,
+   "y": 135.00000000000009,
+   "w": 142.4580078125,
+   "h": 47
+  },
+  "model": {
+   "x": 1746,
+   "y": 100.84000000000003,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.06,
+  "coveredByModelBody": 0,
+  "uncovered": 0.94
+ },
+ {
+  "id": "ev/p11/projects/typeorm/packages/typeorm/src/error",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 2273,
+   "y": 135.00000000000009,
+   "w": 131.291015625,
+   "h": 47
+  },
+  "model": {
+   "x": 2328,
+   "y": 100.84000000000003,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.15,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.11
+ },
+ {
+  "id": "projects/typeorm/packages/typeorm/src/find-options",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 2803.0000000000005,
+   "y": 135.00000000000009,
+   "w": 165.021484375,
+   "h": 47
+  },
+  "model": {
+   "x": 2858.0000000000005,
+   "y": 100.84000000000003,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.17,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.08
+ },
+ {
+  "id": "p11/projects/typeorm/packages/typeorm/src/metadata",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 3332.9999999999995,
+   "y": 135.00000000000009,
+   "w": 152.150390625,
+   "h": 47
+  },
+  "model": {
+   "x": 3388,
+   "y": 100.84000000000003,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.16,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.09
+ },
+ {
+  "id": "/projects/typeorm/packages/typeorm/src/persistence",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 3863,
+   "y": 135.00000000000009,
+   "w": 160.1484375,
+   "h": 47
+  },
+  "model": {
+   "x": 3918.0000000000005,
+   "y": 100.84000000000003,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.17,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.09
+ },
+ {
+  "id": "rojects/typeorm/packages/typeorm/src/query-builder",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 49.00000000000004,
+   "y": 3858,
+   "w": 177.0478515625,
+   "h": 47
+  },
+  "model": {
+   "x": 104,
+   "y": 3823.8400000000006,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.17,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.08
+ },
+ {
+  "id": "projects/typeorm/packages/typeorm/src/query-runner",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 579,
+   "y": 3858,
+   "w": 169.4013671875,
+   "h": 47
+  },
+  "model": {
+   "x": 634.0000000000001,
+   "y": 3823.8400000000006,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.17,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.08
+ },
+ {
+  "id": "1/projects/typeorm/packages/typeorm/src/repository",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 1109,
+   "y": 3858,
+   "w": 155.2705078125,
+   "h": 47
+  },
+  "model": {
+   "x": 1164.0000000000002,
+   "y": 3823.8400000000006,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.16,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.09
+ },
+ {
+  "id": "dev/p11/projects/typeorm/packages/typeorm/src/util",
+  "kind": "folder",
+  "collapsed": true,
+  "live": {
+   "x": 1639.0000000000002,
+   "y": 3858,
+   "w": 123.634765625,
+   "h": 47
+  },
+  "model": {
+   "x": 1694,
+   "y": 3823.8400000000006,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.14,
+  "coveredByModelBody": 0.75,
+  "uncovered": 0.11
+ },
+ {
+  "id": "ages/typeorm/src/entity-manager/EntityManager.ts:0",
+  "kind": "file",
+  "collapsed": false,
+  "live": {
+   "x": 1671.0000000000002,
+   "y": 254.99999999999997,
+   "w": 151.7841796875,
+   "h": 46
+  },
+  "model": {
+   "x": 1746,
+   "y": 222.84000000000006,
+   "w": 220,
+   "h": 46
+  },
+  "coveredByModelHeader": 0.15,
+  "coveredByModelBody": 0,
+  "uncovered": 0.85
+ }
+]

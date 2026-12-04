@@ -1,0 +1,996 @@
+{
+ "name": "hono-context",
+ "file": "src/context.ts",
+ "depth": "2",
+ "firstDrawMs": 13267,
+ "modes": {
+  "canonical": {
+   "status": {
+    "mode": "canonical",
+    "stats": null
+   },
+   "settleMs": 247,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 26
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 196,
+      "crossings": 3112,
+      "intersectingEdges": 103,
+      "intersections": 311,
+      "bends": 63,
+      "totalLength": 263858,
+      "overlapLength": 63494
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 3368,
+      "h": 3692,
+      "area": 12434656
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 55,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.2045929422689986,
+     "shot": "hono-context-symbol-canonical.png",
+     "positions": {
+      "folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node": [
+       0,
+       0,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/hono/src": [
+       0,
+       394,
+       3368,
+       3298
+      ],
+      "folder:c:/dev/p11/projects/hono/src/helper": [
+       2974,
+       3128,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/hono/src/utils": [
+       34,
+       3484,
+       360,
+       174
+      ],
+      "file:c:/dev/p11/projects/hono/src/context.test.ts:0": [
+       34,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/context.ts:0": [
+       524,
+       516,
+       2436,
+       2432
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:570": [
+       1912,
+       640,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:817": [
+       1912,
+       830,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:1000": [
+       1912,
+       1020,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:1687": [
+       1912,
+       1210,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:1775": [
+       2252,
+       640,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2208": [
+       2252,
+       830,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2397": [
+       1912,
+       1400,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2543": [
+       1572,
+       640,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2732": [
+       1572,
+       830,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2894": [
+       1572,
+       1020,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:3172": [
+       1572,
+       1210,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:3434": [
+       1572,
+       1400,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:3650": [
+       1572,
+       1590,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:4928": [
+       1572,
+       1780,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:5893": [
+       1572,
+       1970,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:6634": [
+       1912,
+       1590,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:7298": [
+       1572,
+       2160,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:7750": [
+       1572,
+       2350,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8138": [
+       1912,
+       1780,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8194": [
+       1572,
+       2540,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8448": [
+       2592,
+       640,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8617": [
+       2252,
+       1020,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8753": [
+       1912,
+       1970,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/hono/src/context.ts:8927": [
+       892,
+       1590,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/hono/src/context.ts:9097": [
+       892,
+       1780,
+       260,
+       96
+      ],
+      "class:c:/dev/p11/projects/hono/src/context.ts:9216": [
+       1232,
+       640,
+       260,
+       1139
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:4955": [
+       552,
+       2160,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:5920": [
+       552,
+       2540,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:7325": [
+       892,
+       640,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3767": [
+       552,
+       1780,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:8376": [
+       892,
+       1400,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:2928": [
+       552,
+       1020,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3206": [
+       552,
+       1210,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3924": [
+       552,
+       1970,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:8299": [
+       892,
+       1210,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:8220": [
+       892,
+       1020,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3461": [
+       552,
+       1400,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3539": [
+       552,
+       1590,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:1319": [
+       552,
+       830,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:1184": [
+       552,
+       640,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:6132": [
+       552,
+       2730,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:5137": [
+       552,
+       2350,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:7498": [
+       892,
+       830,
+       260,
+       96
+      ],
+      "file:c:/dev/p11/projects/hono/src/hono-base.ts": [
+       34,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/hono.test.ts": [
+       524,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/http-exception.ts": [
+       1014,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/request.ts:0": [
+       1504,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/router.ts:0": [
+       1994,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/types.ts:0": [
+       2484,
+       3128,
+       320,
+       176
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 34,
+      "crossings": 144,
+      "intersectingEdges": 5,
+      "intersections": 5,
+      "bends": 14,
+      "totalLength": 29503,
+      "overlapLength": 4932
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1408,
+      "h": 1792,
+      "area": 2523136
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 12,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.421516262755102,
+     "shot": "hono-context-file-canonical.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 34,
+      "crossings": 144,
+      "intersectingEdges": 5,
+      "intersections": 5,
+      "bends": 14,
+      "totalLength": 29503,
+      "overlapLength": 4932
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1408,
+      "h": 1792,
+      "area": 2523136
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 12,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.421516262755102,
+     "shot": "hono-context-folder-canonical.png"
+    }
+   }
+  },
+  "refined": {
+   "status": {
+    "mode": "refined",
+    "stats": {
+     "reuse": 52,
+     "samecard": 21,
+     "detour": 73,
+     "search": 31,
+     "fallback": 19,
+     "kept": 0,
+     "known": 196,
+     "queued": 0,
+     "batches": 1,
+     "guardRejected": 47,
+     "lostHitReduction": 180,
+     "nudgeApplied": 38,
+     "nudgeFailed": {
+      "more crossings": 8,
+      "no shared channel": 10,
+      "clearance": 1
+     },
+     "refineMs": 60.30000019073486,
+     "maxEdgeMs": 4,
+     "maxSliceMs": 10.200000047683716,
+     "batchMs": 431.7000000476837,
+     "createdAt": 36669.700000047684,
+     "settledAt": 37311,
+     "obstacles": 81,
+     "batchSlices": 18,
+     "batchWorkMs": 146.30000042915344,
+     "maxStepMs": 8,
+     "restarts": 0,
+     "slicesOver8": 17,
+     "slicesOver50": 0,
+     "pending": 0
+    }
+   },
+   "settleMs": 1552,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 18
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "metrics": {
+      "edges": 196,
+      "crossings": 2815,
+      "intersectingEdges": 66,
+      "intersections": 193,
+      "bends": 267,
+      "totalLength": 280490,
+      "overlapLength": 116197
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 3368,
+      "h": 3692,
+      "area": 12434656
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 55,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 52,
+       "samecard": 21,
+       "detour": 73,
+       "search": 31,
+       "fallback": 19,
+       "kept": 0,
+       "known": 196,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 47,
+       "lostHitReduction": 180,
+       "nudgeApplied": 38,
+       "nudgeFailed": {
+        "more crossings": 8,
+        "no shared channel": 10,
+        "clearance": 1
+       },
+       "refineMs": 60.30000019073486,
+       "maxEdgeMs": 4,
+       "maxSliceMs": 10.200000047683716,
+       "batchMs": 431.7000000476837,
+       "createdAt": 36669.700000047684,
+       "settledAt": 37311,
+       "obstacles": 81,
+       "batchSlices": 18,
+       "batchWorkMs": 146.30000042915344,
+       "maxStepMs": 8,
+       "restarts": 0,
+       "slicesOver8": 17,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.2045929422689986,
+     "shot": "hono-context-symbol-refined.png",
+     "positions": {
+      "folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node": [
+       0,
+       0,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/hono/src": [
+       0,
+       394,
+       3368,
+       3298
+      ],
+      "folder:c:/dev/p11/projects/hono/src/helper": [
+       2974,
+       3128,
+       360,
+       174
+      ],
+      "folder:c:/dev/p11/projects/hono/src/utils": [
+       34,
+       3484,
+       360,
+       174
+      ],
+      "file:c:/dev/p11/projects/hono/src/context.test.ts:0": [
+       34,
+       516,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/context.ts:0": [
+       524,
+       516,
+       2436,
+       2432
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:570": [
+       1912,
+       640,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:817": [
+       1912,
+       830,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:1000": [
+       1912,
+       1020,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:1687": [
+       1912,
+       1210,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:1775": [
+       2252,
+       640,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2208": [
+       2252,
+       830,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2397": [
+       1912,
+       1400,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2543": [
+       1572,
+       640,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2732": [
+       1572,
+       830,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:2894": [
+       1572,
+       1020,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:3172": [
+       1572,
+       1210,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:3434": [
+       1572,
+       1400,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:3650": [
+       1572,
+       1590,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:4928": [
+       1572,
+       1780,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:5893": [
+       1572,
+       1970,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:6634": [
+       1912,
+       1590,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:7298": [
+       1572,
+       2160,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:7750": [
+       1572,
+       2350,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8138": [
+       1912,
+       1780,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8194": [
+       1572,
+       2540,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8448": [
+       2592,
+       640,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8617": [
+       2252,
+       1020,
+       260,
+       96
+      ],
+      "interface:c:/dev/p11/projects/hono/src/context.ts:8753": [
+       1912,
+       1970,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/hono/src/context.ts:8927": [
+       892,
+       1590,
+       260,
+       96
+      ],
+      "function:c:/dev/p11/projects/hono/src/context.ts:9097": [
+       892,
+       1780,
+       260,
+       96
+      ],
+      "class:c:/dev/p11/projects/hono/src/context.ts:9216": [
+       1232,
+       640,
+       260,
+       1139
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:4955": [
+       552,
+       2160,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:5920": [
+       552,
+       2540,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:7325": [
+       892,
+       640,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3767": [
+       552,
+       1780,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:8376": [
+       892,
+       1400,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:2928": [
+       552,
+       1020,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3206": [
+       552,
+       1210,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3924": [
+       552,
+       1970,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:8299": [
+       892,
+       1210,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:8220": [
+       892,
+       1020,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3461": [
+       552,
+       1400,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:3539": [
+       552,
+       1590,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:1319": [
+       552,
+       830,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:1184": [
+       552,
+       640,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:6132": [
+       552,
+       2730,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:5137": [
+       552,
+       2350,
+       260,
+       96
+      ],
+      "external:c:/dev/p11/projects/hono/src/context.ts:7498": [
+       892,
+       830,
+       260,
+       96
+      ],
+      "file:c:/dev/p11/projects/hono/src/hono-base.ts": [
+       34,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/hono.test.ts": [
+       524,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/http-exception.ts": [
+       1014,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/request.ts:0": [
+       1504,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/router.ts:0": [
+       1994,
+       3128,
+       320,
+       176
+      ],
+      "file:c:/dev/p11/projects/hono/src/types.ts:0": [
+       2484,
+       3128,
+       320,
+       176
+      ]
+     }
+    },
+    "file": {
+     "metrics": {
+      "edges": 34,
+      "crossings": 144,
+      "intersectingEdges": 1,
+      "intersections": 1,
+      "bends": 84,
+      "totalLength": 34106,
+      "overlapLength": 17462
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1408,
+      "h": 1792,
+      "area": 2523136
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 12,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 12,
+       "samecard": 0,
+       "detour": 15,
+       "search": 5,
+       "fallback": 0,
+       "kept": 2,
+       "known": 34,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 1,
+       "lostHitReduction": 4,
+       "nudgeApplied": 18,
+       "nudgeFailed": {
+        "clearance": 2,
+        "no shared channel": 1
+       },
+       "refineMs": 7.500000238418579,
+       "maxEdgeMs": 1.3000001907348633,
+       "maxSliceMs": 8.600000143051147,
+       "batchMs": 44.299999952316284,
+       "createdAt": 44103,
+       "settledAt": 44424.200000047684,
+       "obstacles": 23,
+       "batchSlices": 3,
+       "batchWorkMs": 10.5,
+       "maxStepMs": 1.0999999046325684,
+       "restarts": 0,
+       "slicesOver8": 2,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.421516262755102,
+     "shot": "hono-context-file-refined.png"
+    },
+    "folder": {
+     "metrics": {
+      "edges": 34,
+      "crossings": 144,
+      "intersectingEdges": 1,
+      "intersections": 1,
+      "bends": 84,
+      "totalLength": 34106,
+      "overlapLength": 17462
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1408,
+      "h": 1792,
+      "area": 2523136
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 12,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 0,
+       "samecard": 0,
+       "detour": 0,
+       "search": 0,
+       "fallback": 0,
+       "kept": 34,
+       "known": 34,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 1,
+       "lostHitReduction": 4,
+       "nudgeApplied": 18,
+       "nudgeFailed": {
+        "clearance": 2,
+        "no shared channel": 1
+       },
+       "refineMs": 0,
+       "maxEdgeMs": 0,
+       "maxSliceMs": 8,
+       "batchMs": 26.300000190734863,
+       "createdAt": 48790.5,
+       "settledAt": 48837.10000014305,
+       "obstacles": 23,
+       "batchSlices": 2,
+       "batchWorkMs": 8.999999761581421,
+       "maxStepMs": 1,
+       "restarts": 0,
+       "slicesOver8": 0,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.421516262755102,
+     "shot": "hono-context-folder-refined.png"
+    }
+   }
+  }
+ }
+}

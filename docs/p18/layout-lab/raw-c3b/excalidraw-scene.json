@@ -1,0 +1,255 @@
+{
+ "graph": "excalidraw-scene",
+ "role": "holdout-c2b",
+ "edges": 626,
+ "searchMs": 14173,
+ "evaluated": 17,
+ "rejectedIllegal": 4,
+ "rejectedPolicy": 16,
+ "accepted": [
+  {
+   "round": 1,
+   "kind": "L2 swap",
+   "target": "/p11/projects/excalidraw/packages/element/src/types.ts:10901",
+   "moves": [
+    [
+     "/p11/projects/excalidraw/packages/element/src/types.ts:10901",
+     0,
+     -190
+    ],
+    [
+     "/p11/projects/excalidraw/packages/element/src/types.ts:10793",
+     0,
+     190
+    ]
+   ],
+   "dThrough": -1,
+   "dCross": -4,
+   "dLenPct": 0,
+   "atMs": 14038
+  }
+ ],
+ "checkpoints": {
+  "50": 0,
+  "100": 0,
+  "250": 0,
+  "500": 0,
+  "2000": 0,
+  "10000": 0
+ },
+ "validation": [
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 1
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 1
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -1
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -1
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 1,
+    "dCross": 5
+   },
+   "fullDelta": {
+    "dThrough": 1,
+    "dCross": 5
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 1
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 1
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 2
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 2
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 1,
+    "dCross": -1
+   },
+   "fullDelta": {
+    "dThrough": 1,
+    "dCross": -1
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 7
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 7
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -2
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -2
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 2
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 2
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 2,
+    "dCross": -5
+   },
+   "fullDelta": {
+    "dThrough": 2,
+    "dCross": -5
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 9
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 9
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 2,
+    "dCross": -8
+   },
+   "fullDelta": {
+    "dThrough": 2,
+    "dCross": -8
+   }
+  }
+ ],
+ "hard": {
+  "legalAll": true,
+  "sizesSame": true,
+  "relationsSame": true
+ },
+ "moved": 2,
+ "displacement": {
+  "mean": 190,
+  "max": 190
+ },
+ "results": {
+  "L0-R0": {
+   "through": 441,
+   "intersections": 1948,
+   "crossings": 26618,
+   "overlap": 730703,
+   "length": 2436319,
+   "median": 3112,
+   "p95": 10592,
+   "bends": 164,
+   "corners": 523,
+   "hits": {
+    "card": 1771,
+    "row": 39,
+    "header": 138,
+    "group": 0,
+    "own": 356
+   },
+   "area": 102141312,
+   "ms": 7437
+  },
+  "L0-R3q": {
+   "through": 243,
+   "intersections": 1046,
+   "crossings": 22452,
+   "overlap": 1262438,
+   "length": 2615331,
+   "median": 3411,
+   "p95": 10748,
+   "bends": 976,
+   "corners": 833,
+   "hits": {
+    "card": 929,
+    "row": 21,
+    "header": 96,
+    "group": 0,
+    "own": 166
+   },
+   "area": 102141312,
+   "ms": 5162
+  },
+  "Lopt-R0": {
+   "through": 440,
+   "intersections": 1946,
+   "crossings": 26614,
+   "overlap": 730650,
+   "length": 2436283,
+   "median": 3112,
+   "p95": 10592,
+   "bends": 164,
+   "corners": 523,
+   "hits": {
+    "card": 1769,
+    "row": 39,
+    "header": 138,
+    "group": 0,
+    "own": 356
+   },
+   "area": 102141312,
+   "ms": 7882
+  },
+  "Lopt-R3q": {
+   "through": 242,
+   "intersections": 1042,
+   "crossings": 22456,
+   "overlap": 1263623,
+   "length": 2615957,
+   "median": 3411,
+   "p95": 10748,
+   "bends": 980,
+   "corners": 835,
+   "hits": {
+    "card": 925,
+    "row": 21,
+    "header": 96,
+    "group": 0,
+    "own": 165
+   },
+   "area": 102141312,
+   "ms": 5763
+  }
+ },
+ "peakRssMB": 638
+}

@@ -1,0 +1,38 @@
+{
+ "mode": "refined",
+ "stats": {
+  "reuse": 71,
+  "samecard": 62,
+  "detour": 186,
+  "search": 0,
+  "fallback": 0,
+  "kept": 0,
+  "known": 319,
+  "queued": 0,
+  "batches": 1,
+  "guardRejected": 146,
+  "lostHitReduction": 1060,
+  "nudgeApplied": 13,
+  "nudgeFailed": {
+   "no shared channel": 17,
+   "more crossings": 7,
+   "clearance": 3
+  },
+  "refineMs": 70.30000042915344,
+  "maxEdgeMs": 3.3999998569488525,
+  "maxSliceMs": 22.399999856948853,
+  "batchMs": 1966,
+  "createdAt": 14308.5,
+  "settledAt": 16521,
+  "obstacles": 74,
+  "batchSlices": 71,
+  "batchWorkMs": 792.1999995708466,
+  "maxStepMs": 15.599999904632568,
+  "restarts": 0,
+  "slicesOver8": 73,
+  "slicesOver50": 0,
+  "pending": 0
+ },
+ "through": 0,
+ "hits": []
+}

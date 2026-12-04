@@ -1,0 +1,133 @@
+{
+ "graph": "vite-server",
+ "role": "validation",
+ "edges": 4752,
+ "searchMs": 13061,
+ "evaluated": 2,
+ "rejectedIllegal": 0,
+ "rejectedPolicy": 2,
+ "accepted": [],
+ "checkpoints": {
+  "50": 0,
+  "100": 0,
+  "250": 0,
+  "500": 0,
+  "2000": 0,
+  "10000": 0
+ },
+ "validation": [
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -134
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -134
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -1,
+    "dCross": 269
+   },
+   "fullDelta": {
+    "dThrough": -1,
+    "dCross": 269
+   }
+  }
+ ],
+ "hard": {
+  "legalAll": true,
+  "sizesSame": true,
+  "relationsSame": true
+ },
+ "moved": 0,
+ "displacement": {
+  "mean": 0,
+  "max": 0
+ },
+ "results": {
+  "L0-R0": {
+   "through": 3669,
+   "intersections": 37061,
+   "crossings": 1559601,
+   "overlap": 24930743,
+   "length": 40897349,
+   "median": 7068,
+   "p95": 23166,
+   "bends": 1154,
+   "corners": 7203,
+   "hits": {
+    "card": 26712,
+    "row": 6236,
+    "header": 4113,
+    "group": 0,
+    "own": 1902
+   },
+   "area": 629565670,
+   "ms": 144615
+  },
+  "L0-R3q": {
+   "through": 3127,
+   "intersections": 33921,
+   "crossings": 1538629,
+   "overlap": 25361146,
+   "length": 41160722,
+   "median": 7187,
+   "p95": 23166,
+   "bends": 3534,
+   "corners": 7790,
+   "hits": {
+    "card": 24259,
+    "row": 5766,
+    "header": 3896,
+    "group": 0,
+    "own": 1566
+   },
+   "area": 629565670,
+   "ms": 118522
+  },
+  "Lopt-R0": {
+   "through": 3669,
+   "intersections": 37061,
+   "crossings": 1559601,
+   "overlap": 24930743,
+   "length": 40897349,
+   "median": 7068,
+   "p95": 23166,
+   "bends": 1154,
+   "corners": 7203,
+   "hits": {
+    "card": 26712,
+    "row": 6236,
+    "header": 4113,
+    "group": 0,
+    "own": 1902
+   },
+   "area": 629565670,
+   "ms": 113946
+  },
+  "Lopt-R3q": {
+   "through": 3127,
+   "intersections": 33921,
+   "crossings": 1538629,
+   "overlap": 25361146,
+   "length": 41160722,
+   "median": 7187,
+   "p95": 23166,
+   "bends": 3534,
+   "corners": 7790,
+   "hits": {
+    "card": 24259,
+    "row": 5766,
+    "header": 3896,
+    "group": 0,
+    "own": 1566
+   },
+   "area": 629565670,
+   "ms": 114370
+  }
+ },
+ "peakRssMB": 3031
+}

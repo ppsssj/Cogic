@@ -1,0 +1,123 @@
+{
+ "graph": "typeorm-select-qb",
+ "role": "holdout-c3b",
+ "edges": 755,
+ "searchMs": 12129,
+ "evaluated": 1,
+ "rejectedIllegal": 0,
+ "rejectedPolicy": 1,
+ "accepted": [],
+ "checkpoints": {
+  "50": 0,
+  "100": 0,
+  "250": 0,
+  "500": 0,
+  "2000": 0,
+  "10000": 0
+ },
+ "validation": [
+  {
+   "inc": {
+    "dThrough": 1,
+    "dCross": 24
+   },
+   "fullDelta": {
+    "dThrough": 1,
+    "dCross": 24
+   }
+  }
+ ],
+ "hard": {
+  "legalAll": true,
+  "sizesSame": true,
+  "relationsSame": true
+ },
+ "moved": 0,
+ "displacement": {
+  "mean": 0,
+  "max": 0
+ },
+ "results": {
+  "L0-R0": {
+   "through": 384,
+   "intersections": 962,
+   "crossings": 103638,
+   "overlap": 2662694,
+   "length": 4739295,
+   "median": 6360,
+   "p95": 11011,
+   "bends": 546,
+   "corners": 1448,
+   "hits": {
+    "card": 629,
+    "row": 0,
+    "header": 333,
+    "group": 0,
+    "own": 1285
+   },
+   "area": 123721014,
+   "ms": 8456
+  },
+  "L0-R3q": {
+   "through": 298,
+   "intersections": 748,
+   "crossings": 97020,
+   "overlap": 2940737,
+   "length": 4902862,
+   "median": 6384,
+   "p95": 12611,
+   "bends": 902,
+   "corners": 1548,
+   "hits": {
+    "card": 483,
+    "row": 0,
+    "header": 265,
+    "group": 0,
+    "own": 1220
+   },
+   "area": 123721014,
+   "ms": 8912
+  },
+  "Lopt-R0": {
+   "through": 384,
+   "intersections": 962,
+   "crossings": 103638,
+   "overlap": 2662694,
+   "length": 4739295,
+   "median": 6360,
+   "p95": 11011,
+   "bends": 546,
+   "corners": 1448,
+   "hits": {
+    "card": 629,
+    "row": 0,
+    "header": 333,
+    "group": 0,
+    "own": 1285
+   },
+   "area": 123721014,
+   "ms": 8419
+  },
+  "Lopt-R3q": {
+   "through": 298,
+   "intersections": 748,
+   "crossings": 97020,
+   "overlap": 2940737,
+   "length": 4902862,
+   "median": 6384,
+   "p95": 12611,
+   "bends": 902,
+   "corners": 1548,
+   "hits": {
+    "card": 483,
+    "row": 0,
+    "header": 265,
+    "group": 0,
+    "own": 1220
+   },
+   "area": 123721014,
+   "ms": 7928
+  }
+ },
+ "peakRssMB": 634
+}

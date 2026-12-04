@@ -1,0 +1,285 @@
+{
+ "graph": "hono-context",
+ "role": "validation",
+ "edges": 659,
+ "searchMs": 120140,
+ "evaluated": 454,
+ "rejectedIllegal": 491,
+ "rejectedPolicy": 417,
+ "accepted": [
+  {
+   "round": 1,
+   "kind": "L1 translate",
+   "target": "class:C:/dev/p11/projects/hono/src/context.ts:9216",
+   "moves": [
+    [
+     "class:C:/dev/p11/projects/hono/src/context.ts:9216",
+     0,
+     64
+    ]
+   ],
+   "dThrough": -8,
+   "dCross": -559,
+   "dLenPct": -0.02,
+   "atMs": 45700
+  },
+  {
+   "round": 2,
+   "kind": "L4 partner",
+   "target": "interface:C:/dev/p11/projects/hono/src/context.ts:7298",
+   "moves": [
+    [
+     "class:C:/dev/p11/projects/hono/src/context.ts:9216",
+     -32,
+     0
+    ]
+   ],
+   "dThrough": -4,
+   "dCross": -36,
+   "dLenPct": -0.01,
+   "atMs": 88717
+  },
+  {
+   "round": 3,
+   "kind": "L1 translate",
+   "target": "function:C:/dev/p11/projects/hono/src/context.test.ts:12844",
+   "moves": [
+    [
+     "function:C:/dev/p11/projects/hono/src/context.test.ts:12844",
+     16,
+     0
+    ]
+   ],
+   "dThrough": -1,
+   "dCross": -90,
+   "dLenPct": 0,
+   "atMs": 120077
+  }
+ ],
+ "checkpoints": {
+  "50": 0,
+  "100": 0,
+  "250": 0,
+  "500": 0,
+  "2000": 0,
+  "10000": 0,
+  "30000": 0,
+  "60000": 1,
+  "120000": 2
+ },
+ "validation": [
+  {
+   "inc": {
+    "dThrough": 1,
+    "dCross": 26
+   },
+   "fullDelta": {
+    "dThrough": 1,
+    "dCross": 26
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -2,
+    "dCross": -19
+   },
+   "fullDelta": {
+    "dThrough": -2,
+    "dCross": -19
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -2,
+    "dCross": -576
+   },
+   "fullDelta": {
+    "dThrough": -2,
+    "dCross": -576
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 3,
+    "dCross": 22
+   },
+   "fullDelta": {
+    "dThrough": 3,
+    "dCross": 22
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -4,
+    "dCross": -29
+   },
+   "fullDelta": {
+    "dThrough": -4,
+    "dCross": -29
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -6,
+    "dCross": -623
+   },
+   "fullDelta": {
+    "dThrough": -6,
+    "dCross": -623
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -8,
+    "dCross": -559
+   },
+   "fullDelta": {
+    "dThrough": -8,
+    "dCross": -559
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -1,
+    "dCross": -586
+   },
+   "fullDelta": {
+    "dThrough": -1,
+    "dCross": -586
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -2,
+    "dCross": -33
+   },
+   "fullDelta": {
+    "dThrough": -4,
+    "dCross": -33
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -20
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -20
+   }
+  },
+  {
+   "inc": {
+    "dThrough": -1,
+    "dCross": -66
+   },
+   "fullDelta": {
+    "dThrough": -6,
+    "dCross": -66
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -21
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -21
+   }
+  }
+ ],
+ "hard": {
+  "legalAll": true,
+  "sizesSame": true,
+  "relationsSame": true
+ },
+ "moved": 2,
+ "displacement": {
+  "mean": 44,
+  "max": 72
+ },
+ "results": {
+  "L0-R0": {
+   "through": 449,
+   "intersections": 3900,
+   "crossings": 15981,
+   "overlap": 1545726,
+   "length": 2082603,
+   "median": 1487,
+   "p95": 9241,
+   "bends": 238,
+   "corners": 688,
+   "hits": {
+    "card": 3742,
+    "row": 35,
+    "header": 123,
+    "group": 0,
+    "own": 435
+   },
+   "area": 59684352,
+   "ms": 1686
+  },
+  "L0-R3q": {
+   "through": 306,
+   "intersections": 3254,
+   "crossings": 14017,
+   "overlap": 1742863,
+   "length": 2155731,
+   "median": 1537,
+   "p95": 9241,
+   "bends": 810,
+   "corners": 950,
+   "hits": {
+    "card": 3169,
+    "row": 21,
+    "header": 64,
+    "group": 0,
+    "own": 348
+   },
+   "area": 59684352,
+   "ms": 1422
+  },
+  "Lopt-R0": {
+   "through": 436,
+   "intersections": 3745,
+   "crossings": 15296,
+   "overlap": 1546205,
+   "length": 2082019,
+   "median": 1487,
+   "p95": 9241,
+   "bends": 242,
+   "corners": 684,
+   "hits": {
+    "card": 3590,
+    "row": 30,
+    "header": 125,
+    "group": 0,
+    "own": 428
+   },
+   "area": 59684352,
+   "ms": 1573
+  },
+  "Lopt-R3q": {
+   "through": 288,
+   "intersections": 3101,
+   "crossings": 13266,
+   "overlap": 1735560,
+   "length": 2155919,
+   "median": 1537,
+   "p95": 9241,
+   "bends": 840,
+   "corners": 964,
+   "hits": {
+    "card": 3029,
+    "row": 16,
+    "header": 56,
+    "group": 0,
+    "own": 349
+   },
+   "area": 59684352,
+   "ms": 1311
+  }
+ },
+ "peakRssMB": 405
+}

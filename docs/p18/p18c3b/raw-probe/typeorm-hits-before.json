@@ -1,0 +1,427 @@
+{
+ "mode": "refined",
+ "stats": {
+  "reuse": 35,
+  "samecard": 62,
+  "detour": 173,
+  "search": 0,
+  "fallback": 49,
+  "kept": 0,
+  "known": 319,
+  "queued": 0,
+  "batches": 1,
+  "guardRejected": 146,
+  "lostHitReduction": 1029,
+  "nudgeApplied": 9,
+  "nudgeFailed": {
+   "more crossings": 11,
+   "clearance": 4,
+   "no shared channel": 3
+  },
+  "refineMs": 98.49999952316284,
+  "maxEdgeMs": 4.299999952316284,
+  "maxSliceMs": 16.09999990463257,
+  "batchMs": 2012.2000000476837,
+  "createdAt": 161715.20000004768,
+  "settledAt": 164042.29999995232,
+  "obstacles": 74,
+  "batchSlices": 73,
+  "batchWorkMs": 808.8999993801117,
+  "maxStepMs": 13.600000143051147,
+  "restarts": 0,
+  "slicesOver8": 77,
+  "slicesOver50": 0,
+  "pending": 0
+ },
+ "through": 4,
+ "hits": [
+  {
+   "edge": "aggregate:[\"constructs\",\"class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576\",\"folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository\",\"out-child-method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:53484\",\"in-control\"]",
+   "source": "class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576",
+   "target": "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository",
+   "obstacle": {
+    "id": "header:folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util",
+    "owner": "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util",
+    "kind": "header",
+    "box": {
+     "x": 1639.0000000000002,
+     "y": 3858,
+     "w": 123.634765625,
+     "h": 47
+    },
+    "group": {
+     "x": 1624,
+     "y": 3845.0000000000005,
+     "w": 360,
+     "h": 174
+    },
+    "collapsed": true
+   },
+   "segment": [
+    {
+     "x": 1948,
+     "y": 3868.4745030898875
+    },
+    {
+     "x": 1097.5127484550562,
+     "y": 3868.4745030898875
+    }
+   ],
+   "cmds": [
+    {
+     "c": "M",
+     "p": [
+      1936,
+      3269.25
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1948,
+      3269.25
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1960,
+      3269.25,
+      1960,
+      3281.25
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1960,
+      3856.4745030898875
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1960,
+      3868.4745030898875,
+      1948,
+      3868.4745030898875
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1097.5127484550562,
+      3868.4745030898875
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1091,
+      3868.4745030898875,
+      1091,
+      3874.987251544944
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1091,
+      3881.5
+     ]
+    }
+   ]
+  },
+  {
+   "edge": "constructs:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:54876->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository/TreeRepository.ts:596@@@@",
+   "source": "class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576",
+   "target": "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository",
+   "obstacle": {
+    "id": "header:folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util",
+    "owner": "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util",
+    "kind": "header",
+    "box": {
+     "x": 1639.0000000000002,
+     "y": 3858,
+     "w": 123.634765625,
+     "h": 47
+    },
+    "group": {
+     "x": 1624,
+     "y": 3845.0000000000005,
+     "w": 360,
+     "h": 174
+    },
+    "collapsed": true
+   },
+   "segment": [
+    {
+     "x": 1948,
+     "y": 3871.7033190536677
+    },
+    {
+     "x": 1100.3983404731662,
+     "y": 3871.7033190536677
+    }
+   ],
+   "cmds": [
+    {
+     "c": "M",
+     "p": [
+      1936,
+      3347.25
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1948,
+      3347.25
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1960,
+      3347.25,
+      1960,
+      3359.25
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1960,
+      3859.7033190536677
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1960,
+      3871.7033190536677,
+      1948,
+      3871.7033190536677
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1100.3983404731662,
+      3871.7033190536677
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1091,
+      3871.7033190536677,
+      1091,
+      3881.101659526834
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1091,
+      3890.5
+     ]
+    }
+   ]
+  },
+  {
+   "edge": "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:53484->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository/Repository.ts:1417@@@@",
+   "source": "class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576",
+   "target": "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository",
+   "obstacle": {
+    "id": "header:folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util",
+    "owner": "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util",
+    "kind": "header",
+    "box": {
+     "x": 1639.0000000000002,
+     "y": 3858,
+     "w": 123.634765625,
+     "h": 47
+    },
+    "group": {
+     "x": 1624,
+     "y": 3845.0000000000005,
+     "w": 360,
+     "h": 174
+    },
+    "collapsed": true
+   },
+   "segment": [
+    {
+     "x": 1948,
+     "y": 3870.353260911477
+    },
+    {
+     "x": 1101.0733695442616,
+     "y": 3870.353260911477
+    }
+   ],
+   "cmds": [
+    {
+     "c": "M",
+     "p": [
+      1936,
+      3287.25
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1948,
+      3287.25
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1960,
+      3287.25,
+      1960,
+      3299.25
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1960,
+      3858.353260911477
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1960,
+      3870.353260911477,
+      1948,
+      3870.353260911477
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1101.0733695442616,
+      3870.353260911477
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1091,
+      3870.353260911477,
+      1091,
+      3880.4266304557386
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1091,
+      3890.5
+     ]
+    }
+   ]
+  },
+  {
+   "edge": "references:method:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:55792->external:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository/MongoRepository.ts:1561@@@@",
+   "source": "class:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:2576",
+   "target": "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository",
+   "obstacle": {
+    "id": "header:folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util",
+    "owner": "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util",
+    "kind": "header",
+    "box": {
+     "x": 1639.0000000000002,
+     "y": 3858,
+     "w": 123.634765625,
+     "h": 47
+    },
+    "group": {
+     "x": 1624,
+     "y": 3845.0000000000005,
+     "w": 360,
+     "h": 174
+    },
+    "collapsed": true
+   },
+   "segment": [
+    {
+     "x": 1948,
+     "y": 3868.295620279902
+    },
+    {
+     "x": 1103,
+     "y": 3868.295620279902
+    }
+   ],
+   "cmds": [
+    {
+     "c": "M",
+     "p": [
+      1936,
+      3416.25
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1948,
+      3416.25
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1960,
+      3416.25,
+      1960,
+      3428.25
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1960,
+      3856.295620279902
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1960,
+      3868.295620279902,
+      1948,
+      3868.295620279902
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1103,
+      3868.295620279902
+     ]
+    },
+    {
+     "c": "Q",
+     "p": [
+      1091,
+      3868.295620279902,
+      1091,
+      3880.295620279902
+     ]
+    },
+    {
+     "c": "L",
+     "p": [
+      1091,
+      3899.5
+     ]
+    }
+   ]
+  }
+ ]
+}

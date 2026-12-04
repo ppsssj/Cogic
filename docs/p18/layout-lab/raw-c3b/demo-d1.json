@@ -1,0 +1,250 @@
+{
+ "graph": "demo-d1",
+ "role": "tuning",
+ "edges": 42,
+ "searchMs": 2265,
+ "evaluated": 228,
+ "rejectedIllegal": 398,
+ "rejectedPolicy": 226,
+ "accepted": [
+  {
+   "round": 1,
+   "kind": "L1 translate",
+   "target": "p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93",
+   "moves": [
+    [
+     "p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93",
+     0,
+     32
+    ]
+   ],
+   "dThrough": -1,
+   "dCross": -1,
+   "dLenPct": -0.06,
+   "atMs": 1155
+  }
+ ],
+ "checkpoints": {
+  "50": 0,
+  "100": 0,
+  "250": 0,
+  "500": 0,
+  "2000": 1,
+  "10000": 1
+ },
+ "validation": [
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 0
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 0
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -5
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -5
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 0
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 0
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -5
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -5
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 0
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 0
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -5
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -5
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 1,
+    "dCross": 0
+   },
+   "fullDelta": {
+    "dThrough": 1,
+    "dCross": 0
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -5
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -5
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 0
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 0
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": 0
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": 0
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -1
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -1
+   }
+  },
+  {
+   "inc": {
+    "dThrough": 0,
+    "dCross": -1
+   },
+   "fullDelta": {
+    "dThrough": 0,
+    "dCross": -1
+   }
+  }
+ ],
+ "hard": {
+  "legalAll": true,
+  "sizesSame": true,
+  "relationsSame": true
+ },
+ "moved": 1,
+ "displacement": {
+  "mean": 32,
+  "max": 32
+ },
+ "results": {
+  "L0-R0": {
+   "through": 22,
+   "intersections": 42,
+   "crossings": 138,
+   "overlap": 31312,
+   "length": 63359,
+   "median": 1514,
+   "p95": 2915,
+   "bends": 8,
+   "corners": 49,
+   "hits": {
+    "card": 17,
+    "row": 0,
+    "header": 25,
+    "group": 0,
+    "own": 2
+   },
+   "area": 8905248,
+   "ms": 71
+  },
+  "L0-R3q": {
+   "through": 8,
+   "intersections": 11,
+   "crossings": 134,
+   "overlap": 31395,
+   "length": 65844,
+   "median": 1556,
+   "p95": 2924,
+   "bends": 63,
+   "corners": 70,
+   "hits": {
+    "card": 4,
+    "row": 0,
+    "header": 7,
+    "group": 0,
+    "own": 3
+   },
+   "area": 8905248,
+   "ms": 72
+  },
+  "Lopt-R0": {
+   "through": 21,
+   "intersections": 41,
+   "crossings": 137,
+   "overlap": 30474,
+   "length": 63322,
+   "median": 1514,
+   "p95": 2915,
+   "bends": 8,
+   "corners": 49,
+   "hits": {
+    "card": 16,
+    "row": 0,
+    "header": 25,
+    "group": 0,
+    "own": 2
+   },
+   "area": 8905248,
+   "ms": 32
+  },
+  "Lopt-R3q": {
+   "through": 7,
+   "intersections": 10,
+   "crossings": 132,
+   "overlap": 30238,
+   "length": 65834,
+   "median": 1556,
+   "p95": 2915,
+   "bends": 67,
+   "corners": 72,
+   "hits": {
+    "card": 3,
+    "row": 0,
+    "header": 7,
+    "group": 0,
+    "own": 3
+   },
+   "area": 8905248,
+   "ms": 30
+  }
+ },
+ "peakRssMB": 202
+}
