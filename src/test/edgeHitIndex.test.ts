@@ -85,11 +85,11 @@ suite("P18-E edge hit index", () => {
         let best = Infinity;
         for (let i = 0; i + 1 < pts.length; i++) {
           const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
-          if (qx < Math.min(ax, bx) - tol || qx > Math.max(ax, bx) + tol || qy < Math.min(ay, by) - tol || qy > Math.max(ay, by) + tol) continue;
+          if (qx < Math.min(ax, bx) - tol || qx > Math.max(ax, bx) + tol || qy < Math.min(ay, by) - tol || qy > Math.max(ay, by) + tol) {continue;}
           // closest point by dense sampling (independent of the projection formula; error < 0.6 px on segments <= 300 px)
           for (let s = 0; s <= 256; s++) { const t = s / 256; best = Math.min(best, Math.hypot(ax + (bx - ax) * t - qx, ay + (by - ay) * t - qy)); }
         }
-        if (best <= tol + 1) out.push({ id, d: best });
+        if (best <= tol + 1) {out.push({ id, d: best });}
       }
       return out.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1));
     };

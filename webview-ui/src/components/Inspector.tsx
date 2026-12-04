@@ -27,7 +27,6 @@ import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
 import type { AggregateSelection } from "./AggregateEdge";
 import { formatSignature } from "../../../src/shared/semanticProjection";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
-import type { JsxSite } from "../../../src/shared/protocol";
 import "./Inspector.css";
 
 type ActiveFilePayload = Extract<

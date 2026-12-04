@@ -98,7 +98,7 @@ export function PixiGraphCanvas(props: Props) {
       onNodeDoubleClick: (e, n) => propsRef.current.onNodeDoubleClick(e, n as unknown as Node),
       onNodeContextMenu: (e, n) => propsRef.current.onNodeContextMenu(e, n as unknown as Node),
       onPaneClick: () => propsRef.current.onPaneClick(),
-      onEdgeClick: (e, id, others) => propsRef.current.onEdgeClick?.(id, others),
+      onEdgeClick: (_e, id, others) => propsRef.current.onEdgeClick?.(id, others),
       edgeTip: (id, others) => propsRef.current.edgeTip?.(id, others) ?? null,
       onMoveEnd: (vp) => propsRef.current.onMoveEnd?.(vp),
       onError: (error) => {

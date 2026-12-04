@@ -50,7 +50,9 @@ Hover is temporary and changes no selection or Focus.
 | edge selected → empty canvas click | cleared, with the node selection and the Edge Focus (as before) |
 | edge selected → **Esc** | **the edge selection is cleared first**; the next Esc clears the Focus (before P18-E Esc only cleared the Focus) |
 | Multi-Focus active → edge click | the relation is selected; **the Focus is unchanged**. The detail offers per-relation Focus toggles (`toggleFocusEdge`) |
-| Semantic level change, collapse / expand, depth change, regeneration | the same relation set still drawn as one edge (another id) → the selection moves to it; otherwise it is cleared. So the Inspector never shows a relation the canvas does not draw. |
+| Semantic level change, collapse / expand | the same relation set still drawn as one edge (another id) → the selection moves to it; otherwise it is cleared. So the Inspector never shows a relation the canvas does not draw. |
+| graph grows without a new analysis (an expand merge) | kept when every member relation still exists (App rebinds it to the new graph), then the rule above |
+| **Generate** / a new active analysis | **cleared**, like the node selection. App clears every selection when a new analysis result arrives (existing contract, not changed by P18-E). |
 | filter or root change, trace mode | cleared (the existing context rule) |
 | renderer fallback / recovery | kept: the selection lives in App, not in a renderer, and is redrawn by the new one |
 

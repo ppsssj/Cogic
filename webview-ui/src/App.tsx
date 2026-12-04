@@ -2071,6 +2071,17 @@ export default function App() {
     [activeChip, clearSelectedNodes, graph, rootTarget, traceMode],
   );
   const clearAggregate = useCallback(() => setAggregateState(null), []);
+  // P18-E: a new analysis (Generate, a depth change, a refresh) keeps the selected relation when every member relation
+  // still exists in the new graph; CanvasPane then moves it to the edge that draws them, or clears it.
+  useEffect(() => {
+    setAggregateState((current) => {
+      if (!current || !graph || current.graph === graph) return current;
+      if (current.filter !== activeChip || current.rootTarget !== rootTarget || current.traceMode !== traceMode) return current;
+      const byId = new Map(graph.edges.map((edge) => [edge.id, edge]));
+      if (!current.selection.members.every((m) => byId.has(m.id))) return null;
+      return { ...current, graph };
+    });
+  }, [activeChip, graph, rootTarget, traceMode]);
   // P18-E: open where a relation happens (a recorded use site, 1-based), not only its declarations
   const openRelationSite = useCallback((site: JsxSite) => {
     const at = { line: Math.max(0, site.line - 1), character: Math.max(0, site.column - 1) };
