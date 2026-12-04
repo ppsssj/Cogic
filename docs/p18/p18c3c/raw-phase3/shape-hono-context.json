@@ -1,0 +1,502 @@
+{
+ "graph": "hono-context",
+ "role": "validation",
+ "classes": [
+  {
+   "id": "class:C:/dev/p11/projects/hono/src/context.ts:9216",
+   "members": 16
+  },
+  {
+   "id": "class:C:/dev/p11/projects/hono/src/request.ts:1052",
+   "members": 16
+  },
+  {
+   "id": "method:C:/dev/p11/projects/hono/src/context.ts:21893",
+   "members": 1
+  }
+ ],
+ "runs": {
+  "1": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 8280,
+    "height": 7878,
+    "area": 65229840,
+    "aspect": 1.051,
+    "fitZoom": 0.1932,
+    "tallestClass": 1139,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 466,
+     "crossings": 14223,
+     "overlap": 1362035,
+     "length": 1912330,
+     "p95": 7671,
+     "corners": 691,
+     "bends": 133,
+     "ownRowHits": 118,
+     "routesThroughOwnRows": 32,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 238,
+     "crossings": 11411,
+     "overlap": 1559764,
+     "length": 1975456,
+     "p95": 7671,
+     "corners": 817,
+     "bends": 867,
+     "ownRowHits": 84,
+     "routesThroughOwnRows": 24,
+     "routeMs": 692
+    }
+   },
+   "S1": {
+    "twoColumn": 2,
+    "twoColumnIds": [
+     "class:C:/dev/p11/projects/hono/src/context.ts:9216",
+     "class:C:/dev/p11/projects/hono/src/request.ts:1052"
+    ],
+    "width": 8382,
+    "height": 7688,
+    "area": 64440816,
+    "aspect": 1.09,
+    "fitZoom": 0.1909,
+    "tallestClass": 623,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 471,
+     "crossings": 15501,
+     "overlap": 1345889,
+     "length": 1894110,
+     "p95": 7481,
+     "corners": 684,
+     "bends": 106,
+     "ownRowHits": 86,
+     "routesThroughOwnRows": 20,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 224,
+     "crossings": 12581,
+     "overlap": 1537806,
+     "length": 1955718,
+     "p95": 7481,
+     "corners": 837,
+     "bends": 916,
+     "ownRowHits": 57,
+     "routesThroughOwnRows": 12,
+     "routeMs": 653
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "class:C:/dev/p11/projects/hono/src/context.ts:9216"
+    ],
+    "width": 8258,
+    "height": 7688,
+    "area": 63487504,
+    "aspect": 1.074,
+    "fitZoom": 0.1938,
+    "tallestClass": 1139,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.7,
+    "layoutMs": 2,
+    "R0": {
+     "through": 458,
+     "crossings": 11293,
+     "overlap": 1365043,
+     "length": 1909593,
+     "p95": 7481,
+     "corners": 696,
+     "bends": 106,
+     "ownRowHits": 86,
+     "routesThroughOwnRows": 24,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 112,
+     "crossings": 8184,
+     "overlap": 1504107,
+     "length": 1964525,
+     "p95": 7490,
+     "corners": 732,
+     "bends": 1104,
+     "ownRowHits": 37,
+     "routesThroughOwnRows": 11,
+     "routeMs": 633
+    }
+   }
+  },
+  "0.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 6694,
+    "height": 11060,
+    "area": 74035640,
+    "aspect": 0.605,
+    "fitZoom": 0.239,
+    "tallestClass": 1139,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 3,
+    "R0": {
+     "through": 451,
+     "crossings": 14307,
+     "overlap": 1843956,
+     "length": 2497505,
+     "p95": 10853,
+     "corners": 699,
+     "bends": 133,
+     "ownRowHits": 170,
+     "routesThroughOwnRows": 38,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 142,
+     "crossings": 11683,
+     "overlap": 1978269,
+     "length": 2558099,
+     "p95": 10862,
+     "corners": 668,
+     "bends": 987,
+     "ownRowHits": 109,
+     "routesThroughOwnRows": 22,
+     "routeMs": 1073
+    }
+   },
+   "S1": {
+    "twoColumn": 2,
+    "twoColumnIds": [
+     "class:C:/dev/p11/projects/hono/src/context.ts:9216",
+     "class:C:/dev/p11/projects/hono/src/request.ts:1052"
+    ],
+    "width": 7136,
+    "height": 10870,
+    "area": 77568320,
+    "aspect": 0.656,
+    "fitZoom": 0.2242,
+    "tallestClass": 623,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 468,
+     "crossings": 16976,
+     "overlap": 1807860,
+     "length": 2495548,
+     "p95": 10663,
+     "corners": 692,
+     "bends": 106,
+     "ownRowHits": 95,
+     "routesThroughOwnRows": 25,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 122,
+     "crossings": 13478,
+     "overlap": 2001316,
+     "length": 2561331,
+     "p95": 10672,
+     "corners": 725,
+     "bends": 1129,
+     "ownRowHits": 42,
+     "routesThroughOwnRows": 10,
+     "routeMs": 1416
+    }
+   },
+   "S2": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 6694,
+    "height": 11060,
+    "area": 74035640,
+    "aspect": 0.605,
+    "fitZoom": 0.239,
+    "tallestClass": 1139,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 1,
+    "layoutMs": 2,
+    "R0": {
+     "through": 451,
+     "crossings": 14307,
+     "overlap": 1843956,
+     "length": 2497505,
+     "p95": 10853,
+     "corners": 699,
+     "bends": 133,
+     "ownRowHits": 170,
+     "routesThroughOwnRows": 38,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 142,
+     "crossings": 11683,
+     "overlap": 1978269,
+     "length": 2558099,
+     "p95": 10862,
+     "corners": 668,
+     "bends": 987,
+     "ownRowHits": 109,
+     "routesThroughOwnRows": 22,
+     "routeMs": 1092
+    }
+   }
+  },
+  "1.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 9984,
+    "height": 5978,
+    "area": 59684352,
+    "aspect": 1.67,
+    "fitZoom": 0.1603,
+    "tallestClass": 1139,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 446,
+     "crossings": 15981,
+     "overlap": 1545726,
+     "length": 2082603,
+     "p95": 9241,
+     "corners": 688,
+     "bends": 238,
+     "ownRowHits": 90,
+     "routesThroughOwnRows": 32,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 224,
+     "crossings": 12848,
+     "overlap": 1737014,
+     "length": 2162103,
+     "p95": 9241,
+     "corners": 881,
+     "bends": 968,
+     "ownRowHits": 58,
+     "routesThroughOwnRows": 26,
+     "routeMs": 690
+    }
+   },
+   "S1": {
+    "twoColumn": 2,
+    "twoColumnIds": [
+     "class:C:/dev/p11/projects/hono/src/context.ts:9216",
+     "class:C:/dev/p11/projects/hono/src/request.ts:1052"
+    ],
+    "width": 10090,
+    "height": 5830,
+    "area": 58824700,
+    "aspect": 1.731,
+    "fitZoom": 0.1586,
+    "tallestClass": 623,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 3,
+    "R0": {
+     "through": 461,
+     "crossings": 18654,
+     "overlap": 1501460,
+     "length": 2079980,
+     "p95": 8663,
+     "corners": 684,
+     "bends": 148,
+     "ownRowHits": 86,
+     "routesThroughOwnRows": 20,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 209,
+     "crossings": 15562,
+     "overlap": 1705446,
+     "length": 2153620,
+     "p95": 8663,
+     "corners": 874,
+     "bends": 990,
+     "ownRowHits": 60,
+     "routesThroughOwnRows": 14,
+     "routeMs": 715
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "class:C:/dev/p11/projects/hono/src/context.ts:9216"
+    ],
+    "width": 10209,
+    "height": 5830,
+    "area": 59518470,
+    "aspect": 1.751,
+    "fitZoom": 0.1567,
+    "tallestClass": 1139,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 1.6,
+    "layoutMs": 2,
+    "R0": {
+     "through": 461,
+     "crossings": 18364,
+     "overlap": 1546952,
+     "length": 2105968,
+     "p95": 8782,
+     "corners": 700,
+     "bends": 148,
+     "ownRowHits": 113,
+     "routesThroughOwnRows": 26,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 224,
+     "crossings": 15530,
+     "overlap": 1711100,
+     "length": 2170874,
+     "p95": 8782,
+     "corners": 871,
+     "bends": 931,
+     "ownRowHits": 76,
+     "routesThroughOwnRows": 18,
+     "routeMs": 731
+    }
+   }
+  },
+  "2.4": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 12002,
+    "height": 5076,
+    "area": 60922152,
+    "aspect": 2.364,
+    "fitZoom": 0.1313,
+    "tallestClass": 1139,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 494,
+     "crossings": 16298,
+     "overlap": 1804332,
+     "length": 2408382,
+     "p95": 11089,
+     "corners": 674,
+     "bends": 238,
+     "ownRowHits": 69,
+     "routesThroughOwnRows": 28,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 321,
+     "crossings": 14677,
+     "overlap": 1965566,
+     "length": 2487598,
+     "p95": 11089,
+     "corners": 991,
+     "bends": 922,
+     "ownRowHits": 54,
+     "routesThroughOwnRows": 23,
+     "routeMs": 731
+    }
+   },
+   "S1": {
+    "twoColumn": 2,
+    "twoColumnIds": [
+     "class:C:/dev/p11/projects/hono/src/context.ts:9216",
+     "class:C:/dev/p11/projects/hono/src/request.ts:1052"
+    ],
+    "width": 12002,
+    "height": 4886,
+    "area": 58641772,
+    "aspect": 2.456,
+    "fitZoom": 0.1333,
+    "tallestClass": 623,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 1,
+    "R0": {
+     "through": 522,
+     "crossings": 19067,
+     "overlap": 1813913,
+     "length": 2415083,
+     "p95": 11089,
+     "corners": 685,
+     "bends": 168,
+     "ownRowHits": 89,
+     "routesThroughOwnRows": 27,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 354,
+     "crossings": 17502,
+     "overlap": 1955259,
+     "length": 2482151,
+     "p95": 11089,
+     "corners": 1003,
+     "bends": 837,
+     "ownRowHits": 73,
+     "routesThroughOwnRows": 21,
+     "routeMs": 727
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "class:C:/dev/p11/projects/hono/src/request.ts:1052"
+    ],
+    "width": 12002,
+    "height": 5076,
+    "area": 60922152,
+    "aspect": 2.364,
+    "fitZoom": 0.1313,
+    "tallestClass": 1139,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.8,
+    "layoutMs": 2,
+    "R0": {
+     "through": 493,
+     "crossings": 16618,
+     "overlap": 1813104,
+     "length": 2408532,
+     "p95": 11089,
+     "corners": 682,
+     "bends": 238,
+     "ownRowHits": 67,
+     "routesThroughOwnRows": 27,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 316,
+     "crossings": 14879,
+     "overlap": 2014677,
+     "length": 2491425,
+     "p95": 11089,
+     "corners": 997,
+     "bends": 920,
+     "ownRowHits": 55,
+     "routesThroughOwnRows": 22,
+     "routeMs": 890
+    }
+   }
+  }
+ }
+}

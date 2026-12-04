@@ -1,0 +1,242 @@
+[
+ {
+  "graph": "anchor-fixture",
+  "canonical": {
+   "through": 14,
+   "crossings": 322,
+   "overlap": 15101,
+   "length": 40646,
+   "bends": 26,
+   "corners": 67,
+   "ms": 37
+  },
+  "upper": {
+   "through": 10,
+   "crossings": 316,
+   "overlap": 22900,
+   "length": 43415,
+   "bends": 66,
+   "corners": 85,
+   "ms": 58
+  },
+  "estimate": {
+   "through": 8,
+   "crossings": 256,
+   "overlap": 18470,
+   "length": 42221,
+   "bends": 50,
+   "corners": 76,
+   "ms": 31
+  }
+ },
+ {
+  "graph": "demo-d2",
+  "canonical": {
+   "through": 26,
+   "crossings": 431,
+   "overlap": 29759,
+   "length": 88932,
+   "bends": 27,
+   "corners": 69,
+   "ms": 45
+  },
+  "upper": {
+   "through": 10,
+   "crossings": 411,
+   "overlap": 35891,
+   "length": 94431,
+   "bends": 108,
+   "corners": 105,
+   "ms": 48
+  },
+  "estimate": {
+   "through": 7,
+   "crossings": 395,
+   "overlap": 43905,
+   "length": 96713,
+   "bends": 115,
+   "corners": 107,
+   "ms": 33
+  }
+ },
+ {
+  "graph": "hono-context",
+  "canonical": {
+   "through": 446,
+   "crossings": 15981,
+   "overlap": 1545726,
+   "length": 2082603,
+   "bends": 238,
+   "corners": 688,
+   "ms": 914
+  },
+  "upper": {
+   "through": 305,
+   "crossings": 14017,
+   "overlap": 1742863,
+   "length": 2155731,
+   "bends": 810,
+   "corners": 950,
+   "ms": 830
+  },
+  "estimate": {
+   "through": 222,
+   "crossings": 12832,
+   "overlap": 1741842,
+   "length": 2162041,
+   "bends": 974,
+   "corners": 885,
+   "ms": 1079
+  }
+ },
+ {
+  "graph": "query-client",
+  "canonical": {
+   "through": 620,
+   "crossings": 43412,
+   "overlap": 825431,
+   "length": 2606759,
+   "bends": 330,
+   "corners": 853,
+   "ms": 4519
+  },
+  "upper": {
+   "through": 429,
+   "crossings": 40952,
+   "overlap": 1122792,
+   "length": 2714082,
+   "bends": 1140,
+   "corners": 1189,
+   "ms": 4299
+  },
+  "estimate": {
+   "through": 422,
+   "crossings": 40691,
+   "overlap": 1155283,
+   "length": 2719137,
+   "bends": 1184,
+   "corners": 1206,
+   "ms": 4213
+  }
+ },
+ {
+  "graph": "typeorm-entity-manager",
+  "canonical": {
+   "through": 266,
+   "crossings": 28400,
+   "overlap": 939855,
+   "length": 2038413,
+   "bends": 156,
+   "corners": 767,
+   "ms": 4117
+  },
+  "upper": {
+   "through": 221,
+   "crossings": 27968,
+   "overlap": 1073883,
+   "length": 2096997,
+   "bends": 391,
+   "corners": 864,
+   "ms": 4523
+  },
+  "estimate": {
+   "through": 224,
+   "crossings": 27998,
+   "overlap": 1074045,
+   "length": 2089850,
+   "bends": 347,
+   "corners": 844,
+   "ms": 4604
+  }
+ },
+ {
+  "graph": "excalidraw-scene",
+  "canonical": {
+   "through": 431,
+   "crossings": 26618,
+   "overlap": 730703,
+   "length": 2436319,
+   "bends": 164,
+   "corners": 523,
+   "ms": 4116
+  },
+  "upper": {
+   "through": 238,
+   "crossings": 22452,
+   "overlap": 1262438,
+   "length": 2615331,
+   "bends": 976,
+   "corners": 833,
+   "ms": 3087
+  },
+  "estimate": {
+   "through": 226,
+   "crossings": 22862,
+   "overlap": 1345971,
+   "length": 2636969,
+   "bends": 988,
+   "corners": 853,
+   "ms": 2820
+  }
+ },
+ {
+  "graph": "synthetic-650",
+  "canonical": {
+   "through": 1048,
+   "crossings": 218749,
+   "overlap": 3856713,
+   "length": 6167126,
+   "bends": 28,
+   "corners": 1818,
+   "ms": 5814
+  },
+  "upper": {
+   "through": 711,
+   "crossings": 205556,
+   "overlap": 4358799,
+   "length": 6323869,
+   "bends": 1696,
+   "corners": 2123,
+   "ms": 6644
+  },
+  "estimate": {
+   "through": 672,
+   "crossings": 202113,
+   "overlap": 4502248,
+   "length": 6373392,
+   "bends": 1613,
+   "corners": 2188,
+   "ms": 6438
+  }
+ },
+ {
+  "graph": "typeorm-select-qb",
+  "canonical": {
+   "through": 302,
+   "crossings": 103638,
+   "overlap": 2662694,
+   "length": 4739295,
+   "bends": 546,
+   "corners": 1448,
+   "ms": 3799
+  },
+  "upper": {
+   "through": 222,
+   "crossings": 97020,
+   "overlap": 2940737,
+   "length": 4902862,
+   "bends": 902,
+   "corners": 1548,
+   "ms": 3777
+  },
+  "estimate": {
+   "through": 207,
+   "crossings": 95843,
+   "overlap": 3098373,
+   "length": 4937772,
+   "bends": 875,
+   "corners": 1534,
+   "ms": 3731
+  }
+ }
+]

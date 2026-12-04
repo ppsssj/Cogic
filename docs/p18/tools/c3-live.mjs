@@ -100,7 +100,7 @@ for (const mode of MODES) {
     if (r && r.mode === mode && (mode === "canonical" ? r.stats === null : r.stats && r.stats.pending === 0 && r.stats.settledAt !== null && i > 5)) break;
   }
   const settleMs = Date.now() - tMode;
-  const perf = await f.evaluate(() => { const p = window.__c3bPerf; p.on = false; p.po?.disconnect(); return { longTasks: p.long ? p.long.length : null, longMax: p.long && p.long.length ? Math.max(...p.long) : 0, maxFrameGapMs: Math.round(p.maxGap) }; });
+  const perf = await f.evaluate(() => { const p = window.__c3bPerf; p.on = false; p.po?.disconnect(); return { longTasks: p.long ? p.long.length : null, longMax: p.long && p.long.length ? Math.max(...p.long) : 0, maxFrameGapMs: Math.round(p.maxGap), swap: window.__cogicWebglStats?.swap ?? null }; });
   await sleep(1200);
   const row = { status: s?.routing ?? null, settleMs, perf, profile: s?.profile ?? null, views: {} };
   for (const view of VIEWS) {

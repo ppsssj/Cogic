@@ -27,7 +27,8 @@ import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
 import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
-import { getRouteRefiner, scheduleRouteDrain, subscribeRouteRefiner } from "../routeRefinerStore";
+import { getRouteRefiner, reportHeaderWidth, scheduleRouteDrain, subscribeRouteRefiner } from "../routeRefinerStore";
+import { ROUTE_HEADER_LEFT } from "../../../src/shared/routeRefiner";
 import type { Cmd } from "../../../src/shared/pathGeometry";
 import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
@@ -162,6 +163,8 @@ export type SceneStats = {
   semantic: { applied: SemanticLod | null; changes: number; nodeRebuilds: number };
   /** P17-F transitions: counts, the running kind, the last one's plan size. */
   transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number; breakdown: EdgeBreakdown; refines: number; refineMs: number; refineMaxMs: number };
+  /** P18-C3C: frames that drew a refiner swap (its final routes): CPU edge rebuild (route keys, tessellation, mesh upload), render submit, whole frame */
+  swap: { count: number; last: { rebuildMs: number; renderMs: number; frameMs: number; edges: number } | null; maxRebuildMs: number; maxRenderMs: number; maxFrameMs: number };
 };
 
 /**
@@ -278,6 +281,8 @@ export class GraphScene {
   private drawCalls = 0;
   private releaseRenderer: (() => void) | null = null;
   private edgeRebuildPending = false;
+  private swapBatches = 0;
+  private swapRebuildMs: number | null = null;
   private nodesRebuildPending = false;
   stats: SceneStats;
 
@@ -305,6 +310,7 @@ export class GraphScene {
       contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
       semantic: { applied: null, changes: 0, nodeRebuilds: 0 },
       transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null, rebuildMs: 0, rebuildMaxMs: 0, stepMs: 0, breakdown: emptyBreakdown(), refines: 0, refineMs: 0, refineMaxMs: 0 },
+      swap: { count: 0, last: null, maxRebuildMs: 0, maxRenderMs: 0, maxFrameMs: 0 },
     };
   }
 
@@ -690,6 +696,8 @@ export class GraphScene {
       this.displays.delete(id);
     }
     this.stats.buildMs.nodes = performance.now() - t1;
+    // P18-C3C: the drawn header extents for the routing obstacle model (shared refiner, routeRefinerStore)
+    for (const v of this.vnodes.values()) {if (v.header) {reportHeaderWidth(v.id, v.header.x + v.header.w - ROUTE_HEADER_LEFT);}}
   }
 
   private gradient(g: LinearGradient): FillGradient {
@@ -1264,6 +1272,8 @@ export class GraphScene {
       this.labelsRefreshPending = false;
       const tr0 = performance.now();
       this.rebuildEdges();
+      const batches = getRouteRefiner()?.stats.batches ?? 0;
+      if (batches !== this.swapBatches) { this.swapBatches = batches; if (batches) {this.swapRebuildMs = performance.now() - tr0;} }
       if (inTransition) {
         // P17-F.1: what a transition frame costs to re-route edges and place labels (measured, not assumed).
         const ms = performance.now() - tr0;
@@ -1373,6 +1383,12 @@ export class GraphScene {
     this.stats.frames++;
     const tEnd = performance.now();
     this.stats.lastFrameMs = tEnd - t0;
+    if (this.swapRebuildMs !== null && !snapshot) {
+      const sw = this.stats.swap, last = { rebuildMs: this.swapRebuildMs, renderMs: tEnd - tRender, frameMs: tEnd - t0, edges: this.edges.length };
+      sw.count++; sw.last = last;
+      sw.maxRebuildMs = Math.max(sw.maxRebuildMs, last.rebuildMs); sw.maxRenderMs = Math.max(sw.maxRenderMs, last.renderMs); sw.maxFrameMs = Math.max(sw.maxFrameMs, last.frameMs);
+      this.swapRebuildMs = null;
+    }
     if (this.stats.firstFrameAt === null && this.nodes.length && !snapshot) {
       this.stats.firstFrameAt = tEnd;
       const a = this.atlas;

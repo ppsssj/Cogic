@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type MouseEvent as ReactMouseEvent,
   type MutableRefObject,
   type RefObject,
@@ -86,8 +87,8 @@ import { splitSymbolCaption, CAPTION_SEPARATOR } from "../../../src/shared/symbo
 import { ICON_STROKE_PX, symbolIconKind } from "../webgl/symbolIcons";
 import { SYMBOL_ICONS, type SymbolIconKind } from "../webgl/symbolIconSets";
 import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons";
-import { ROUTING_CONFIG, RouteRefiner, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
-import { setRouteRefiner } from "../routeRefinerStore";
+import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
+import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths } from "../routeRefinerStore";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
@@ -931,7 +932,7 @@ function CodeNode({
  * meet its side border there, as in WebGL (edgeAnchors.ts groupAnchor). offsetTop ignores the header's CSS
  * translate, so the resolved translate is read from the computed matrix (zoom-independent).
  */
-function useGroupHeaderMid(headerSelector: string, deps: unknown[]) {
+function useGroupHeaderMid(headerSelector: string, deps: unknown[], groupId?: string) {
   const ref = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const root = ref.current;
@@ -939,19 +940,23 @@ function useGroupHeaderMid(headerSelector: string, deps: unknown[]) {
     if (!root || !header) return;
     const m = new DOMMatrixReadOnly(getComputedStyle(header).transform === "none" ? undefined : getComputedStyle(header).transform);
     root.style.setProperty("--cg-header-mid", `${(header.offsetTop + m.f + header.offsetHeight / 2).toFixed(2)}px`);
+    // P18-C3C: the drawn header's right edge for the routing obstacle model (layout px, independent of zoom)
+    if (groupId) reportHeaderWidth(groupId, root.clientLeft + header.offsetLeft + m.e + header.offsetWidth - ROUTE_HEADER_LEFT);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return ref;
 }
 
 function FileGroupNode({
+  id,
   data,
   selected,
 }: {
+  id?: string;
   data: FileGroupData;
   selected?: boolean;
 }) {
-  const ref = useGroupHeaderMid(".cgGroupHeader", [data.title, data.subtitle, data.count, data.collapsed, data.summary]);
+  const ref = useGroupHeaderMid(".cgGroupHeader", [data.title, data.subtitle, data.count, data.collapsed, data.summary], id);
   return (
     <div
       ref={ref}
@@ -1027,13 +1032,15 @@ function FileGroupNode({
 }
 
 function FolderGroupNode({
+  id,
   data,
   selected,
 }: {
+  id?: string;
   data: FolderGroupData;
   selected?: boolean;
 }) {
-  const ref = useGroupHeaderMid(".cgFolderHeader", [data.title, data.subtitle, data.count, data.collapsed, data.summary]);
+  const ref = useGroupHeaderMid(".cgFolderHeader", [data.title, data.subtitle, data.count, data.collapsed, data.summary], id);
   return (
     <div
       ref={ref}
@@ -3394,16 +3401,46 @@ export const CanvasPane = memo(function CanvasPane({
     for (const n of filteredGraph?.nodes ?? []) if (n.parentId && ids.has(n.parentId)) m.set(n.parentId, (m.get(n.parentId) ?? 0) + 1);
     return m;
   }, [filteredGraph]);
+  // P18-C3C: header obstacles use the drawn header widths the renderer reports. The refiner waits for the widths of
+  // every displayed group (canonical routes stay drawn meanwhile, so there is still one swap); after 1 s without them
+  // it starts with the width's upper bound for the missing ones.
+  const headerVersion = useSyncExternalStore(subscribeHeaderWidths, headerWidthsVersion);
+  const [headerWaitOver, setHeaderWaitOver] = useState(false);
+  useEffect(() => {
+    setHeaderWaitOver(false);
+    if (edgeRoutingMode === "canonical") return;
+    const t = window.setTimeout(() => setHeaderWaitOver(true), 1000);
+    return () => window.clearTimeout(t);
+  }, [edgeRoutingMode, layoutBoxes]);
+  const headerSnapshot = useMemo(() => {
+    const all = getHeaderWidths();
+    const m = new Map<string, number>();
+    let missing = 0;
+    for (const [id, b] of layoutBoxes) {
+      if (b.kind === "code") continue;
+      const w = all.get(id);
+      if (w === undefined) missing++;
+      else m.set(id, w);
+    }
+    return { widths: m, missing, key: [...m].map(([id, w]) => `${id}:${w}`).join("|") };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layoutBoxes, headerVersion]);
+  const headerKeyRef = useRef<{ key: string; widths: Map<string, number> } | null>(null);
+  if (!headerKeyRef.current || headerKeyRef.current.key !== headerSnapshot.key) headerKeyRef.current = { key: headerSnapshot.key, widths: headerSnapshot.widths };
+  const headerWidthsForRouting = headerKeyRef.current.widths;
+  const headersReady = headerSnapshot.missing === 0 || headerWaitOver;
   const routeRefiner = useMemo(() => {
-    if (edgeRoutingMode === "canonical" || !layoutBoxes.size) return null;
+    if (edgeRoutingMode === "canonical" || !layoutBoxes.size || !headersReady) return null;
     const config = ROUTING_CONFIG[edgeRoutingMode];
     const prev = routeRefinerRef.current;
-    return prev && prev.config === config ? prev.next(layoutBoxes, memberRows, config) : new RouteRefiner(layoutBoxes, memberRows, config, () => performance.now());
-  }, [edgeRoutingMode, layoutBoxes, memberRows]);
+    return prev && prev.config === config ? prev.next(layoutBoxes, memberRows, config, headerWidthsForRouting) : new RouteRefiner(layoutBoxes, memberRows, config, () => performance.now(), undefined, headerWidthsForRouting);
+  }, [edgeRoutingMode, layoutBoxes, memberRows, headersReady, headerWidthsForRouting]);
   useEffect(() => {
-    routeRefinerRef.current = routeRefiner;
+    // P18-C3C: while a state waits for its header widths the drawn routes are canonical, but the last refiner is kept
+    // so the next one still carries its unchanged candidates
+    if (routeRefiner || edgeRoutingMode === "canonical") routeRefinerRef.current = routeRefiner;
     setRouteRefiner(routeRefiner);
-  }, [routeRefiner]);
+  }, [routeRefiner, edgeRoutingMode]);
   useEffect(() => () => setRouteRefiner(null), []);
   const layoutRevisionsRef = useRef(createLayoutRevisions());
   const layoutPrevRef = useRef<{ boxes: Map<string, LayoutBox>; key: string; graph: string; selectionRep: string | null; edges: Array<[string, string, string]>; lod: SemanticLod | null; mode: string } | null>(null);

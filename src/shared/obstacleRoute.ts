@@ -185,12 +185,12 @@ export function analyzeRoute(e: RouteEnds, index: ObstacleIndex, pts = flatten(e
 // ---------------------------------------------------------------------------------------------------------------
 
 /** The box to go around: a row's whole card (rows are inside it), otherwise the obstacle itself. */
-function blockBox(o: RouteObstacle, index: ObstacleIndex): Box {
-  return inflate(o.kind === "row" ? index.byId.get(o.owner)?.box ?? o.box : o.box, ROUTE_CLEARANCE);
+function blockBox(o: RouteObstacle, index: ObstacleIndex, ring = ROUTE_CLEARANCE): Box {
+  return inflate(o.kind === "row" ? index.byId.get(o.owner)?.box ?? o.box : o.box, ring);
 }
 
-function polylineFree(pts: readonly Pt[], e: RouteEnds, index: ObstacleIndex, from: number, to: number) {
-  for (let k = from + 1; k <= to; k++) {if (index.segmentHit(pts[k - 1], pts[k], () => false)) {return false;}}
+function polylineFree(pts: readonly Pt[], e: RouteEnds, index: ObstacleIndex, from: number, to: number, clearance = 0) {
+  for (let k = from + 1; k <= to; k++) {if (index.segmentHit(pts[k - 1], pts[k], () => false, clearance)) {return false;}}
   void e;
   return true;
 }
@@ -228,7 +228,7 @@ const simplify = (pts: Pt[]) => {
 };
 
 /** R1: replace each blocked stretch of the interior by the shorter clear way around the blocking box. */
-export function localDetour(e: RouteEnds, index: ObstacleIndex, an: RouteAnalysis, maxRounds = 6): Pt[] | null {
+export function localDetour(e: RouteEnds, index: ObstacleIndex, an: RouteAnalysis, maxRounds = 6, ring = ROUTE_CLEARANCE, clearance = 0): Pt[] | null {
   let pts = an.pts.slice();
   let { head, tail } = an;
   for (let round = 0; round < maxRounds; round++) {
@@ -236,7 +236,7 @@ export function localDetour(e: RouteEnds, index: ObstacleIndex, an: RouteAnalysi
     let k = -1, o: RouteObstacle | null = null;
     for (let j = head + 1; j <= tail; j++) { o = index.segmentHit(pts[j - 1], pts[j], () => false); if (o) { k = j; break; } }
     if (!o) {return pts;}
-    const B = blockBox(o, index);
+    const B = blockBox(o, index, ring);
     const inB = (p: Pt) => p.x > B.x && p.x < B.x + B.w && p.y > B.y && p.y < B.y + B.h;
     let i = k - 1;
     while (i > head && inB(pts[i])) {i--;}
@@ -246,7 +246,7 @@ export function localDetour(e: RouteEnds, index: ObstacleIndex, an: RouteAnalysi
     let best: Pt[] | null = null, bestLen = Infinity;
     for (const way of aroundBox(a, b, B)) {
       const cand = [a, ...way, b];
-      if (!polylineFree(cand, e, index, 0, cand.length - 1)) {continue;}
+      if (!polylineFree(cand, e, index, 0, cand.length - 1, clearance)) {continue;}
       const l = lengthOf(cand);
       if (l < bestLen) { bestLen = l; best = way; }
     }
@@ -389,7 +389,12 @@ export type RefinedRoute = {
 };
 
 export const ACCEPT = { lengthFactor: 1.8, lengthSlack: 300, extraBends: 6 } as const;
-export type RoutePolicy = { detour: boolean; search: boolean; /** P18-C3A2: limited route simplification of results */ simplify?: boolean };
+export type RoutePolicy = {
+  detour: boolean; search: boolean; /** P18-C3A2: limited route simplification of results */ simplify?: boolean;
+  /** P18-C3C R4-A (lab): per-edge detour ring spread, 0..spread-1 steps of NUDGE.gap beyond the clearance, chosen by a hash of the edge id (independent of other routes); a wider ring must keep NUDGE_CLEARANCE from every obstacle, else the next narrower ring is tried */
+  spread?: number;
+};
+const idHash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) {h = Math.imul(h ^ s.charCodeAt(i), 16777619);} return h >>> 0; };
 export const HYBRID: RoutePolicy = { detour: true, search: true };
 
 const badness = (hits: readonly ObstacleHit[]) => hits.length;
@@ -419,6 +424,10 @@ export function refineRoute(e: RouteEnds, index: ObstacleIndex, policy: RoutePol
   };
   let why = "";
   if (policy.detour) {
+    for (let k = policy.spread ? idHash(e.id) % policy.spread : 0; k > 0; k--) {
+      const r = tryPts(localDetour(e, index, an, 6, ROUTE_CLEARANCE + k * NUDGE.gap, NUDGE_CLEARANCE), "detour", 0);
+      if (typeof r !== "string") {return r;}
+    }
     const r = tryPts(localDetour(e, index, an), "detour", 0);
     if (typeof r !== "string") {return r;}
     why = `detour: ${r}`;
@@ -496,6 +505,24 @@ export function evaluateRoutes(routes: readonly RouteEnds[], index: ObstacleInde
 // ---------------------------------------------------------------------------------------------------------------
 
 export const NUDGE = { gap: 6, maxLanes: 4 } as const;
+/** P18-C3C R4-B (lab): "fixed" = C3A2 lanes; "width" = only lanes that fit the free width beside the run */
+export type LaneMode = "fixed" | "width";
+/** free distance from a run's line to the nearest obstacle on its + and − side, along the run's extent (≤ 64 px looked at) */
+function freeRoom(index: ObstacleIndex, r: { horizontal: boolean; at: number; lo: number; hi: number }) {
+  const reach = 64;
+  const area = r.horizontal ? { x: r.lo, y: r.at - reach, w: r.hi - r.lo, h: 2 * reach } : { x: r.at - reach, y: r.lo, w: 2 * reach, h: r.hi - r.lo };
+  let plus = reach, minus = reach;
+  for (const o of index.query(area)) {
+    const b = o.box;
+    const near = r.horizontal ? b.x < r.hi && r.lo < b.x + b.w : b.y < r.hi && r.lo < b.y + b.h;
+    if (!near) {continue;}
+    const lo = r.horizontal ? b.y : b.x, hi = r.horizontal ? b.y + b.h : b.x + b.w;
+    if (lo >= r.at) {plus = Math.min(plus, lo - r.at);}
+    else if (hi <= r.at) {minus = Math.min(minus, r.at - hi);}
+    else { plus = 0; minus = 0; }
+  }
+  return { plus, minus };
+}
 
 /**
  * Orthogonal runs of different routes on the same channel (same y for horizontal, same x for vertical, overlapping
@@ -510,16 +537,18 @@ export function nudgeChannels(routes: ReadonlyArray<{ e: RouteEnds; r: RefinedRo
 }
 
 /** P18-C3B: runs a resumable step generator to completion (the synchronous form; identical results). */
-export function drive(g: Generator<unknown, void, unknown>) { while (!g.next().done) { /* every step */ } }
+/** P18-C3C: each yield names its unit (profiling; the refiner ignores it). */
+export type StepLabel = "scan" | "place" | "round" | "grid" | "decide" | "ngrid" | "validate" | "cross" | "border";
+export function drive(g: Generator<StepLabel | undefined, void, unknown>) { while (!g.next().done) { /* every step */ } }
 
 /** nudgeChannels as resumable steps: one yield per route scanned, per run placed, per route rounded and checked. */
-export function* nudgeChannelsSteps(routes: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, index: ObstacleIndex, out: Map<string, Cmd[]>): Generator<unknown, void, unknown> {
+export function* nudgeChannelsSteps(routes: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, index: ObstacleIndex, out: Map<string, Cmd[]>, lanes: LaneMode = "fixed"): Generator<StepLabel | undefined, void, unknown> {
   type Run = { route: number; seg: number; horizontal: boolean; at: number; lo: number; hi: number };
   const lines = routes.map(({ r }) => (r.pts ? r.pts.map((p) => ({ ...p })) : null));
   const runs: Run[] = [];
   for (let route = 0; route < lines.length; route++) {
     const pts = lines[route];
-    yield;
+    yield "scan";
     if (!pts) {continue;}
     for (let seg = 2; seg < pts.length - 1; seg++) {
       const a = pts[seg - 1], b = pts[seg];
@@ -535,10 +564,18 @@ export function* nudgeChannelsSteps(routes: ReadonlyArray<{ e: RouteEnds; r: Ref
     // greedy lanes: a run takes the lowest lane not used by an overlapping run of another route
     const placed: Array<Run & { lane: number }> = [];
     for (const r of list) {
-      yield;
+      yield "place";
       const used = new Set(placed.filter((p) => p.route !== r.route && p.lo < r.hi && r.lo < p.hi).map((p) => p.lane));
       let lane = 0;
-      while (used.has(lane) && lane < NUDGE.maxLanes * 2) {lane++;}
+      if (lanes === "width") {
+        // P18-C3C R4-B: only lanes that fit the free width beside this run (NUDGE_CLEARANCE kept); a full channel shares lane 0
+        const room = freeRoom(index, r);
+        const fits = (l: number) => { const k = Math.ceil(l / 2); return (l % 2 ? room.plus : room.minus) >= k * NUDGE.gap + NUDGE_CLEARANCE + INSET; };
+        while (lane < NUDGE.maxLanes * 2 && (used.has(lane) || (lane > 0 && !fits(lane)))) {lane++;}
+        if (lane >= NUDGE.maxLanes * 2) {lane = 0;}
+      } else {
+        while (used.has(lane) && lane < NUDGE.maxLanes * 2) {lane++;}
+      }
       placed.push({ ...r, lane });
     }
     for (const r of placed) {
@@ -552,7 +589,7 @@ export function* nudgeChannelsSteps(routes: ReadonlyArray<{ e: RouteEnds; r: Ref
   for (let i = 0; i < routes.length; i++) {
     const { e, r } = routes[i];
     const pts = lines[i];
-    yield;
+    yield "round";
     if (!pts || !r.pts) { out.set(e.id, r.cmds); continue; }
     const cmds = roundedCommands(pts);
     const before = analyzeRoute({ ...e, cmds: r.cmds }, index).hits.length;
@@ -609,35 +646,90 @@ export function cornerMetrics(cmds: readonly Cmd[]) {
 
 /** Segments of a set of routes in a grid, for crossing counts of one route against all others (one per pair). */
 export class CrossingGrid {
-  private readonly lines = new Map<string, Pt[]>();
-  private readonly grid = new Map<number, Array<[string, number]>>();
-  set(id: string, pts: Pt[]) {
-    this.remove(id);
-    this.lines.set(id, pts);
-    for (let k = 1; k < pts.length; k++) {forCells(bboxOf([pts[k - 1], pts[k]]), (c) => { const l = this.grid.get(c); if (l) {l.push([id, k]);} else {this.grid.set(c, [[id, k]]);} });}
+  /**
+   * P18-C3C: allocation-light layout (the C3A2 grid of [id, j] tuples caused long GC pauses on vite). Each route has a
+   * numeric slot and a version; a cell is a packed number array of (slot, j, version, stamp) quadruples. Entries of an
+   * older version are stale and skipped (remove is O(1)); the stamp makes a segment pair met in several shared cells
+   * count once per segment. Results equal the C3A2 grid's.
+   */
+  private readonly slotOf = new Map<string, number>();
+  private readonly ids: string[] = [];
+  private readonly pts: Array<Pt[] | null> = [];
+  private readonly ver: number[] = [];
+  private readonly grid = new Map<number, number[]>();
+  private stamp = 0;
+  private version = 0;
+  private slot(id: string) { let k = this.slotOf.get(id); if (k === undefined) { k = this.ids.length; this.slotOf.set(id, k); this.ids.push(id); this.pts.push(null); this.ver.push(0); } return k; }
+  set(id: string, pts: Pt[]) { const st = { k: 1 }; const r = this.begin(id, pts); while (!this.addChunk(r, pts, st, Infinity)) { /* all */ } }
+  /** set() as resumable steps: entering a route's segments, at most WORK_CHUNK cell visits per step */
+  *setSteps(id: string, pts: Pt[]): Generator<StepLabel | undefined, void, unknown> {
+    const r = this.begin(id, pts);
+    const st = { k: 1 };
+    while (!this.addChunk(r, pts, st, WORK_CHUNK)) {yield "grid";}
   }
-  remove(id: string) {
-    const pts = this.lines.get(id);
-    if (!pts) {return;}
-    this.lines.delete(id);
-    for (let k = 1; k < pts.length; k++) {forCells(bboxOf([pts[k - 1], pts[k]]), (c) => { const l = this.grid.get(c); if (l) {this.grid.set(c, l.filter(([x]) => x !== id));} });}
-  }
-  /** routes (other than `self`) that `pts` properly crosses */
-  crossed(pts: readonly Pt[], self: string): number {
-    const hit = new Set<string>();
-    for (let k = 1; k < pts.length; k++) {
-      const a = pts[k - 1], b = pts[k];
-      forCells(bboxOf([a, b]), (c) => {
-        for (const [id, j] of this.grid.get(c) ?? []) {
-          if (id === self || hit.has(id)) {continue;}
-          const q = this.lines.get(id)!;
-          if (segmentsCross(a, b, q[j - 1], q[j])) {hit.add(id);}
+  private begin(id: string, pts: Pt[]) { const r = this.slot(id); this.pts[r] = pts; this.ver[r] = ++this.version; return r; }
+  /** enters segments from st.k until `budget` cell visits are used (a segment is never split); true when done */
+  private addChunk(r: number, pts: Pt[], st: { k: number }, budget: number): boolean {
+    let work = 0;
+    const v = this.ver[r];
+    for (; st.k < pts.length; st.k++) {
+      if (work >= budget) {return false;}
+      const a = pts[st.k - 1], b = pts[st.k];
+      const x0 = Math.floor(Math.min(a.x, b.x) / CELL), x1 = Math.floor(Math.max(a.x, b.x) / CELL), y0 = Math.floor(Math.min(a.y, b.y) / CELL), y1 = Math.floor(Math.max(a.y, b.y) / CELL);
+      for (let cx = x0; cx <= x1; cx++) {
+        for (let cy = y0; cy <= y1; cy++) {
+          work++;
+          const c = cellKey(cx, cy);
+          let l = this.grid.get(c);
+          if (!l) { l = []; this.grid.set(c, l); }
+          l.push(r, st.k, v, 0);
         }
-      });
+      }
     }
-    return hit.size;
+    return true;
+  }
+  /** O(1): the route's grid entries become stale (skipped by version) */
+  remove(id: string) { const r = this.slotOf.get(id); if (r !== undefined) { this.pts[r] = null; this.ver[r] = -1; } }
+  /** routes (other than `self`) that `pts` properly crosses */
+  crossed(pts: readonly Pt[], self: string): number { const st = { k: 1, hit: new Set<number>() }; while (!this.crossChunk(pts, self, st, Infinity)) { /* all */ } return st.hit.size; }
+  /** crossed() as resumable steps (at most WORK_CHUNK cell visits + entries per step); `out.n` is complete when it ends */
+  *crossedSteps(pts: readonly Pt[], self: string, out: { n: number }): Generator<StepLabel | undefined, void, unknown> {
+    const st = { k: 1, hit: new Set<number>() };
+    while (!this.crossChunk(pts, self, st, WORK_CHUNK)) {yield "cross";}
+    out.n = st.hit.size;
+  }
+  /** tests segments from st.k until `budget` work is used (a segment is never split); true when done */
+  private crossChunk(pts: readonly Pt[], self: string, st: { k: number; hit: Set<number> }, budget: number): boolean {
+    let work = 0;
+    const hit = st.hit;
+    const me = this.slotOf.get(self) ?? -1;
+    for (; st.k < pts.length; st.k++) {
+      if (work >= budget) {return false;}
+      const a = pts[st.k - 1], b = pts[st.k];
+      const token = ++this.stamp;
+      const x0 = Math.floor(Math.min(a.x, b.x) / CELL), x1 = Math.floor(Math.max(a.x, b.x) / CELL), y0 = Math.floor(Math.min(a.y, b.y) / CELL), y1 = Math.floor(Math.max(a.y, b.y) / CELL);
+      for (let cx = x0; cx <= x1; cx++) {
+        for (let cy = y0; cy <= y1; cy++) {
+          const l = this.grid.get(cellKey(cx, cy));
+          work++;
+          if (!l) {continue;}
+          for (let i = 0; i < l.length; i += 4) {
+            work++;
+            if (l[i + 3] === token) {continue;}
+            l[i + 3] = token;
+            const r = l[i];
+            if (r === me || hit.has(r) || this.ver[r] !== l[i + 2]) {continue;}
+            const q = this.pts[r]!, j = l[i + 1];
+            if (segmentsCross(a, b, q[j - 1], q[j])) {hit.add(r);}
+          }
+        }
+      }
+    }
+    return true;
   }
 }
+/** P18-C3C: work units (cell visits + pair tests) per resumable step inside one crossing count or grid entry */
+const WORK_CHUNK = 6000;
 
 export type GuardPolicy = "G0" | "G1" | "G2";
 /** G2's trade-off, fixed on the tuning graphs before the holdout (CROSSING-GUARD-VALIDATION.md). */
@@ -659,24 +751,28 @@ export function selectRoutes(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRout
 }
 
 /** selectRoutes as resumable steps (one yield per edge entered in the grid, one per decision); same order, same state. */
-export function* selectRoutesSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, policy: GuardPolicy, opts: { reverse?: boolean; rate?: number; cap?: number }, out: { chosen: Map<string, Cmd[]>; decisions: Selection[] }): Generator<unknown, void, unknown> {
+export function* selectRoutesSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, policy: GuardPolicy, opts: { reverse?: boolean; rate?: number; cap?: number }, out: { chosen: Map<string, Cmd[]>; decisions: Selection[] }): Generator<StepLabel | undefined, void, unknown> {
   const rate = opts.rate ?? G2.rate, cap = opts.cap ?? G2.cap;
   const chosen = out.chosen;
   const grid = new CrossingGrid();
   const canon = new Map<string, Pt[]>();
-  for (const { e } of items) { canon.set(e.id, flatten(e.cmds as Cmd[], FLAT)); grid.set(e.id, canon.get(e.id)!); chosen.set(e.id, e.cmds as Cmd[]); yield; }
+  for (const { e } of items) { canon.set(e.id, flatten(e.cmds as Cmd[], FLAT)); yield* grid.setSteps(e.id, canon.get(e.id)!); chosen.set(e.id, e.cmds as Cmd[]); yield "grid"; }
   const order = [...items].sort((a, b) => (a.e.id < b.e.id ? -1 : a.e.id > b.e.id ? 1 : 0));
   if (opts.reverse) {order.reverse();}
   const decisions = out.decisions;
   for (const { e, r } of order) {
     if (r.method !== "detour" && r.method !== "search") {continue;}
-    yield;
+    yield "decide";
     const candPts = flatten(r.cmds, FLAT);
-    const dc = grid.crossed(candPts, e.id) - grid.crossed(canon.get(e.id)!, e.id);
+    const cA = { n: 0 }, cB = { n: 0 };
+    yield* grid.crossedSteps(candPts, e.id, cA);
+    yield "decide";
+    yield* grid.crossedSteps(canon.get(e.id)!, e.id, cB);
+    const dc = cA.n - cB.n;
     const dh = r.before.length - r.after.length;
     const ok = policy === "G0" || (policy === "G1" ? dc <= 0 : dc <= Math.min(cap, rate * dh));
     decisions.push({ id: e.id, accepted: ok, deltaCross: dc, deltaHits: dh, reason: ok ? null : `crossings +${dc} for ${dh} fewer hits` });
-    if (ok) { chosen.set(e.id, r.cmds); grid.set(e.id, candPts); }
+    if (ok) { chosen.set(e.id, r.cmds); yield* grid.setSteps(e.id, candPts); }
   }
 }
 
@@ -696,14 +792,14 @@ export function nudgeSelected(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRou
 }
 
 /** nudgeSelected as resumable steps (channel nudging steps, then one yield per grid entry and per validated route). */
-export function* nudgeSelectedSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, chosen: Map<string, Cmd[]>, index: ObstacleIndex, out: { final: Map<string, Cmd[]>; outcomes: NudgeOutcome[] }): Generator<unknown, void, unknown> {
+export function* nudgeSelectedSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, chosen: Map<string, Cmd[]>, index: ObstacleIndex, out: { final: Map<string, Cmd[]>; outcomes: NudgeOutcome[] }, lanes: LaneMode = "fixed"): Generator<StepLabel | undefined, void, unknown> {
   const eligible = items.filter(({ e, r }) => r.pts && chosen.get(e.id) === r.cmds);
   const nudged = new Map<string, Cmd[]>();
-  yield* nudgeChannelsSteps(eligible, index, nudged);
+  yield* nudgeChannelsSteps(eligible, index, nudged, lanes);
   const final = out.final;
   for (const [id, cmds] of chosen) {final.set(id, cmds);}
   const grid = new CrossingGrid();
-  for (const [id, cmds] of chosen) { grid.set(id, flatten(cmds, FLAT)); yield; }
+  for (const [id, cmds] of chosen) { yield* grid.setSteps(id, flatten(cmds, FLAT)); yield "ngrid"; }
   const near = (cmds: Cmd[], e: RouteEnds) => {
     const pts = flatten(cmds, FLAT); const { head, tail } = stubs(pts, e, index);
     let n = 0; for (let k = head + 1; k <= tail; k++) {if (index.segmentHit(pts[k - 1], pts[k], () => false, NUDGE_CLEARANCE)) {n++;}}
@@ -711,37 +807,109 @@ export function* nudgeSelectedSteps(items: ReadonlyArray<{ e: RouteEnds; r: Refi
   };
   const outcomes = out.outcomes;
   for (const { e, r } of [...eligible].sort((a, b) => (a.e.id < b.e.id ? -1 : 1))) {
-    yield;
+    yield "validate";
     const before = r.cmds, after = nudged.get(e.id)!;
     if (after === before) { outcomes.push({ id: e.id, applied: false, reason: "no shared channel" }); continue; }
     const pa = flatten(after, FLAT), pb = flatten(before, FLAT);
-    const a2 = analyzeRoute({ ...e, cmds: after }, index, pa), b2 = analyzeRoute({ ...e, cmds: before }, index, pb);
+    // P18-C3C: the same checks in the same order, with yields between them (and inside the crossing counts)
+    const a2 = analyzeRoute({ ...e, cmds: after }, index, pa);
+    yield "validate";
+    const b2 = analyzeRoute({ ...e, cmds: before }, index, pb);
     let reason: string | null = null;
     if (a2.hits.length > b2.hits.length) {reason = "more obstacle hits";}
-    else if (near(after, e) > near(before, e)) {reason = "clearance";}
-    else if (grid.crossed(pa, e.id) > grid.crossed(pb, e.id)) {reason = "more crossings";}
-    else if (a2.length > b2.length * 1.05) {reason = "longer";}
-    else if (cornerMetrics(after).directional > cornerMetrics(before).directional) {reason = "more corners";}
-    if (!reason) { final.set(e.id, after); grid.set(e.id, pa); }
+    else {
+      yield "validate";
+      if (near(after, e) > near(before, e)) {reason = "clearance";}
+      else {
+        const xa = { n: 0 }, xb = { n: 0 };
+        yield* grid.crossedSteps(pa, e.id, xa);
+        yield* grid.crossedSteps(pb, e.id, xb);
+        if (xa.n > xb.n) {reason = "more crossings";}
+        else if (a2.length > b2.length * 1.05) {reason = "longer";}
+        else if (cornerMetrics(after).directional > cornerMetrics(before).directional) {reason = "more corners";}
+      }
+    }
+    if (!reason) { final.set(e.id, after); yield* grid.setSteps(e.id, pa); }
     outcomes.push({ id: e.id, applied: !reason, reason });
   }
 }
 
-export type BatchConfig = { policy: RoutePolicy; guard: GuardPolicy; nudge: boolean; reverse?: boolean; rate?: number; cap?: number };
+export type BatchConfig = { policy: RoutePolicy; guard: GuardPolicy; nudge: boolean; reverse?: boolean; rate?: number; cap?: number; /** P18-C3C R4-B */ lanes?: LaneMode; /** P18-C3C R4-C */ border?: boolean };
 
-export type BatchOutput = { decisions: Selection[]; outcomes: NudgeOutcome[]; final: Map<string, Cmd[]> };
+export type BatchOutput = { decisions: Selection[]; outcomes: NudgeOutcome[]; final: Map<string, Cmd[]>; border?: NudgeOutcome[] };
 /** Selection then nudging of refined items, as resumable steps (P18-C3B); `out` is complete when the generator ends. */
-export function* selectAndNudgeSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, index: ObstacleIndex, cfg: Omit<BatchConfig, "policy">, out: BatchOutput): Generator<unknown, void, unknown> {
+export function* selectAndNudgeSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, index: ObstacleIndex, cfg: Omit<BatchConfig, "policy">, out: BatchOutput): Generator<StepLabel | undefined, void, unknown> {
   const sel = { chosen: new Map<string, Cmd[]>(), decisions: out.decisions };
   yield* selectRoutesSteps(items, cfg.guard, cfg, sel);
-  if (cfg.nudge) {yield* nudgeSelectedSteps(items, sel.chosen, index, { final: out.final, outcomes: out.outcomes });}
+  if (cfg.nudge) {yield* nudgeSelectedSteps(items, sel.chosen, index, { final: out.final, outcomes: out.outcomes }, cfg.lanes ?? "fixed");}
   else {for (const [id, cmds] of sel.chosen) {out.final.set(id, cmds);}}
+  if (cfg.border) { out.border = []; yield* borderSteps(items, out.final, index, out.border); }
 }
 
 /** The whole state's routing as the product refiner runs it (refine → select → nudge); the lab calls the same. */
 export function routeBatch(ends: readonly RouteEnds[], index: ObstacleIndex, cfg: BatchConfig) {
   const items = ends.map((e) => ({ e, r: refineRoute(e, index, cfg.policy) }));
-  const sel = selectRoutes(items, cfg.guard, cfg);
-  const n = cfg.nudge ? nudgeSelected(items, sel.chosen, index) : { final: sel.chosen, outcomes: [] as NudgeOutcome[] };
-  return { items, decisions: sel.decisions, outcomes: n.outcomes, final: n.final };
+  const out: BatchOutput = { decisions: [], outcomes: [], final: new Map() };
+  drive(selectAndNudgeSteps(items, index, cfg, out));
+  return { items, decisions: out.decisions, outcomes: out.outcomes, final: out.final, border: out.border ?? [] };
 }
+
+/**
+ * P18-C3C R4-C (lab): bus-on-border correction. An interior axis-aligned run (≥ 24 px) of a final route that lies
+ * within BORDER.band px of the parallel border of an obstacle it does not own (and overlaps it by ≥ 16 px) is moved to
+ * that border's outside at ROUTE_CLEARANCE: every command point on the run's line within its extent (corners included)
+ * shifts. Kept only if foreign obstacle hits fall, no hit is added, crossings against the final routes do not rise and
+ * the length grows ≤ 5 %. Routes in edge-id order; the card is never moved.
+ */
+export const BORDER = { band: 6, minRun: 24, minOverlap: 16 } as const;
+export function* borderSteps(items: ReadonlyArray<{ e: RouteEnds; r: RefinedRoute }>, final: Map<string, Cmd[]>, index: ObstacleIndex, outcomes: NudgeOutcome[]): Generator<StepLabel | undefined, void, unknown> {
+  const grid = new CrossingGrid();
+  for (const [id, cmds] of final) { yield* grid.setSteps(id, flatten(cmds, FLAT)); }
+  const foreign = (a: RouteAnalysis) => a.hits.filter((h) => !h.own).length;
+  for (const { e } of [...items].sort((a, b) => (a.e.id < b.e.id ? -1 : 1))) {
+    yield "border";
+    const cmds = final.get(e.id);
+    if (!cmds || e.sameCard) {continue;}
+    const pts = flatten(cmds, FLAT);
+    const an = analyzeRoute({ ...e, cmds }, index, pts);
+    if (!foreign(an)) {continue;}
+    const own = (o: RouteObstacle) => o.owner === e.source || o.owner === e.target || o.id === e.source || o.id === e.target;
+    let best: { cmds: Cmd[]; pts: Pt[]; an: RouteAnalysis } | null = null;
+    // maximal axis-aligned runs of the interior
+    for (let i = an.head + 1; i <= an.tail; ) {
+      const vertical = Math.abs(pts[i].x - pts[i - 1].x) < 0.5, horizontal = Math.abs(pts[i].y - pts[i - 1].y) < 0.5;
+      if (!vertical && !horizontal) { i++; continue; }
+      let j = i;
+      while (j + 1 <= an.tail && (vertical ? Math.abs(pts[j + 1].x - pts[i - 1].x) < 0.5 : Math.abs(pts[j + 1].y - pts[i - 1].y) < 0.5)) {j++;}
+      const at = vertical ? pts[i - 1].x : pts[i - 1].y;
+      const lo = Math.min(...pts.slice(i - 1, j + 1).map((p) => (vertical ? p.y : p.x))), hi = Math.max(...pts.slice(i - 1, j + 1).map((p) => (vertical ? p.y : p.x)));
+      i = j + 1;
+      if (hi - lo < BORDER.minRun) {continue;}
+      const area = vertical ? { x: at - BORDER.band - 1, y: lo, w: 2 * BORDER.band + 2, h: hi - lo } : { x: lo, y: at - BORDER.band - 1, w: hi - lo, h: 2 * BORDER.band + 2 };
+      for (const o of index.query(area)) {
+        if (own(o) || o.kind === "row") {continue;}
+        const b = o.box;
+        const oLo = vertical ? b.y : b.x, oHi = vertical ? b.y + b.h : b.x + b.w;
+        if (Math.min(hi, oHi) - Math.max(lo, oLo) < BORDER.minOverlap) {continue;}
+        const e0 = vertical ? b.x : b.y, e1 = vertical ? b.x + b.w : b.y + b.h;
+        const to = Math.abs(at - e0) <= BORDER.band ? e0 - ROUTE_CLEARANCE : Math.abs(at - e1) <= BORDER.band ? e1 + ROUTE_CLEARANCE : null;
+        if (to === null) {continue;}
+        const d = to - at;
+        const moved = cmds.map((c) => { const p = c.p.slice(); for (let k = 0; k + 1 < p.length; k += 2) { const x = p[k], y = p[k + 1]; if (vertical ? Math.abs(x - at) < 0.75 && y >= lo - 13 && y <= hi + 13 : Math.abs(y - at) < 0.75 && x >= lo - 13 && x <= hi + 13) { if (vertical) {p[k] = x + d;} else {p[k + 1] = y + d;} } } return { c: c.c, p }; }) as Cmd[];
+        const mp = flatten(moved, FLAT);
+        const a2 = analyzeRoute({ ...e, cmds: moved }, index, mp);
+        const cur = best ?? { cmds, pts, an };
+        if (foreign(a2) < foreign(cur.an) && a2.hits.length <= cur.an.hits.length && a2.length <= an.length * 1.05) {best = { cmds: moved, pts: mp, an: a2 };}
+      }
+    }
+    if (!best) {continue;}
+    yield "border";
+    const xa = { n: 0 }, xb = { n: 0 };
+    yield* grid.crossedSteps(best.pts, e.id, xa);
+    yield* grid.crossedSteps(pts, e.id, xb);
+    const ok = xa.n <= xb.n;
+    if (ok) { final.set(e.id, best.cmds); yield* grid.setSteps(e.id, best.pts); }
+    outcomes.push({ id: e.id, applied: ok, reason: ok ? null : "more crossings" });
+  }
+}
+

@@ -1,0 +1,508 @@
+{
+ "graph": "demo-d2",
+ "role": "tuning",
+ "classes": [
+  {
+   "id": "3/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574",
+   "members": 2
+  },
+  {
+   "id": "-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67",
+   "members": 2
+  },
+  {
+   "id": "e-audit/docs/demo-workspace/src/orders/orderRepository.ts:41",
+   "members": 2
+  }
+ ],
+ "runs": {
+  "1": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 3390,
+    "height": 3210,
+    "area": 10881900,
+    "aspect": 1.056,
+    "fitZoom": 0.472,
+    "tallestClass": 236,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 31,
+     "crossings": 390,
+     "overlap": 29057,
+     "length": 83952,
+     "p95": 2886,
+     "corners": 74,
+     "bends": 21,
+     "ownRowHits": 4,
+     "routesThroughOwnRows": 3,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 19,
+     "crossings": 353,
+     "overlap": 28729,
+     "length": 87693,
+     "p95": 3197,
+     "corners": 101,
+     "bends": 72,
+     "ownRowHits": 1,
+     "routesThroughOwnRows": 1,
+     "routeMs": 19
+    }
+   },
+   "S1": {
+    "twoColumn": 3,
+    "twoColumnIds": [
+     "3/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574",
+     "-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67",
+     "e-audit/docs/demo-workspace/src/orders/orderRepository.ts:41"
+    ],
+    "width": 3390,
+    "height": 3082,
+    "area": 10447980,
+    "aspect": 1.1,
+    "fitZoom": 0.472,
+    "tallestClass": 172,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 30,
+     "crossings": 425,
+     "overlap": 33001,
+     "length": 88206,
+     "p95": 2915,
+     "corners": 92,
+     "bends": 21,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 12,
+     "crossings": 379,
+     "overlap": 33826,
+     "length": 93595,
+     "p95": 3043,
+     "corners": 125,
+     "bends": 110,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 24
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67"
+    ],
+    "width": 3390,
+    "height": 3210,
+    "area": 10881900,
+    "aspect": 1.056,
+    "fitZoom": 0.472,
+    "tallestClass": 236,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 0,
+    "R0": {
+     "through": 34,
+     "crossings": 392,
+     "overlap": 29320,
+     "length": 83159,
+     "p95": 2886,
+     "corners": 76,
+     "bends": 16,
+     "ownRowHits": 1,
+     "routesThroughOwnRows": 1,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 17,
+     "crossings": 363,
+     "overlap": 27361,
+     "length": 87273,
+     "p95": 3197,
+     "corners": 99,
+     "bends": 83,
+     "ownRowHits": 1,
+     "routesThroughOwnRows": 1,
+     "routeMs": 21
+    }
+   }
+  },
+  "0.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 2706,
+    "height": 3928,
+    "area": 10629168,
+    "aspect": 0.689,
+    "fitZoom": 0.5913,
+    "tallestClass": 236,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 35,
+     "crossings": 332,
+     "overlap": 28702,
+     "length": 84762,
+     "p95": 3026,
+     "corners": 74,
+     "bends": 15,
+     "ownRowHits": 2,
+     "routesThroughOwnRows": 2,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 23,
+     "crossings": 318,
+     "overlap": 34219,
+     "length": 89171,
+     "p95": 3135,
+     "corners": 102,
+     "bends": 75,
+     "ownRowHits": 1,
+     "routesThroughOwnRows": 1,
+     "routeMs": 22
+    }
+   },
+   "S1": {
+    "twoColumn": 3,
+    "twoColumnIds": [
+     "3/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574",
+     "-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67",
+     "e-audit/docs/demo-workspace/src/orders/orderRepository.ts:41"
+    ],
+    "width": 2706,
+    "height": 3800,
+    "area": 10282800,
+    "aspect": 0.712,
+    "fitZoom": 0.5913,
+    "tallestClass": 172,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 31,
+     "crossings": 374,
+     "overlap": 32359,
+     "length": 90284,
+     "p95": 3043,
+     "corners": 90,
+     "bends": 21,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 13,
+     "crossings": 354,
+     "overlap": 35310,
+     "length": 96571,
+     "p95": 3043,
+     "corners": 127,
+     "bends": 112,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 23
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67"
+    ],
+    "width": 2706,
+    "height": 3928,
+    "area": 10629168,
+    "aspect": 0.689,
+    "fitZoom": 0.5913,
+    "tallestClass": 236,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 0,
+    "R0": {
+     "through": 34,
+     "crossings": 344,
+     "overlap": 28871,
+     "length": 85266,
+     "p95": 3199,
+     "corners": 74,
+     "bends": 16,
+     "ownRowHits": 1,
+     "routesThroughOwnRows": 1,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 18,
+     "crossings": 335,
+     "overlap": 28695,
+     "length": 90310,
+     "p95": 3197,
+     "corners": 102,
+     "bends": 82,
+     "ownRowHits": 1,
+     "routesThroughOwnRows": 1,
+     "routeMs": 21
+    }
+   }
+  },
+  "1.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 4296,
+    "height": 2610,
+    "area": 11212560,
+    "aspect": 1.646,
+    "fitZoom": 0.3724,
+    "tallestClass": 236,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 26,
+     "crossings": 431,
+     "overlap": 29759,
+     "length": 88932,
+     "p95": 3114,
+     "corners": 69,
+     "bends": 27,
+     "ownRowHits": 7,
+     "routesThroughOwnRows": 5,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 7,
+     "crossings": 399,
+     "overlap": 39198,
+     "length": 96844,
+     "p95": 3167,
+     "corners": 107,
+     "bends": 113,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 16
+    }
+   },
+   "S1": {
+    "twoColumn": 3,
+    "twoColumnIds": [
+     "3/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574",
+     "-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67",
+     "e-audit/docs/demo-workspace/src/orders/orderRepository.ts:41"
+    ],
+    "width": 4245,
+    "height": 2560,
+    "area": 10867200,
+    "aspect": 1.658,
+    "fitZoom": 0.3769,
+    "tallestClass": 172,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 26,
+     "crossings": 331,
+     "overlap": 27558,
+     "length": 80503,
+     "p95": 2622,
+     "corners": 80,
+     "bends": 23,
+     "ownRowHits": 1,
+     "routesThroughOwnRows": 1,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 7,
+     "crossings": 319,
+     "overlap": 33215,
+     "length": 86614,
+     "p95": 3150,
+     "corners": 115,
+     "bends": 109,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 15
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "e-audit/docs/demo-workspace/src/orders/orderRepository.ts:41"
+    ],
+    "width": 4364,
+    "height": 2624,
+    "area": 11451136,
+    "aspect": 1.663,
+    "fitZoom": 0.3666,
+    "tallestClass": 236,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.2,
+    "layoutMs": 0,
+    "R0": {
+     "through": 29,
+     "crossings": 377,
+     "overlap": 27809,
+     "length": 80154,
+     "p95": 2589,
+     "corners": 74,
+     "bends": 16,
+     "ownRowHits": 5,
+     "routesThroughOwnRows": 4,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 8,
+     "crossings": 351,
+     "overlap": 36802,
+     "length": 86958,
+     "p95": 2993,
+     "corners": 108,
+     "bends": 102,
+     "ownRowHits": 1,
+     "routesThroughOwnRows": 1,
+     "routeMs": 15
+    }
+   }
+  },
+  "2.4": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 4862,
+    "height": 2166,
+    "area": 10531092,
+    "aspect": 2.245,
+    "fitZoom": 0.3078,
+    "tallestClass": 236,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 24,
+     "crossings": 440,
+     "overlap": 33320,
+     "length": 90291,
+     "p95": 3474,
+     "corners": 67,
+     "bends": 27,
+     "ownRowHits": 7,
+     "routesThroughOwnRows": 5,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 9,
+     "crossings": 425,
+     "overlap": 39695,
+     "length": 97156,
+     "p95": 3733,
+     "corners": 103,
+     "bends": 97,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 15
+    }
+   },
+   "S1": {
+    "twoColumn": 3,
+    "twoColumnIds": [
+     "3/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574",
+     "-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67",
+     "e-audit/docs/demo-workspace/src/orders/orderRepository.ts:41"
+    ],
+    "width": 5304,
+    "height": 2038,
+    "area": 10809552,
+    "aspect": 2.603,
+    "fitZoom": 0.3017,
+    "tallestClass": 172,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 0,
+    "R0": {
+     "through": 24,
+     "crossings": 388,
+     "overlap": 38197,
+     "length": 99070,
+     "p95": 3460,
+     "corners": 75,
+     "bends": 32,
+     "ownRowHits": 4,
+     "routesThroughOwnRows": 2,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 8,
+     "crossings": 399,
+     "overlap": 39392,
+     "length": 104115,
+     "p95": 3861,
+     "corners": 111,
+     "bends": 104,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 21
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "e-audit/docs/demo-workspace/src/orders/orderRepository.ts:41"
+    ],
+    "width": 5083,
+    "height": 2166,
+    "area": 11009778,
+    "aspect": 2.347,
+    "fitZoom": 0.3078,
+    "tallestClass": 236,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 0,
+    "R0": {
+     "through": 26,
+     "crossings": 443,
+     "overlap": 34866,
+     "length": 93871,
+     "p95": 3474,
+     "corners": 64,
+     "bends": 23,
+     "ownRowHits": 6,
+     "routesThroughOwnRows": 4,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 11,
+     "crossings": 435,
+     "overlap": 41756,
+     "length": 99602,
+     "p95": 3861,
+     "corners": 101,
+     "bends": 91,
+     "ownRowHits": 0,
+     "routesThroughOwnRows": 0,
+     "routeMs": 19
+    }
+   }
+  }
+ }
+}

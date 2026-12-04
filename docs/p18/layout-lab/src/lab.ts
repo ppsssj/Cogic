@@ -477,12 +477,14 @@ export function boxCenters(boxes: Map<string, LayoutBox>): Centers { const m: Ce
 // ---------------------------------------------------------------------------------------------------------------
 
 /** Member row insets measured in P18-A (world px): rows start 42 px from the card's left, end 13 px from its right. */
-const ROW_LEFT = 42, ROW_RIGHT = 13, HANDLE = 4;
+const ROW_LEFT = 42, ROW_RIGHT = 13, HANDLE = 4, CARD_GAP_LEFT = 14;
 const GROUP_HEADER_W = 220, GROUP_HEADER_H = 46;
 
 export type Drawn = { id: string; source: string; target: string; kind: Kind; sourceHandle: string; targetHandle: string; members: string[]; cmds: Cmd[] };
 
-export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, files: ReadonlySet<string>, foldersC: ReadonlySet<string>, root: string): Drawn[] {
+/** P18-C3C Phase 3: `twoCol` = class cards drawn with two member columns (declaration order: left column top-down, then
+ * right); a left-column row's relations use its LEFT border, a right-column row's its RIGHT border (in and out). */
+export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, files: ReadonlySet<string>, foldersC: ReadonlySet<string>, root: string, twoCol?: ReadonlySet<string>): Drawn[] {
   const proj = projectEdges(graph, files, foldersC, root);
   const rows = new Map<string, { card: string; index: number }>();
   const childCount = new Map<string, number>();
@@ -501,6 +503,11 @@ export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, 
     const m = handle.match(/^(in|out)-child-(right-)?(.+)$/);
     if (m) {
       const r = rows.get(m[3]); if (!r) return null;
+      if (twoCol?.has(nodeId)) {
+        const half = Math.ceil((childCount.get(nodeId) ?? 0) / 2), col = r.index < half ? 0 : 1, ri = col ? r.index - half : r.index;
+        const y2 = b.y + CLASS_ROWS.firstTop + ri * CLASS_ROWS.pitch + CLASS_ROWS.rowHeight / 2;
+        return { x: col ? b.x + b.w - ROW_RIGHT + HANDLE : b.x + ROW_LEFT - HANDLE, y: y2, pos: col ? "right" : "left", member: true };
+      }
       const y = b.y + CLASS_ROWS.firstTop + r.index * CLASS_ROWS.pitch + CLASS_ROWS.rowHeight / 2;
       const right = m[1] === "out" || Boolean(m[2]);
       return { x: right ? b.x + b.w - ROW_RIGHT + HANDLE : b.x + ROW_LEFT - HANDLE, y, pos: right ? "right" : "left", member: true };
@@ -520,7 +527,8 @@ export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, 
   const seg = new Map<string, Array<{ i: number; end: "s" | "t"; key: number; id: string }>>();
   ends.forEach(({ e, sHandle, tHandle }, i) => {
     for (const [end, node, h, other, oh] of [["s", e.source, sHandle, e.target, tHandle], ["t", e.target, tHandle, e.source, sHandle]] as const) {
-      const s = sideOf(h); if (!s) continue;
+      let s = sideOf(h); if (!s) continue;
+      if (twoCol?.has(node) && s.startsWith("row:")) { const pp = point(node, h); if (pp) s = s.replace(/:(left|right)$/, `:${pp.pos}`); }
       const k = `${node}|${s}`; (seg.get(k) ?? seg.set(k, []).get(k)!).push({ i, end, key: point(other, oh)?.y ?? 0, id: e.id });
     }
   });
@@ -536,7 +544,21 @@ export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, 
     const sb = boxes.get(e.source)!, tb = boxes.get(e.target)!;
     const se: RouteEnd = { x: s.x, y: s.y, pos: s.pos as Side, dy: dy[i].s || undefined, exitX: !sameCard && s.member ? exitXFor(sb.x, sb.w, s.pos as Side) : undefined };
     const te: RouteEnd = { x: t.x, y: t.y, pos: t.pos as Side, dy: dy[i].t || undefined, exitX: !sameCard && t.member ? exitXFor(tb.x, tb.w, t.pos as Side) : undefined };
-    const r = routeEdgeCommands(se, te, { kind: e.kind === "dataflow" ? "smoothstep" : "bezier", lane: 0, sameCardX: lane.has(i) ? sameCardXFor(sb.x, sb.w, lane.get(i)!) : undefined });
+    let r = routeEdgeCommands(se, te, { kind: e.kind === "dataflow" ? "smoothstep" : "bezier", lane: 0, sameCardX: lane.has(i) ? sameCardXFor(sb.x, sb.w, lane.get(i)!) : undefined });
+    if (sameCard && twoCol?.has(e.source) && (s.pos === "left" || t.pos === "left")) {
+      const L = lane.get(i) ?? 0;
+      if (s.pos === "left" && t.pos === "left") {
+        // mirrored bracket on the left border
+        const m2 = routeEdgeCommands({ ...se, x: -se.x, pos: "right" }, { ...te, x: -te.x, pos: "right" }, { kind: "bezier", lane: 0, sameCardX: -(sb.x - CARD_GAP_LEFT - L * 10) });
+        r = { ...m2, cmds: m2.cmds.map((c) => ({ c: c.c, p: c.p.map((v, k) => (k % 2 === 0 ? -v : v)) })) as Cmd[] };
+      } else {
+        // across the columns: out of the left border, over the card top, into the right border (never through rows)
+        const a = s.pos === "left" ? s : t, c = s.pos === "left" ? t : s, top = sb.y - 14 - L * 10, xl = sb.x - CARD_GAP_LEFT - L * 10, xr = sb.x + sb.w + CARD_GAP_LEFT + L * 10;
+        const poly = [{ x: a.x, y: a.y }, { x: xl, y: a.y }, { x: xl, y: top }, { x: xr, y: top }, { x: xr, y: c.y }, { x: c.x, y: c.y }];
+        const pts = s.pos === "left" ? poly : poly.reverse();
+        r = { ...r, cmds: [{ c: "M", p: [pts[0].x, pts[0].y] }, ...pts.slice(1).map((p) => ({ c: "L", p: [p.x, p.y] }))] as Cmd[] };
+      }
+    }
     out.push({ id: e.id, source: e.source, target: e.target, kind: e.kind, sourceHandle: sHandle, targetHandle: tHandle, members: e.members.map((m) => m.id), cmds: r.cmds });
   });
   return out;

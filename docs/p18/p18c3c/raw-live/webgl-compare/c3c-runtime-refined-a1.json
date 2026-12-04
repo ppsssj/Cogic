@@ -1,0 +1,1171 @@
+{
+  "mode": "runtime",
+  "renderer": "default",
+  "depth": "2",
+  "file": "src/server.js",
+  "workspace": "C:\\dev\\p13\\p17-data\\g2a-runtime-fixture",
+  "runs": [],
+  "runtime": {
+    "paused": {
+      "frame": {
+        "id": 0,
+        "name": "global.compute",
+        "sourceName": "src/server.js",
+        "filePath": "c:\\dev\\p13\\p17-data\\g2a-runtime-fixture\\src\\server.js",
+        "line": 7,
+        "column": 2
+      },
+      "selected": [
+        "src",
+        "server.js",
+        "add()",
+        "compute()"
+      ],
+      "semantic": {
+        "enabled": true,
+        "suspended": "runtime",
+        "mode": "auto",
+        "lod": "folder",
+        "applied": null,
+        "source": "webgl",
+        "zoom": 0.16320781644249824,
+        "transitions": 2,
+        "appliedChanges": 4,
+        "ignoredZooms": 1,
+        "lastPublishMs": 0.10000014305114746,
+        "lastChangeAt": 12331.399999856949,
+        "recent": [
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1389536387998573,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1571899875920963,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.171672488444246,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1823462780028726,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1898582967519928,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.194816963917321,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1978466706858746,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1993813876294834,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1999349298594413,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.2,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.0160943748350326,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.8603731488094964,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.7285169306370282,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.6168682959936399,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.5223303379776745,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.44228076518733034,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.37449916467048355,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.3171054121684141,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.2685075212783917,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.2273574849765597,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.1925138846344356,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.1630102293789087,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.1630147784883591,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.16320781644249824,
+            "lod": "folder"
+          }
+        ],
+        "attribute": null
+      },
+      "projection": {
+        "level": null,
+        "codeNodes": 4
+      },
+      "secondaryHidden": 0,
+      "focus": {
+        "applied": false,
+        "paused": true
+      }
+    },
+    "stepped": {
+      "frame": {
+        "id": 11,
+        "name": "global.compute",
+        "sourceName": "src/server.js",
+        "filePath": "c:\\dev\\p13\\p17-data\\g2a-runtime-fixture\\src\\server.js",
+        "line": 8,
+        "column": 18
+      },
+      "selected": [
+        "src",
+        "server.js",
+        "add()",
+        "compute()"
+      ],
+      "semantic": {
+        "enabled": true,
+        "suspended": "runtime",
+        "mode": "auto",
+        "lod": "symbol",
+        "applied": null,
+        "source": "webgl",
+        "zoom": 1.1705834398226465,
+        "transitions": 4,
+        "appliedChanges": 4,
+        "ignoredZooms": 1,
+        "lastPublishMs": 0.10000014305114746,
+        "lastChangeAt": 12331.399999856949,
+        "recent": [
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.201703857755142,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.21778770954244653,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.23816322339300217,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.26248371536595505,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.29199533725482124,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.3264336603958441,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.3665540135249924,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.4121950860038399,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.4655762595676878,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.5253458773912596,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.5933894541325623,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.6685251336313615,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.7470598354704803,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.81684708466232,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.8797758301465884,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.9347859974596415,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.9831052739051671,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.0246962756194677,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.0618094915405785,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.0922563825867966,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1184342624002526,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1397551896016507,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1571782043761656,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1705834398226465,
+            "lod": "symbol"
+          }
+        ],
+        "attribute": null
+      },
+      "projection": {
+        "level": null,
+        "codeNodes": 4
+      },
+      "secondaryHidden": 0,
+      "focus": {
+        "applied": false,
+        "paused": true
+      }
+    },
+    "nodes": 1,
+    "g2": {
+      "vars": {
+        "cards": 5,
+        "names": [
+          "LOCAL input",
+          "LOCAL sum",
+          "LOCAL this",
+          "ARG add",
+          "ARG compute"
+        ]
+      },
+      "pinned": 1,
+      "stepInto": {
+        "line": 2,
+        "selected": [
+          "src",
+          "server.js",
+          "add()",
+          "scale()"
+        ]
+      },
+      "continued": {
+        "state": "inactive",
+        "line": null
+      }
+    },
+    "g2a": {
+      "stopLine": 8,
+      "lineText": "const r2Local = scale(sum, 2);",
+      "callOnLine": true,
+      "into": {
+        "via": "F11",
+        "frame": {
+          "id": 22,
+          "name": "global.scale",
+          "sourceName": "src/server.js",
+          "filePath": "c:\\dev\\p13\\p17-data\\g2a-runtime-fixture\\src\\server.js",
+          "line": 2,
+          "column": 17
+        },
+        "selected": [
+          "src",
+          "server.js",
+          "add()",
+          "scale()"
+        ],
+        "varsBefore": [
+          "LOCAL input",
+          "LOCAL sum",
+          "LOCAL this",
+          "ARG add",
+          "ARG compute"
+        ],
+        "varsInto": [
+          "LOCAL factor",
+          "LOCAL this",
+          "LOCAL value",
+          "ARG add",
+          "ARG compute"
+        ]
+      },
+      "out": {
+        "via": "Shift+F11",
+        "frame": {
+          "id": 34,
+          "name": "global.compute",
+          "sourceName": "src/server.js",
+          "filePath": "c:\\dev\\p13\\p17-data\\g2a-runtime-fixture\\src\\server.js",
+          "line": 9,
+          "column": 17
+        },
+        "selected": [
+          "src",
+          "server.js",
+          "add()",
+          "compute()"
+        ]
+      },
+      "expected": "scale",
+      "focus": {
+        "before": {
+          "applied": true,
+          "paused": false,
+          "nodes": [
+            "function:c:/dev/p13/p17-data/g2a-runtime-fixture/src/server.js:0"
+          ],
+          "edges": []
+        },
+        "paused": {
+          "applied": false,
+          "paused": true
+        },
+        "ended": {
+          "applied": true,
+          "paused": false,
+          "nodes": [
+            "function:c:/dev/p13/p17-data/g2a-runtime-fixture/src/server.js:0"
+          ],
+          "edges": []
+        }
+      }
+    },
+    "semantic": {
+      "before": {
+        "selected": [
+          "src"
+        ],
+        "semantic": {
+          "enabled": true,
+          "suspended": null,
+          "mode": "auto",
+          "lod": "folder",
+          "applied": "folder",
+          "source": "webgl",
+          "zoom": 0.1630102293789087,
+          "transitions": 2,
+          "appliedChanges": 3,
+          "ignoredZooms": 1,
+          "lastPublishMs": 0.40000009536743164,
+          "lastChangeAt": 9984.099999904633,
+          "recent": [
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.0875587951743628,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.1158542887306186,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.1389536387998573,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.1571899875920963,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.171672488444246,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.1823462780028726,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.1898582967519928,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.194816963917321,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.1978466706858746,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.1993813876294834,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.1999349298594413,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.2,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 1.0160943748350326,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.8603731488094964,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.7285169306370282,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.6168682959936399,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.5223303379776745,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.44228076518733034,
+              "lod": "symbol"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.37449916467048355,
+              "lod": "file"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.3171054121684141,
+              "lod": "file"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.2685075212783917,
+              "lod": "file"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.2273574849765597,
+              "lod": "file"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.1925138846344356,
+              "lod": "folder"
+            },
+            {
+              "via": "zoom",
+              "source": "webgl",
+              "zoom": 0.1630102293789087,
+              "lod": "folder"
+            }
+          ],
+          "attribute": "folder"
+        },
+        "projection": {
+          "level": "folder",
+          "codeNodes": 0
+        },
+        "secondaryHidden": 0,
+        "focus": {
+          "applied": true,
+          "paused": false
+        }
+      },
+      "paused": {
+        "enabled": true,
+        "suspended": "runtime",
+        "mode": "auto",
+        "lod": "folder",
+        "applied": null,
+        "source": "webgl",
+        "zoom": 0.16320781644249824,
+        "transitions": 2,
+        "appliedChanges": 4,
+        "ignoredZooms": 1,
+        "lastPublishMs": 0.10000014305114746,
+        "lastChangeAt": 12331.399999856949,
+        "recent": [
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1389536387998573,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1571899875920963,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.171672488444246,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1823462780028726,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1898582967519928,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.194816963917321,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1978466706858746,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1993813876294834,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1999349298594413,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.2,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.0160943748350326,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.8603731488094964,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.7285169306370282,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.6168682959936399,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.5223303379776745,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.44228076518733034,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.37449916467048355,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.3171054121684141,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.2685075212783917,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.2273574849765597,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.1925138846344356,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.1630102293789087,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.1630147784883591,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.16320781644249824,
+            "lod": "folder"
+          }
+        ],
+        "attribute": null
+      },
+      "stepped": {
+        "enabled": true,
+        "suspended": "runtime",
+        "mode": "auto",
+        "lod": "symbol",
+        "applied": null,
+        "source": "webgl",
+        "zoom": 1.1705834398226465,
+        "transitions": 4,
+        "appliedChanges": 4,
+        "ignoredZooms": 1,
+        "lastPublishMs": 0.10000014305114746,
+        "lastChangeAt": 12331.399999856949,
+        "recent": [
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.201703857755142,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.21778770954244653,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.23816322339300217,
+            "lod": "folder"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.26248371536595505,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.29199533725482124,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.3264336603958441,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.3665540135249924,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.4121950860038399,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.4655762595676878,
+            "lod": "file"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.5253458773912596,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.5933894541325623,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.6685251336313615,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.7470598354704803,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.81684708466232,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.8797758301465884,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.9347859974596415,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.9831052739051671,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.0246962756194677,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.0618094915405785,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.0922563825867966,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1184342624002526,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1397551896016507,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1571782043761656,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1705834398226465,
+            "lod": "symbol"
+          }
+        ],
+        "attribute": null
+      },
+      "ended": {
+        "enabled": true,
+        "suspended": null,
+        "mode": "auto",
+        "lod": "folder",
+        "applied": "folder",
+        "source": "webgl",
+        "zoom": 0.1630102293789087,
+        "transitions": 5,
+        "appliedChanges": 10,
+        "ignoredZooms": 1,
+        "lastPublishMs": 0,
+        "lastChangeAt": 16387.39999985695,
+        "recent": [
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1795366960605524,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1812611616708404,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1854291796316452,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1876121672024056,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1895434946468875,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.191282343595436,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.192816872471423,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.194159851279401,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.195311192240141,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1963222387095438,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1971579799395635,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.197864055676509,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1984360979203554,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1988956334131955,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1992549814958693,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1995236650292596,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1997184644480658,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.199853823599305,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1999368865417115,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.199980087686161,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1999970174654868,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.1999999952205296,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 1.2,
+            "lod": "symbol"
+          },
+          {
+            "via": "zoom",
+            "source": "webgl",
+            "zoom": 0.1630102293789087,
+            "lod": "folder"
+          }
+        ],
+        "attribute": "folder"
+      },
+      "projection": {
+        "before": {
+          "level": "folder",
+          "codeNodes": 0
+        },
+        "paused": {
+          "level": null,
+          "codeNodes": 4
+        },
+        "stepped": {
+          "level": null,
+          "codeNodes": 4
+        },
+        "ended": {
+          "level": "folder",
+          "codeNodes": 0
+        }
+      },
+      "secondaryHidden": {
+        "paused": 0,
+        "stepped": 0,
+        "ended": 0
+      }
+    },
+    "semanticOk": true
+  },
+  "minFreeMiB": 1276,
+  "ok": true
+}

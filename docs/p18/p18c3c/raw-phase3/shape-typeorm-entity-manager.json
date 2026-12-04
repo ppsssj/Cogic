@@ -1,0 +1,500 @@
+{
+ "graph": "typeorm-entity-manager",
+ "role": "holdout-c3a2",
+ "classes": [
+  {
+   "id": "rm/packages/typeorm/src/entity-manager/EntityManager.ts:2576",
+   "members": 48
+  },
+  {
+   "id": "m/packages/typeorm/src/entity-manager/EntityManager.ts:29959",
+   "members": 2
+  }
+ ],
+ "runs": {
+  "1": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 8322,
+    "height": 7049,
+    "area": 58661778,
+    "aspect": 1.181,
+    "fitZoom": 0.1923,
+    "tallestClass": 3203,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 232,
+     "crossings": 27831,
+     "overlap": 834578,
+     "length": 1886789,
+     "p95": 6202,
+     "corners": 781,
+     "bends": 174,
+     "ownRowHits": 810,
+     "routesThroughOwnRows": 223,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 194,
+     "crossings": 27457,
+     "overlap": 941568,
+     "length": 1927278,
+     "p95": 6591,
+     "corners": 853,
+     "bends": 356,
+     "ownRowHits": 758,
+     "routesThroughOwnRows": 204,
+     "routeMs": 1513
+    }
+   },
+   "S1": {
+    "twoColumn": 2,
+    "twoColumnIds": [
+     "rm/packages/typeorm/src/entity-manager/EntityManager.ts:2576",
+     "m/packages/typeorm/src/entity-manager/EntityManager.ts:29959"
+    ],
+    "width": 6935,
+    "height": 7413,
+    "area": 51409155,
+    "aspect": 0.936,
+    "fitZoom": 0.2158,
+    "tallestClass": 1655,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 328,
+     "crossings": 31717,
+     "overlap": 763930,
+     "length": 1672625,
+     "p95": 6833,
+     "corners": 628,
+     "bends": 242,
+     "ownRowHits": 569,
+     "routesThroughOwnRows": 113,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 237,
+     "crossings": 29897,
+     "overlap": 933543,
+     "length": 1743889,
+     "p95": 6880,
+     "corners": 828,
+     "bends": 723,
+     "ownRowHits": 258,
+     "routesThroughOwnRows": 57,
+     "routeMs": 1441
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "rm/packages/typeorm/src/entity-manager/EntityManager.ts:2576"
+    ],
+    "width": 6935,
+    "height": 7413,
+    "area": 51409155,
+    "aspect": 0.936,
+    "fitZoom": 0.2158,
+    "tallestClass": 1655,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.4,
+    "layoutMs": 2,
+    "R0": {
+     "through": 328,
+     "crossings": 31717,
+     "overlap": 763930,
+     "length": 1672625,
+     "p95": 6833,
+     "corners": 628,
+     "bends": 242,
+     "ownRowHits": 569,
+     "routesThroughOwnRows": 113,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 237,
+     "crossings": 29897,
+     "overlap": 933543,
+     "length": 1743889,
+     "p95": 6880,
+     "corners": 828,
+     "bends": 723,
+     "ownRowHits": 258,
+     "routesThroughOwnRows": 57,
+     "routeMs": 2253
+    }
+   }
+  },
+  "0.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 7598,
+    "height": 7917,
+    "area": 60153366,
+    "aspect": 0.96,
+    "fitZoom": 0.2106,
+    "tallestClass": 3203,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 18,
+    "R0": {
+     "through": 236,
+     "crossings": 32544,
+     "overlap": 867531,
+     "length": 1861832,
+     "p95": 6666,
+     "corners": 782,
+     "bends": 178,
+     "ownRowHits": 989,
+     "routesThroughOwnRows": 228,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 203,
+     "crossings": 32252,
+     "overlap": 962080,
+     "length": 1905146,
+     "p95": 6677,
+     "corners": 858,
+     "bends": 363,
+     "ownRowHits": 932,
+     "routesThroughOwnRows": 206,
+     "routeMs": 1651
+    }
+   },
+   "S1": {
+    "twoColumn": 2,
+    "twoColumnIds": [
+     "rm/packages/typeorm/src/entity-manager/EntityManager.ts:2576",
+     "m/packages/typeorm/src/entity-manager/EntityManager.ts:29959"
+    ],
+    "width": 6595,
+    "height": 8281,
+    "area": 54613195,
+    "aspect": 0.796,
+    "fitZoom": 0.2426,
+    "tallestClass": 1655,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 2,
+    "R0": {
+     "through": 346,
+     "crossings": 29473,
+     "overlap": 777713,
+     "length": 1662481,
+     "p95": 7361,
+     "corners": 628,
+     "bends": 242,
+     "ownRowHits": 628,
+     "routesThroughOwnRows": 110,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 263,
+     "crossings": 27879,
+     "overlap": 893378,
+     "length": 1718315,
+     "p95": 7434,
+     "corners": 815,
+     "bends": 674,
+     "ownRowHits": 516,
+     "routesThroughOwnRows": 79,
+     "routeMs": 1559
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "rm/packages/typeorm/src/entity-manager/EntityManager.ts:2576"
+    ],
+    "width": 6595,
+    "height": 8281,
+    "area": 54613195,
+    "aspect": 0.796,
+    "fitZoom": 0.2426,
+    "tallestClass": 1655,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.3,
+    "layoutMs": 2,
+    "R0": {
+     "through": 346,
+     "crossings": 29473,
+     "overlap": 777713,
+     "length": 1662481,
+     "p95": 7361,
+     "corners": 628,
+     "bends": 242,
+     "ownRowHits": 628,
+     "routesThroughOwnRows": 110,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 263,
+     "crossings": 27879,
+     "overlap": 893378,
+     "length": 1718315,
+     "p95": 7434,
+     "corners": 815,
+     "bends": 674,
+     "ownRowHits": 516,
+     "routesThroughOwnRows": 79,
+     "routeMs": 1582
+    }
+   }
+  },
+  "1.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 10134,
+    "height": 6967,
+    "area": 70603578,
+    "aspect": 1.455,
+    "fitZoom": 0.1435,
+    "tallestClass": 3203,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 3,
+    "R0": {
+     "through": 266,
+     "crossings": 28400,
+     "overlap": 939855,
+     "length": 2038413,
+     "p95": 6947,
+     "corners": 767,
+     "bends": 156,
+     "ownRowHits": 730,
+     "routesThroughOwnRows": 215,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 224,
+     "crossings": 27999,
+     "overlap": 1076043,
+     "length": 2090057,
+     "p95": 7087,
+     "corners": 844,
+     "bends": 345,
+     "ownRowHits": 685,
+     "routesThroughOwnRows": 196,
+     "routeMs": 1546
+    }
+   },
+   "S1": {
+    "twoColumn": 2,
+    "twoColumnIds": [
+     "rm/packages/typeorm/src/entity-manager/EntityManager.ts:2576",
+     "m/packages/typeorm/src/entity-manager/EntityManager.ts:29959"
+    ],
+    "width": 9381,
+    "height": 6809,
+    "area": 63875229,
+    "aspect": 1.378,
+    "fitZoom": 0.1469,
+    "tallestClass": 1655,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 319,
+     "crossings": 29059,
+     "overlap": 799897,
+     "length": 1772300,
+     "p95": 6838,
+     "corners": 583,
+     "bends": 214,
+     "ownRowHits": 496,
+     "routesThroughOwnRows": 111,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 210,
+     "crossings": 24431,
+     "overlap": 1048665,
+     "length": 1858878,
+     "p95": 8433,
+     "corners": 775,
+     "bends": 706,
+     "ownRowHits": 261,
+     "routesThroughOwnRows": 65,
+     "routeMs": 1380
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "rm/packages/typeorm/src/entity-manager/EntityManager.ts:2576"
+    ],
+    "width": 9381,
+    "height": 6809,
+    "area": 63875229,
+    "aspect": 1.378,
+    "fitZoom": 0.1469,
+    "tallestClass": 1655,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.2,
+    "layoutMs": 1,
+    "R0": {
+     "through": 319,
+     "crossings": 29059,
+     "overlap": 799897,
+     "length": 1772300,
+     "p95": 6838,
+     "corners": 583,
+     "bends": 214,
+     "ownRowHits": 496,
+     "routesThroughOwnRows": 111,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 210,
+     "crossings": 24431,
+     "overlap": 1048665,
+     "length": 1858878,
+     "p95": 8433,
+     "corners": 775,
+     "bends": 706,
+     "ownRowHits": 261,
+     "routesThroughOwnRows": 65,
+     "routeMs": 1368
+    }
+   }
+  },
+  "2.4": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 12466,
+    "height": 6147,
+    "area": 76628502,
+    "aspect": 2.028,
+    "fitZoom": 0.1085,
+    "tallestClass": 3203,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 263,
+     "crossings": 27987,
+     "overlap": 1017912,
+     "length": 2229545,
+     "p95": 7360,
+     "corners": 769,
+     "bends": 158,
+     "ownRowHits": 749,
+     "routesThroughOwnRows": 223,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 230,
+     "crossings": 27683,
+     "overlap": 1136043,
+     "length": 2271353,
+     "p95": 7463,
+     "corners": 841,
+     "bends": 329,
+     "ownRowHits": 656,
+     "routesThroughOwnRows": 198,
+     "routeMs": 1734
+    }
+   },
+   "S1": {
+    "twoColumn": 2,
+    "twoColumnIds": [
+     "rm/packages/typeorm/src/entity-manager/EntityManager.ts:2576",
+     "m/packages/typeorm/src/entity-manager/EntityManager.ts:29959"
+    ],
+    "width": 10770,
+    "height": 5989,
+    "area": 64501530,
+    "aspect": 1.798,
+    "fitZoom": 0.1113,
+    "tallestClass": 1655,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 323,
+     "crossings": 29262,
+     "overlap": 735378,
+     "length": 1767752,
+     "p95": 5978,
+     "corners": 611,
+     "bends": 205,
+     "ownRowHits": 533,
+     "routesThroughOwnRows": 120,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 252,
+     "crossings": 27266,
+     "overlap": 918369,
+     "length": 1824299,
+     "p95": 6377,
+     "corners": 767,
+     "bends": 560,
+     "ownRowHits": 337,
+     "routesThroughOwnRows": 71,
+     "routeMs": 1315
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "rm/packages/typeorm/src/entity-manager/EntityManager.ts:2576"
+    ],
+    "width": 10770,
+    "height": 5989,
+    "area": 64501530,
+    "aspect": 1.798,
+    "fitZoom": 0.1113,
+    "tallestClass": 1655,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 1,
+    "R0": {
+     "through": 323,
+     "crossings": 29262,
+     "overlap": 735378,
+     "length": 1767752,
+     "p95": 5978,
+     "corners": 611,
+     "bends": 205,
+     "ownRowHits": 533,
+     "routesThroughOwnRows": 120,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 252,
+     "crossings": 27266,
+     "overlap": 918369,
+     "length": 1824299,
+     "p95": 6377,
+     "corners": 767,
+     "bends": 560,
+     "ownRowHits": 337,
+     "routesThroughOwnRows": 71,
+     "routeMs": 1347
+    }
+   }
+  }
+ }
+}

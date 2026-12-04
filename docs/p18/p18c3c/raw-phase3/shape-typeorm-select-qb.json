@@ -1,0 +1,500 @@
+{
+ "graph": "typeorm-select-qb",
+ "role": "holdout-c3b",
+ "classes": [
+  {
+   "id": "ackages/typeorm/src/query-builder/SelectQueryBuilder.ts:3511",
+   "members": 92
+  },
+  {
+   "id": "ckages/typeorm/src/query-builder/SelectQueryBuilder.ts:69561",
+   "members": 1
+  },
+  {
+   "id": "kages/typeorm/src/query-builder/SelectQueryBuilder.ts:127808",
+   "members": 1
+  }
+ ],
+ "runs": {
+  "1": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 10818,
+    "height": 11087,
+    "area": 119939166,
+    "aspect": 0.976,
+    "fitZoom": 0.1443,
+    "tallestClass": 6041,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 367,
+     "crossings": 98116,
+     "overlap": 2493566,
+     "length": 4418126,
+     "p95": 9692,
+     "corners": 1452,
+     "bends": 534,
+     "ownRowHits": 1105,
+     "routesThroughOwnRows": 212,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 282,
+     "crossings": 89215,
+     "overlap": 2797274,
+     "length": 4559310,
+     "p95": 10606,
+     "corners": 1524,
+     "bends": 883,
+     "ownRowHits": 1053,
+     "routesThroughOwnRows": 202,
+     "routeMs": 1512
+    }
+   },
+   "S1": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "ackages/typeorm/src/query-builder/SelectQueryBuilder.ts:3511"
+    ],
+    "width": 9278,
+    "height": 8724,
+    "area": 80941272,
+    "aspect": 1.064,
+    "fitZoom": 0.1725,
+    "tallestClass": 3074,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 3,
+    "R0": {
+     "through": 403,
+     "crossings": 131345,
+     "overlap": 2243708,
+     "length": 4399427,
+     "p95": 14952,
+     "corners": 1662,
+     "bends": 760,
+     "ownRowHits": 963,
+     "routesThroughOwnRows": 76,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 283,
+     "crossings": 119829,
+     "overlap": 2590470,
+     "length": 4528343,
+     "p95": 14952,
+     "corners": 1868,
+     "bends": 1381,
+     "ownRowHits": 518,
+     "routesThroughOwnRows": 41,
+     "routeMs": 1128
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "ackages/typeorm/src/query-builder/SelectQueryBuilder.ts:3511"
+    ],
+    "width": 9278,
+    "height": 8724,
+    "area": 80941272,
+    "aspect": 1.064,
+    "fitZoom": 0.1725,
+    "tallestClass": 3074,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.2,
+    "layoutMs": 2,
+    "R0": {
+     "through": 403,
+     "crossings": 131345,
+     "overlap": 2243708,
+     "length": 4399427,
+     "p95": 14952,
+     "corners": 1662,
+     "bends": 760,
+     "ownRowHits": 963,
+     "routesThroughOwnRows": 76,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 283,
+     "crossings": 119829,
+     "overlap": 2590470,
+     "length": 4528343,
+     "p95": 14952,
+     "corners": 1868,
+     "bends": 1381,
+     "ownRowHits": 518,
+     "routesThroughOwnRows": 41,
+     "routeMs": 1230
+    }
+   }
+  },
+  "0.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 9568,
+    "height": 11629,
+    "area": 111266272,
+    "aspect": 0.823,
+    "fitZoom": 0.1672,
+    "tallestClass": 6041,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 3,
+    "R0": {
+     "through": 247,
+     "crossings": 102216,
+     "overlap": 2592525,
+     "length": 4539956,
+     "p95": 10375,
+     "corners": 1452,
+     "bends": 534,
+     "ownRowHits": 1133,
+     "routesThroughOwnRows": 212,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 171,
+     "crossings": 95853,
+     "overlap": 2994315,
+     "length": 4673869,
+     "p95": 10818,
+     "corners": 1500,
+     "bends": 766,
+     "ownRowHits": 1072,
+     "routesThroughOwnRows": 201,
+     "routeMs": 1349
+    }
+   },
+   "S1": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "ackages/typeorm/src/query-builder/SelectQueryBuilder.ts:3511"
+    ],
+    "width": 7591,
+    "height": 10134,
+    "area": 76927194,
+    "aspect": 0.749,
+    "fitZoom": 0.2108,
+    "tallestClass": 3074,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 4,
+    "R0": {
+     "through": 370,
+     "crossings": 117134,
+     "overlap": 2169089,
+     "length": 4332973,
+     "p95": 14952,
+     "corners": 1681,
+     "bends": 760,
+     "ownRowHits": 2072,
+     "routesThroughOwnRows": 165,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 314,
+     "crossings": 114667,
+     "overlap": 2330718,
+     "length": 4380755,
+     "p95": 14952,
+     "corners": 1782,
+     "bends": 1063,
+     "ownRowHits": 1806,
+     "routesThroughOwnRows": 144,
+     "routeMs": 1372
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "ackages/typeorm/src/query-builder/SelectQueryBuilder.ts:3511"
+    ],
+    "width": 7591,
+    "height": 10134,
+    "area": 76927194,
+    "aspect": 0.749,
+    "fitZoom": 0.2108,
+    "tallestClass": 3074,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.3,
+    "layoutMs": 2,
+    "R0": {
+     "through": 370,
+     "crossings": 117134,
+     "overlap": 2169089,
+     "length": 4332973,
+     "p95": 14952,
+     "corners": 1681,
+     "bends": 760,
+     "ownRowHits": 2072,
+     "routesThroughOwnRows": 165,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 314,
+     "crossings": 114667,
+     "overlap": 2330718,
+     "length": 4380755,
+     "p95": 14952,
+     "corners": 1782,
+     "bends": 1063,
+     "ownRowHits": 1806,
+     "routesThroughOwnRows": 144,
+     "routeMs": 1469
+    }
+   }
+  },
+  "1.6": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 13782,
+    "height": 8977,
+    "area": 123721014,
+    "aspect": 1.535,
+    "fitZoom": 0.1114,
+    "tallestClass": 6041,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 302,
+     "crossings": 103638,
+     "overlap": 2662694,
+     "length": 4739295,
+     "p95": 11011,
+     "corners": 1448,
+     "bends": 546,
+     "ownRowHits": 1039,
+     "routesThroughOwnRows": 202,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 207,
+     "crossings": 96046,
+     "overlap": 2995432,
+     "length": 4938175,
+     "p95": 13182,
+     "corners": 1536,
+     "bends": 891,
+     "ownRowHits": 990,
+     "routesThroughOwnRows": 191,
+     "routeMs": 1610
+    }
+   },
+   "S1": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "ackages/typeorm/src/query-builder/SelectQueryBuilder.ts:3511"
+    ],
+    "width": 11947,
+    "height": 7882,
+    "area": 94166254,
+    "aspect": 1.516,
+    "fitZoom": 0.1269,
+    "tallestClass": 3074,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 4,
+    "R0": {
+     "through": 341,
+     "crossings": 96300,
+     "overlap": 2273726,
+     "length": 4632123,
+     "p95": 14952,
+     "corners": 1605,
+     "bends": 767,
+     "ownRowHits": 1081,
+     "routesThroughOwnRows": 201,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 287,
+     "crossings": 94784,
+     "overlap": 2413014,
+     "length": 4701693,
+     "p95": 14952,
+     "corners": 1686,
+     "bends": 987,
+     "ownRowHits": 991,
+     "routesThroughOwnRows": 188,
+     "routeMs": 1177
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "ackages/typeorm/src/query-builder/SelectQueryBuilder.ts:3511"
+    ],
+    "width": 11947,
+    "height": 7882,
+    "area": 94166254,
+    "aspect": 1.516,
+    "fitZoom": 0.1269,
+    "tallestClass": 3074,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.2,
+    "layoutMs": 2,
+    "R0": {
+     "through": 341,
+     "crossings": 96300,
+     "overlap": 2273726,
+     "length": 4632123,
+     "p95": 14952,
+     "corners": 1605,
+     "bends": 767,
+     "ownRowHits": 1081,
+     "routesThroughOwnRows": 201,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 287,
+     "crossings": 94784,
+     "overlap": 2413014,
+     "length": 4701693,
+     "p95": 14952,
+     "corners": 1686,
+     "bends": 987,
+     "ownRowHits": 991,
+     "routesThroughOwnRows": 188,
+     "routeMs": 1514
+    }
+   }
+  },
+  "2.4": {
+   "S0": {
+    "twoColumn": 0,
+    "twoColumnIds": [],
+    "width": 15712,
+    "height": 8083,
+    "area": 127000096,
+    "aspect": 1.944,
+    "fitZoom": 0.0825,
+    "tallestClass": 6041,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 3,
+    "R0": {
+     "through": 301,
+     "crossings": 102520,
+     "overlap": 2707958,
+     "length": 4821574,
+     "p95": 11011,
+     "corners": 1447,
+     "bends": 550,
+     "ownRowHits": 1000,
+     "routesThroughOwnRows": 197,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 233,
+     "crossings": 97502,
+     "overlap": 2857517,
+     "length": 4963775,
+     "p95": 13182,
+     "corners": 1507,
+     "bends": 798,
+     "ownRowHits": 962,
+     "routesThroughOwnRows": 188,
+     "routeMs": 1488
+    }
+   },
+   "S1": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "ackages/typeorm/src/query-builder/SelectQueryBuilder.ts:3511"
+    ],
+    "width": 14959,
+    "height": 5794,
+    "area": 86672446,
+    "aspect": 2.582,
+    "fitZoom": 0.107,
+    "tallestClass": 3074,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0,
+    "layoutMs": 2,
+    "R0": {
+     "through": 388,
+     "crossings": 104089,
+     "overlap": 2251837,
+     "length": 4518891,
+     "p95": 14952,
+     "corners": 1598,
+     "bends": 763,
+     "ownRowHits": 848,
+     "routesThroughOwnRows": 121,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 270,
+     "crossings": 98291,
+     "overlap": 2511377,
+     "length": 4689430,
+     "p95": 14952,
+     "corners": 1721,
+     "bends": 1150,
+     "ownRowHits": 814,
+     "routesThroughOwnRows": 115,
+     "routeMs": 1022
+    }
+   },
+   "S2": {
+    "twoColumn": 1,
+    "twoColumnIds": [
+     "ackages/typeorm/src/query-builder/SelectQueryBuilder.ts:3511"
+    ],
+    "width": 14959,
+    "height": 5794,
+    "area": 86672446,
+    "aspect": 2.582,
+    "fitZoom": 0.107,
+    "tallestClass": 3074,
+    "overlaps": 0,
+    "outside": 0,
+    "decideMs": 0.1,
+    "layoutMs": 2,
+    "R0": {
+     "through": 388,
+     "crossings": 104089,
+     "overlap": 2251837,
+     "length": 4518891,
+     "p95": 14952,
+     "corners": 1598,
+     "bends": 763,
+     "ownRowHits": 848,
+     "routesThroughOwnRows": 121,
+     "routeMs": 0
+    },
+    "R3q": {
+     "through": 270,
+     "crossings": 98291,
+     "overlap": 2511377,
+     "length": 4689430,
+     "p95": 14952,
+     "corners": 1721,
+     "bends": 1150,
+     "ownRowHits": 814,
+     "routesThroughOwnRows": 115,
+     "routeMs": 1040
+    }
+   }
+  }
+ }
+}

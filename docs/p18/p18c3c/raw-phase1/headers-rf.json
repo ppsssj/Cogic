@@ -1,0 +1,89 @@
+{
+ "renderer": "reactflow",
+ "headers": {
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src": {
+   "left": 14.999995873720641,
+   "right": 163.4687596962508,
+   "top": 12.999994336479311,
+   "h": 47.00002046958191
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/common": {
+   "left": 15.000010437058794,
+   "right": 190.12498551858093,
+   "top": 12.999993389862762,
+   "h": 47.00001704719603
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/data-source": {
+   "left": 14.999997390734848,
+   "right": 198.98437659002096,
+   "top": 12.999995651224745,
+   "h": 47.000025222896475
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/driver": {
+   "left": 15.000057403823373,
+   "right": 175.75000878452448,
+   "top": 12.999993389862762,
+   "h": 47.00001704719603
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager": {
+   "left": 15.00001118256355,
+   "right": 220.62499422234217,
+   "top": 12.999962724788166,
+   "h": 47.00001938311016
+  },
+  "file:c:/dev/p11/projects/typeorm/packages/typeorm/src/entity-manager/EntityManager.ts:0": {
+   "left": 12.999995792559895,
+   "right": 253.6718946229992,
+   "top": 10.9999940313059,
+   "h": 46.000009197659764
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/error": {
+   "left": 14.999992172207266,
+   "right": 171.84372177102244,
+   "top": 12.999959817330629,
+   "h": 47.00000887149843
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/find-options": {
+   "left": 15.000057403823373,
+   "right": 205.57816261146343,
+   "top": 12.999962078686378,
+   "h": 47.00001704719603
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/metadata": {
+   "left": 15.000010437058794,
+   "right": 192.70311647096602,
+   "top": 13.000024701039148,
+   "h": 47.0000796695488
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/persistence": {
+   "left": 14.999997390734848,
+   "right": 196.09372828330356,
+   "top": 13.000026962406578,
+   "h": 47.00008784526014
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-builder": {
+   "left": 15.000057403823373,
+   "right": 223.4062454664026,
+   "top": 13.000024701039148,
+   "h": 47.0000796695488
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/query-runner": {
+   "left": 15.000010437058794,
+   "right": 205.34375148945526,
+   "top": 13.000024701039148,
+   "h": 46.99995442484326
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/repository": {
+   "left": 14.999997390734848,
+   "right": 195.82814683900574,
+   "top": 13.000026962406578,
+   "h": 46.99996260053281
+  },
+  "folder:c:/dev/p11/projects/typeorm/packages/typeorm/src/util": {
+   "left": 15.000057403823373,
+   "right": 164.18754281368493,
+   "top": 13.000024701039148,
+   "h": 46.99995442484326
+  }
+ }
+}

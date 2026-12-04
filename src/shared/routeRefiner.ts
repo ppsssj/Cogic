@@ -14,17 +14,18 @@
 import type { LayoutBox } from "./layoutTransition";
 import type { Cmd } from "./pathGeometry";
 import { CLASS_ROWS } from "./graphSizeSpec";
-import { HYBRID, ObstacleIndex, refineRoute, selectAndNudgeSteps, type BatchOutput, type GuardPolicy, type NudgeOutcome, type RefinedRoute, type RouteEnds, type RouteMethod, type RouteObstacle, type RoutePolicy, type Selection } from "./obstacleRoute";
+import { HYBRID, ObstacleIndex, refineRoute, selectAndNudgeSteps, type BatchOutput, type GuardPolicy, type StepLabel, type NudgeOutcome, type RefinedRoute, type RouteEnds, type RouteMethod, type RouteObstacle, type RoutePolicy, type Selection } from "./obstacleRoute";
 
 export type EdgeRoutingMode = "canonical" | "hybrid" | "refined";
 export const EDGE_ROUTING_SETTING = "experimental.edgeRouting";
 export function parseEdgeRoutingMode(v: unknown): EdgeRoutingMode { return v === "hybrid" || v === "refined" ? v : "canonical"; }
 
 export type RefinerConfig = { policy: RoutePolicy; guard: GuardPolicy; nudge: boolean };
-/** hybrid = P18-C3A (no guard, no nudging); refined = P18-C3A2 (simplification + G2 crossing guard + validated nudging) */
+/** hybrid = P18-C3A (no guard, no nudging); refined = P18-C3A2 (simplification + G2 crossing guard + validated nudging) + P18-C3C R4-A */
 export const ROUTING_CONFIG: Record<Exclude<EdgeRoutingMode, "canonical">, RefinerConfig> = {
   hybrid: { policy: HYBRID, guard: "G0", nudge: false },
-  refined: { policy: { ...HYBRID, simplify: true }, guard: "G2", nudge: true },
+  // P18-C3C: + R4-A detour ring spread (pre-registered selection, holdout datefns-format passed; docs/p18/p18c3c)
+  refined: { policy: { ...HYBRID, simplify: true, spread: 4 }, guard: "G2", nudge: true },
 };
 
 const ROW_LEFT = 42, ROW_RIGHT = 13;
@@ -35,9 +36,11 @@ const ROW_LEFT = 42, ROW_RIGHT = 13;
  * is not known here, so the header obstacle takes its upper bound (never smaller than the drawn header).
  */
 const HEADER_LEFT = 12, HEADER_TOP = 10, HEADER_H = 52, HEADER_MAX_PX = 520, HEADER_MAX_FRAC = 0.9, HEADER_SLACK = 6;
+/** where a header obstacle starts (from the group's left edge); renderers report a header's right edge minus this */
+export const ROUTE_HEADER_LEFT = HEADER_LEFT;
 
 /** Routing obstacles of a box set (OBSTACLE-MODEL.md). `rowsOf`: member-row count per class card. */
-export function routeObstaclesOf(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>): RouteObstacle[] {
+export function routeObstaclesOf(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>, headerWidth?: (id: string) => number | undefined): RouteObstacle[] {
   const hasChild = new Set<string>();
   for (const b of boxes.values()) {if (b.parent) {hasChild.add(b.parent);}}
   const out: RouteObstacle[] = [];
@@ -48,7 +51,7 @@ export function routeObstaclesOf(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: 
         out.push({ id: `row:${id}:${i}`, owner: id, kind: "row", box: { x: b.x + ROW_LEFT, y: b.y + CLASS_ROWS.firstTop + i * CLASS_ROWS.pitch, w: b.w - ROW_LEFT - ROW_RIGHT, h: CLASS_ROWS.rowHeight } });
       }
     } else {
-      out.push({ id: `header:${id}`, owner: id, kind: "header", box: { x: b.x + HEADER_LEFT, y: b.y + HEADER_TOP, w: Math.min(b.w - HEADER_LEFT, Math.min(HEADER_MAX_FRAC * b.w, HEADER_MAX_PX) + HEADER_SLACK), h: HEADER_H } });
+      out.push({ id: `header:${id}`, owner: id, kind: "header", box: { x: b.x + HEADER_LEFT, y: b.y + HEADER_TOP, w: Math.min(b.w - HEADER_LEFT, Math.min(HEADER_MAX_FRAC * b.w, HEADER_MAX_PX, headerWidth?.(id) ?? Infinity) + HEADER_SLACK), h: HEADER_H } });
       // a collapsed group is one drawn box (its header inside it): the whole box is the obstacle, no seam
       if (!hasChild.has(id)) {out.push({ id, owner: id, kind: "group", box: { x: b.x, y: b.y, w: b.w, h: b.h } });}
     }
@@ -71,21 +74,24 @@ export class RouteRefiner {
   readonly index: ObstacleIndex;
   readonly config: RefinerConfig;
   readonly now: () => number;
+  /** P18-C3C: drawn header widths per group (else the width's upper bound) */
+  readonly headerWidths: ReadonlyMap<string, number> | undefined;
   private readonly candidates: Map<string, Candidate>;
   private readonly known = new Map<string, { key: string; e: RouteEnds }>();
   private readonly queue = new Set<string>();
   private final: Map<string, { cmds: Cmd[]; key: string }> | null = null;
   private dirty = false;
   private version = 0;
-  private job: { gen: Generator<unknown, void, unknown>; out: BatchOutput; version: number; start: number } | null = null;
+  private job: { gen: Generator<StepLabel | undefined, void, unknown>; out: BatchOutput; version: number; start: number } | null = null;
   private serial = 0;
   decisions: Selection[] = [];
   outcomes: NudgeOutcome[] = [];
   readonly stats: RefinerStats;
   onProgress: (() => void) | null = null;
 
-  constructor(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>, config: RefinerConfig = ROUTING_CONFIG.hybrid, now: () => number = () => 0, carried?: Map<string, Candidate>) {
-    this.index = new ObstacleIndex(routeObstaclesOf(boxes, rowsOf));
+  constructor(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>, config: RefinerConfig = ROUTING_CONFIG.hybrid, now: () => number = () => 0, carried?: Map<string, Candidate>, headerWidths?: ReadonlyMap<string, number>) {
+    this.headerWidths = headerWidths;
+    this.index = new ObstacleIndex(routeObstaclesOf(boxes, rowsOf, headerWidths ? (id) => headerWidths.get(id) : undefined));
     this.config = config;
     this.now = now;
     this.candidates = carried ?? new Map();
@@ -93,11 +99,11 @@ export class RouteRefiner {
   }
 
   /** The refiner of the next displayed state: candidates whose corridor saw no obstacle change are kept. */
-  next(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>, config: RefinerConfig = this.config): RouteRefiner {
-    const probe = new ObstacleIndex(routeObstaclesOf(boxes, rowsOf));
+  next(boxes: ReadonlyMap<string, LayoutBox>, rowsOf: ReadonlyMap<string, number>, config: RefinerConfig = this.config, headerWidths: ReadonlyMap<string, number> | undefined = this.headerWidths): RouteRefiner {
+    const probe = new ObstacleIndex(routeObstaclesOf(boxes, rowsOf, headerWidths ? (id) => headerWidths.get(id) : undefined));
     const carried = new Map<string, Candidate>();
     if (config === this.config) {for (const [id, c] of this.candidates) {if (probe.signature(c.r.corridor) === c.r.signature) {carried.set(id, c);}}}
-    const r = new RouteRefiner(boxes, rowsOf, config, this.now, carried);
+    const r = new RouteRefiner(boxes, rowsOf, config, this.now, carried, headerWidths);
     r.onProgress = this.onProgress;
     return r;
   }
