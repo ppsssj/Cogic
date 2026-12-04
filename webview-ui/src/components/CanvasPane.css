@@ -1669,3 +1669,40 @@ body.vscode-light .canvas {
   display: block;
   flex: 0 0 auto;
 }
+
+/* P18-E: relation hover tooltip (one line, both renderers; positioned by transform from edgeHoverTip.ts) */
+.cgEdgeTip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 7100;
+  pointer-events: none;
+  max-width: min(520px, 80%);
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
+  background: color-mix(in srgb, var(--surfaceCanvas) 94%, transparent);
+  color: var(--fg);
+  font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.cgEdgeTip[hidden] {
+  display: none;
+}
+
+/* P18-E: React Flow edges take pointer events on their invisible interaction path only (not the drawn stroke) */
+.canvasFlow .react-flow__edge .react-flow__edge-interaction {
+  pointer-events: stroke;
+  stroke-width: 12px;
+  cursor: pointer;
+}
+
+.canvasFlow .react-flow__edge:hover .react-flow__edge-path {
+  stroke-width: 3.2;
+}

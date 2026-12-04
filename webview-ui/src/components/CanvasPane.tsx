@@ -91,6 +91,7 @@ import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons"
 import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, routeObstaclesOf, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
 import { ObstacleIndex } from "../../../src/shared/obstacleRoute";
 import { labelPairKey } from "../../../src/shared/edgeLabel";
+import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
 import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths } from "../routeRefinerStore";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
@@ -1439,7 +1440,8 @@ function toReactFlowEdges(
     const showDataflowLabel = Boolean(
       isFocusedFlow || (selectedNodeIdSet.size > 0 && isSelectedFlow),
     );
-    const isSelectedAggregate = e.aggregated && e.id === selectedAggregateId;
+    // P18-E: any drawn edge (single or aggregated) can be the selected relation
+    const isSelectedAggregate = e.id === selectedAggregateId;
     // Style only: the edge, its members and its count stay as they are.
     const focusState = classifyFocusEdge(e.members, focus ?? null);
     // P18-E follow-up: while a Focus is active it decides (a focused file group selects the group id, not the symbols
@@ -1527,7 +1529,7 @@ function toReactFlowEdges(
       style: isDataflow
         ? {
             stroke: isFocusedFlow || isSelectedFlow || explicitFocus ? "#38bdf8" : "#60a5fa",
-            strokeWidth: explicitFocus ? 3.4 : isFocusedFlow || isSelectedFlow ? 2.8 : 1.8,
+            strokeWidth: explicitFocus ? 3.4 : isFocusedFlow || isSelectedFlow || isSelectedAggregate ? 2.8 : 1.8,
             strokeDasharray: "8 6",
             opacity: isSelectedAggregate || explicitFocus ? 0.92 : muted ? 0.16 : isCollapsedBridge ? 0.26 : 0.92,
           }
@@ -1543,11 +1545,13 @@ function toReactFlowEdges(
           : isCollapsedBridge
             ? {
                 stroke: "rgba(226, 232, 240, 0.58)",
-                strokeWidth: 1.7,
+                strokeWidth: isSelectedAggregate ? 2.6 : 1.7,
                 strokeDasharray: "6 6",
                 opacity: isSelectedAggregate ? 0.92 : 0.28,
               }
-            : undefined,
+            : isSelectedAggregate
+              ? { strokeWidth: 2.6, opacity: 1 } // P18-E: the selected relation reads stronger by width only (keeps its kind)
+              : undefined,
       animated: shouldAnimateDataflow(motion),
       data: {
         // P18-B anchors (both renderers): port offsets, member-row ends, same-card bracket lane.
@@ -2147,6 +2151,7 @@ export const CanvasPane = memo(function CanvasPane({
   onRegisterSnapshotExporter,
   selectedAggregate,
   onSelectAggregate,
+  edgeSelectorRef,
   onClearAggregate,
   dataflowMotion = DEFAULT_DATAFLOW_MOTION_POLICY,
   renderer = "reactflow",
@@ -3296,6 +3301,45 @@ export const CanvasPane = memo(function CanvasPane({
   // so a hidden edge has no geometry, arrowhead, label, badge, hit target or hover in the renderer. The projection
   // (members, counts, partition) is not changed; an aggregate's badge shows "N in focus" of its total.
   const visibleEdges = useMemo(() => visibleDrawnEdges(drawnEdges, edgeFocusScope), [drawnEdges, edgeFocusScope]);
+  // P18-E: a drawn edge as the Inspector's relation selection (its members are the original relations), with the other
+  // drawn edges between the same two ends. One builder for a line click, a badge click and the keyboard.
+  const drawnEdgeById = useMemo(() => new Map(drawnEdges.map((e) => [e.id, e])), [drawnEdges]);
+  const edgeSelectionOf = useCallback((id: string, overlappingIds: readonly string[] = []): AggregateSelection | null => {
+    const e = drawnEdgeById.get(id);
+    if (!e) return null;
+    const ref = (x: DrawnEdge) => ({ id: x.id, kind: x.kind, count: x.members.length, source: x.source, target: x.target });
+    const pair = labelPairKey(e.source, e.target);
+    const siblings = drawnEdges.filter((x) => x.id !== id && labelPairKey(x.source, x.target) === pair).map(ref);
+    const overlapping = overlappingIds.map((o) => drawnEdgeById.get(o)).filter((x): x is DrawnEdge => Boolean(x)).map(ref);
+    return { id: e.id, kind: e.kind, source: e.source, target: e.target, members: e.members, siblings, overlapping };
+  }, [drawnEdgeById, drawnEdges]);
+  const selectEdge = useCallback((id: string, overlappingIds: readonly string[] = []) => {
+    const sel = edgeSelectionOf(id, overlappingIds);
+    pushWebviewDebugEvent("canvas.edge.select", { edgeId: id, members: sel?.members.length ?? null, overlapping: overlappingIds.length });
+    if (sel) onSelectAggregate(sel);
+  }, [edgeSelectionOf, onSelectAggregate]);
+  useEffect(() => {
+    if (!edgeSelectorRef) return;
+    edgeSelectorRef.current = (id: string) => selectEdge(id);
+    return () => { if (edgeSelectorRef.current) edgeSelectorRef.current = null; };
+  }, [edgeSelectorRef, selectEdge]);
+  // badges hand over their own selection; it gets the same context as a line click
+  const selectAggregateWithContext = useCallback((sel: AggregateSelection) => onSelectAggregate(edgeSelectionOf(sel.id) ?? sel), [edgeSelectionOf, onSelectAggregate]);
+  const endName = useCallback((id: string) => {
+    const n = nodeNameById.get(id);
+    if (n) return n;
+    if (id.startsWith("folder:")) return id.slice("folder:".length).replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? id;
+    return id.replace(/:\d+$/, "").replace(/\\/g, "/").split("/").pop() ?? id;
+  }, [nodeNameById]);
+  /** P18-E: the one-line hover text: kind (×count), the dataflow mapping of a single relation, ends, overlap */
+  const edgeTipText = useCallback((id: string, others: readonly string[]) => {
+    const e = drawnEdgeById.get(id);
+    if (!e) return null;
+    const count = e.members.length;
+    const what = count > 1 ? `${e.kind} ×${count}` : e.kind === "dataflow" && e.members[0]?.label ? `dataflow ${e.members[0].label}` : e.kind;
+    const more = others.length ? ` · +${others.length} more here` : "";
+    return `${what} · ${endName(e.source)} → ${endName(e.target)}${more}`;
+  }, [drawnEdgeById, endName]);
   // For a later transition engine (P17-F): the previous and next visible edge sets of the last focus change.
   const visibleEdgeHistoryRef = useRef<{ previous: Set<string>; next: Set<string> }>({ previous: new Set(), next: new Set() });
   // Profile-only: each focus change from App's request to its commit and the frame after it.
@@ -3352,7 +3396,7 @@ export const CanvasPane = memo(function CanvasPane({
             highlightedEdgeId,
             selectedAggregate?.id,
             nodeNameById,
-            onSelectAggregate,
+            selectAggregateWithContext,
             activeFocus,
             dataflowMotion,
             edgeFocusScope?.explicitEdgeIds,
@@ -3369,7 +3413,7 @@ export const CanvasPane = memo(function CanvasPane({
       edgeFocusScope,
       highlightedEdgeId,
       nodeNameById,
-      onSelectAggregate,
+      selectAggregateWithContext,
       selectedAggregate?.id,
       selectedNodeIds,
       visibleEdges,
@@ -3550,15 +3594,22 @@ export const CanvasPane = memo(function CanvasPane({
     if (prev && prev.key === layoutKey) prev.selectionRep = visibleSelectedNodeId ?? null;
   }, [layoutKey, visibleSelectedNodeId]);
 
-  // The selected aggregate can disappear (group expanded, filter, search) or change members.
+  // The selected relation can disappear (group expanded, filter, search, level) or change members. P18-E: when the
+  // same set of relations is still drawn as one edge under another id (a level change, a regenerated graph), the
+  // selection moves to it; otherwise it is cleared, so the Inspector never shows a relation the canvas does not draw.
   useEffect(() => {
     if (!selectedAggregate) return;
     const current = drawnEdges.find((edge) => edge.id === selectedAggregate.id);
     const unchanged =
       current?.members.length === selectedAggregate.members.length &&
       current.members.every((member, index) => member.id === selectedAggregate.members[index].id);
-    if (!unchanged) onClearAggregate();
-  }, [drawnEdges, onClearAggregate, selectedAggregate]);
+    if (unchanged) return;
+    const key = JSON.stringify(selectedAggregate.members.map((m) => m.id).sort());
+    const moved = drawnEdges.find((edge) => edge.members.length === selectedAggregate.members.length && JSON.stringify(edge.members.map((m) => m.id).sort()) === key);
+    const next = moved ? edgeSelectionOf(moved.id) : null;
+    if (next) onSelectAggregate(next);
+    else onClearAggregate();
+  }, [drawnEdges, edgeSelectionOf, onClearAggregate, onSelectAggregate, selectedAggregate]);
   const edgeTopologyKey = useMemo(
     () =>
       edges
@@ -3653,6 +3704,8 @@ export const CanvasPane = memo(function CanvasPane({
           times: { ...projectionTimes.current, edgesMs: profileTimes.current.drawnEdgesMs },
         };
       })(),
+      // P18-E: the selected relation (drawn edge id and member relation ids), for the live checks
+      selectedRelation: selectedAggregate ? { id: selectedAggregate.id, kind: selectedAggregate.kind, members: selectedAggregate.members.map((m) => m.id).sort(), siblings: (selectedAggregate.siblings ?? []).map((r) => r.id), overlapping: (selectedAggregate.overlapping ?? []).map((r) => r.id) } : null,
       // P17-D.1 Edge Focus: the focus set, its scope, the representatives drawn for it and the effective edges.
       edgeFocus: {
         focus: edgeFocus ?? null,
@@ -4756,6 +4809,8 @@ export const CanvasPane = memo(function CanvasPane({
               onNodeDoubleClick={(event, node) => handleNodeDoubleClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onNodeContextMenu={(event, node) => handleNodeContextMenu(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onPaneClick={onClearSelection}
+              onEdgeClick={selectEdge}
+              edgeTip={edgeTipText}
               onMoveEnd={(viewport) => {
                 if (!traceVisible) {
                   normalViewportRef.current = { signature: filteredGraphSignature, viewport };
@@ -4798,6 +4853,16 @@ export const CanvasPane = memo(function CanvasPane({
               onNodeDoubleClick={handleNodeDoubleClick}
               onNodeContextMenu={handleNodeContextMenu}
               onPaneClick={onClearSelection}
+              // P18-E: React Flow's own edge events over its interaction path (12 px, CanvasPane.css)
+              onEdgeClick={(_, edge) => selectEdge(edge.id)}
+              onEdgeMouseEnter={(event, edge) => {
+                const host = canvasFlowRef.current; const text = edgeTipText(edge.id, []);
+                if (!host || !text) return;
+                const r = host.getBoundingClientRect();
+                showEdgeTip(host, text, event.clientX - r.left, event.clientY - r.top);
+              }}
+              onEdgeMouseMove={(event) => { const host = canvasFlowRef.current; if (!host) return; const r = host.getBoundingClientRect(); moveEdgeTip(event.clientX - r.left, event.clientY - r.top); }}
+              onEdgeMouseLeave={() => hideEdgeTip()}
               onMoveEnd={(_, viewport) => {
                 if (!traceVisible) {
                   normalViewportRef.current = { signature: filteredGraphSignature, viewport };
@@ -4935,6 +5000,8 @@ type Props = {
   workspaceRoot?: string | null;
   selectedAggregate: AggregateSelection | null;
   onSelectAggregate: (selection: AggregateSelection) => void;
+  /** P18-E: set to a function that selects a drawn edge by id (used by the Inspector's relation detail) */
+  edgeSelectorRef?: MutableRefObject<((id: string) => void) | null>;
   onClearAggregate: () => void;
   /** Which dataflow edges move (P15-R1); safe (none) by default (P15-RC). */
   dataflowMotion?: DataflowMotionPolicy;

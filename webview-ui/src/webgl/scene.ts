@@ -1711,6 +1711,7 @@ export class GraphScene {
   /** P17-G.1 diagnostics: what the hit test returns at a client point (type and node). */
   debugHitAt(x: number, y: number) {
     const hit = this.hitTest(x, y);
+    if (hit.type === "edge") return { type: hit.type, id: hit.edge.id, others: hit.others };
     return { type: hit.type, id: "node" in hit ? hit.node.id : "label" in hit ? hit.label.badge?.info.id ?? null : null };
   }
 

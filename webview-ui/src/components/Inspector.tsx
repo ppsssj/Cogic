@@ -27,6 +27,7 @@ import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
 import type { AggregateSelection } from "./AggregateEdge";
 import { formatSignature } from "../../../src/shared/semanticProjection";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
+import type { JsxSite } from "../../../src/shared/protocol";
 import "./Inspector.css";
 
 type ActiveFilePayload = Extract<
@@ -132,6 +133,9 @@ type Props = {
   selectedAggregate: AggregateSelection | null;
   onOpenAggregateMember: (member: EdgeMember, end: AggregateMemberEnd) => void;
   onCloseAggregate: () => void;
+  /** P18-E: open a recorded use site of a relation; select another drawn edge from the relation detail */
+  onOpenRelationSite?: (site: JsxSite) => void;
+  onSelectRelation?: (id: string) => void;
   onRefreshActive: () => void;
   onResetGraph: () => void;
   onExpandExternal: (filePath: string) => void;
@@ -551,6 +555,8 @@ export function Inspector({
   selectedAggregate,
   onOpenAggregateMember,
   onCloseAggregate,
+  onOpenRelationSite,
+  onSelectRelation,
   onRefreshActive,
   onResetGraph,
   onExpandExternal,
@@ -1562,6 +1568,11 @@ export function Inspector({
               activeEdgeId={activeFlowPreview?.edgeId ?? null}
               onOpenMember={onOpenAggregateMember}
               onClose={onCloseAggregate}
+              onOpenSite={onOpenRelationSite}
+              onSelectRelation={onSelectRelation}
+              edgeFocus={edgeFocus}
+              edgeFocusAvailable={edgeFocusAvailable}
+              onToggleFocusEdge={onToggleFocusEdge}
             />
           ) : null}
           {settingsMode ? (

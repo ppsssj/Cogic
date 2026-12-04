@@ -18,7 +18,14 @@ export type AggregateSelection = {
   source: string;
   target: string;
   members: EdgeMember[];
+  /** P18-E: the other drawn edges between the same two ends (other relation kinds), for the Inspector */
+  siblings?: RelationRef[];
+  /** P18-E: edges that were under the pointer just as close as this one when it was clicked */
+  overlapping?: RelationRef[];
 };
+
+/** P18-E: a drawn edge as the Inspector lists it (select it with its id). */
+export type RelationRef = { id: string; kind: GraphEdgeKind; count: number; source: string; target: string };
 
 export type AggregateEdgeData = AggregateSelection & {
   sourceName: string;

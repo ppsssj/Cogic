@@ -47,7 +47,7 @@ declare global {
       /** P18-C1: geometry metrics of the drawn routes (for P18-C2 / C3). */
       metrics?: () => ReturnType<GraphScene["debugMetrics"]>;
       headerAt: (x: number, y: number) => string | null;
-      hitAt?: (x: number, y: number) => { type: string; id: string | null };
+      hitAt?: (x: number, y: number) => { type: string; id: string | null; others?: string[] };
       /** P17-G.1c: draw a frame now (a harness arms a frame fault, then asks for a frame). */
       requestRender?: () => void;
       /** P18-E: recent edge hit test times and candidate counts, and the index stats. */

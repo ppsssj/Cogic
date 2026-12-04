@@ -1376,3 +1376,30 @@ body.vscode-light .inspector {
   padding: 6px 4px 0;
   font-size: 11px;
 }
+
+/* P18-E: relation detail (siblings between the same ends, overlapping edges, use sites) */
+.relationSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.relationRefBtn {
+  justify-content: flex-start;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relationSiteNote {
+  margin: 6px 0;
+}
+
+.relationSites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
