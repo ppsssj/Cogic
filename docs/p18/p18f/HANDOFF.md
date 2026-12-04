@@ -2,6 +2,7 @@
 
 ## P18-F1 checkpoint
 
+- Final verification and product cleanup committed as `576148a`; the subsequent handoff-only commit contains this entry. Obtain the actual current HEAD with `git rev-parse HEAD`. PR #103 remains Draft and targets P18-E #102. Product VSIX and review artifacts are in `Desktop/Cogic-Edge-System/P18-F1/`.
 - Started from clean `a7c8ce7`, existing PR #103. Product selection is separate from the overall ≤10 ms goal; do not develop a C3 replacement or begin F2.
 - Existing `out-hit-vite2.json` directly compares B0 and C1+C2 in the same Symbol/File window: B0 pointer p99 12.5/14.4 ms, C1+C2 1.8/2.1 ms; its sync and transient hover instrumentation are insufficient for safety selection. A1/E1 individual results in `out-tr-ae.json` are noisy; `out-tr-ab.json` independently contains A1 but not A1+E1.
 - `probes/hit-bench.mjs` now records total completed sync work, p95 and observed completion, as well as the pre-existing fields; elapsed includes transition, polling and a minimum 400 ms observation, so it is not exact hit-availability latency. B0/C1C2/S5 Vite Symbol/File comparison is running via `C:/dev/p13/p18f/probe.sh f1-hit-vite ...`, output `C:/dev/p13/p18f/out-f1-hit-vite.json`; inspect log because the wrapper masks exit codes.
