@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Cogic loading">
+  <defs><linearGradient id="cgA_grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+  <g fill="none" stroke="none" transform="translate(128 128) scale(1.36) translate(-128 -128)">
+    <rect x="44" y="62" width="108" height="30" rx="8" fill="url(#cgA_grad)" opacity="1">
+      <animate attributeName="x" dur="2.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0.000;0.210;0.480;0.700;1.000" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" values="44.000;90.000;49.520;44.000;44.000"/>
+      <animate attributeName="width" dur="2.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0.000;0.210;0.480;0.700;1.000" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" values="108.000;62.000;102.480;108.000;108.000"/>
+    </rect>
+    <rect x="44" y="106" width="124" height="30" rx="8" fill="#0F172A" opacity="0.90">
+      <animate attributeName="x" dur="2.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0.000;0.130;0.340;0.610;0.830;1.000" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" values="44.000;44.000;97.000;50.360;44.000;44.000"/>
+      <animate attributeName="width" dur="2.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0.000;0.130;0.340;0.610;0.830;1.000" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" values="124.000;124.000;71.000;117.640;124.000;124.000"/>
+    </rect>
+    <rect x="44" y="150" width="92" height="30" rx="8" fill="#0F172A" opacity="0.72">
+      <animate attributeName="x" dur="2.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0.000;0.260;0.470;0.740;0.960;1.000" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" values="44.000;44.000;83.000;48.680;44.000;44.000"/>
+      <animate attributeName="width" dur="2.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0.000;0.260;0.470;0.740;0.960;1.000" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" values="92.000;92.000;53.000;87.320;92.000;92.000"/>
+    </rect>
+    <path d="M168 77h18v88h-18" stroke="#0F172A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+    <path d="M168 121h30" stroke="#22D3EE" stroke-width="10" stroke-linecap="round" opacity="0.95"/>
+    <path d="M168 165h30" stroke="#4F46E5" stroke-width="10" stroke-linecap="round" opacity="0.95"/>
+    <rect x="198" y="98" width="14" height="60" rx="7" fill="#0F172A"/>
+  </g>
+</svg>
