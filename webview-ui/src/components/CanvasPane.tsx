@@ -2325,11 +2325,11 @@ export const CanvasPane = memo(function CanvasPane({
   // P18-B (Q3): the display graph resolves proven external duplicates of analyzed declarations (Depth >= 2) to the
   // analyzed node (semanticProjection.ts resolveExternalDuplicates). Trace replays the analyzer's own steps, so
   // it keeps the payload as it is.
-  const { filteredGraph, externalResolution } = useMemo(() => {
+  const { filteredGraph, analyzedGraph, externalResolution } = useMemo(() => {
     const filtered = filterGraph(graph, activeFilter);
-    if (traceVisible) return { filteredGraph: filtered, externalResolution: null };
+    if (traceVisible) return { filteredGraph: filtered, analyzedGraph: filtered, externalResolution: null };
     const r = resolveExternalDuplicates(filtered);
-    return { filteredGraph: r.graph, externalResolution: r.resolution };
+    return { filteredGraph: r.graph, analyzedGraph: filtered, externalResolution: r.resolution };
   }, [graph, activeFilter, traceVisible]);
   // Tells an intended empty trace step (before the first event, or only the file so far) apart
   // from a filter that hides the step and from a real rendering problem.
@@ -3517,7 +3517,9 @@ export const CanvasPane = memo(function CanvasPane({
         for (const e of edgeProjection.excluded) excluded[e.reason] = (excluded[e.reason] ?? 0) + 1;
         return {
           level: semanticLod,
-          analyzed: { nodes: filteredGraph?.nodes.length ?? 0, edges: filteredGraph?.edges.length ?? 0, distinctEdges: new Set(filteredGraph?.edges.map((e) => e.id)).size },
+          // The analyzer's graph (after the user's filter), as exported; the display graph may resolve external
+          // duplicates (P18-B), counted separately.
+          analyzed: { nodes: analyzedGraph?.nodes.length ?? 0, edges: analyzedGraph?.edges.length ?? 0, distinctEdges: new Set(analyzedGraph?.edges.map((e) => e.id)).size, resolvedDuplicates: externalResolution?.aliases.size ?? 0 },
           display: { nodes: displayNodes.length, edges: edges.length, codeNodes: displayNodes.filter((n) => n.type === "code").length },
           drawnEdges: edgeProjection.drawn.length,
           aggregated: edgeProjection.drawn.filter((e) => e.aggregated).length,

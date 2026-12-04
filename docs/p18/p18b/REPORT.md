@@ -9,6 +9,13 @@
 
 **Not done:** merge, publish.
 
+> **Correction (P18-C1, 2026-12-03):**
+> - The two-node Multi-Focus results below were **not** measured as stated. The tool clicked member rows without the
+>   webview frame's page offset, so focus was never applied (the focus bar was empty in every run).
+> - Re-measured in P18-C1 with the fix, on the P18-B build: fixture, demo and Hono, two nodes really focused, **0 member
+>   ends on the class border**.
+> - Raw data: `raw/anchor-check-p18b-*-focus.json`.
+
 ## Verdict: **ANCHOR_READY**
 
 **Verified on the installed builds** (before: release 0.1.0; after: the P18-B VSIX), with real clicks and wheel input in

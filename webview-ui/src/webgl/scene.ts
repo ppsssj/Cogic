@@ -19,6 +19,7 @@ import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
+import { measureGeometry, type MetricEdge, type Obstacle } from "../../../src/shared/geometryMetrics";
 import type { EdgePortData } from "../components/routedEdge";
 import { easeOutCubic, edgeFade, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
 import { Atlas, resolutionBucket } from "./atlas";
@@ -26,7 +27,7 @@ import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
 import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
-import { routedEdgePath, endAngle, flatten, parseDash, parsePath, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
+import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
   badgeParts,
   buildVNodes,
@@ -158,8 +159,41 @@ export type SceneStats = {
   /** P17-A Semantic Zoom: applied level (null = existing representation), changes heard, node rebuilds. */
   semantic: { applied: SemanticLod | null; changes: number; nodeRebuilds: number };
   /** P17-F transitions: counts, the running kind, the last one's plan size. */
-  transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number };
+  transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number; breakdown: EdgeBreakdown; refines: number; refineMs: number; refineMaxMs: number };
 };
+
+/**
+ * P18-C1: where a transition frame's edge rebuild goes (accumulated over transition rebuilds; ms and counts).
+ * anchor: handle anchors and route ends; route: canonical route (src/shared/edgeRoute.ts); tessellate: stroke and
+ * arrow meshes; mesh: chunk buffers (allocation, in-place writes, GPU upload scheduling); other: style, labels, the rest.
+ */
+export type EdgeBreakdown = {
+  rebuilds: number; edges: number; routesBuilt: number; routesReused: number;
+  anchorMs: number; routeMs: number; tessellateMs: number; meshMs: number; otherMs: number;
+  chunkInPlace: number; chunkRebuilt: number;
+};
+const emptyBreakdown = (): EdgeBreakdown => ({ rebuilds: 0, edges: 0, routesBuilt: 0, routesReused: 0, anchorMs: 0, routeMs: 0, tessellateMs: 0, meshMs: 0, otherMs: 0, chunkInPlace: 0, chunkRebuilt: 0 });
+
+/** P18-C1: the few edge colours and dash patterns parsed once, not per edge and frame (read-only results). */
+const pixiColors = new Map<string, ReturnType<typeof toPixi>>();
+function edgeColor(css: string) {
+  let v = pixiColors.get(css);
+  if (!v) { v = toPixi(css); if (pixiColors.size < 512) pixiColors.set(css, v); }
+  return v;
+}
+const dashes = new Map<string, number[] | null>();
+function edgeDash(css: string | undefined) {
+  if (css === undefined) return null;
+  let v = dashes.get(css);
+  if (v === undefined) { v = parseDash(css); if (dashes.size < 256) dashes.set(css, v); }
+  return v;
+}
+
+/** P18-C1: delay after a transition before its routes are refined to the exact subdivision (the view is at rest). */
+const REFINE_DELAY_MS = 150;
+/** Edges refined per tick, and the gap between ticks (one tick costs a few ms; the view is at rest). */
+const REFINE_BATCH = 160;
+const REFINE_TICK_MS = 16;
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 2.2;
@@ -233,6 +267,12 @@ export class GraphScene {
   private keyboard?: GraphKeyboard;
   private keyboardDirty = false;
   private keyboardSelectedEdge: string | null = null;
+  /** P18-C1: routes are still in motion (fixed) subdivision after a transition; refined to exact once at rest. */
+  private coarseRoutes = false;
+  private refineTimer = 0;
+  private refining = false;
+  /** Edges already refined to the exact subdivision while `coarseRoutes` (progressive refinement, REFINE_BATCH per tick). */
+  private exactIds = new Set<string>();
   private drawCalls = 0;
   private releaseRenderer: (() => void) | null = null;
   private edgeRebuildPending = false;
@@ -259,7 +299,7 @@ export class GraphScene {
       motion: { dash: false, markers: 0 },
       contextLost: 0, lowDetail: false, viewport: { x: 0, y: 0, zoom: 1 }, collapsed: 0,
       semantic: { applied: null, changes: 0, nodeRebuilds: 0 },
-      transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null, rebuildMs: 0, rebuildMaxMs: 0, stepMs: 0 },
+      transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null, rebuildMs: 0, rebuildMaxMs: 0, stepMs: 0, breakdown: emptyBreakdown(), refines: 0, refineMs: 0, refineMaxMs: 0 },
     };
   }
 
@@ -391,6 +431,31 @@ export class GraphScene {
   }
 
   /** Ends a running transition at its target at once (export, trace, a graph change). */
+  /** P18-C1: keep the transition's motion routes for its last frame, then refine them to the exact subdivision at rest. */
+  private scheduleRefine(delay = REFINE_DELAY_MS) {
+    if (delay === REFINE_DELAY_MS) { this.coarseRoutes = true; this.exactIds.clear(); }
+    window.clearTimeout(this.refineTimer);
+    this.refineTimer = window.setTimeout(() => this.refineRoutes(), delay);
+  }
+
+  /** One refinement tick: the next REFINE_BATCH edges become exact; ticks continue until every drawn edge is exact. */
+  private refineRoutes() {
+    window.clearTimeout(this.refineTimer);
+    if (this.destroyed || !this.coarseRoutes) return;
+    if (this.trans) { this.scheduleRefine(); return; }
+    let added = 0;
+    for (const e of this.edges) {
+      if (added >= REFINE_BATCH) break;
+      if (!this.exactIds.has(e.id)) { this.exactIds.add(e.id); added++; }
+    }
+    const done = this.edges.every((e) => this.exactIds.has(e.id));
+    if (done) { this.coarseRoutes = false; this.exactIds.clear(); }
+    this.refining = true;
+    this.edgeRebuildPending = true;
+    this.requestRender();
+    if (!done) this.scheduleRefine(REFINE_TICK_MS);
+  }
+
   finishTransition() {
     if (!this.trans) return;
     this.stepTransition(this.trans.start + this.trans.duration + 1);
@@ -431,6 +496,7 @@ export class GraphScene {
     for (const g of tr.ghosts.values()) g.display.container.destroy({ children: true });
     tr.ghosts.clear();
     this.trans = null;
+    this.scheduleRefine();
     this.stats.transitions.completed++;
     this.stats.transitions.active = null;
     return false;
@@ -793,6 +859,13 @@ export class GraphScene {
     const t0 = performance.now();
     const work = this.stats.edgeWork;
     const mesh = this.edgeMeshes;
+    // P18-C1: fixed subdivision while a transition runs and on its last frame; the exact adaptive subdivision once the
+    // view is at rest (refineRoutes, REFINE_DELAY_MS later) and for exports. End points are exact in both modes.
+    const baseMode: "exact" | "motion" = this.trans ? "motion" : "exact";
+    const modeOf = (id: string): "exact" | "motion" => (baseMode === "motion" || (this.coarseRoutes && !this.exactIds.has(id)) ? "motion" : "exact");
+    const refining = this.refining;
+    this.refining = false;
+    const timing = emptyBreakdown();
     if (labelsOnly) work.labelRefreshes++;
     else work.rebuilds++;
     if (!labelsOnly && !mesh) {
@@ -841,6 +914,7 @@ export class GraphScene {
       const ghost = role === "exiting";
       const fade = tr ? edgeFade(role, tr.t) : 1;
       const isDataflow = e.type === "dataflow";
+      const tA = performance.now();
       // P18-B: the right-side target handles of same-card relations resolve through the source handle at that place.
       const sHandle = e.sourceHandle ?? (isDataflow ? "out-dataflow" : "out-control");
       const tHandle = e.targetHandle ?? (isDataflow ? "in-dataflow" : "in-control");
@@ -854,33 +928,45 @@ export class GraphScene {
       const se: RouteEnd = { ...sa, dy: data.sourceDy, exitX: data.sourceMember ? exitXFor(s.x, sw, sa.pos) : undefined };
       const te: RouteEnd = { ...ta, dy: data.targetDy, exitX: data.targetMember ? exitXFor(t.x, tw, ta.pos) : undefined };
       const sameCardX = data.sameCardLane !== undefined ? sameCardXFor(s.x, sw, data.sameCardLane) : undefined;
+      timing.anchorMs += performance.now() - tA;
       let route = mesh ? this.routes.get(e.id) : undefined;
       if (mesh && !labelsOnly) {
-        const key = JSON.stringify([e.type, se.x, se.y, se.pos, se.dy, se.exitX, te.x, te.y, te.pos, te.dy, te.exitX, lane, sameCardX]);
-        if (route?.key === key) work.routesReused++;
+        // P18-C1: the canonical route (numeric commands) and its mesh, rebuilt only when an input changed. During a
+        // transition the stroke uses fixed subdivision (stable vertex count, in-place chunk updates); the last frame
+        // (no transition) rebuilds with the exact adaptive subdivision.
+        const tessMode = modeOf(e.id);
+        const key = `${e.type}|${tessMode}|${se.x}|${se.y}|${se.pos}|${se.dy ?? ""}|${se.exitX ?? ""}|${te.x}|${te.y}|${te.pos}|${te.dy ?? ""}|${te.exitX ?? ""}|${lane}|${sameCardX ?? ""}`;
+        if (route?.key === key) { work.routesReused++; timing.routesReused++; }
         else {
+          const tR = performance.now();
           const geometry = routedEdgePath(e.type, se, te, lane, sameCardX);
-          const commands = parsePath(geometry.d);
-          route = { key, geometry, commandCount: commands.length, path: tessellateEdge(commands) };
+          const tT = performance.now();
+          route = { key, geometry, commandCount: geometry.cmds.length, path: tessellateEdge(geometry.cmds, tessMode) };
+          timing.routeMs += tT - tR;
+          timing.tessellateMs += performance.now() - tT;
           this.routes.set(e.id, route);
           work.routesBuilt++;
+          timing.routesBuilt++;
         }
         seenRoutes.add(e.id);
       }
+      timing.edges++;
       const geo = route?.geometry ?? routedEdgePath(e.type, se, te, lane, sameCardX);
       if (!labelsOnly && !ghost && (data.aggregate || data.label)) this.labelEdges.push(e);
       if (!labelsOnly) {
-        const stroke = toPixi(e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
+        const stroke = edgeColor(e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
         const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
         const focusContext = e.className?.includes("cgFocus--context");
         const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha * fade;
-        const dash = parseDash(e.style?.strokeDasharray);
+        const dash = edgeDash(e.style?.strokeDasharray);
         if (route) {
           const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
-          const markerStyle = toPixi(marker?.color ?? css.color ?? DEFAULT_MARKER);
+          const markerStyle = edgeColor(marker?.color ?? css.color ?? DEFAULT_MARKER);
           const markerScale = ((marker?.width ?? 12.5) * width) / 20;
           if (marker && route.path.end && route.arrowScale !== markerScale) {
+            const tW = performance.now();
             route.arrow = tessellateArrow(route.path.end, route.path.angle, markerScale);
+            timing.tessellateMs += performance.now() - tW;
             route.arrowScale = markerScale;
           }
           if (data.marker && route.path.length > 0) {
@@ -901,7 +987,7 @@ export class GraphScene {
           });
           vertices += route.commandCount;
         } else {
-          const cmds = parsePath(geo.d);
+          const cmds = geo.cmds;
           const L = layer(e.zIndex ?? 0);
           const style = { width, color: stroke.color, alpha, cap: "butt" as const, join: "miter" as const };
           if (dash) {
@@ -918,7 +1004,7 @@ export class GraphScene {
           if (marker) {
             const last = cmds[cmds.length - 1];
             const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
-            const mc = toPixi(marker.color ?? css.color ?? DEFAULT_MARKER);
+            const mc = edgeColor(marker.color ?? css.color ?? DEFAULT_MARKER);
             const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha * fade;
             const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
             for (const g of target) {
@@ -995,7 +1081,11 @@ export class GraphScene {
     if (!labelsOnly) {
       if (mesh) {
         for (const id of this.routes.keys()) if (!seenRoutes.has(id)) this.routes.delete(id);
-        mesh.update(meshEntries);
+        const tM = performance.now();
+        const chunks = mesh.update(meshEntries);
+        timing.meshMs += performance.now() - tM;
+        timing.chunkInPlace += chunks.inPlace;
+        timing.chunkRebuilt += chunks.rebuilt;
         work.mesh = { ...mesh.stats(), visible: work.mesh?.visible ?? 0 };
       }
       for (const [id, marker] of this.flowMarkers) {
@@ -1010,6 +1100,21 @@ export class GraphScene {
     this.rebuildLabels(labelSpecs);
     this.stats.buildMs.labels = performance.now() - t1;
     if (!labelsOnly) this.stats.buildMs.edges = t1 - t0;
+    if (!labelsOnly && refining) {
+      const ms = performance.now() - t0;
+      this.stats.transitions.refines++;
+      this.stats.transitions.refineMs += ms;
+      this.stats.transitions.refineMaxMs = Math.max(this.stats.transitions.refineMaxMs, ms);
+    }
+    if (!labelsOnly && this.trans) {
+      const b = this.stats.transitions.breakdown;
+      const total = performance.now() - t0;
+      b.rebuilds++;
+      b.edges += timing.edges; b.routesBuilt += timing.routesBuilt; b.routesReused += timing.routesReused;
+      b.anchorMs += timing.anchorMs; b.routeMs += timing.routeMs; b.tessellateMs += timing.tessellateMs; b.meshMs += timing.meshMs;
+      b.otherMs += Math.max(0, total - timing.anchorMs - timing.routeMs - timing.tessellateMs - timing.meshMs);
+      b.chunkInPlace += timing.chunkInPlace; b.chunkRebuilt += timing.chunkRebuilt;
+    }
   }
 
   private rebuildLabels(specs: Array<Omit<LabelDisplay, "sprite">>) {
@@ -1444,6 +1549,8 @@ export class GraphScene {
     // P17-F: export the settled state, never an in-between frame.
     this.finishTransition();
     if (this.anim) { const { to, resolve } = this.anim; this.anim = null; this.applyViewport(to, false); resolve(); }
+    // P18-C1: an export always draws the exact routes.
+    if (this.coarseRoutes) { window.clearTimeout(this.refineTimer); this.coarseRoutes = false; this.exactIds.clear(); this.edgeRebuildPending = true; }
     if (this.edgeRebuildPending) { this.edgeRebuildPending = false; this.rebuildEdges(); }
     const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
     for (const node of this.vnodes.values()) {
@@ -1521,6 +1628,33 @@ export class GraphScene {
   debugHeaderAt(x: number, y: number) {
     const hit = this.hitTest(x, y);
     return hit.type === "header" ? hit.node.id : null;
+  }
+
+  /** P18-C1: each drawn edge's canonical route (world-space M/L/Q/C commands) and label point, for parity checks. */
+  debugRoutes() {
+    return this.edges.map((e) => {
+      const r = this.routes.get(e.id);
+      return { id: e.id, source: e.source, target: e.target, cmds: r ? r.geometry.cmds.map((c) => ({ c: c.c, p: [...c.p] })) : null, labelX: r?.geometry.labelX ?? null, labelY: r?.geometry.labelY ?? null };
+    });
+  }
+
+  /** P18-C1 (for P18-C2 / C3): geometry metrics of the drawn routes in world space (src/shared/geometryMetrics.ts). */
+  debugMetrics() {
+    const obstacles: Obstacle[] = [];
+    for (const v of this.vnodes.values()) {
+      if (v.kind === "code") {
+        obstacles.push({ id: v.id, box: { x: v.x, y: v.y, w: v.card?.w ?? v.w, h: v.card?.h ?? v.h } });
+        for (const c of v.children ?? []) obstacles.push({ id: `row:${c.item.id}`, owner: v.id, box: { x: v.x + c.box.x, y: v.y + c.box.y, w: c.box.w, h: c.box.h } });
+      } else if (v.header) {
+        obstacles.push({ id: `header:${v.id}`, owner: v.id, box: { x: v.x + v.header.x, y: v.y + v.header.y, w: v.header.w, h: v.header.h } });
+      }
+    }
+    const edges: MetricEdge[] = [];
+    for (const e of this.edges) {
+      const r = this.routes.get(e.id);
+      if (r) edges.push({ id: e.id, cmds: r.geometry.cmds, ends: [e.source, e.target] });
+    }
+    return measureGeometry(edges, obstacles);
   }
 
   debugGeometry() {
@@ -1891,6 +2025,7 @@ export class GraphScene {
   };
 
   destroy() {
+    window.clearTimeout(this.refineTimer);
     this.unsubscribeSemantic?.();
     this.unsubscribeSemantic = null;
     this.destroyed = true;

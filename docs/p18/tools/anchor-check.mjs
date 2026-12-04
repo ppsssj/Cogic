@@ -11,7 +11,7 @@
 //         reactflow (same graph in React Flow: per edge id, the distance between React Flow's and WebGL's world ends).
 // Usage: CDP_PORT=9339 FILE=src/shapes.ts DEPTH=2 STATES=... SETTINGS=<profile settings.json> node anchor-check.mjs <out.json> [shotDir] [tag]
 import fs from "node:fs";
-import { attach, cogicFrame, command, dismissPopups, sleep, done } from "./cap.mjs";
+import { attach, cogicFrame, command, dismissPopups, frameOffset, sleep, done } from "./cap.mjs";
 const OUT = process.argv[2] ?? "anchor-check.json";
 const SHOTS = process.argv[3] ?? null;
 const TAG = process.argv[4] ?? "run";
@@ -103,14 +103,23 @@ for (const st of STATES) {
     } else if (st === "focus2") {
       await view("symbol"); await fit();
       const rows = await rowsOnScreen();
-      const a = rows.find((r) => /describe|priceCart/.test(r.title)), b2 = rows.find((r) => /report|placeOrder/.test(r.title));
-      if (a && b2) {
-        await page.mouse.click(a.rect.x + Math.min(40, a.rect.w * 0.3), a.rect.y + a.rect.h / 2); await sleep(1200);
-        const r2 = (await rowsOnScreen()).find((r) => r.title === b2.title);
-        await page.keyboard.down("Control"); await page.mouse.click(r2.rect.x + Math.min(40, r2.rect.w * 0.3), r2.rect.y + r2.rect.h / 2); await page.keyboard.up("Control"); await sleep(1500);
-      }
+      const a = rows.find((r) => /describe|priceCart/.test(r.title)) ?? rows[0];
+      // the second row from the same class card when possible: a click reframes the camera around the first card
+      const b2 = rows.find((r) => /report|placeOrder/.test(r.title) && r.title !== a?.title) ?? rows.find((r) => r.card === a?.card && r.title !== a?.title) ?? rows.find((r) => r.title !== a?.title);
+      if (!a || !b2) throw new Error("focus2: rows not found");
+      // P18-C1 fix: geometry rects are in the webview frame's coordinates; clicks need the frame's page offset
+      // (until P18-C1 they were missing it, and focus was never applied: focusBar stayed empty).
+      const o = await frameOffset(ctx);
+      await page.mouse.click(a.rect.x + Math.min(40, a.rect.w * 0.3) + o.dx, a.rect.y + a.rect.h / 2 + o.dy); await sleep(1200);
+      // after the click the camera is reframed: choose the second row among the rows now visible inside the canvas
+      const canvasRect = await f.evaluate(() => document.querySelector(".cgWebgl canvas").getBoundingClientRect().toJSON());
+      const visible = (await rowsOnScreen()).filter((r) => r.title !== a.title && r.rect.x > canvasRect.left + 4 && r.rect.y > canvasRect.top + 4 && r.rect.x + r.rect.w * 0.4 < canvasRect.right - 4 && r.rect.y + r.rect.h < canvasRect.bottom - 4);
+      const r2 = visible.find((r) => r.title === b2.title) ?? visible.find((r) => r.card === a.card) ?? visible[0];
+      if (!r2) throw new Error("focus2: no second row visible after the first click");
+      await page.keyboard.down("Control"); await page.mouse.click(r2.rect.x + Math.min(40, r2.rect.w * 0.3) + o.dx, r2.rect.y + r2.rect.h / 2 + o.dy); await page.keyboard.up("Control"); await sleep(1500);
       const m = await measure("focus2");
       m.focusBar = await f.evaluate(() => document.querySelector(".cgFocusBar, .focusBar")?.textContent?.replace(/\s+/g, " ").trim() ?? null);
+      if (!/Focus\s*2\s*nodes?/i.test(m.focusBar ?? "")) throw new Error(`focus2: two-node focus not applied (focus bar: ${m.focusBar})`);
       out.states.focus2 = m; await shot("focus2");
       await page.keyboard.press("Escape"); await sleep(800);
     } else if (st === "transition" || st === "detailTransition") {

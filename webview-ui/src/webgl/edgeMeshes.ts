@@ -74,29 +74,135 @@ void main() {
   finalColor = vec4(vColor.rgb * alpha, alpha);
 }`;
 
-function midpoint(a: Pt, b: Pt): Pt {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-}
-
 function distance(a: Pt, b: Pt) {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
-/** Long straight sections cost one segment, regardless of dash count. */
-function sampleCurve(points: Pt[], a: Pt, b: Pt, c: Pt, d: Pt, depth = 0) {
-  const dx = d.x - a.x, dy = d.y - a.y;
-  const span = distance(a, d);
-  const deviation = (p: Pt) => Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx);
-  const excess = distance(a, b) + distance(b, c) + distance(c, d) - span;
-  if (depth >= 12 || (excess <= 0.2 && Math.max(deviation(b), deviation(c)) <= 0.2 * span)) {
-    points.push(d);
+// ---- P18-C1 tessellation: flat number buffers, no per-point objects or per-vertex arrays ----
+
+/** Sampled centerline, reused between calls (x0, y0, x1, y1, ...). */
+let scratch = new Float64Array(4096);
+let count = 0;
+function push(x: number, y: number) {
+  if (count * 2 + 2 > scratch.length) {
+    const grown = new Float64Array(scratch.length * 2);
+    grown.set(scratch);
+    scratch = grown;
+  }
+  scratch[count * 2] = x;
+  scratch[count * 2 + 1] = y;
+  count++;
+}
+
+/** Adaptive subdivision, the same rule and tolerance as before (exact mode). */
+function sampleCurve(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number, depth: number) {
+  const ex = dx - ax, ey = dy - ay;
+  const span = Math.hypot(ex, ey);
+  const excess = Math.hypot(bx - ax, by - ay) + Math.hypot(cx - bx, cy - by) + Math.hypot(dx - cx, dy - cy) - span;
+  const devB = Math.abs((bx - ax) * ey - (by - ay) * ex), devC = Math.abs((cx - ax) * ey - (cy - ay) * ex);
+  if (depth >= 12 || (excess <= 0.2 && Math.max(devB, devC) <= 0.2 * span)) {
+    push(dx, dy);
     return;
   }
-  const ab = midpoint(a, b), bc = midpoint(b, c), cd = midpoint(c, d);
-  const abc = midpoint(ab, bc), bcd = midpoint(bc, cd);
-  const center = midpoint(abc, bcd);
-  sampleCurve(points, a, ab, abc, center, depth + 1);
-  sampleCurve(points, center, bcd, cd, d, depth + 1);
+  const abx = (ax + bx) / 2, aby = (ay + by) / 2, bcx = (bx + cx) / 2, bcy = (by + cy) / 2, cdx = (cx + dx) / 2, cdy = (cy + dy) / 2;
+  const abcx = (abx + bcx) / 2, abcy = (aby + bcy) / 2, bcdx = (bcx + cdx) / 2, bcdy = (bcy + cdy) / 2;
+  const mx = (abcx + bcdx) / 2, my = (abcy + bcdy) / 2;
+  sampleCurve(ax, ay, abx, aby, abcx, abcy, mx, my, depth + 1);
+  sampleCurve(mx, my, bcdx, bcdy, cdx, cdy, dx, dy, depth + 1);
+}
+
+/** Fixed subdivision (motion mode): the point count depends only on the command structure. */
+function uniformCurve(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number, n: number) {
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+    push(a * ax + b * bx + c * cx + d * dx, a * ay + b * by + c * cy + d * dy);
+  }
+}
+
+/** Segments of a cubic / quadratic in motion mode. */
+export const MOTION_CUBIC_SEGMENTS = 12;
+export const MOTION_QUAD_SEGMENTS = 6;
+
+/** Index arrays depend only on the point count: shared between edges and frames. */
+const indexCache = new Map<number, Uint32Array>();
+function stripIndices(points: number) {
+  let idx = indexCache.get(points);
+  if (!idx) {
+    idx = new Uint32Array(Math.max(0, points - 1) * 6);
+    for (let i = 0, k = 0; i < points - 1; i++, k += 2) idx.set([k, k + 1, k + 2, k + 2, k + 1, k + 3], i * 6);
+    if (indexCache.size < 4096) indexCache.set(points, idx);
+  }
+  return idx;
+}
+
+/**
+ * The stroke mesh of a canonical route. `exact` (at rest): adaptive subdivision to 0.2 px, as before P18-C1.
+ * `motion` (during a transition): fixed subdivision, so an edge's vertex count stays the same from frame to frame and
+ * its chunk can be updated in place. Both modes pass through every command end point exactly (the anchors).
+ */
+export function tessellateEdge(commands: Cmd[], mode: "exact" | "motion" = "exact") {
+  count = 0;
+  for (const { c, p } of commands) {
+    const ex = p[p.length - 2], ey = p[p.length - 1];
+    if (!count || c === "M" || c === "L") { push(ex, ey); continue; }
+    const sx = scratch[count * 2 - 2], sy = scratch[count * 2 - 1];
+    if (c === "C") {
+      if (mode === "exact") sampleCurve(sx, sy, p[0], p[1], p[2], p[3], ex, ey, 0);
+      else uniformCurve(sx, sy, p[0], p[1], p[2], p[3], ex, ey, MOTION_CUBIC_SEGMENTS);
+    } else {
+      const b1x = sx + (p[0] - sx) * 2 / 3, b1y = sy + (p[1] - sy) * 2 / 3;
+      const b2x = ex + (p[0] - ex) * 2 / 3, b2y = ey + (p[1] - ey) * 2 / 3;
+      if (mode === "exact") sampleCurve(sx, sy, b1x, b1y, b2x, b2y, ex, ey, 0);
+      else uniformCurve(sx, sy, b1x, b1y, b2x, b2y, ex, ey, MOTION_QUAD_SEGMENTS);
+    }
+  }
+  // drop repeated points (exact mode only: motion mode keeps its fixed count; a zero-length segment draws nothing)
+  let n = 0;
+  for (let i = 0; i < count; i++) {
+    if (mode === "exact" && n && Math.abs(scratch[i * 2] - scratch[n * 2 - 2]) + Math.abs(scratch[i * 2 + 1] - scratch[n * 2 - 1]) <= 0.0001) continue;
+    scratch[n * 2] = scratch[i * 2];
+    scratch[n * 2 + 1] = scratch[i * 2 + 1];
+    n++;
+  }
+  const vertices = new Float32Array(n * 2 * SHAPE);
+  let along = 0;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  let lx = 0, ly = 0; // the normal of the segment before the point
+  for (let i = 0; i < n; i++) {
+    const px = scratch[i * 2], py = scratch[i * 2 + 1];
+    if (px < x0) x0 = px;
+    if (px > x1) x1 = px;
+    if (py < y0) y0 = py;
+    if (py > y1) y1 = py;
+    let rx = 0, ry = 0;
+    if (i + 1 < n) {
+      const qx = scratch[i * 2 + 2], qy = scratch[i * 2 + 3];
+      const len = Math.hypot(qx - px, qy - py);
+      if (len > 0) { rx = (py - qy) / len; ry = (qx - px) / len; } else { rx = lx; ry = ly; }
+    }
+    if (i > 0) along += Math.hypot(px - scratch[i * 2 - 2], py - scratch[i * 2 - 1]);
+    const lX = i > 0 ? lx : rx, lY = i > 0 ? ly : ry;
+    const rX = i + 1 < n ? rx : lX, rY = i + 1 < n ? ry : lY;
+    const denom = 1 + lX * rX + lY * rY;
+    const nx = denom > 0.125 ? (lX + rX) / denom : rX;
+    const ny = denom > 0.125 ? (lY + rY) / denom : rY;
+    const o = i * 2 * SHAPE;
+    vertices[o] = px; vertices[o + 1] = py; vertices[o + 2] = nx; vertices[o + 3] = ny; vertices[o + 4] = along; vertices[o + 5] = 1;
+    vertices[o + 6] = px; vertices[o + 7] = py; vertices[o + 8] = -nx; vertices[o + 9] = -ny; vertices[o + 10] = along; vertices[o + 11] = -1;
+    if (i + 1 < n) { lx = rx; ly = ry; }
+  }
+  const end = n ? { x: scratch[n * 2 - 2], y: scratch[n * 2 - 1] } : undefined;
+  const last = commands.at(-1);
+  const tangent = last && (last.c === "C" || last.c === "Q")
+    ? { x: last.p[last.p.length - 4], y: last.p[last.p.length - 3] } : undefined;
+  const before = end && tangent && distance(tangent, end) > 0.0001 ? tangent : n > 1 ? { x: scratch[n * 2 - 4], y: scratch[n * 2 - 3] } : undefined;
+  return {
+    part: { vertices, indices: stripIndices(n), bounds: { x0, y0, x1, y1 } },
+    end,
+    length: along,
+    angle: end && before ? Math.atan2(end.y - before.y, end.x - before.x) : 0,
+  };
 }
 
 function normal(a: Pt, b: Pt) {
@@ -115,54 +221,6 @@ function boundsOf(points: Pt[]) {
   const bounds = { ...EMPTY };
   for (const p of points) union(bounds, { x0: p.x, y0: p.y, x1: p.x, y1: p.y });
   return bounds;
-}
-
-export function tessellateEdge(commands: Cmd[]) {
-  const sampled: Pt[] = [];
-  for (const { c, p } of commands) {
-    const end = { x: p[p.length - 2], y: p[p.length - 1] };
-    const start = sampled.at(-1);
-    if (!start || c === "M" || c === "L") sampled.push(end);
-    else if (c === "C") sampleCurve(sampled, start, { x: p[0], y: p[1] }, { x: p[2], y: p[3] }, end);
-    else {
-      const control = { x: p[0], y: p[1] };
-      sampleCurve(sampled, start, {
-        x: start.x + (control.x - start.x) * 2 / 3, y: start.y + (control.y - start.y) * 2 / 3,
-      }, {
-        x: end.x + (control.x - end.x) * 2 / 3, y: end.y + (control.y - end.y) * 2 / 3,
-      }, end);
-    }
-  }
-  const points = sampled.filter((p, i) => !i || distance(p, sampled[i - 1]) > 0.0001);
-  const vertices = new Float32Array(points.length * 2 * SHAPE);
-  const indices = new Uint32Array(Math.max(0, points.length - 1) * 6);
-  let along = 0;
-  for (let i = 0; i < points.length; i++) {
-    const p = points[i];
-    const prev = points[i - 1], next = points[i + 1];
-    if (prev) along += distance(prev, p);
-    const left = prev ? normal(prev, p) : next ? normal(p, next) : { x: 0, y: 0 };
-    const right = next ? normal(p, next) : left;
-    const denom = 1 + left.x * right.x + left.y * right.y;
-    const nx = denom > 0.125 ? (left.x + right.x) / denom : right.x;
-    const ny = denom > 0.125 ? (left.y + right.y) / denom : right.y;
-    vertices.set([p.x, p.y, nx, ny, along, 1, p.x, p.y, -nx, -ny, along, -1], i * 2 * SHAPE);
-    if (next) {
-      const k = i * 2;
-      indices.set([k, k + 1, k + 2, k + 2, k + 1, k + 3], i * 6);
-    }
-  }
-  const end = points.at(-1);
-  const last = commands.at(-1);
-  const tangent = last && (last.c === "C" || last.c === "Q")
-    ? { x: last.p[last.p.length - 4], y: last.p[last.p.length - 3] } : undefined;
-  const before = end && tangent && distance(tangent, end) > 0.0001 ? tangent : points.at(-2);
-  return {
-    part: { vertices, indices, bounds: boundsOf(points) },
-    end,
-    length: along,
-    angle: end && before ? Math.atan2(end.y - before.y, end.x - before.x) : 0,
-  };
 }
 
 /** Sample the same centerline used by the stroke without retaining a second copy. */
@@ -246,11 +304,37 @@ class EdgeChunk {
     layer.addChild(this.mesh);
   }
 
-  update(entries: EdgeMeshEntry[]) {
+  /** P18-C1: "none" (same meshes), "inPlace" (same vertex / index counts: vertices rewritten, buffers kept) or "rebuilt". */
+  update(entries: EdgeMeshEntry[]): "none" | "inPlace" | "rebuilt" {
     const previous = this.entries;
     this.entries = entries;
-    const changed = previous.length !== entries.length ||
-      entries.some((edge, i) => edge.path !== previous[i]?.path || edge.arrow !== previous[i]?.arrow);
+    const sameLength = previous.length === entries.length;
+    const moved = !sameLength || entries.some((edge, i) => edge.path !== previous[i]?.path || edge.arrow !== previous[i]?.arrow);
+    // Same topology: every entry keeps its vertex and index counts, so slice offsets, index values and styles stay valid.
+    const inPlace = moved && sameLength && this.shape.data.length > 0 && entries.every((e, i) => {
+      const q = previous[i];
+      return e.path.vertices.length === q.path.vertices.length && e.path.indices.length === q.path.indices.length &&
+        (e.arrow?.vertices.length ?? 0) === (q.arrow?.vertices.length ?? 0) && (e.arrow?.indices.length ?? 0) === (q.arrow?.indices.length ?? 0);
+    });
+    const changed = moved && !inPlace;
+    if (inPlace) {
+      const shape = this.shape.data as Float32Array;
+      this.bounds = { ...EMPTY };
+      entries.forEach((e, i) => {
+        const slice = this.slices[i];
+        let offset = slice.base * SHAPE;
+        shape.set(e.path.vertices, offset);
+        offset += e.path.vertices.length;
+        const bounds = { ...e.path.bounds };
+        if (e.arrow) {
+          shape.set(e.arrow.vertices, offset);
+          union(bounds, e.arrow.bounds);
+        }
+        slice.bounds = bounds;
+        union(this.bounds, bounds);
+      });
+      this.shape.update();
+    }
     if (changed) {
       const vertexCount = entries.reduce((n, e) => n + (e.path.vertices.length + (e.arrow?.vertices.length ?? 0)) / SHAPE, 0);
       const indexCount = entries.reduce((n, e) => n + e.path.indices.length + (e.arrow?.indices.length ?? 0), 0);
@@ -291,7 +375,7 @@ class EdgeChunk {
       endStyle = Math.max(endStyle, end);
     });
     if (endStyle > firstStyle) this.style.update((endStyle - firstStyle) * 4, firstStyle * 4);
-    return changed;
+    return changed ? "rebuilt" : inPlace ? "inPlace" : "none";
   }
 
   private writeStyle(data: Float32Array, from: number, end: number, width: number, on: number, period: number, color: number, alpha: number) {
@@ -362,6 +446,7 @@ export class EdgeMeshes {
   private created = 0;
   private disposed = 0;
   private uploads = 0;
+  private inPlaceUpdates = 0;
 
   private layer: Container;
 
@@ -369,7 +454,9 @@ export class EdgeMeshes {
     this.layer = layer;
   }
 
-  update(entries: EdgeMeshEntry[]) {
+  /** Returns how many chunks were updated in place and how many rebuilt (P18-C1 statistics). */
+  update(entries: EdgeMeshEntry[]): { inPlace: number; rebuilt: number } {
+    const result = { inPlace: 0, rebuilt: 0 };
     const byZ = new Map<number, EdgeMeshEntry[]>();
     for (const entry of entries) {
       if (!byZ.has(entry.z)) byZ.set(entry.z, []);
@@ -392,9 +479,12 @@ export class EdgeMeshes {
           chunks[n] = new EdgeChunk(this.layer, this.shader, z);
           this.created++;
         }
-        if (chunks[n].update(list.slice(i, i + CHUNK))) this.uploads++;
+        const r = chunks[n].update(list.slice(i, i + CHUNK));
+        if (r === "rebuilt") { this.uploads++; result.rebuilt++; }
+        else if (r === "inPlace") { this.inPlaceUpdates++; result.inPlace++; }
       }
     }
+    return result;
   }
 
   hasVisibleMotion = false;
@@ -421,7 +511,7 @@ export class EdgeMeshes {
       vertices += chunk.vertices;
       indices += chunk.indices;
     }
-    return { meshes, vertexBytes, indexBytes, vertices, indices, created: this.created, disposed: this.disposed, chunkUpdates: this.uploads };
+    return { meshes, vertexBytes, indexBytes, vertices, indices, created: this.created, disposed: this.disposed, chunkUpdates: this.uploads, chunkInPlace: this.inPlaceUpdates };
   }
 
   destroy() {

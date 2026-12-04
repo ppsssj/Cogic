@@ -115,7 +115,7 @@ suite("P18-B anchors: ports and routes", () => {
   test("a member end starts AT the row and leaves the card straight; the arrow end arrives at the row", () => {
     const s = { x: 104, y: 200, pos: "right" as const, exitX: exitXFor(0, 100, "right") };
     const t = { x: 396, y: 260, pos: "left" as const, exitX: exitXFor(400, 100, "left") };
-    const { d } = routeEdge(s, t, { kind: "bezier" }, line, line);
+    const { d } = routeEdge(s, t, { kind: "bezier" }, line);
     const cmds = parsePath(d);
     assert.deepStrictEqual(cmds[0], { c: "M", p: [104, 200] });
     assert.deepStrictEqual(cmds[1], { c: "L", p: [100 + CARD_CLEARANCE, 200] }, "straight out of the card");
@@ -124,7 +124,7 @@ suite("P18-B anchors: ports and routes", () => {
 
   test("a same-card relation is a bracket right of the card: no point inside the card", () => {
     const X = sameCardXFor(0, 260, 1);
-    const { d } = routeEdge({ x: 252, y: 140, pos: "right", dy: 9 }, { x: 252, y: 330, pos: "right" }, { kind: "bezier", sameCardX: X }, line, line);
+    const { d } = routeEdge({ x: 252, y: 140, pos: "right", dy: 9 }, { x: 252, y: 330, pos: "right" }, { kind: "bezier", sameCardX: X }, line);
     const nums = parsePath(d).flatMap((c) => c.p.filter((_, i) => i % 2 === 0));
     assert.ok(nums.every((x) => x >= 252 && x <= X), "x stays between the row edge and the bracket");
     assert.deepStrictEqual(parsePath(d)[0], { c: "M", p: [252, 149] }, "port offset applied");
@@ -133,9 +133,9 @@ suite("P18-B anchors: ports and routes", () => {
   test("dataflow lanes spread along top / bottom borders only; left / right ends use their ports", () => {
     let seen: unknown[] = [];
     const spy: PathFn = (a) => { seen = [a.sourceX, a.sourceY, a.targetX, a.targetY]; return line(a); };
-    routeEdge({ x: 0, y: 0, pos: "bottom" }, { x: 100, y: 100, pos: "top" }, { kind: "smoothstep", lane: 1 }, line, spy);
+    routeEdge({ x: 0, y: 0, pos: "bottom" }, { x: 100, y: 100, pos: "top" }, { kind: "smoothstep", lane: 1 }, spy);
     assert.deepStrictEqual(seen, [18, 0, 118, 100]);
-    routeEdge({ x: 0, y: 0, pos: "right", dy: 9 }, { x: 100, y: 100, pos: "left" }, { kind: "smoothstep", lane: 1 }, line, spy);
+    routeEdge({ x: 0, y: 0, pos: "right", dy: 9 }, { x: 100, y: 100, pos: "left" }, { kind: "smoothstep", lane: 1 }, spy);
     assert.deepStrictEqual(seen, [0, 9, 100, 100]);
   });
 

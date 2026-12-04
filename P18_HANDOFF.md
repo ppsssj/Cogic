@@ -1,3 +1,77 @@
+# P18-C1 — Shared edge geometry & rendering performance foundation (handoff)
+
+**Branch and commits:**
+- branch `feat/p18c1-shared-geometry` from #89 (`bc88d84`);
+- product commits `22e7193`, `393ac52`, `4099bf7`;
+- draft PR onto `feat/p18b-semantic-anchors`.
+
+**Not changed:** analyzer, contract, GT, Trace / Runtime Debug features, layout, version; no router, no library.
+**Not done:** merge, publish.
+
+## Verdict: **GEOMETRY_PARTIAL**
+
+**One canonical route per relation:**
+- `edgeRoute.ts routeEdgeCommands` produces numeric commands; Bezier and smooth-step are React Flow's math, with parity 0.
+- It is drawn by WebGL (tessellated), React Flow (`commandsToPath`) and the SVG export.
+- Parity WebGL vs React Flow: command structure 100 % identical; coordinates at most 0.005 px (File / Folder), 1 px
+  (Symbol), 2.5 px at the module-dataflow anchor (file header width from text measurement).
+
+**650 nodes, all groups open, transition edge rebuild** (mean of two runs each):
+
+| | p50 | p95 | p99 |
+|---|---|---|---|
+| v0.1.0 | 69.1 ms | 87.5 ms | 99.5 ms |
+| P18-B | 73.7 ms | 87.6 ms | 105.2 ms |
+| **P18-C1** | **19.4 ms** | **25.8 ms** | **34.8 ms** |
+
+- Long tasks: 40 → 5. Frames over 100 ms: 14 → 1–2.
+- **Hono:** p95 8.4 → 5.3 ms. **Demo:** p95 3.5 → 1.5 ms. Pan unchanged.
+- **The target p95 ≤ 10 ms is not met at 650 nodes.** Tessellation is still 7 µs per edge per frame, and per-edge arrays
+  cause GC frames.
+
+**How:**
+- no SVG string or parsing per edge and frame;
+- flat-buffer tessellation;
+- **motion** subdivision (fixed, exact ends) only while a transition runs;
+- in-place chunk updates;
+- memoized edge styles;
+- the last transition frame stays in motion subdivision, and the routes are refined to exact at rest (160 edges per
+  16 ms tick). Exports always draw exact routes.
+
+**Also:**
+- `geometryMetrics.ts` with the hooks `routes()` and `metrics()` (for C2 / C3);
+- a per-stage transition breakdown in the scene stats and in harness check 16;
+- a fix: the debug snapshot's `analyzed` counts are the analyzer graph again (a P18-B diagnostics regression that
+  failed check 42).
+
+**Verified on the final VSIX:**
+
+| check | result |
+|---|---|
+| tests | 327 passing, 0 failing |
+| small fixture | 8 / 8 (View levels, focus, fallback and Retry, Inspector, JSON / SVG / JPG export, flags) |
+| Hono | 5 / 5 (wheel, dark and light, header, Trace) |
+| Runtime Debug | PASS |
+| check 43 (650 nodes) | PASS: partition 0, deterministic; memory stable over 10 round trips; switch, fallback and retry with one renderer alive |
+| anchors | 0 member ends on the border at Symbol, Detail, Auto, File, Folder, two-node focus and transitions |
+
+**Correction to P18-B:**
+- **The two-node focus in P18-B was never applied** (a tool error: missing frame offset).
+- It is fixed, and re-measured on the P18-B and C1 builds: 0 on the border.
+- The P18-B report carries a correction notice.
+
+**Next (C2 prerequisites):**
+- metrics baselines (fixture 159 crossings, demo 120, Hono 3,253);
+- the 2 × 2 layout × routing design with the same tools;
+- **C1 follow-up:** GPU interpolation, or direct-to-buffer motion tessellation, for the 650-node p95.
+
+**Files:**
+- report: `docs/p18/p18c1/REPORT.md` (and Desktop `P18-C1\`, with raw data, screenshots and the VSIX);
+- VSIX SHA-256 `5225be402771b02a99776f50a5dbeefb9c961e749f487e628548c66595d9c7f0`;
+- review profile `C:\dev\p13\p18c1-review`, with a window on `docs/demo-workspace`.
+
+---
+
 # P18-B — Semantic anchor system & relation projection correctness (handoff)
 
 **Branch and commit:**
@@ -36,7 +110,7 @@
 | demo | 18 | **0** |
 | Hono | 66 | **0** |
 
-This holds at Symbol, Detail and Auto, with two-node focus, and through 24-sample transitions.
+This holds at Symbol, Detail and Auto, with two-node focus, and through 24-sample transitions. **(Correction, P18-C1: two-node focus was not actually applied in P18-B because of a tool error; re-measured in P18-C1 on this build: 0 on the border.)**
 
 | measure | before | after |
 |---|---|---|
