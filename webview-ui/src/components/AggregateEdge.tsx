@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, type FocusEvent, type RefObject } from 
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  getBezierPath,
   useReactFlow,
   useStoreApi,
   type EdgeProps,
 } from "reactflow";
 import type { GraphEdgeKind } from "../../../src/shared/protocol";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
+import { useRoutedPath, type EdgePortData } from "./routedEdge";
 
 /** What the canvas hands to the Inspector when an aggregated edge is selected. */
 export type AggregateSelection = {
@@ -146,27 +146,10 @@ ${focusText.trim()}` : ""}`}
   );
 }
 
-/** Same path as the default edge, plus the badge. */
-export function AggregateEdge({
-  id,
-  sourceX,
-  sourceY,
-  targetX,
-  targetY,
-  sourcePosition,
-  targetPosition,
-  markerEnd,
-  style,
-  data,
-}: EdgeProps<{ aggregate?: AggregateEdgeData }>) {
-  const [path, labelX, labelY] = getBezierPath({
-    sourceX,
-    sourceY,
-    sourcePosition,
-    targetX,
-    targetY,
-    targetPosition,
-  });
+/** Same path as a control edge (P18-B shared route), plus the badge. */
+export function AggregateEdge(props: EdgeProps<EdgePortData & { aggregate?: AggregateEdgeData }>) {
+  const { id, markerEnd, style, data } = props;
+  const { d: path, labelX, labelY } = useRoutedPath(props, "bezier");
 
   return (
     <>

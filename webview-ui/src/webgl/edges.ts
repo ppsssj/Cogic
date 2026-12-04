@@ -1,55 +1,17 @@
 // Edge geometry for the WebGL renderer (P16): React Flow's own path functions, so curves match exactly.
 import { Graphics } from "pixi.js";
-import { getBezierPath, getSmoothStepPath, Position } from "reactflow";
-import type { HandlePos } from "./model";
+import { getBezierPath, getSmoothStepPath } from "reactflow";
 import { dashSegments, type Cmd, type Pt } from "../../../src/shared/pathGeometry";
+import { routeEdge, type PathFn, type RouteEnd } from "../../../src/shared/edgeRoute";
 
 export { endAngle, flatten, parseDash, parsePath } from "../../../src/shared/pathGeometry";
 export type { Pt } from "../../../src/shared/pathGeometry";
 
-const POS: Record<HandlePos, Position> = {
-  left: Position.Left,
-  right: Position.Right,
-  top: Position.Top,
-  bottom: Position.Bottom,
-};
-
 export type EdgeGeometry = { d: string; labelX: number; labelY: number };
 
-export function edgePath(
-  type: string | undefined,
-  s: { x: number; y: number; pos: HandlePos },
-  t: { x: number; y: number; pos: HandlePos },
-  lane: number,
-): EdgeGeometry {
-  if (type === "dataflow") {
-    // P17-G.1a: parallel lanes are spread ALONG the border each end sits on (x for top/bottom handles, y for
-    // left/right), so every end stays on its node's border. A vertical shift at a top/bottom handle moved the end
-    // into the node (e.g. into a file header) or away from it.
-    const shift = lane * 18;
-    const along = (p: { x: number; y: number; pos: HandlePos }) => (p.pos === "top" || p.pos === "bottom" ? { x: p.x + shift, y: p.y } : { x: p.x, y: p.y + shift });
-    const sa = along(s), ta = along(t);
-    const [d, labelX, labelY] = getSmoothStepPath({
-      sourceX: sa.x,
-      sourceY: sa.y,
-      targetX: ta.x,
-      targetY: ta.y,
-      sourcePosition: POS[s.pos],
-      targetPosition: POS[t.pos],
-      borderRadius: 18,
-      offset: 30 + Math.abs(lane) * 22,
-    });
-    return { d, labelX, labelY };
-  }
-  const [d, labelX, labelY] = getBezierPath({
-    sourceX: s.x,
-    sourceY: s.y,
-    sourcePosition: POS[s.pos],
-    targetX: t.x,
-    targetY: t.y,
-    targetPosition: POS[t.pos],
-  });
-  return { d, labelX, labelY };
+/** P18-B: the shared route (src/shared/edgeRoute.ts) with React Flow's path functions — the same as React Flow draws. */
+export function routedEdgePath(type: string | undefined, s: RouteEnd, t: RouteEnd, lane: number, sameCardX?: number): EdgeGeometry {
+  return routeEdge(s, t, { kind: type === "dataflow" ? "smoothstep" : "bezier", lane, sameCardX }, getBezierPath as unknown as PathFn, getSmoothStepPath as unknown as PathFn);
 }
 
 /** Traces the path as is (curves kept for Pixi to tessellate). */
