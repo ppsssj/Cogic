@@ -158,7 +158,7 @@ were retried, and none was forced.
 | item | branch | HEAD | PR |
 |---|---|---|---|
 | P18-D + follow-up | `feat/p18d-edge-labels` | `fce0d1f` | #100 (draft; follow-up summarised in a PR comment) |
-| P18-E | `feat/p18e-edge-interaction` (from `fce0d1f`) | HEAD_P18E | PR_P18E (draft) |
+| P18-E | `feat/p18e-edge-interaction` (from `fce0d1f`) | `7ba0009` (this commit's parent; see the PR) | #102 (draft) |
 | P19-A | `feat/p19a-architecture-health` | `1c7a66c` | #101 (draft, **unchanged**) |
 
 **Changed files**
