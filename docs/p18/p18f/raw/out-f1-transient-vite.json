@@ -1,0 +1,201 @@
+{
+ "file": "src/node/server/index.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 0,
+ "probes": {
+  "transient-hit.mjs": {
+   "rows": [
+    {
+     "level": "file",
+     "samples": [
+      {
+       "ms": 53,
+       "mode": {
+        "motion": 0,
+        "exact": 663,
+        "hitStale": 0,
+        "hitDirty": false,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 12,
+       "unavailable": 0,
+       "wrong": 0
+      },
+      {
+       "ms": 80.10000014305115,
+       "mode": {
+        "motion": 0,
+        "exact": 663,
+        "hitStale": 0,
+        "hitDirty": false,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 12,
+       "unavailable": 0,
+       "wrong": 0
+      },
+      {
+       "ms": 106.60000014305115,
+       "mode": {
+        "motion": 0,
+        "exact": 663,
+        "hitStale": 0,
+        "hitDirty": false,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 12,
+       "unavailable": 0,
+       "wrong": 0
+      }
+     ]
+    },
+    {
+     "level": "symbol",
+     "samples": [
+      {
+       "ms": 25.90000009536743,
+       "mode": {
+        "motion": 884,
+        "exact": 0,
+        "hitStale": 594,
+        "hitDirty": true,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 0,
+       "unavailable": 12,
+       "wrong": 0
+      },
+      {
+       "ms": 54.10000014305115,
+       "mode": {
+        "motion": 884,
+        "exact": 0,
+        "hitStale": 0,
+        "hitDirty": false,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 12,
+       "unavailable": 0,
+       "wrong": 0
+      },
+      {
+       "ms": 82.60000014305115,
+       "mode": {
+        "motion": 884,
+        "exact": 0,
+        "hitStale": 0,
+        "hitDirty": false,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 12,
+       "unavailable": 0,
+       "wrong": 0
+      }
+     ]
+    },
+    {
+     "level": "file",
+     "samples": [
+      {
+       "ms": 52.799999952316284,
+       "mode": {
+        "motion": 663,
+        "exact": 0,
+        "hitStale": 594,
+        "hitDirty": true,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 0,
+       "unavailable": 12,
+       "wrong": 0
+      },
+      {
+       "ms": 85.40000009536743,
+       "mode": {
+        "motion": 663,
+        "exact": 0,
+        "hitStale": 0,
+        "hitDirty": false,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 12,
+       "unavailable": 0,
+       "wrong": 0
+      },
+      {
+       "ms": 109.40000009536743,
+       "mode": {
+        "motion": 663,
+        "exact": 0,
+        "hitStale": 0,
+        "hitDirty": false,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 12,
+       "unavailable": 0,
+       "wrong": 0
+      }
+     ]
+    },
+    {
+     "level": "symbol",
+     "samples": [
+      {
+       "ms": 27.299999952316284,
+       "mode": {
+        "motion": 884,
+        "exact": 0,
+        "hitStale": 594,
+        "hitDirty": true,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 0,
+       "unavailable": 12,
+       "wrong": 0
+      },
+      {
+       "ms": 53.5,
+       "mode": {
+        "motion": 884,
+        "exact": 0,
+        "hitStale": 594,
+        "hitDirty": true,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 0,
+       "unavailable": 12,
+       "wrong": 0
+      },
+      {
+       "ms": 78.90000009536743,
+       "mode": {
+        "motion": 884,
+        "exact": 0,
+        "hitStale": 0,
+        "hitDirty": false,
+        "transition": false
+       },
+       "tested": 12,
+       "hits": 12,
+       "unavailable": 0,
+       "wrong": 0
+      }
+     ]
+    }
+   ],
+   "note": "Timing is perturbed by brute-force diagnostic queries; unavailability is not a time measurement. Click/Inspector and other revision scenarios are not covered."
+  }
+ }
+}

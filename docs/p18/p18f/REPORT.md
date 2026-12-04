@@ -1,0 +1,11 @@
+# P18-F1 report
+
+**PERFORMANCE_PARTIAL.** No optimization was adopted. The final product candidate has P18-E `bfd60cc` production source behavior, so this work does not claim a product performance improvement or the 10 ms transition target. The candidate choices and evidence are in `SELECTIVE-ADOPTION-RESULTS.md` and `FINAL-PERFORMANCE-DECISION.md`.
+
+The rejected candidates, measurements and repro probes remain available in the P18-F history and `raw/`. A1 had promising but inconsistent transition measurements, and its full lifecycle has not been established. E1 changes extreme finite arithmetic behavior. C1+C2 reduced pointermove costs but silently made some current edges temporarily unhittable while its index was dirty.
+
+Live and offline geometry, memory and revision evidence, including unverified cases, are in `GEOMETRY-CORRECTNESS.md`, `MEMORY-STRESS-RESULTS.md`, and `REVISION-CONSISTENCY.md`. In particular, forced-GC offline index results are not a controlled live-Webview leak test; the rapid-transition and pointer probes do not validate every click/Inspector/revision scenario.
+
+Final candidate package: `cogic-p18f1-product.vsix`, SHA-256 `3431cf2477d27faa974cc6f9f0836d6f21d636f90248cb8783ce5ddd13229992`. `npm run package:vsix` completed lint, strict TypeScript/Vite build, and VSIX dependency verification. `npm test` passed 363 tests. React Flow E2E: both exports 52/52, trace-steps 20/20; aggregate-inspector 24/25, focus-context 55/56, trace-exit 18/19, with the same respective failures in the P18-E comparison. The actual suite result JSON is preserved, since the wrapper masks failure exit status. Product VSIX live WebGL demo: 12 checks passed, including hover, relation selection, Inspector and regeneration (`raw/out-f1-product-live-demo.json`); this does not cover every requested workflow. Product 650 rebuild p95 26.0/26.5 ms (`raw/out-f1-product-650.json`).
+
+The earlier fixed TypeORM and Hono holdouts were exercised for the rejected FINAL combination, so they are not independent evidence for a new optimization. Product reruns measured TypeORM rebuild/gap p95 22.4/41.6 ms and Hono 3.0/8.5 ms, one warm sample each. The product candidate uses no new optimization; no new candidate selection is justified by those values. GPU interpolation and renderer restructuring are outside F1 and require separate authorization.

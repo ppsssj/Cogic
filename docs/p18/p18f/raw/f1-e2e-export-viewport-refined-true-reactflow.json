@@ -1,0 +1,1075 @@
+{
+ "checks": [
+  {
+   "name": "user-view-svg: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "user view: not the fit view and not zoom 1",
+   "pass": true,
+   "detail": {
+    "x": 12.9525,
+    "y": 158.459,
+    "zoom": 0.66945
+   }
+  },
+  {
+   "name": "user view: SVG has the whole graph, dashed strokes and every badge count",
+   "pass": true,
+   "detail": [
+    {
+     "bytes": 729500,
+     "paths": 7,
+     "dashed": 6,
+     "badges": [
+      5,
+      5,
+      32,
+      32
+     ],
+     "focus": false
+    },
+    [
+     5,
+     32,
+     5,
+     32
+    ]
+   ]
+  },
+  {
+   "name": "user view: after export the store and the DOM agree (drag lands exactly)",
+   "pass": true,
+   "detail": {
+    "ok": true,
+    "v0": [
+     12.9525,
+     158.459,
+     0.66945
+    ],
+    "v1": [
+     52.9525,
+     168.459,
+     0.66945
+    ]
+   }
+  },
+  {
+   "name": "user view: wheel zoom still works after export",
+   "pass": true
+  },
+  {
+   "name": "low zoom: at 0.1 with solid strokes",
+   "pass": true,
+   "detail": {
+    "x": 183.138,
+    "y": 390.081,
+    "zoom": 0.1,
+    "inline": "translate(183.138px, 390.081px) scale(0.1)",
+    "low": true,
+    "dashes": [
+     "none"
+    ],
+    "selected": [
+     "folder:c:/dev/p13/p18e/e2e-p18f1-product/export-viewport-refined-true-reactflow/workspace/src/app"
+    ],
+    "pressedBadge": [],
+    "panel": null,
+    "canvasStyles": [
+     "width: 100%; height: 100%; overflow: hidden; position: relative; z-index: 0;",
+     "position: absolute; width: 100%; height: 100%; top: 0px; left: 0px; -webkit-tap-highlight-color: rgba(0, 0, 0, 0);",
+     "position: absolute; width: 100%; height: 100%; top: 0px; left: 0px;",
+     "z-index: 1200;",
+     "z-index: 3000;",
+     "--cg-badge-scale: 10;",
+     "position: absolute; width: 100%; height: 100%; top: 0px; left: 0px;"
+    ]
+   }
+  },
+  {
+   "name": "low-svg: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "low zoom SVG: original dashed strokes and every badge count in the file",
+   "pass": true,
+   "detail": {
+    "bytes": 729500,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "low-jpg: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "low zoom JPG: valid file",
+   "pass": true
+  },
+  {
+   "name": "low zoom: back to solid strokes on screen",
+   "pass": true,
+   "detail": [
+    "none"
+   ]
+  },
+  {
+   "name": "low zoom: store and DOM agree after export",
+   "pass": true,
+   "detail": {
+    "ok": true,
+    "v0": [
+     183.138,
+     390.081,
+     0.1
+    ],
+    "v1": [
+     223.138,
+     400.081,
+     0.1
+    ]
+   }
+  },
+  {
+   "name": "focus: active with dimmed context before export",
+   "pass": true,
+   "detail": "active"
+  },
+  {
+   "name": "focus-svg: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "focus SVG: no Focus dimming in the file",
+   "pass": true,
+   "detail": {
+    "bytes": 747593,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "focus: store and DOM agree after export",
+   "pass": true,
+   "detail": {
+    "ok": true,
+    "v0": [
+     42.538,
+     199.921,
+     0.566854
+    ],
+    "v1": [
+     82.538,
+     209.921,
+     0.566854
+    ]
+   }
+  },
+  {
+   "name": "aggregate-selected-jpg: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "aggregate: still selected with its panel after export",
+   "pass": true,
+   "detail": [
+    "calls ×5",
+    "calls ×5"
+   ]
+  },
+  {
+   "name": "series-1: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "series-2: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "series-3: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "series: every export returns to the same viewport",
+   "pass": true,
+   "detail": [
+    {
+     "x": 42.538,
+     "y": 199.921,
+     "zoom": 0.566854
+    },
+    {
+     "x": 42.538,
+     "y": 199.921,
+     "zoom": 0.566854
+    },
+    {
+     "x": 42.538,
+     "y": 199.921,
+     "zoom": 0.566854
+    }
+   ]
+  },
+  {
+   "name": "series: both SVG files hold the whole graph, the JPG is valid",
+   "pass": true,
+   "detail": [
+    {
+     "bytes": 738226,
+     "paths": 7,
+     "dashed": 6,
+     "badges": [
+      5,
+      5,
+      32,
+      32
+     ],
+     "focus": false
+    },
+    {
+     "bytes": 738226,
+     "paths": 7,
+     "dashed": 6,
+     "badges": [
+      5,
+      5,
+      32,
+      32
+     ],
+     "focus": false
+    },
+    true
+   ]
+  },
+  {
+   "name": "series: store and DOM agree at the end",
+   "pass": true,
+   "detail": {
+    "ok": true,
+    "v0": [
+     42.538,
+     199.921,
+     0.566854
+    ],
+    "v1": [
+     82.538,
+     209.921,
+     0.566854
+    ]
+   }
+  },
+  {
+   "name": "band: zoom <= 0.19 -> low detail",
+   "pass": true,
+   "detail": {
+    "zoom": 0.187,
+    "low": true,
+    "dashes": "none"
+   }
+  },
+  {
+   "name": "band: 0.19 -> 0.22 (band) -> low detail",
+   "pass": true,
+   "detail": {
+    "zoom": 0.2089,
+    "low": true,
+    "dashes": "none"
+   }
+  },
+  {
+   "name": "band-low-svg: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "band: band-low-svg: mode kept after export (low)",
+   "pass": true,
+   "detail": [
+    {
+     "zoom": 0.2089,
+     "low": true,
+     "dashes": "none"
+    },
+    []
+   ]
+  },
+  {
+   "name": "band: band-low-svg: the file has the original dashed strokes",
+   "pass": true,
+   "detail": {
+    "bytes": 738226,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "band-low-jpg: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "band: band-low-jpg: mode kept after export (low)",
+   "pass": true,
+   "detail": [
+    {
+     "zoom": 0.2089,
+     "low": true,
+     "dashes": "none"
+    },
+    []
+   ]
+  },
+  {
+   "name": "band: band-low-jpg: valid JPG",
+   "pass": true
+  },
+  {
+   "name": "band-low-series-1: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "band: band-low-series-1: mode kept after export (low)",
+   "pass": true,
+   "detail": [
+    {
+     "zoom": 0.2089,
+     "low": true,
+     "dashes": "none"
+    },
+    []
+   ]
+  },
+  {
+   "name": "band: band-low-series-1: the file has the original dashed strokes",
+   "pass": true,
+   "detail": {
+    "bytes": 738228,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "band-low-series-2: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "band: band-low-series-2: mode kept after export (low)",
+   "pass": true,
+   "detail": [
+    {
+     "zoom": 0.2089,
+     "low": true,
+     "dashes": "none"
+    },
+    []
+   ]
+  },
+  {
+   "name": "band: band-low-series-2: valid JPG",
+   "pass": true
+  },
+  {
+   "name": "band-low-series-3: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "band: band-low-series-3: mode kept after export (low)",
+   "pass": true,
+   "detail": [
+    {
+     "zoom": 0.2089,
+     "low": true,
+     "dashes": "none"
+    },
+    []
+   ]
+  },
+  {
+   "name": "band: band-low-series-3: the file has the original dashed strokes",
+   "pass": true,
+   "detail": {
+    "bytes": 738228,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "band: after the exports a drag lands exactly (store and DOM agree)",
+   "pass": true,
+   "detail": {
+    "ok": true,
+    "v0": [
+     128.342,
+     340.216,
+     0.208924
+    ],
+    "v1": [
+     168.342,
+     350.216,
+     0.208924
+    ]
+   }
+  },
+  {
+   "name": "band: the drag did not change the mode",
+   "pass": true,
+   "detail": {
+    "zoom": 0.2089,
+    "low": true,
+    "dashes": "none"
+   }
+  },
+  {
+   "name": "band: 0.22 -> 0.26 -> normal detail",
+   "pass": true,
+   "detail": {
+    "zoom": 0.2608,
+    "low": false,
+    "dashes": "6px, 6px|8px, 6px"
+   }
+  },
+  {
+   "name": "band: 0.26 -> 0.22 (band) -> normal detail",
+   "pass": true,
+   "detail": {
+    "zoom": 0.24,
+    "low": false,
+    "dashes": "6px, 6px|8px, 6px"
+   }
+  },
+  {
+   "name": "band-normal-svg: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "band: band-normal-svg: mode kept after export (normal)",
+   "pass": true,
+   "detail": [
+    {
+     "zoom": 0.24,
+     "low": false,
+     "dashes": "6px, 6px|8px, 6px"
+    },
+    []
+   ]
+  },
+  {
+   "name": "band: band-normal-svg: the file has the original dashed strokes",
+   "pass": true,
+   "detail": {
+    "bytes": 738228,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "band-normal-jpg: viewport, transform, IDs, groups, selection and Focus unchanged",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "band: band-normal-jpg: mode kept after export (normal)",
+   "pass": true,
+   "detail": [
+    {
+     "zoom": 0.24,
+     "low": false,
+     "dashes": "6px, 6px|8px, 6px"
+    },
+    []
+   ]
+  },
+  {
+   "name": "band: band-normal-jpg: valid JPG",
+   "pass": true
+  },
+  {
+   "name": "band: 0.22 -> 0.19 -> low detail",
+   "pass": true,
+   "detail": {
+    "zoom": 0.1977,
+    "low": true,
+    "dashes": "none"
+   }
+  }
+ ],
+ "memory": {
+  "before": 2704,
+  "minimum": 1474,
+  "aborted": false,
+  "timeline": [
+   [
+    "start",
+    1790
+   ],
+   [
+    "end",
+    1820
+   ]
+  ]
+ },
+ "total": {
+  "nodes": 4,
+  "edges": 7
+ },
+ "exportDialog": "simple",
+ "exports": [
+  {
+   "name": "user-view-svg",
+   "file": "01-user-view-svg.svg",
+   "ms": 2609,
+   "before": {
+    "x": 12.9525,
+    "y": 158.459,
+    "zoom": 0.66945
+   },
+   "after": {
+    "x": 12.9525,
+    "y": 158.459,
+    "zoom": 0.66945
+   },
+   "transform": [
+    "translate(12.9525px, 158.459px) scale(0.66945)",
+    "translate(12.9525px, 158.459px) scale(0.66945)"
+   ],
+   "diffs": [],
+   "svg": {
+    "bytes": 729500,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "low-svg",
+   "file": "02-low-svg.svg",
+   "ms": 2662,
+   "before": {
+    "x": 183.138,
+    "y": 390.081,
+    "zoom": 0.1
+   },
+   "after": {
+    "x": 183.138,
+    "y": 390.081,
+    "zoom": 0.1
+   },
+   "transform": [
+    "translate(183.138px, 390.081px) scale(0.1)",
+    "translate(183.138px, 390.081px) scale(0.1)"
+   ],
+   "diffs": [],
+   "svg": {
+    "bytes": 729500,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "low-jpg",
+   "file": "03-low-jpg.jpg",
+   "ms": 2845,
+   "before": {
+    "x": 183.138,
+    "y": 390.081,
+    "zoom": 0.1
+   },
+   "after": {
+    "x": 183.138,
+    "y": 390.081,
+    "zoom": 0.1
+   },
+   "transform": [
+    "translate(183.138px, 390.081px) scale(0.1)",
+    "translate(183.138px, 390.081px) scale(0.1)"
+   ],
+   "diffs": [],
+   "jpg": true
+  },
+  {
+   "name": "focus-svg",
+   "file": "04-focus-svg.svg",
+   "ms": 2398,
+   "before": {
+    "x": 42.538,
+    "y": 199.921,
+    "zoom": 0.566854
+   },
+   "after": {
+    "x": 42.538,
+    "y": 199.921,
+    "zoom": 0.566854
+   },
+   "transform": [
+    "translate(42.538px, 199.921px) scale(0.566854)",
+    "translate(42.538px, 199.921px) scale(0.566854)"
+   ],
+   "diffs": [],
+   "svg": {
+    "bytes": 747593,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "aggregate-selected-jpg",
+   "file": "05-aggregate-selected-jpg.jpg",
+   "ms": 2585,
+   "before": {
+    "x": 27.5893,
+    "y": 225.028,
+    "zoom": 0.479981
+   },
+   "after": {
+    "x": 27.5893,
+    "y": 225.028,
+    "zoom": 0.479981
+   },
+   "transform": [
+    "translate(27.5893px, 225.028px) scale(0.479981)",
+    "translate(27.5893px, 225.028px) scale(0.479981)"
+   ],
+   "diffs": [],
+   "jpg": true
+  },
+  {
+   "name": "series-1",
+   "file": "06-series-1.svg",
+   "ms": 2582,
+   "before": {
+    "x": 42.538,
+    "y": 199.921,
+    "zoom": 0.566854
+   },
+   "after": {
+    "x": 42.538,
+    "y": 199.921,
+    "zoom": 0.566854
+   },
+   "transform": [
+    "translate(42.538px, 199.921px) scale(0.566854)",
+    "translate(42.538px, 199.921px) scale(0.566854)"
+   ],
+   "diffs": [],
+   "svg": {
+    "bytes": 738226,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "series-2",
+   "file": "07-series-2.jpg",
+   "ms": 2625,
+   "before": {
+    "x": 42.538,
+    "y": 199.921,
+    "zoom": 0.566854
+   },
+   "after": {
+    "x": 42.538,
+    "y": 199.921,
+    "zoom": 0.566854
+   },
+   "transform": [
+    "translate(42.538px, 199.921px) scale(0.566854)",
+    "translate(42.538px, 199.921px) scale(0.566854)"
+   ],
+   "diffs": [],
+   "jpg": true
+  },
+  {
+   "name": "series-3",
+   "file": "08-series-3.svg",
+   "ms": 2451,
+   "before": {
+    "x": 42.538,
+    "y": 199.921,
+    "zoom": 0.566854
+   },
+   "after": {
+    "x": 42.538,
+    "y": 199.921,
+    "zoom": 0.566854
+   },
+   "transform": [
+    "translate(42.538px, 199.921px) scale(0.566854)",
+    "translate(42.538px, 199.921px) scale(0.566854)"
+   ],
+   "diffs": [],
+   "svg": {
+    "bytes": 738226,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "band-low-svg",
+   "file": "09-band-low-svg.svg",
+   "ms": 3488,
+   "before": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "after": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "transform": [
+    "translate(128.342px, 340.216px) scale(0.208924)",
+    "translate(128.342px, 340.216px) scale(0.208924)"
+   ],
+   "diffs": [],
+   "svg": {
+    "bytes": 738226,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "band-low-jpg",
+   "file": "10-band-low-jpg.jpg",
+   "ms": 3419,
+   "before": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "after": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "transform": [
+    "translate(128.342px, 340.216px) scale(0.208924)",
+    "translate(128.342px, 340.216px) scale(0.208924)"
+   ],
+   "diffs": [],
+   "jpg": true
+  },
+  {
+   "name": "band-low-series-1",
+   "file": "11-band-low-series-1.svg",
+   "ms": 3515,
+   "before": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "after": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "transform": [
+    "translate(128.342px, 340.216px) scale(0.208924)",
+    "translate(128.342px, 340.216px) scale(0.208924)"
+   ],
+   "diffs": [],
+   "svg": {
+    "bytes": 738228,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "band-low-series-2",
+   "file": "12-band-low-series-2.jpg",
+   "ms": 3470,
+   "before": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "after": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "transform": [
+    "translate(128.342px, 340.216px) scale(0.208924)",
+    "translate(128.342px, 340.216px) scale(0.208924)"
+   ],
+   "diffs": [],
+   "jpg": true
+  },
+  {
+   "name": "band-low-series-3",
+   "file": "13-band-low-series-3.svg",
+   "ms": 3474,
+   "before": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "after": {
+    "x": 128.342,
+    "y": 340.216,
+    "zoom": 0.208924
+   },
+   "transform": [
+    "translate(128.342px, 340.216px) scale(0.208924)",
+    "translate(128.342px, 340.216px) scale(0.208924)"
+   ],
+   "diffs": [],
+   "svg": {
+    "bytes": 738228,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "band-normal-svg",
+   "file": "14-band-normal-svg.svg",
+   "ms": 3453,
+   "before": {
+    "x": 162.743,
+    "y": 338.501,
+    "zoom": 0.23999
+   },
+   "after": {
+    "x": 162.743,
+    "y": 338.501,
+    "zoom": 0.23999
+   },
+   "transform": [
+    "translate(162.743px, 338.501px) scale(0.23999)",
+    "translate(162.743px, 338.501px) scale(0.23999)"
+   ],
+   "diffs": [],
+   "svg": {
+    "bytes": 738228,
+    "paths": 7,
+    "dashed": 6,
+    "badges": [
+     5,
+     5,
+     32,
+     32
+    ],
+    "focus": false
+   }
+  },
+  {
+   "name": "band-normal-jpg",
+   "file": "15-band-normal-jpg.jpg",
+   "ms": 3492,
+   "before": {
+    "x": 162.743,
+    "y": 338.501,
+    "zoom": 0.23999
+   },
+   "after": {
+    "x": 162.743,
+    "y": 338.501,
+    "zoom": 0.23999
+   },
+   "transform": [
+    "translate(162.743px, 338.501px) scale(0.23999)",
+    "translate(162.743px, 338.501px) scale(0.23999)"
+   ],
+   "diffs": [],
+   "jpg": true
+  }
+ ],
+ "band": [
+  {
+   "name": "zoom <= 0.19",
+   "zoom": 0.187,
+   "low": true,
+   "dashes": "none"
+  },
+  {
+   "name": "0.19 -> 0.22 (band)",
+   "zoom": 0.2089,
+   "low": true,
+   "dashes": "none"
+  },
+  {
+   "name": "band-low-svg",
+   "export": "SVG snapshot",
+   "before": 0.208924,
+   "zoom": 0.2089,
+   "low": true,
+   "dashes": "none"
+  },
+  {
+   "name": "band-low-jpg",
+   "export": "JPG snapshot",
+   "before": 0.208924,
+   "zoom": 0.2089,
+   "low": true,
+   "dashes": "none"
+  },
+  {
+   "name": "band-low-series-1",
+   "export": "SVG snapshot",
+   "before": 0.208924,
+   "zoom": 0.2089,
+   "low": true,
+   "dashes": "none"
+  },
+  {
+   "name": "band-low-series-2",
+   "export": "JPG snapshot",
+   "before": 0.208924,
+   "zoom": 0.2089,
+   "low": true,
+   "dashes": "none"
+  },
+  {
+   "name": "band-low-series-3",
+   "export": "SVG snapshot",
+   "before": 0.208924,
+   "zoom": 0.2089,
+   "low": true,
+   "dashes": "none"
+  },
+  {
+   "name": "0.22 -> 0.26",
+   "zoom": 0.2608,
+   "low": false,
+   "dashes": "6px, 6px|8px, 6px"
+  },
+  {
+   "name": "0.26 -> 0.22 (band)",
+   "zoom": 0.24,
+   "low": false,
+   "dashes": "6px, 6px|8px, 6px"
+  },
+  {
+   "name": "band-normal-svg",
+   "export": "SVG snapshot",
+   "before": 0.23999,
+   "zoom": 0.24,
+   "low": false,
+   "dashes": "6px, 6px|8px, 6px"
+  },
+  {
+   "name": "band-normal-jpg",
+   "export": "JPG snapshot",
+   "before": 0.23999,
+   "zoom": 0.24,
+   "low": false,
+   "dashes": "6px, 6px|8px, 6px"
+  },
+  {
+   "name": "0.22 -> 0.19",
+   "zoom": 0.1977,
+   "low": true,
+   "dashes": "none"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+# Revision and interaction consistency
+
+The S4 Vite probe `raw/out-f1-transient-vite.json` compared returned edge IDs against independently sampled current curves while dispatching pointermove. Three dirty-index episodes yielded no hit on all 12 tested current-route points in at least one pass; later clean-index passes returned 12/12 hits. No returned hit was beyond the predeclared 6.1 px diagnostic bound. Expensive diagnostic work perturbs timing; these results do not measure true availability latency. The current implementation gives no explicit indication that edge interaction is temporarily restricted.
+
+The earlier rapid-retarget probe sampled 35 states, with no clean-but-stale state and eventual zero stale entries. Dirty states had stale entries, and the probe did not validate the hover or Inspector during them. Demo S4 H4 covers canonical/refined swap and group toggle/return after settling. Filter change, regeneration, focus/multi-focus, fallback/recovery, and actual click/Inspector during an in-flight rebuild were not established for S4. No claim of complete transient revision safety is made; S4 is not adopted.

@@ -1,0 +1,1215 @@
+{
+ "file": "src/app/checkout.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "acc-levels.mjs": {
+   "flags": "{\"C1\":true,\"C2\":true}",
+   "symbol": {
+    "fit": {
+     "zoom": 0.4210463449593884,
+     "routes": 37,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 205,
+      "correct": 205,
+      "ambiguous": 69,
+      "ambiguousOk": 69,
+      "ambiguousReported": 69,
+      "gray": 26,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 205,
+       "ok": 205
+      },
+      "parallel (same pair)": {
+       "n": 153,
+       "ok": 153
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 141,
+       "ok": 141
+      },
+      "no badge drawn": {
+       "n": 205,
+       "ok": 205
+      },
+      "near a node border (<= 8 px)": {
+       "n": 97,
+       "ok": 97
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 231,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.5933364570987696,
+     "routes": 37,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 233,
+      "correct": 233,
+      "ambiguous": 65,
+      "ambiguousOk": 65,
+      "ambiguousReported": 65,
+      "gray": 2,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 233,
+       "ok": 233
+      },
+      "parallel (same pair)": {
+       "n": 170,
+       "ok": 170
+      },
+      "no badge drawn": {
+       "n": 204,
+       "ok": 204
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 91,
+       "ok": 91
+      },
+      "long (> 1500 px)": {
+       "n": 99,
+       "ok": 99
+      },
+      "badge drawn": {
+       "n": 29,
+       "ok": 29
+      },
+      "near a node border (<= 8 px)": {
+       "n": 35,
+       "ok": 35
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 235,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.4977620893318566,
+     "routes": 24,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 176,
+      "correct": 176,
+      "ambiguous": 80,
+      "ambiguousOk": 80,
+      "ambiguousReported": 79,
+      "gray": 44,
+      "wrong": [],
+      "missDetail": [
+       {
+        "oracle": [
+         [
+          "ace/src/orders/orderRepository.ts:41@@@@",
+          0
+         ],
+         [
+          "/src/orders\",\"out-control\",\"in-control\"]",
+          0.996
+         ],
+         [
+          "/payments\",\"out-dataflow\",\"in-dataflow\"]",
+          1.244
+         ]
+        ],
+        "impl": [
+         [
+          "ace/src/orders/orderRepository.ts:41@@@@",
+          0.038
+         ],
+         [
+          "/src/orders\",\"out-control\",\"in-control\"]",
+          1.043
+         ],
+         [
+          "rc/orders\",\"out-dataflow\",\"in-dataflow\"]",
+          1.244
+         ]
+        ],
+        "zoom": 0.498
+       }
+      ]
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 176,
+       "ok": 176
+      },
+      "parallel (same pair)": {
+       "n": 115,
+       "ok": 115
+      },
+      "near a node border (<= 8 px)": {
+       "n": 64,
+       "ok": 64
+      },
+      "no badge drawn": {
+       "n": 176,
+       "ok": 176
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 98,
+       "ok": 98
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 220,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 0.9875
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.8836465234500481,
+     "routes": 24,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 268,
+      "correct": 268,
+      "ambiguous": 31,
+      "ambiguousOk": 31,
+      "ambiguousReported": 31,
+      "gray": 1,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 268,
+       "ok": 268
+      },
+      "badge drawn": {
+       "n": 80,
+       "ok": 80
+      },
+      "parallel (same pair)": {
+       "n": 206,
+       "ok": 206
+      },
+      "long (> 1500 px)": {
+       "n": 201,
+       "ok": 201
+      },
+      "no badge drawn": {
+       "n": 188,
+       "ok": 188
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 111,
+       "ok": 111
+      },
+      "near a node border (<= 8 px)": {
+       "n": 23,
+       "ok": 23
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 269,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.5178331413210444,
+     "routes": 24,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 158,
+      "correct": 158,
+      "ambiguous": 91,
+      "ambiguousOk": 91,
+      "ambiguousReported": 91,
+      "gray": 51,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 154,
+       "ok": 154
+      },
+      "parallel (same pair)": {
+       "n": 111,
+       "ok": 111
+      },
+      "near a node border (<= 8 px)": {
+       "n": 37,
+       "ok": 37
+      },
+      "no badge drawn": {
+       "n": 158,
+       "ok": 158
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 88,
+       "ok": 88
+      },
+      "straight": {
+       "n": 4,
+       "ok": 4
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 209,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.9596000122988404,
+     "routes": 24,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 239,
+      "correct": 239,
+      "ambiguous": 47,
+      "ambiguousOk": 47,
+      "ambiguousReported": 46,
+      "gray": 14,
+      "wrong": [],
+      "missDetail": [
+       {
+        "oracle": [
+         [
+          "ce/src/cart\",\"out-control\",\"in-control\"]",
+          0
+         ],
+         [
+          "ce/src/payments/paymentGateway.ts:67@@@@",
+          0.976
+         ],
+         [
+          "ce/src/payments/paymentGateway.ts:67@@@@",
+          6.645
+         ]
+        ],
+        "impl": [
+         [
+          "ce/src/cart\",\"out-control\",\"in-control\"]",
+          0.039
+         ],
+         [
+          "ce/src/payments/paymentGateway.ts:67@@@@",
+          1.145
+         ]
+        ],
+        "zoom": 1.96
+       }
+      ]
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 239,
+       "ok": 239
+      },
+      "badge drawn": {
+       "n": 80,
+       "ok": 80
+      },
+      "parallel (same pair)": {
+       "n": 174,
+       "ok": 174
+      },
+      "no badge drawn": {
+       "n": 159,
+       "ok": 159
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 108,
+       "ok": 108
+      },
+      "long (> 1500 px)": {
+       "n": 147,
+       "ok": 147
+      },
+      "near a node border (<= 8 px)": {
+       "n": 12,
+       "ok": 12
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 253,
+      "reported": 6,
+      "examples": [
+       {
+        "gap": 1.0846498359080097,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+           0.118
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+           0.987
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.024558930191034,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+           0.062
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+           0.815
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0630401891121934,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+           0.228
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+           1.097
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0159376286213346,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:100@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+           0.048
+          ],
+          [
+           "calls:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:100@@@@",
+           0.837
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0850272409950321,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:100@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:100@@@@",
+           0.153
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments\",\"out-dataflow\",\"in-dataflow\"]",
+           1.085
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1314557422083378,
+        "zoom": 1.9596000122988404,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+           0.179
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+           1.083
+          ],
+          [
+           "references:class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+           5.674
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 0.9787
+     },
+     "H3": 1
+    }
+   },
+   "h4": {
+    "before": {
+     "zoom": 0.4977620893318566,
+     "routes": 24,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 176,
+      "correct": 176,
+      "ambiguous": 80,
+      "ambiguousOk": 80,
+      "ambiguousReported": 79,
+      "gray": 44,
+      "wrong": [],
+      "missDetail": [
+       {
+        "oracle": [
+         [
+          "ace/src/orders/orderRepository.ts:41@@@@",
+          0
+         ],
+         [
+          "/src/orders\",\"out-control\",\"in-control\"]",
+          0.996
+         ],
+         [
+          "/payments\",\"out-dataflow\",\"in-dataflow\"]",
+          1.244
+         ]
+        ],
+        "impl": [
+         [
+          "ace/src/orders/orderRepository.ts:41@@@@",
+          0.038
+         ],
+         [
+          "/src/orders\",\"out-control\",\"in-control\"]",
+          1.043
+         ],
+         [
+          "rc/orders\",\"out-dataflow\",\"in-dataflow\"]",
+          1.244
+         ]
+        ],
+        "zoom": 0.498
+       }
+      ]
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 176,
+       "ok": 176
+      },
+      "parallel (same pair)": {
+       "n": 115,
+       "ok": 115
+      },
+      "near a node border (<= 8 px)": {
+       "n": 64,
+       "ok": 64
+      },
+      "no badge drawn": {
+       "n": 176,
+       "ok": 176
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 98,
+       "ok": 98
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 220,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 0.9875
+     },
+     "H3": 1
+    },
+    "afterSwap": {
+     "zoom": 0.4977620893318566,
+     "routes": 24,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 195,
+      "correct": 195,
+      "ambiguous": 75,
+      "ambiguousOk": 75,
+      "ambiguousReported": 74,
+      "gray": 30,
+      "wrong": [],
+      "missDetail": [
+       {
+        "oracle": [
+         [
+          "ace/src/orders/orderRepository.ts:41@@@@",
+          0
+         ],
+         [
+          "/src/orders\",\"out-control\",\"in-control\"]",
+          0.996
+         ],
+         [
+          "/payments\",\"out-dataflow\",\"in-dataflow\"]",
+          1.244
+         ]
+        ],
+        "impl": [
+         [
+          "ace/src/orders/orderRepository.ts:41@@@@",
+          0.038
+         ],
+         [
+          "/src/orders\",\"out-control\",\"in-control\"]",
+          1.043
+         ],
+         [
+          "rc/orders\",\"out-dataflow\",\"in-dataflow\"]",
+          1.244
+         ]
+        ],
+        "zoom": 0.498
+       }
+      ]
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 195,
+       "ok": 195
+      },
+      "parallel (same pair)": {
+       "n": 120,
+       "ok": 120
+      },
+      "near a node border (<= 8 px)": {
+       "n": 90,
+       "ok": 90
+      },
+      "no badge drawn": {
+       "n": 195,
+       "ok": 195
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 110,
+       "ok": 110
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 225,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 0.9867
+     },
+     "H3": 1,
+     "hitStats": {
+      "syncs": 9,
+      "setCalls": 229,
+      "lastSyncMs": 0.09999990463256836,
+      "maxSyncMs": 1.2000000476837158,
+      "totalSyncMs": 4.099999904632568,
+      "edges": 24,
+      "segments": 621,
+      "queries": 4001,
+      "maxSliceMs": 1.2000000476837158,
+      "lastSlices": 1
+     }
+    },
+    "toggled": {
+     "x": 110.62248523440387,
+     "y": 289.2335617386488,
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "collapsed": false
+    },
+    "afterToggle": {
+     "zoom": 0.4977620893318566,
+     "routes": 17,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 134,
+      "correct": 134,
+      "ambiguous": 122,
+      "ambiguousOk": 122,
+      "ambiguousReported": 122,
+      "gray": 44,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 134,
+       "ok": 134
+      },
+      "parallel (same pair)": {
+       "n": 134,
+       "ok": 134
+      },
+      "near a node border (<= 8 px)": {
+       "n": 62,
+       "ok": 62
+      },
+      "badge drawn": {
+       "n": 32,
+       "ok": 32
+      },
+      "no badge drawn": {
+       "n": 102,
+       "ok": 102
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 85,
+       "ok": 85
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 178,
+      "reported": 7,
+      "examples": [
+       {
+        "gap": 1.0102212389428866,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           0.013
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.011
+          ],
+          [
+           "dataflow:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93@@items <- cart.items@@arg#0",
+           1.255
+          ],
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           2.069
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0723292053865476,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           0.031
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.027
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           2.085
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.049105803904648,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+         "others": [
+          "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           0.045
+          ],
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           1.013
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.103
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-dataflow\",\"in-dataflow\"]",
+           1.264
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments\",\"out-dataflow\",\"in-dataflow\"]",
+           1.264
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.051357037934903,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           0.045
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.013
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           2.071
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.016930248055222,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           0.018
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.009
+          ],
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           2.006
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0382088103863296,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           0.044
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.014
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           2.053
+          ],
+          [
+           "dataflow:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93@@items <- cart.items@@arg#0",
+           3.58
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0577566296802787,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           0.042
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.016
+          ],
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           1.1
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "afterToggleState": {
+     "x": 110.62248523440387,
+     "y": 289.2335617386488,
+     "collapsed": true
+    },
+    "afterReturnState": {
+     "collapsed": false
+    },
+    "afterReturn": {
+     "zoom": 0.4977620893318566,
+     "routes": 17,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 166,
+      "correct": 166,
+      "ambiguous": 93,
+      "ambiguousOk": 93,
+      "ambiguousReported": 93,
+      "gray": 41,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 166,
+       "ok": 166
+      },
+      "parallel (same pair)": {
+       "n": 151,
+       "ok": 151
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 94,
+       "ok": 94
+      },
+      "near a node border (<= 8 px)": {
+       "n": 99,
+       "ok": 99
+      },
+      "no badge drawn": {
+       "n": 101,
+       "ok": 101
+      },
+      "badge drawn": {
+       "n": 65,
+       "ok": 65
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 207,
+      "reported": 6,
+      "examples": [
+       {
+        "gap": 1.0052760124152558,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           0.047
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.042
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           2.036
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-dataflow\",\"in-dataflow\"]",
+           4.128
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments\",\"out-dataflow\",\"in-dataflow\"]",
+           4.128
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0080021798401892,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           0.034
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           0.961
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.956
+          ],
+          [
+           "dataflow:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93@@items <- cart.items@@arg#0",
+           5.115
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.034595434943789,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+         "others": [
+          "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           0.004
+          ],
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           1.002
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.083
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.017394327841245,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           0.022
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           0.973
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1.967
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0335384331272266,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           0.003
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+           1
+          ],
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+           1.082
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0101073008549866,
+        "zoom": 0.4977620893318566,
+        "hit": {
+         "type": "edge",
+         "id": "references:class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+         "others": [
+          "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@"
+         ],
+         "near": [
+          [
+           "references:class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+           0.014
+          ],
+          [
+           "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+           1.009
+          ],
+          [
+           "calls:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:100@@@@",
+           4.185
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   }
+  }
+ }
+}

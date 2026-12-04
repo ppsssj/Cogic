@@ -1,0 +1,1196 @@
+{
+ "checks": [
+  {
+   "name": "all groups expanded",
+   "pass": true,
+   "detail": [
+    {
+     "id": "folder:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src",
+     "collapsed": false
+    },
+    {
+     "id": "folder:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "folder:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/b.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/c.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/d.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/main.ts:0",
+     "collapsed": false
+    }
+   ]
+  },
+  {
+   "name": "off: no selection, button disabled and not pressed",
+   "pass": true,
+   "detail": "off"
+  },
+  {
+   "name": "off: no focus class anywhere",
+   "pass": true
+  },
+  {
+   "name": "off + selection: button enabled, nothing dimmed",
+   "pass": true,
+   "detail": "off"
+  },
+  {
+   "name": "off + selection: layout as before",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "on: state active and pressed",
+   "pass": true,
+   "detail": [
+    "active",
+    "true"
+   ]
+  },
+  {
+   "name": "on: same nodes, edges, positions, paths and viewport",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "on: same badge counts",
+   "pass": true
+  },
+  {
+   "name": "on: center, 1-hop and context match the relation IDs",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "on: there is context and there are 1-hop relations",
+   "pass": true,
+   "detail": {
+    "center": 1,
+    "connected": 9,
+    "context": 23,
+    "relatedEdges": 8,
+    "contextEdges": 84
+   }
+  },
+  {
+   "name": "on: related edges keep color, dash, marker and path",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "on: a dimmed row inside a kept class card",
+   "pass": true,
+   "detail": [
+    [
+     "class:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:693",
+     "cgFocus--connected",
+     [
+      {
+       "id": "method:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:717",
+       "context": true,
+       "opacity": "0.35"
+      },
+      {
+       "id": "method:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:797",
+       "context": false,
+       "opacity": "1"
+      }
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "off again: styles return exactly",
+   "pass": true,
+   "detail": [
+    [],
+    []
+   ]
+  },
+  {
+   "name": "toggle: every on frame has classes, every off frame has none",
+   "pass": true,
+   "detail": [
+    {
+     "ms": 30.90000009536743,
+     "state": "active",
+     "classes": 125
+    },
+    {
+     "ms": 34.60000014305115,
+     "state": "off",
+     "classes": 0
+    },
+    {
+     "ms": 26.700000047683716,
+     "state": "active",
+     "classes": 125
+    },
+    {
+     "ms": 30.700000047683716,
+     "state": "off",
+     "classes": 0
+    },
+    {
+     "ms": 50.299999952316284,
+     "state": "active",
+     "classes": 125
+    },
+    {
+     "ms": 28.199999809265137,
+     "state": "off",
+     "classes": 0
+    },
+    {
+     "ms": 30,
+     "state": "active",
+     "classes": 125
+    },
+    {
+     "ms": 37.700000047683716,
+     "state": "off",
+     "classes": 0
+    },
+    {
+     "ms": 29.200000047683716,
+     "state": "active",
+     "classes": 125
+    },
+    {
+     "ms": 28.100000143051147,
+     "state": "off",
+     "classes": 0
+    }
+   ]
+  },
+  {
+   "name": "toggle: still off after an even number of clicks",
+   "pass": true
+  },
+  {
+   "name": "new center: follows the selection",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "new center: layout unchanged",
+   "pass": true
+  },
+  {
+   "name": "context node: selectable, becomes the center",
+   "pass": false,
+   "detail": [
+    "validate()",
+    [
+     [
+      "node",
+      "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/main.ts:0",
+      "cgFocus--connected",
+      "context"
+     ],
+     [
+      "node opacity",
+      "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/main.ts:0",
+      "1"
+     ],
+     [
+      "node",
+      "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/main.ts:99",
+      "cgFocus--connected",
+      "context"
+     ],
+     [
+      "node opacity",
+      "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/main.ts:99",
+      "1"
+     ],
+     [
+      "edge",
+      "calls:function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/main.ts:99->external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:166@@@@",
+      "cgFocus--related",
+      "context"
+     ],
+     [
+      "edge",
+      "dataflow:function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/main.ts:99->external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:166@@input <- n@@arg#0",
+      "cgFocus--related",
+      "context"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "multi-selection: focus idle, nothing dimmed",
+   "pass": true,
+   "detail": "idle"
+  },
+  {
+   "name": "single selection again: active",
+   "pass": true
+  },
+  {
+   "name": "selection cleared: normal view",
+   "pass": true,
+   "detail": "idle"
+  },
+  {
+   "name": "pan: view moves",
+   "pass": true,
+   "detail": [
+    {
+     "x": 27.5893,
+     "y": 90.9114,
+     "zoom": 0.19617
+    },
+    {
+     "x": 67.5893,
+     "y": 100.911,
+     "zoom": 0.19617
+    }
+   ]
+  },
+  {
+   "name": "pan: classes and edges unchanged",
+   "pass": true
+  },
+  {
+   "name": "wheel: zooms in",
+   "pass": true
+  },
+  {
+   "name": "zoom 0.1: solid strokes with Focus on",
+   "pass": true,
+   "detail": [
+    "none",
+    "none",
+    "none",
+    "none",
+    "none"
+   ]
+  },
+  {
+   "name": "zoom 0.1: context edges still dimmed",
+   "pass": true,
+   "detail": [
+    "0.12",
+    "0.12",
+    "0.12",
+    "0.12",
+    "0.12"
+   ]
+  },
+  {
+   "name": "after zoom: classes still exact",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "Param Flow: focus paused, nothing dimmed",
+   "pass": true,
+   "detail": "paused"
+  },
+  {
+   "name": "Param Flow: its highlight is shown",
+   "pass": true
+  },
+  {
+   "name": "Param Flow: selecting another node resumes or keeps the flow",
+   "pass": true,
+   "detail": "active"
+  },
+  {
+   "name": "group header selects the group: Focus stays on but idle",
+   "pass": true,
+   "detail": "idle"
+  },
+  {
+   "name": "collapsed folder: main is the center, its folder of callees is kept",
+   "pass": true,
+   "detail": [
+    [],
+    "cgFocus--connected"
+   ]
+  },
+  {
+   "name": "collapsed folder: an unrelated folder is context",
+   "pass": true,
+   "detail": "cgFocus--context"
+  },
+  {
+   "name": "collapsed folder: each badge counts its members touching the center",
+   "pass": true,
+   "detail": [
+    {
+     "key": "cgAggregateBadge--calls|5|main -> app",
+     "members": 5,
+     "touching": 5,
+     "count": 5,
+     "related": 5,
+     "text": "calls ×5 · 5 in focus",
+     "opacity": "1",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--calls|4|app -> process (b.ts)",
+     "members": 4,
+     "touching": 0,
+     "count": 4,
+     "related": 0,
+     "text": "calls ×4",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p1 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p2 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p3 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p4 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p5 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|main -> app",
+     "members": 5,
+     "touching": 5,
+     "count": 5,
+     "related": 5,
+     "text": "dataflow ×5 · 5 in focus",
+     "opacity": "1",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|4|app -> process (b.ts)",
+     "members": 4,
+     "touching": 0,
+     "count": 4,
+     "related": 0,
+     "text": "dataflow ×4",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p1 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p2 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p3 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p4 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p5 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0.3",
+     "covered": false
+    }
+   ]
+  },
+  {
+   "name": "collapsed folder: unrelated badges are dimmed, related ones are not",
+   "pass": true,
+   "detail": [
+    {
+     "key": "cgAggregateBadge--calls|5|main -> app",
+     "members": 5,
+     "touching": 5,
+     "count": 5,
+     "related": 5,
+     "text": "calls ×5 · 5 in focus",
+     "opacity": "1",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--calls|4|app -> process (b.ts)",
+     "members": 4,
+     "touching": 0,
+     "count": 4,
+     "related": 0,
+     "text": "calls ×4",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p1 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p2 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p3 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p4 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--calls|5|app -> p5 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "calls ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|main -> app",
+     "members": 5,
+     "touching": 5,
+     "count": 5,
+     "related": 5,
+     "text": "dataflow ×5 · 5 in focus",
+     "opacity": "1",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|4|app -> process (b.ts)",
+     "members": 4,
+     "touching": 0,
+     "count": 4,
+     "related": 0,
+     "text": "dataflow ×4",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p1 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p2 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p3 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p4 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0",
+     "covered": true
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|5|app -> p5 (d.ts)",
+     "members": 5,
+     "touching": 0,
+     "count": 5,
+     "related": 0,
+     "text": "dataflow ×5",
+     "opacity": "0.3",
+     "covered": false
+    }
+   ]
+  },
+  {
+   "name": "partial: a hidden member is the center, its collapsed file is drawn as the center",
+   "pass": true,
+   "detail": [
+    "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:48",
+    "active"
+   ]
+  },
+  {
+   "name": "partial: the aggregate stays selected in the Inspector",
+   "pass": true
+  },
+  {
+   "name": "partial: the Inspector still lists all 25 members",
+   "pass": true,
+   "detail": 25
+  },
+  {
+   "name": "partial: ×25 stays ×25 and 5 are marked as in focus",
+   "pass": true,
+   "detail": [
+    {
+     "key": "cgAggregateBadge--calls|25|many.ts -> d.ts",
+     "count": 25,
+     "related": 5,
+     "text": "calls ×25 · 5 in focus",
+     "covered": false,
+     "opacity": "1"
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|25|many.ts -> d.ts",
+     "count": 25,
+     "related": 5,
+     "text": "dataflow ×25 · 5 in focus",
+     "covered": true,
+     "opacity": "0"
+    }
+   ]
+  },
+  {
+   "name": "partial: aggregate edges marked related = badges with related members",
+   "pass": true
+  },
+  {
+   "name": "partial: related count equals the members touching the center, for every badge",
+   "pass": true,
+   "detail": [
+    {
+     "key": "cgAggregateBadge--calls|25|many.ts -> d.ts",
+     "members": 25,
+     "touching": 5,
+     "count": 25,
+     "related": 5,
+     "text": "calls ×25 · 5 in focus",
+     "opacity": "1",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|2|twice -> Pair",
+     "members": 2,
+     "touching": 0,
+     "count": 2,
+     "related": 0,
+     "text": "dataflow ×2",
+     "opacity": "0.3",
+     "covered": false
+    },
+    {
+     "key": "cgAggregateBadge--dataflow|25|many.ts -> d.ts",
+     "members": 25,
+     "touching": 5,
+     "count": 25,
+     "related": 5,
+     "text": "dataflow ×25 · 5 in focus",
+     "opacity": "0",
+     "covered": true
+    }
+   ]
+  },
+  {
+   "name": "partial: no empty canvas",
+   "pass": true
+  },
+  {
+   "name": "expanded again: classes exact",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "export SVG: no focus classes in the file",
+   "pass": true
+  },
+  {
+   "name": "export SVG: no context opacity in the file",
+   "pass": true,
+   "detail": {
+    "svgBytes": 747689,
+    "low": 0
+   }
+  },
+  {
+   "name": "export SVG: Focus restored as before",
+   "pass": true,
+   "detail": "active"
+  },
+  {
+   "name": "export JPG: file written and Focus restored",
+   "pass": true
+  },
+  {
+   "name": "export with Focus off: no focus class, styles unchanged",
+   "pass": true
+  },
+  {
+   "name": "Focus on again after exports",
+   "pass": true
+  },
+  {
+   "name": "root change: Focus stays on, the old center is gone",
+   "pass": true,
+   "detail": "idle"
+  },
+  {
+   "name": "root change: a new center works",
+   "pass": true,
+   "detail": "active"
+  },
+  {
+   "name": "trace: a node selected during the trace is not dimmed around",
+   "pass": true,
+   "detail": "paused"
+  },
+  {
+   "name": "trace: the trace highlight is kept",
+   "pass": true
+  },
+  {
+   "name": "trace: canvas not empty",
+   "pass": true,
+   "detail": 4
+  },
+  {
+   "name": "after trace: Focus works again",
+   "pass": true,
+   "detail": "active"
+  },
+  {
+   "name": "Focus off at the end: no focus class",
+   "pass": true
+  }
+ ],
+ "memory": {
+  "before": 2669,
+  "minimum": 1442,
+  "aborted": false,
+  "timeline": [
+   [
+    "start",
+    1688
+   ],
+   [
+    "collapse",
+    1509
+   ],
+   [
+    "partial",
+    1678
+   ],
+   [
+    "export",
+    1586
+   ],
+   [
+    "trace",
+    1679
+   ]
+  ]
+ },
+ "relations": {
+  "plain": 91,
+  "badges": [
+   [
+    "cgAggregateBadge--dataflow|2|twice -> Pair",
+    2
+   ]
+  ],
+  "aggregates": 1
+ },
+ "codeNodes": [
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:82",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:166",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:234",
+  "class:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:311",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:564",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:640",
+  "class:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:693",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:48",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:124",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:200",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:276",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:352",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:428",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/b.ts:64",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/b.ts:142",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/b.ts:214",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/b.ts:236",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/c.ts:0",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/d.ts:0",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/d.ts:65",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/d.ts:130",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/d.ts:195",
+  "external:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/d.ts:260",
+  "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/main.ts:99"
+ ],
+ "process": {
+  "center": 1,
+  "connected": 9,
+  "context": 23,
+  "relatedEdges": 8,
+  "contextEdges": 84
+ },
+ "toggleTimings": [
+  {
+   "ms": 30.90000009536743,
+   "state": "active",
+   "classes": 125
+  },
+  {
+   "ms": 34.60000014305115,
+   "state": "off",
+   "classes": 0
+  },
+  {
+   "ms": 26.700000047683716,
+   "state": "active",
+   "classes": 125
+  },
+  {
+   "ms": 30.700000047683716,
+   "state": "off",
+   "classes": 0
+  },
+  {
+   "ms": 50.299999952316284,
+   "state": "active",
+   "classes": 125
+  },
+  {
+   "ms": 28.199999809265137,
+   "state": "off",
+   "classes": 0
+  },
+  {
+   "ms": 30,
+   "state": "active",
+   "classes": 125
+  },
+  {
+   "ms": 37.700000047683716,
+   "state": "off",
+   "classes": 0
+  },
+  {
+   "ms": 29.200000047683716,
+   "state": "active",
+   "classes": 125
+  },
+  {
+   "ms": 28.100000143051147,
+   "state": "off",
+   "classes": 0
+  }
+ ],
+ "contextPick": "validate()",
+ "afterParamFlow": "active",
+ "collapsedFolderBadges": [
+  {
+   "key": "cgAggregateBadge--calls|5|main -> app",
+   "members": 5,
+   "touching": 5,
+   "count": 5,
+   "related": 5,
+   "text": "calls ×5 · 5 in focus",
+   "opacity": "1",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--calls|4|app -> process (b.ts)",
+   "members": 4,
+   "touching": 0,
+   "count": 4,
+   "related": 0,
+   "text": "calls ×4",
+   "opacity": "0.3",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--calls|5|app -> p1 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "calls ×5",
+   "opacity": "0.3",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--calls|5|app -> p2 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "calls ×5",
+   "opacity": "0",
+   "covered": true
+  },
+  {
+   "key": "cgAggregateBadge--calls|5|app -> p3 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "calls ×5",
+   "opacity": "0.3",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--calls|5|app -> p4 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "calls ×5",
+   "opacity": "0",
+   "covered": true
+  },
+  {
+   "key": "cgAggregateBadge--calls|5|app -> p5 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "calls ×5",
+   "opacity": "0.3",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--dataflow|5|main -> app",
+   "members": 5,
+   "touching": 5,
+   "count": 5,
+   "related": 5,
+   "text": "dataflow ×5 · 5 in focus",
+   "opacity": "1",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--dataflow|4|app -> process (b.ts)",
+   "members": 4,
+   "touching": 0,
+   "count": 4,
+   "related": 0,
+   "text": "dataflow ×4",
+   "opacity": "0",
+   "covered": true
+  },
+  {
+   "key": "cgAggregateBadge--dataflow|5|app -> p1 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "dataflow ×5",
+   "opacity": "0.3",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--dataflow|5|app -> p2 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "dataflow ×5",
+   "opacity": "0",
+   "covered": true
+  },
+  {
+   "key": "cgAggregateBadge--dataflow|5|app -> p3 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "dataflow ×5",
+   "opacity": "0.3",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--dataflow|5|app -> p4 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "dataflow ×5",
+   "opacity": "0",
+   "covered": true
+  },
+  {
+   "key": "cgAggregateBadge--dataflow|5|app -> p5 (d.ts)",
+   "members": 5,
+   "touching": 0,
+   "count": 5,
+   "related": 0,
+   "text": "dataflow ×5",
+   "opacity": "0.3",
+   "covered": false
+  }
+ ],
+ "partial": {
+  "hiddenCenter": "function:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:48",
+  "badges": [
+   {
+    "key": "cgAggregateBadge--calls|25|many.ts -> d.ts",
+    "count": 25,
+    "related": 5,
+    "text": "calls ×25 · 5 in focus",
+    "covered": false,
+    "opacity": "1"
+   },
+   {
+    "key": "cgAggregateBadge--dataflow|25|many.ts -> d.ts",
+    "count": 25,
+    "related": 5,
+    "text": "dataflow ×25 · 5 in focus",
+    "covered": true,
+    "opacity": "0"
+   },
+   {
+    "key": "cgAggregateBadge--dataflow|2|twice -> Pair",
+    "count": 2,
+    "related": 0,
+    "text": "dataflow ×2",
+    "covered": false,
+    "opacity": "0.3"
+   }
+  ],
+  "state": "active",
+  "groups": [
+   [
+    "folder:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src",
+    "cgFocus--connected",
+    false
+   ],
+   [
+    "folder:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app",
+    "cgFocus--connected",
+    false
+   ],
+   [
+    "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/a.ts:0",
+    "cgFocus--context",
+    false
+   ],
+   [
+    "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/app/many.ts:0",
+    "cgFocus--center",
+    true
+   ],
+   [
+    "folder:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc",
+    "cgFocus--connected",
+    false
+   ],
+   [
+    "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/b.ts",
+    "cgFocus--context",
+    false
+   ],
+   [
+    "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/c.ts",
+    "cgFocus--context",
+    false
+   ],
+   [
+    "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/svc/d.ts",
+    "cgFocus--connected",
+    true
+   ],
+   [
+    "file:c:/dev/p13/p18e/e2e-p18f1-product/focus-context-canonical-false-reactflow/workspace/src/main.ts:0",
+    "cgFocus--context",
+    false
+   ]
+  ]
+ },
+ "partialOpened": [
+  {
+   "key": "cgAggregateBadge--calls|25|many.ts -> d.ts",
+   "members": 25,
+   "touching": 5,
+   "count": 25,
+   "related": 5,
+   "text": "calls ×25 · 5 in focus",
+   "opacity": "1",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--dataflow|2|twice -> Pair",
+   "members": 2,
+   "touching": 0,
+   "count": 2,
+   "related": 0,
+   "text": "dataflow ×2",
+   "opacity": "0.3",
+   "covered": false
+  },
+  {
+   "key": "cgAggregateBadge--dataflow|25|many.ts -> d.ts",
+   "members": 25,
+   "touching": 5,
+   "count": 25,
+   "related": 5,
+   "text": "dataflow ×25 · 5 in focus",
+   "opacity": "0",
+   "covered": true
+  }
+ ],
+ "exportDialog": "simple",
+ "export": {
+  "svgBytes": 747689,
+  "low": 0
+ },
+ "exportViewport": {
+  "focusOn": {
+   "before": [
+    27.5893,
+    225.028,
+    0.479981
+   ],
+   "after": [
+    27.5893,
+    225.028,
+    0.479981
+   ]
+  },
+  "focusOff": {
+   "before": [
+    27.5893,
+    225.028,
+    0.479981
+   ],
+   "after": [
+    27.5893,
+    225.028,
+    0.479981
+   ]
+  }
+ },
+ "traceSteps": 1,
+ "trace": {
+  "state": "paused",
+  "selected": "calculate()",
+  "nodes": 4
+ }
+}

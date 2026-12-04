@@ -1,0 +1,1933 @@
+{
+ "file": "src/node/server/index.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "acc-levels.mjs": {
+   "flags": "{\"A1\":true,\"E1\":true,\"C1\":true,\"C2\":true,\"C3\":true}",
+   "symbol": {
+    "fit": {
+     "zoom": 0.11676567365236401,
+     "routes": 884,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 14,
+      "correct": 14,
+      "ambiguous": 268,
+      "ambiguousOk": 268,
+      "ambiguousReported": 268,
+      "gray": 18,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 14,
+       "ok": 14
+      },
+      "parallel (same pair)": {
+       "n": 11,
+       "ok": 11
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 12,
+       "ok": 12
+      },
+      "near a node border (<= 8 px)": {
+       "n": 12,
+       "ok": 12
+      },
+      "no badge drawn": {
+       "n": 14,
+       "ok": 14
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 32,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 0.4418682337355376,
+     "routes": 884,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 59,
+      "correct": 59,
+      "ambiguous": 184,
+      "ambiguousOk": 184,
+      "ambiguousReported": 184,
+      "gray": 57,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 59,
+       "ok": 59
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 57,
+       "ok": 57
+      },
+      "no badge drawn": {
+       "n": 59,
+       "ok": 59
+      },
+      "parallel (same pair)": {
+       "n": 41,
+       "ok": 41
+      },
+      "long (> 1500 px)": {
+       "n": 25,
+       "ok": 25
+      },
+      "near a node border (<= 8 px)": {
+       "n": 39,
+       "ok": 39
+      },
+      "same-card bracket": {
+       "n": 2,
+       "ok": 2
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 116,
+      "reported": 17,
+      "examples": [
+       {
+        "gap": 1.0340006655829448,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:23029->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/http2.d.ts:72604@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"out-control\",\"in-control\"]",
+           0.004
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:23029->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/http2.d.ts:72604@@@@",
+           1.034
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"out-control\",\"in-control\"]",
+           1.507
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:3497->external:C:/dev/p11/projects/vite/node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors/types.d.ts:24@@@@",
+           1.555
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/searchRoot.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+           3.978
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:24182->external:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist/parse-ast-index.d.mts:517@@@@",
+           5.068
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.10836542851823,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:11291->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365@@@@",
+         "others": [
+          "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:31243->external:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:14636@@@@"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:11291->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365@@@@",
+           0.002
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:31243->external:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:14636@@@@",
+           1.092
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:33439->external:C:/dev/p11/projects/vite/node_modules/.pnpm/launch-editor-middleware@2.14.2/node_modules/launch-editor-middleware/index.d.ts:494@@@@",
+           1.812
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:37177->external:c:/dev/p11/projects/vite/packages/vite/src/node/http.ts:7898@@@@",
+           2.033
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:7616->external:c:/dev/p11/projects/vite/packages/vite/src/node/typeUtils.ts:644@@@@",
+           3.907
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:33439->external:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:32919@@@@",
+           4.034
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.113995297594889,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@",
+         "others": [
+          "references:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:24182->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@oxc-project+types@0.158.0/node_modules/@oxc-project/types/types.d.ts:143@@@@"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@",
+           0.037
+          ],
+          [
+           "references:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:24182->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@oxc-project+types@0.158.0/node_modules/@oxc-project/types/types.d.ts:143@@@@",
+           1.107
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+ws@8.18.2/node_modules/@types/ws\",\"out-control\",\"in-control\"]",
+           3.7
+          ],
+          [
+           "aggregate:[\"dataflow\",\"function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"\",\"in-dataflow\"]",
+           4.132
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:40760@@environments <- environments@@arg#0",
+           4.132
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9551@@@@",
+           4.432
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1175710865720074,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrModuleLoader.ts:699->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@",
+         "others": [
+          "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares/error.ts:402->external:c:/dev/p11/projects/vite/packages/vite/types/hmrPayload.d.ts:1591@@@@"
+         ],
+         "near": [
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrModuleLoader.ts:699->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@",
+           0.051
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares/error.ts:402->external:c:/dev/p11/projects/vite/packages/vite/types/hmrPayload.d.ts:1591@@@@",
+           1.163
+          ],
+          [
+           "aggregate:[\"references\",\"interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9551\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"\",\"in-control\"]",
+           3.011
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.2118739704705226,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:44371->external:c:/dev/p11/projects/vite/packages/vite/src/node/shortcuts.ts:301@@@@",
+         "others": [
+          "aggregate:[\"references\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:44371->external:c:/dev/p11/projects/vite/packages/vite/src/node/shortcuts.ts:301@@@@",
+           0.038
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:0\",\"out-control\",\"in-control\"]",
+           1.199
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:44371->external:c:/dev/p11/projects/vite/packages/vite/src/node/shortcuts.ts:1074@@@@",
+           1.493
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares/indexHtml.ts:3177->external:c:/dev/p11/projects/vite/packages/vite/src/node/publicDir.ts:909@@@@",
+           2.734
+          ],
+          [
+           "references:class:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrModuleLoader.ts:1961->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:33627@@@@",
+           4.187
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0542166224987033,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:21749->external:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrModuleLoader.ts:699@@@@",
+         "others": [
+          "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:47127->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@",
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:21749->external:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrModuleLoader.ts:699@@@@",
+           0.017
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:47127->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@",
+           1.017
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"out-control\",\"in-control\"]",
+           1.067
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:44371->external:c:/dev/p11/projects/vite/packages/vite/src/node/shortcuts.ts:1074@@@@",
+           1.526
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/environments\",\"out-dataflow\",\"in-dataflow\"]",
+           1.881
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"out-dataflow\",\"in-dataflow\"]",
+           1.881
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.18334750936481,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:3923->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:8988@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:0\",\"out-control\",\"in-control\"]",
+           0.026
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:3923->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:8988@@@@",
+           1.172
+          ],
+          [
+           "aggregate:[\"dataflow\",\"function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"out-child-method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:20815\",\"in-dataflow\"]",
+           1.62
+          ],
+          [
+           "aggregate:[\"dataflow\",\"function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"out-child-method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:22207\",\"in-dataflow\"]",
+           1.62
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"out-control\",\"in-control\"]",
+           1.808
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:32605->external:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:14636@@@@",
+           2.716
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.029308552220237,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9551@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15220\",\"out-control\",\"\"]"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:9551@@@@",
+           0.023
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15220\",\"out-control\",\"\"]",
+           1.023
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:2036@@@@",
+           2.638
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:4235@@@@",
+           3.167
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15220@@@@",
+           3.549
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:4332->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15220@@@@",
+           3.654
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.017444260392302,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:11291->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365@@@@",
+         "others": [
+          "constructs:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/transformRequest.ts:13800->external:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist/index.d.mts:3235@@@@",
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/transformRequest.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:11291->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365@@@@",
+           0.01
+          ],
+          [
+           "constructs:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/transformRequest.ts:13800->external:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist/index.d.mts:3235@@@@",
+           1.027
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/transformRequest.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]",
+           1.095
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/types\",\"out-control\",\"in-control\"]",
+           1.682
+          ],
+          [
+           "references:class:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrModuleLoader.ts:1961->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:33627@@@@",
+           2.312
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:8940->external:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/fetchModule.ts:967@@@@",
+           3.127
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0435906795361194,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:32605->external:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:14636@@@@",
+         "others": [
+          "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:28804->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping/types/trace-mapping.d.mts:2382@@@@",
+          "constructs:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:28804->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping/types/trace-mapping.d.mts:942@@@@"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:32605->external:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:14636@@@@",
+           0.013
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:28804->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping/types/trace-mapping.d.mts:2382@@@@",
+           1.064
+          ],
+          [
+           "constructs:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:28804->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping/types/trace-mapping.d.mts:942@@@@",
+           1.064
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+ws@8.18.2/node_modules/@types/ws\",\"out-dataflow\",\"in-dataflow\"]",
+           1.279
+          ],
+          [
+           "references:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:33691->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping/types/types.d.mts:379@@@@",
+           1.608
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:3097->external:c:/dev/p11/projects/vite/packages/vite/src/shared/utils.ts:1473@@url <- filename@@arg#0",
+           2.605
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.132409041470378,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:21943->external:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrStacktrace.ts:2952@@@@",
+         "others": [
+          "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:1662->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:1663@@@@"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:21943->external:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrStacktrace.ts:2952@@@@",
+           0.012
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:1662->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:1663@@@@",
+           1.127
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779->function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:33439@@@@",
+           3.17
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:33439->external:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:12051@@@@",
+           3.919
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779->function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:30824@@publicFiles <- publicFiles@@arg#1",
+           4.637
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779->function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:30824@@server <- reflexServer@@arg#0",
+           4.637
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0588075227388956,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/http.ts:3958->external:c:/dev/p11/projects/vite/packages/vite/src/types/connect.d.ts:1312@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/http.ts:3958->external:c:/dev/p11/projects/vite/packages/vite/src/types/connect.d.ts:1312@@@@",
+           1.069
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares/error.ts:402->external:c:/dev/p11/projects/vite/packages/vite/types/hmrPayload.d.ts:1591@@@@",
+           2.809
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0306603014590379,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:21943->external:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:2053@@@@",
+         "others": [
+          "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:3923->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:8988@@@@",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors\",\"out-dataflow\",\"in-dataflow\"]",
+          "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist/shared\",\"out-dataflow\",\"in-dataflow\"]",
+          "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:10689->external:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:23426@@outputOptions <- opts@@arg#0",
+          "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:14636->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:4337@@payload <- { type: 'full-reload', path: '*', }@@arg#0",
+          "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:3097->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/path.d.ts:5694@@path <- validExtensionRE.test(filename) ? filename : cleanUrl(filename)@@arg#0",
+          "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:3097->external:C:/dev/p11/projects/vite/node_modules/.pnpm/obug@1.0.2_ms@2.1.3/node_modules/obug/dist/types.d.ts:339@@...args <- `esbuild error with options used: `@@arg#0",
+          "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:3097->external:c:/dev/p11/projects/vite/packages/vite/src/shared/utils.ts:1473@@url <- filename@@arg#0"
+         ],
+         "near": [
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:21943->external:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:2053@@@@",
+           0.017
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:3923->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:8988@@@@",
+           0.998
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.174
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.174
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib\",\"out-dataflow\",\"in-dataflow\"]",
+           1.174
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors\",\"out-dataflow\",\"in-dataflow\"]",
+           1.174
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.083760358027871,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "references:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:8089->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@",
+         "others": [
+          "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@"
+         ],
+         "near": [
+          [
+           "references:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:8089->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@",
+           0.04
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779->interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366@@@@",
+           1.058
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:21749->external:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrModuleLoader.ts:699@@@@",
+           2.244
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366\",\"out-control\",\"\"]",
+           3.122
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1470478205679768,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/http.ts:3958->external:c:/dev/p11/projects/vite/packages/vite/src/types/connect.d.ts:1312@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/http.ts:3958->external:c:/dev/p11/projects/vite/packages/vite/src/types/connect.d.ts:1312@@@@",
+           0.037
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+           1.147
+          ],
+          [
+           "calls:file:c:/dev/p11/projects/vite/packages/vite/src/node/shortcuts.ts:0->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:13797@@@@",
+           2.037
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/http.ts:507->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares/proxy.ts:355@@@@",
+           4.684
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.122363041494713,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:31043->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:10901@@@@",
+         "others": [
+          "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/moduleGraph.ts:15456->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/path.d.ts:5694@@@@"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:31043->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:10901@@@@",
+           0.004
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/moduleGraph.ts:15456->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/path.d.ts:5694@@@@",
+           1.128
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares/indexHtml.ts:3177->external:c:/dev/p11/projects/vite/packages/vite/src/node/publicDir.ts:909@@@@",
+           5.22
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.132294256315612,
+        "zoom": 0.4418682337355376,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/parse5@8.1.1/node_modules/parse5/dist/tree-adapters\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/publicDir.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/shared\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/parse5@8.1.1/node_modules/parse5/dist/tree-adapters\",\"out-control\",\"in-control\"]",
+           0.018
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/publicDir.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/shared\",\"out-control\",\"in-control\"]",
+           1.145
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-dataflow\",\"in-dataflow\"]",
+           5.827
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.1250869666048237,
+     "routes": 663,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 25,
+      "correct": 25,
+      "ambiguous": 250,
+      "ambiguousOk": 250,
+      "ambiguousReported": 250,
+      "gray": 25,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 25,
+       "ok": 25
+      },
+      "parallel (same pair)": {
+       "n": 20,
+       "ok": 20
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 25,
+       "ok": 25
+      },
+      "no badge drawn": {
+       "n": 25,
+       "ok": 25
+      },
+      "near a node border (<= 8 px)": {
+       "n": 21,
+       "ok": 21
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 50,
+      "reported": 2,
+      "examples": [
+       {
+        "gap": 1.0403219192817386,
+        "zoom": 0.1250869666048237,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:36731->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns/promises.d.ts:14144@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+           0.002
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:36731->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns/promises.d.ts:14144@@@@",
+           1.039
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:76691->external:C:/dev/p11/projects/vite/node_modules/.pnpm/fresh-import@0.2.1/node_modules/fresh-import/dist/index.d.ts:739@@@@",
+           1.181
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns\",\"out-control\",\"in-control\"]",
+           1.554
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-dataflow\",\"in-dataflow\"]",
+           2.714
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0524307674076978,
+        "zoom": 0.1250869666048237,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/searchRoot.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-control\",\"in-control\"]",
+           0.002
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/searchRoot.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+           1.035
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+           1.109
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-dataflow\",\"in-dataflow\"]",
+           2.143
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:76691->external:C:/dev/p11/projects/vite/node_modules/.pnpm/fresh-import@0.2.1/node_modules/fresh-import/dist/index.d.ts:739@@specifier <- pathToFileURL(resolvedPath).href@@arg#0",
+           2.143
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns\",\"out-dataflow\",\"in-dataflow\"]",
+           3.486
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 0.47335792504881086,
+     "routes": 663,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 73,
+      "correct": 73,
+      "ambiguous": 191,
+      "ambiguousOk": 191,
+      "ambiguousReported": 191,
+      "gray": 36,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 73,
+       "ok": 73
+      },
+      "parallel (same pair)": {
+       "n": 48,
+       "ok": 48
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 67,
+       "ok": 67
+      },
+      "no badge drawn": {
+       "n": 73,
+       "ok": 73
+      },
+      "near a node border (<= 8 px)": {
+       "n": 33,
+       "ok": 33
+      },
+      "long (> 1500 px)": {
+       "n": 29,
+       "ok": 29
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 109,
+      "reported": 9,
+      "examples": [
+       {
+        "gap": 1.1507051354798563,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:45334->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@type-challenges+utils@0.1.1/node_modules/@type-challenges/utils/index.d.ts:277@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist/shared\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:45334->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@type-challenges+utils@0.1.1/node_modules/@type-challenges/utils/index.d.ts:277@@@@",
+           0.052
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist/shared\",\"out-control\",\"in-control\"]",
+           1.16
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1189249340970826,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/types\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/types\",\"out-control\",\"in-control\"]",
+           0.01
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]",
+           1.127
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]",
+           4.471
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:5746->external:C:/dev/p11/projects/vite/node_modules/.pnpm/obug@1.0.2_ms@2.1.3/node_modules/obug/dist/types.d.ts:908@@namespace <- namespace@@arg#0",
+           5.029
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0563396003656629,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.095
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer\",\"out-dataflow\",\"in-dataflow\"]",
+           3.318
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           3.318
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           3.318
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]",
+           3.876
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1223046860499153,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/env.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+          "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:43123->external:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer/pluginConverter.ts:854@@esbuildPlugin <- plugin@@arg#0",
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/obug@1.0.2_ms@2.1.3/node_modules/obug/dist\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-control\",\"in-control\"]",
+           0.046
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/env.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.122
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:43123->external:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer/pluginConverter.ts:854@@esbuildPlugin <- plugin@@arg#0",
+           1.122
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/obug@1.0.2_ms@2.1.3/node_modules/obug/dist\",\"out-dataflow\",\"in-dataflow\"]",
+           1.212
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-control\",\"in-control\"]",
+           1.538
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]",
+           1.565
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0644636199604878,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrTransform.ts:1804->external:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:12196@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrTransform.ts:1804->external:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:12196@@@@",
+           0.055
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-control\",\"in-control\"]",
+           1.009
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrModuleLoader.ts:1249->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:464@@@@",
+           5.308
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/transformRequest.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/es-module-lexer@3.0.4/node_modules/es-module-lexer/types\",\"out-control\",\"in-control\"]",
+           5.809
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0470348935738087,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"out-control\",\"in-control\"]",
+           0.008
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-dataflow\",\"in-dataflow\"]",
+           1.047
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]",
+           1.628
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]",
+           1.628
+          ],
+          [
+           "constructs:class:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:30639->external:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist/index.d.mts:3235@@@@",
+           1.628
+          ],
+          [
+           "references:file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@rollup+pluginutils@5.5.1_rollup@4.64.9/node_modules/@rollup/pluginutils/types/index.d.ts:2038@@@@",
+           3.652
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.215992497665886,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:3097->external:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.d.ts:18420@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib\",\"out-control\",\"in-control\"]",
+           0.036
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:3097->external:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.d.ts:18420@@@@",
+           1.181
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@oxc-project+types@0.158.0/node_modules/@oxc-project/types\",\"out-control\",\"in-control\"]",
+           2.592
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0489428947880817,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:14839->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:412@@msg <- `Plugin \"${appliedPlugin.name}\" defines Vite-specific hooks (${ignoredHooks.j...@@arg#0",
+         "others": [
+          "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:3923->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/mixedModuleGraph.ts:742@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:14839->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:412@@msg <- `Plugin \"${appliedPlugin.name}\" defines Vite-specific hooks (${ignoredHooks.j...@@arg#0",
+           0
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:3923->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/mixedModuleGraph.ts:742@@@@",
+           1.112
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1675313643583114,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:2053->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:412@@msg <- msg@@arg#0",
+         "others": [
+          "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:14839->external:c:/dev/p11/projects/vite/packages/vite/src/node/baseEnvironment.ts:332@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:2053->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:412@@msg <- msg@@arg#0",
+           0
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:14839->external:c:/dev/p11/projects/vite/packages/vite/src/node/baseEnvironment.ts:332@@@@",
+           1.172
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]",
+           2.687
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]",
+           2.687
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/baseEnvironment.ts\",\"out-control\",\"in-control\"]",
+           3.061
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.1250869666048237,
+     "routes": 663,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 25,
+      "correct": 25,
+      "ambiguous": 250,
+      "ambiguousOk": 250,
+      "ambiguousReported": 250,
+      "gray": 25,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 25,
+       "ok": 25
+      },
+      "parallel (same pair)": {
+       "n": 20,
+       "ok": 20
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 25,
+       "ok": 25
+      },
+      "no badge drawn": {
+       "n": 25,
+       "ok": 25
+      },
+      "near a node border (<= 8 px)": {
+       "n": 21,
+       "ok": 21
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 50,
+      "reported": 2,
+      "examples": [
+       {
+        "gap": 1.0403219192817386,
+        "zoom": 0.1250869666048237,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:36731->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns/promises.d.ts:14144@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+           0.002
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:36731->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns/promises.d.ts:14144@@@@",
+           1.039
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:76691->external:C:/dev/p11/projects/vite/node_modules/.pnpm/fresh-import@0.2.1/node_modules/fresh-import/dist/index.d.ts:739@@@@",
+           1.181
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns\",\"out-control\",\"in-control\"]",
+           1.554
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-dataflow\",\"in-dataflow\"]",
+           2.714
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0524307674076978,
+        "zoom": 0.1250869666048237,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/searchRoot.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-control\",\"in-control\"]",
+           0.002
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/searchRoot.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+           1.035
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+           1.109
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-dataflow\",\"in-dataflow\"]",
+           2.143
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:76691->external:C:/dev/p11/projects/vite/node_modules/.pnpm/fresh-import@0.2.1/node_modules/fresh-import/dist/index.d.ts:739@@specifier <- pathToFileURL(resolvedPath).href@@arg#0",
+           2.143
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns\",\"out-dataflow\",\"in-dataflow\"]",
+           3.486
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 0.47335792504881086,
+     "routes": 663,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 73,
+      "correct": 73,
+      "ambiguous": 191,
+      "ambiguousOk": 191,
+      "ambiguousReported": 191,
+      "gray": 36,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 73,
+       "ok": 73
+      },
+      "parallel (same pair)": {
+       "n": 48,
+       "ok": 48
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 67,
+       "ok": 67
+      },
+      "no badge drawn": {
+       "n": 73,
+       "ok": 73
+      },
+      "near a node border (<= 8 px)": {
+       "n": 33,
+       "ok": 33
+      },
+      "long (> 1500 px)": {
+       "n": 29,
+       "ok": 29
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 109,
+      "reported": 9,
+      "examples": [
+       {
+        "gap": 1.1507051354798563,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:45334->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@type-challenges+utils@0.1.1/node_modules/@type-challenges/utils/index.d.ts:277@@@@",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist/shared\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:45334->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@type-challenges+utils@0.1.1/node_modules/@type-challenges/utils/index.d.ts:277@@@@",
+           0.052
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/rolldown@1.3.2/node_modules/rolldown/dist/shared\",\"out-control\",\"in-control\"]",
+           1.16
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1189249340970826,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/types\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/types\",\"out-control\",\"in-control\"]",
+           0.01
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]",
+           1.127
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]",
+           4.471
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:5746->external:C:/dev/p11/projects/vite/node_modules/.pnpm/obug@1.0.2_ms@2.1.3/node_modules/obug/dist/types.d.ts:908@@namespace <- namespace@@arg#0",
+           5.029
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0563396003656629,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-dataflow\",\"in-dataflow\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-dataflow\",\"in-dataflow\"]",
+           0
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.095
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer\",\"out-dataflow\",\"in-dataflow\"]",
+           3.318
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           3.318
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           3.318
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]",
+           3.876
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1223046860499153,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/env.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+          "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:43123->external:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer/pluginConverter.ts:854@@esbuildPlugin <- plugin@@arg#0",
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/obug@1.0.2_ms@2.1.3/node_modules/obug/dist\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-control\",\"in-control\"]",
+           0.046
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/env.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+           1.122
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:43123->external:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer/pluginConverter.ts:854@@esbuildPlugin <- plugin@@arg#0",
+           1.122
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/obug@1.0.2_ms@2.1.3/node_modules/obug/dist\",\"out-dataflow\",\"in-dataflow\"]",
+           1.212
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/packages.ts\",\"out-control\",\"in-control\"]",
+           1.538
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/environment.ts\",\"out-control\",\"in-control\"]",
+           1.565
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0644636199604878,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrTransform.ts:1804->external:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:12196@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrTransform.ts:1804->external:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:12196@@@@",
+           0.055
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"out-control\",\"in-control\"]",
+           1.009
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/ssrModuleLoader.ts:1249->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:464@@@@",
+           5.308
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/transformRequest.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/es-module-lexer@3.0.4/node_modules/es-module-lexer/types\",\"out-control\",\"in-control\"]",
+           5.809
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0470348935738087,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"out-control\",\"in-control\"]",
+           0.008
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-dataflow\",\"in-dataflow\"]",
+           1.047
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]",
+           1.628
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]",
+           1.628
+          ],
+          [
+           "constructs:class:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:30639->external:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist/index.d.mts:3235@@@@",
+           1.628
+          ],
+          [
+           "references:file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@rollup+pluginutils@5.5.1_rollup@4.64.9/node_modules/@rollup/pluginutils/types/index.d.ts:2038@@@@",
+           3.652
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.215992497665886,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:3097->external:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.d.ts:18420@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/plugins\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib\",\"out-control\",\"in-control\"]",
+           0.036
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugins/esbuild.ts:3097->external:C:/dev/p11/projects/vite/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.d.ts:18420@@@@",
+           1.181
+          ],
+          [
+           "aggregate:[\"references\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@oxc-project+types@0.158.0/node_modules/@oxc-project/types\",\"out-control\",\"in-control\"]",
+           2.592
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0489428947880817,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:14839->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:412@@msg <- `Plugin \"${appliedPlugin.name}\" defines Vite-specific hooks (${ignoredHooks.j...@@arg#0",
+         "others": [
+          "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:3923->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/mixedModuleGraph.ts:742@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:14839->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:412@@msg <- `Plugin \"${appliedPlugin.name}\" defines Vite-specific hooks (${ignoredHooks.j...@@arg#0",
+           0
+          ],
+          [
+           "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:3923->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/mixedModuleGraph.ts:742@@@@",
+           1.112
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.1675313643583114,
+        "zoom": 0.47335792504881086,
+        "hit": {
+         "type": "edge",
+         "id": "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:2053->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:412@@msg <- msg@@arg#0",
+         "others": [
+          "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:14839->external:c:/dev/p11/projects/vite/packages/vite/src/node/baseEnvironment.ts:332@@@@"
+         ],
+         "near": [
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/deprecations.ts:2053->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:412@@msg <- msg@@arg#0",
+           0
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:14839->external:c:/dev/p11/projects/vite/packages/vite/src/node/baseEnvironment.ts:332@@@@",
+           1.172
+          ],
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]",
+           2.687
+          ],
+          [
+           "aggregate:[\"constructs\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/magic-string@1.4.5/node_modules/magic-string/dist\",\"out-control\",\"in-control\"]",
+           2.687
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/plugin.ts:0\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/baseEnvironment.ts\",\"out-control\",\"in-control\"]",
+           3.061
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "h4": {
+    "before": {
+     "zoom": 0.1250869666048237,
+     "routes": 663,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 25,
+      "correct": 25,
+      "ambiguous": 250,
+      "ambiguousOk": 250,
+      "ambiguousReported": 250,
+      "gray": 25,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 25,
+       "ok": 25
+      },
+      "parallel (same pair)": {
+       "n": 20,
+       "ok": 20
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 25,
+       "ok": 25
+      },
+      "no badge drawn": {
+       "n": 25,
+       "ok": 25
+      },
+      "near a node border (<= 8 px)": {
+       "n": 21,
+       "ok": 21
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 50,
+      "reported": 2,
+      "examples": [
+       {
+        "gap": 1.0403219192817386,
+        "zoom": 0.1250869666048237,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+         "others": [
+          "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:36731->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns/promises.d.ts:14144@@@@"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+           0.002
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:36731->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns/promises.d.ts:14144@@@@",
+           1.039
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:76691->external:C:/dev/p11/projects/vite/node_modules/.pnpm/fresh-import@0.2.1/node_modules/fresh-import/dist/index.d.ts:739@@@@",
+           1.181
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns\",\"out-control\",\"in-control\"]",
+           1.554
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-dataflow\",\"in-dataflow\"]",
+           2.714
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0524307674076978,
+        "zoom": 0.1250869666048237,
+        "hit": {
+         "type": "edge",
+         "id": "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-control\",\"in-control\"]",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/searchRoot.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-control\",\"in-control\"]",
+           0.002
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/searchRoot.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+           1.035
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+           1.109
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/fs\",\"out-dataflow\",\"in-dataflow\"]",
+           2.143
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:76691->external:C:/dev/p11/projects/vite/node_modules/.pnpm/fresh-import@0.2.1/node_modules/fresh-import/dist/index.d.ts:739@@specifier <- pathToFileURL(resolvedPath).href@@arg#0",
+           2.143
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns\",\"out-dataflow\",\"in-dataflow\"]",
+           3.486
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "afterSwap": {
+     "zoom": 0.1250869666048237,
+     "routes": 663,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 16,
+      "correct": 16,
+      "ambiguous": 266,
+      "ambiguousOk": 266,
+      "ambiguousReported": 266,
+      "gray": 18,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 16,
+       "ok": 16
+      },
+      "parallel (same pair)": {
+       "n": 13,
+       "ok": 13
+      },
+      "near a node border (<= 8 px)": {
+       "n": 15,
+       "ok": 15
+      },
+      "no badge drawn": {
+       "n": 16,
+       "ok": 16
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 14,
+       "ok": 14
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 34,
+      "reported": 2,
+      "examples": [
+       {
+        "gap": 1.0509496825766291,
+        "zoom": 0.1250869666048237,
+        "hit": {
+         "type": "edge",
+         "id": "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:10901->external:c:/dev/p11/projects/vite/packages/vite/src/node/env.ts:568@@@@",
+         "others": [
+          "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"out-dataflow\",\"in-dataflow\"]"
+         ],
+         "near": [
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/hmr.ts:10901->external:c:/dev/p11/projects/vite/packages/vite/src/node/env.ts:568@@@@",
+           0.002
+          ],
+          [
+           "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"out-dataflow\",\"in-dataflow\"]",
+           1.051
+          ],
+          [
+           "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/openBrowser.ts:1974->external:C:/dev/p11/projects/vite/node_modules/.pnpm/open@10.2.0/node_modules/open/index.d.ts:3946@@@@",
+           1.601
+          ],
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/openBrowser.ts:1974->external:C:/dev/p11/projects/vite/node_modules/.pnpm/open@10.2.0/node_modules/open/index.d.ts:55@@@@",
+           1.743
+          ],
+          [
+           "calls:method:c:/dev/p11/projects/vite/packages/vite/src/node/server/environment.ts:8940->external:c:/dev/p11/projects/vite/packages/vite/src/node/ssr/fetchModule.ts:967@@@@",
+           2.404
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/ssr\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping/types\",\"out-dataflow\",\"in-dataflow\"]",
+           2.577
+          ]
+         ]
+        }
+       },
+       {
+        "gap": 1.0128938287331675,
+        "zoom": 0.1250869666048237,
+        "hit": {
+         "type": "edge",
+         "id": "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:36731->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns/promises.d.ts:14144@@@@",
+         "others": [
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+          "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns\",\"out-control\",\"in-control\"]"
+         ],
+         "near": [
+          [
+           "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:36731->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns/promises.d.ts:14144@@@@",
+           0.006
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node\",\"out-control\",\"in-control\"]",
+           1.011
+          ],
+          [
+           "aggregate:[\"calls\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@types+node@26.6.6/node_modules/@types/node/dns\",\"out-control\",\"in-control\"]",
+           1.055
+          ],
+          [
+           "aggregate:[\"dataflow\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/server/middlewares\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer\",\"out-dataflow\",\"in-dataflow\"]",
+           1.329
+          ],
+          [
+           "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/transformRequest.ts:4921->external:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer/index.ts:1953@@id <- id@@arg#0",
+           1.329
+          ],
+          [
+           "aggregate:[\"references\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0\",\"folder:c:/dev/p11/projects/vite/packages/vite/src/node/optimizer\",\"out-control\",\"in-control\"]",
+           1.651
+          ]
+         ]
+        }
+       }
+      ]
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1,
+     "hitStats": {
+      "syncs": 10,
+      "setCalls": 5746,
+      "lastSyncMs": 3.3999998569488525,
+      "maxSyncMs": 32.00000047683716,
+      "totalSyncMs": 112.69999957084656,
+      "edges": 663,
+      "segments": 24198,
+      "queries": 4004,
+      "maxSliceMs": 8.700000047683716,
+      "lastSlices": 1
+     }
+    },
+    "toggled": {
+     "x": 88.10844735621524,
+     "y": 173.57999478200367,
+     "id": "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+remapping@2.3.5/node_modules/@jridgewell/remapping/types",
+     "collapsed": true
+    },
+    "afterToggle": {
+     "zoom": 0.1250869666048237,
+     "routes": 2,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 292,
+      "correct": 292,
+      "ambiguous": 7,
+      "ambiguousOk": 7,
+      "ambiguousReported": 7,
+      "gray": 1,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 292,
+       "ok": 292
+      },
+      "parallel (same pair)": {
+       "n": 292,
+       "ok": 292
+      },
+      "near a node border (<= 8 px)": {
+       "n": 287,
+       "ok": 287
+      },
+      "badge drawn": {
+       "n": 140,
+       "ok": 140
+      },
+      "no badge drawn": {
+       "n": 152,
+       "ok": 152
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 12,
+       "ok": 12
+      }
+     },
+     "falseAmbiguity": {
+      "eligible": 293,
+      "reported": 0,
+      "examples": []
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   }
+  }
+ }
+}

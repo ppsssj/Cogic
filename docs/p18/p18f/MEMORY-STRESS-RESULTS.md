@@ -1,0 +1,5 @@
+# Memory and stress
+
+The offline V8 test `probes/index-memory.ts` uses the recorded fully expanded 650-node routes and forced GC. With 1,266 entries and 68,027 segments, route vertex arrays (3.17 MiB) were preallocated before the baseline; retained index heap after GC was 4.42–4.43 MiB through 11 builds. A sampled heap peak was 18.55 MiB above baseline. This is a lower bound on peak, excludes the preallocated route arrays and browser/GPU overhead, and is not a live browser retained-size measurement. See `raw/f1-index-memory.json`.
+
+In the live A1-only 30-round-trip test, every settled sample had 1,266 exact routes and zero stale entries. Non-GC-controlled heap readings were 64.9, 87.0, 70.3, 139.7 and 300.8 MiB; these cannot determine whether there is a leak. They do not establish buffer disposal, event-listener/scheduler cleanup, renderer recovery, or Webview disposal. The broader requested mixed-operation and controlled-GC Webview soak remains unverified; no candidate depends on it for adoption.
