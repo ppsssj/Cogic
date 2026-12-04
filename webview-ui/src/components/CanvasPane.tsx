@@ -86,8 +86,7 @@ import { splitSymbolCaption, CAPTION_SEPARATOR } from "../../../src/shared/symbo
 import { ICON_STROKE_PX, symbolIconKind } from "../webgl/symbolIcons";
 import { SYMBOL_ICONS, type SymbolIconKind } from "../webgl/symbolIconSets";
 import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons";
-import { HYBRID } from "../../../src/shared/obstacleRoute";
-import { RouteRefiner, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
+import { ROUTING_CONFIG, RouteRefiner, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
 import { setRouteRefiner } from "../routeRefinerStore";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
@@ -3396,9 +3395,10 @@ export const CanvasPane = memo(function CanvasPane({
     return m;
   }, [filteredGraph]);
   const routeRefiner = useMemo(() => {
-    if (edgeRoutingMode !== "hybrid" || !layoutBoxes.size) return null;
+    if (edgeRoutingMode === "canonical" || !layoutBoxes.size) return null;
+    const config = ROUTING_CONFIG[edgeRoutingMode];
     const prev = routeRefinerRef.current;
-    return prev ? prev.next(layoutBoxes, memberRows) : new RouteRefiner(layoutBoxes, memberRows, { frameBudgetMs: 6, policy: HYBRID, now: () => performance.now() });
+    return prev && prev.config === config ? prev.next(layoutBoxes, memberRows, config) : new RouteRefiner(layoutBoxes, memberRows, config, () => performance.now());
   }, [edgeRoutingMode, layoutBoxes, memberRows]);
   useEffect(() => {
     routeRefinerRef.current = routeRefiner;
@@ -4877,7 +4877,7 @@ type Props = {
   renderer?: CanvasRenderer;
   /** Setting cogic.experimental.semanticZoom (P17-A); on unless explicitly false (0.1.0). */
   semanticZoomEnabled?: boolean;
-  /** P18-C3A hidden setting cogic.experimental.edgeRouting: "canonical" (P18-C1 routes) or "hybrid". */
+  /** P18-C3A / C3A2 hidden setting cogic.experimental.edgeRouting: "canonical" (P18-C1 routes), "hybrid" (C3A) or "refined" (C3A2). */
   edgeRoutingMode?: EdgeRoutingMode;
   /** P17-D View control: Auto follows the camera, a level is kept whatever the zoom. */
   semanticViewMode?: SemanticViewMode;

@@ -96,7 +96,8 @@ function getSemanticZoomEnabled() {
 
 /**
  * cogic.experimental.edgeRouting (P18-C3A): not declared in package.json on purpose (hidden, for review). Unset or
- * anything else: "canonical", the P18-C1 routes. "hybrid": selective obstacle-aware routing (obstacleRoute.ts).
+ * anything else: "canonical", the P18-C1 routes. "hybrid": P18-C3A selective obstacle-aware routing; "refined":
+ * P18-C3A2 (simplification, crossing guard G2, validated channel nudging). See routeRefiner.ts.
  */
 function getEdgeRoutingMode() {
   return parseEdgeRoutingMode(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(EDGE_ROUTING_SETTING));

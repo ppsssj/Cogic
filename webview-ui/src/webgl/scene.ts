@@ -1095,7 +1095,7 @@ export class GraphScene {
     if (!labelsOnly) {
       if (mesh) {
         for (const id of this.routes.keys()) if (!seenRoutes.has(id)) this.routes.delete(id);
-        if (refiner) { refiner.retain(seenRoutes); scheduleRouteDrain(); }
+        if (refiner) scheduleRouteDrain();
         const tM = performance.now();
         const chunks = mesh.update(meshEntries);
         timing.meshMs += performance.now() - tM;

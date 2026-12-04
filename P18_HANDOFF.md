@@ -1,3 +1,49 @@
+# P18-C3A2 — Hybrid routing quality refinement (handoff)
+
+**Branch and base:**
+- branch `feat/p18c3a2-routing-refinement` from #94 (`c18dbb3`, MERGEABLE / CLEAN before work);
+- draft PR onto `feat/p18c3-hybrid-routing`. #93 stays a research record.
+
+**Default unchanged** (`canonical`). The hidden setting `cogic.experimental.edgeRouting` = `canonical` | `hybrid`
+(C3A) | `refined` (C3A2). No node moved.
+
+## Verdict: **ROUTING_REFINEMENT_PARTIAL**
+
+**Built**
+- Validated product channel nudging: deterministic lanes by edge id; per-route checks on the final curve; failure
+  reasons kept.
+- G0 / G1 / G2 crossing-aware selection in edge-id order.
+- Limited simplification with corner and waypoint metrics.
+- A settle-then-swap refiner:
+  - canonical first, then one swap;
+  - selection and lanes over every edge of the state, so focus cannot change them.
+
+**Results**
+- **Lab:** the guards keep crossings ≤ R0, but discard most through-node gains. G2's pre-declared tuning rule was not
+  met; G2 = rate 2, cap 6 is post-hoc and was fixed before the new holdout (typeorm EntityManager).
+- **Live refined vs canonical:**
+  - crossings −6 … −13 % at Symbol on 7 of 8 graphs;
+  - through-node edges −25 … −63 % on 6 of 8, **but holdout 0 → 4**;
+  - overlap still +6 … +123 %;
+  - fewer bends and less overlap than hybrid on most graphs.
+
+**Defect:** the select + nudge batch is one synchronous task (holdout 787 ms, vite 1,623 ms). Chunk it before any
+default change.
+
+**Tests:** 339 passing (336 + 3 new); parity 37 / 37 (≤ 1 px); live stability: no node moved, identical routes on
+return, focus does not change lanes.
+
+**E2E**
+- focus-context fails 2 / 4 in **canonical too**: a pre-existing suite expectation, not routing.
+- Other suites BLOCKED_ENV (memory preflight 1.9 GB < 2.2 GB).
+
+**Open:** 650-node p95 25.8 ms; long-session memory; renderer fallback / Retry and Runtime Debug under refined.
+
+**Next:** stop routing-only exploration. Fix the batch chunking. Then C3B (edge-aware local layout) using
+`P18-C3B-HANDOFF.md`.
+
+---
+
 # P18-C3A — Selective obstacle-aware hybrid edge routing (handoff)
 
 **Branch and base:**

@@ -1,0 +1,530 @@
+{
+ "graph": "synthetic-650",
+ "role": "tuning",
+ "peakRssMB": 657,
+ "rows": [
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R0",
+   "edges": 1266,
+   "ms": 0,
+   "through": 1063,
+   "hits": {
+    "card": 5621,
+    "row": 0,
+    "header": 929,
+    "group": 0,
+    "own": 246
+   },
+   "crossings": 218749,
+   "overlap": 3856713,
+   "length": {
+    "total": 6167126,
+    "median": 4548,
+    "p95": 9177
+   },
+   "bends": 28,
+   "corners": {
+    "directional": 1818,
+    "rounded": 1818,
+    "waypoints": 4350
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1
+   },
+   "methods": {},
+   "guard": {
+    "evaluated": 0,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3",
+   "edges": 1266,
+   "ms": 5416.5,
+   "through": 195,
+   "hits": {
+    "card": 1357,
+    "row": 0,
+    "header": 220,
+    "group": 0,
+    "own": 69
+   },
+   "crossings": 220917,
+   "overlap": 5343448,
+   "length": {
+    "total": 6574544,
+    "median": 4911,
+    "p95": 9414
+   },
+   "bends": 3248,
+   "corners": {
+    "directional": 3234,
+    "rounded": 10439,
+    "waypoints": 21035
+   },
+   "detourRatio": {
+    "median": 1.001,
+    "p95": 1.328
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 0,
+    "lostHitReduction": 0,
+    "avoidedCrossings": 0
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2 rate0.5 cap1",
+   "edges": 1266,
+   "ms": 5361.2,
+   "through": 805,
+   "hits": {
+    "card": 4128,
+    "row": 0,
+    "header": 666,
+    "group": 0,
+    "own": 194
+   },
+   "crossings": 206307,
+   "overlap": 4185060,
+   "length": {
+    "total": 6284149,
+    "median": 4707,
+    "p95": 9201
+   },
+   "bends": 1090,
+   "corners": {
+    "directional": 2058,
+    "rounded": 2944,
+    "waypoints": 6462
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.257
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 619,
+    "lostHitReduction": 3342,
+    "avoidedCrossings": 20745
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2 rate0.5 cap3",
+   "edges": 1266,
+   "ms": 6024.8,
+   "through": 790,
+   "hits": {
+    "card": 4034,
+    "row": 0,
+    "header": 659,
+    "group": 0,
+    "own": 190
+   },
+   "crossings": 206304,
+   "overlap": 4247766,
+   "length": {
+    "total": 6292907,
+    "median": 4707,
+    "p95": 9201
+   },
+   "bends": 1146,
+   "corners": {
+    "directional": 2076,
+    "rounded": 2962,
+    "waypoints": 6494
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.264
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 604,
+    "lostHitReduction": 3237,
+    "avoidedCrossings": 20526
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2 rate0.5 cap6",
+   "edges": 1266,
+   "ms": 5851.5,
+   "through": 784,
+   "hits": {
+    "card": 3985,
+    "row": 0,
+    "header": 650,
+    "group": 0,
+    "own": 190
+   },
+   "crossings": 206339,
+   "overlap": 4257912,
+   "length": {
+    "total": 6296025,
+    "median": 4707,
+    "p95": 9201
+   },
+   "bends": 1170,
+   "corners": {
+    "directional": 2082,
+    "rounded": 2968,
+    "waypoints": 6504
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.264
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 598,
+    "lostHitReduction": 3179,
+    "avoidedCrossings": 20501
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2 rate1 cap1",
+   "edges": 1266,
+   "ms": 5768.8,
+   "through": 795,
+   "hits": {
+    "card": 4119,
+    "row": 0,
+    "header": 665,
+    "group": 0,
+    "own": 194
+   },
+   "crossings": 206310,
+   "overlap": 4183804,
+   "length": {
+    "total": 6284797,
+    "median": 4707,
+    "p95": 9201
+   },
+   "bends": 1109,
+   "corners": {
+    "directional": 2086,
+    "rounded": 4090,
+    "waypoints": 8755
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.257
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 609,
+    "lostHitReduction": 3332,
+    "avoidedCrossings": 20734
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2 rate1 cap3",
+   "edges": 1266,
+   "ms": 5722.9,
+   "through": 765,
+   "hits": {
+    "card": 3994,
+    "row": 0,
+    "header": 651,
+    "group": 0,
+    "own": 178
+   },
+   "crossings": 206344,
+   "overlap": 4262780,
+   "length": {
+    "total": 6295891,
+    "median": 4707,
+    "p95": 9201
+   },
+   "bends": 1225,
+   "corners": {
+    "directional": 2192,
+    "rounded": 4982,
+    "waypoints": 10533
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.264
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 577,
+    "lostHitReduction": 3177,
+    "avoidedCrossings": 20431
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2 rate1 cap6",
+   "edges": 1266,
+   "ms": 6140.7,
+   "through": 745,
+   "hits": {
+    "card": 3867,
+    "row": 0,
+    "header": 631,
+    "group": 0,
+    "own": 172
+   },
+   "crossings": 206431,
+   "overlap": 4303927,
+   "length": {
+    "total": 6303572,
+    "median": 4713,
+    "p95": 9201
+   },
+   "bends": 1308,
+   "corners": {
+    "directional": 2242,
+    "rounded": 5156,
+    "waypoints": 10876
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.264
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 557,
+    "lostHitReduction": 3024,
+    "avoidedCrossings": 20279
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2 rate2 cap1",
+   "edges": 1266,
+   "ms": 5321.6,
+   "through": 795,
+   "hits": {
+    "card": 4119,
+    "row": 0,
+    "header": 665,
+    "group": 0,
+    "own": 194
+   },
+   "crossings": 206310,
+   "overlap": 4183804,
+   "length": {
+    "total": 6284797,
+    "median": 4707,
+    "p95": 9201
+   },
+   "bends": 1109,
+   "corners": {
+    "directional": 2086,
+    "rounded": 4090,
+    "waypoints": 8755
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.257
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 609,
+    "lostHitReduction": 3332,
+    "avoidedCrossings": 20734
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2 rate2 cap3",
+   "edges": 1266,
+   "ms": 4933.4,
+   "through": 756,
+   "hits": {
+    "card": 3984,
+    "row": 0,
+    "header": 650,
+    "group": 0,
+    "own": 176
+   },
+   "crossings": 206366,
+   "overlap": 4262922,
+   "length": {
+    "total": 6297298,
+    "median": 4707,
+    "p95": 9201
+   },
+   "bends": 1246,
+   "corners": {
+    "directional": 2212,
+    "rounded": 5305,
+    "waypoints": 11175
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.264
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 567,
+    "lostHitReduction": 3164,
+    "avoidedCrossings": 20407
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3+G2 rate2 cap6",
+   "edges": 1266,
+   "ms": 5019.8,
+   "through": 704,
+   "hits": {
+    "card": 3777,
+    "row": 0,
+    "header": 621,
+    "group": 0,
+    "own": 156
+   },
+   "crossings": 206543,
+   "overlap": 4340390,
+   "length": {
+    "total": 6314943,
+    "median": 4713,
+    "p95": 9201
+   },
+   "bends": 1461,
+   "corners": {
+    "directional": 2443,
+    "rounded": 6729,
+    "waypoints": 14018
+   },
+   "detourRatio": {
+    "median": 1,
+    "p95": 1.272
+   },
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "guard": {
+    "evaluated": 886,
+    "rejected": 515,
+    "lostHitReduction": 2908,
+    "avoidedCrossings": 19975
+   },
+   "nudge": {},
+   "anchorsKept": true,
+   "nanFree": true
+  }
+ ]
+}

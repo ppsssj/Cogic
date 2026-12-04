@@ -24,6 +24,8 @@ const CASES = [
   // P18-C2A2 final holdout, fixed before any C2A2 run and never used for tuning
   { name: "query-client", role: "holdout", root: "C:/dev/p11/projects/query/packages/query-core", src: "src", active: "src/queryClient.ts", depth: 2 },
   // P18-C2B holdout (fixed before any C2B run; recorded in PR #93), reused by P18-C3A as an independent graph
+  // P18-C3A2 holdout, fixed before any C3A2 run: typeorm EntityManager.ts, depth 1. Never used for tuning.
+  { name: "typeorm-entity-manager", role: "holdout-c3a2", root: "C:/dev/p11/projects/typeorm/packages/typeorm", src: "src", active: "src/entity-manager/EntityManager.ts", depth: 1 },
   { name: "excalidraw-scene", role: "holdout-c2b", root: "C:/dev/p11/projects/excalidraw/packages/element", src: "src", active: "src/Scene.ts", depth: 2 },
 ];
 const only = new Set(process.argv.slice(2));
