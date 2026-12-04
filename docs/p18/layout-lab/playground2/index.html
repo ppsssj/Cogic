@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cogic P18-C2A2 layout playground</title>
+<style>
+  body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: #0f1115; color: #e5e7eb; display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; background: #171a20; border-bottom: 1px solid #2a2f38; align-items: center; }
+  header label { display: inline-flex; gap: 6px; align-items: center; }
+  select, input { background: #20242c; color: #e5e7eb; border: 1px solid #3a404c; border-radius: 4px; padding: 2px 4px; }
+  button { background: #2563eb; color: #fff; border: 0; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+  button.secondary { background: #374151; }
+  .side { border-left: 2px solid #374151; padding-left: 10px; display: inline-flex; gap: 8px; align-items: center; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; min-height: 0; }
+  .pane { position: relative; min-height: 0; border: 1px solid #2a2f38; border-radius: 6px; overflow: hidden; }
+  .pane h3 { position: absolute; margin: 0; top: 6px; left: 8px; font-size: 12px; color: #9ca3af; pointer-events: none; }
+  canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  footer { padding: 6px 12px; background: #171a20; border-top: 1px solid #2a2f38; max-height: 36vh; overflow: auto; }
+  table { border-collapse: collapse; } td, th { padding: 2px 10px; border-bottom: 1px solid #272c35; text-align: right; } td:first-child, th:first-child { text-align: left; }
+  .good { color: #34d399; } .bad { color: #f87171; } .note { color: #9ca3af; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <label>Graph <select id="graph"></select></label>
+  <label>Level <select id="level"><option value="symbol">Symbol</option><option value="file">File</option><option value="folder">Folder</option></select></label>
+  <label>Aspect <input id="aspect" type="number" step="0.1" value="1.6" style="width:52px"></label>
+  <label>Comparison <select id="compare"><option value="">(custom)</option></select></label>
+  <label>Stage <select id="stage"><option value="S4">S4 final (constraints applied)</option><option value="S5">S5 final + compaction</option><option value="S1">S1 simulation / library output</option></select></label>
+  <span class="side">A <select id="cand-a">
+    <option value="c0">C0 baseline (product)</option><option value="c5lite">C5-lite guarded</option><option value="cardsOnly">B card order only</option>
+    <option value="c4order">C4-Order (force → order → packing)</option><option value="c4direct">C4-Direct (force coordinates)</option>
+    <option value="c6">C6 fCoSE (real)</option><option value="c7">C7 ELK Layered RIGHT (real)</option><option value="c7down">C7 ELK Layered DOWN (real)</option></select>
+    seed <input id="seed-a" type="number" value="1" min="1" style="width:40px"> weights <select id="w-a"></select> <button id="fix-a" class="secondary">Fix A</button></span>
+  <span class="side">B <select id="cand-b">
+    <option value="c0">C0 baseline (product)</option><option value="c5lite" selected>C5-lite guarded</option><option value="cardsOnly">B card order only</option>
+    <option value="c4order">C4-Order (force → order → packing)</option><option value="c4direct">C4-Direct (force coordinates)</option>
+    <option value="c6">C6 fCoSE (real)</option><option value="c7">C7 ELK Layered RIGHT (real)</option><option value="c7down">C7 ELK Layered DOWN (real)</option></select>
+    seed <input id="seed-b" type="number" value="1" min="1" style="width:40px"> weights <select id="w-b"></select> <button id="fix-b" class="secondary">Fix B</button></span>
+  <button id="run">Run</button> <button id="fit" class="secondary">Fit</button> <button id="export" class="secondary">Export JSON</button>
+  <span id="status" class="note"></span>
+</header>
+<main>
+  <div class="pane"><h3 id="title-a">A</h3><canvas id="canvas-a"></canvas></div>
+  <div class="pane"><h3 id="title-b">B</h3><canvas id="canvas-b"></canvas></div>
+</main>
+<footer>
+  <div id="metrics"></div>
+  <p class="note">One camera for both panes (drag / wheel). Real Cogic card sizes, member rows, folder / file hierarchy, P18-B anchors, P18-C1 canonical routes and the P18-C1 metric definition (measureGeometry) for every candidate; library routing (ELK) is never used. Not part of the product UI.</p>
+</footer>
+<script src="data.js"></script>
+<script src="playground2.js"></script>
+</body>
+</html>

@@ -3,3 +3,6 @@ graphs/
 build/
 playground/data.js
 playground/playground.js
+node_modules/
+playground2/data.js
+playground2/playground2.js

@@ -1,0 +1,11 @@
+{
+  "name": "cogic-p18-layout-lab",
+  "private": true,
+  "description": "P18-C2A2 experiment-only dependencies. Not part of the Cogic extension; never bundled into the VSIX.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "cytoscape": "3.35.0",
+    "cytoscape-fcose": "2.2.0",
+    "elkjs": "0.12.2"
+  }
+}
