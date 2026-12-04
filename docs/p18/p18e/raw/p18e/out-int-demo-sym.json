@@ -1,0 +1,123 @@
+{
+ "file": "src/app/checkout.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 2,
+ "probes": {
+  "interactions.mjs": {
+   "checks": [
+    {
+     "name": "hover: tooltip with kind and ends",
+     "pass": true,
+     "detail": {
+      "tip": "dataflow ×2 · CheckoutService → payments"
+     }
+    },
+    {
+     "name": "hover changes no selection",
+     "pass": true,
+     "detail": {
+      "sel": null,
+      "nodes": [],
+      "focus": {
+       "nodes": [],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "click: relation detail opens",
+     "pass": true,
+     "detail": {
+      "panel": "AGGREGATED RELATIONS",
+      "sel": "aggregate:[\"dataflow\",\"class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments\",\"out-child-method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729\",\"in-dataflow\"]",
+      "expected": "aggregate:[\"dataflow\",\"class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments\",\"out-child-method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729\",\"in-dataflow\"]"
+     }
+    },
+    {
+     "name": "F2: Inspector count = badge count = members",
+     "pass": true,
+     "detail": {
+      "panel": 2,
+      "badge": 2,
+      "members": 2
+     }
+    },
+    {
+     "name": "F2: Inspector lists the same members as the selection (first page)",
+     "pass": true,
+     "detail": {
+      "items": 2
+     }
+    },
+    {
+     "name": "where-it-happens note shown",
+     "pass": true,
+     "detail": {
+      "note": "Where it happens: not recorded by the analysis for this kind. The buttons open the declarations."
+     }
+    },
+    {
+     "name": "edge selected -> click on expanded group body clears it",
+     "pass": true,
+     "detail": {
+      "sel": null
+     }
+    },
+    {
+     "name": "node selected -> edge click: edge selected, node selection cleared",
+     "pass": true,
+     "detail": {
+      "sel": "dataflow:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574@@orders <- new OrderRepository()@@arg#0",
+      "nodes": []
+     }
+    },
+    {
+     "name": "edge selected -> node click: node selected, edge selection cleared",
+     "pass": true,
+     "detail": {
+      "sel": null,
+      "nodes": [
+       "file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0"
+      ]
+     }
+    },
+    {
+     "name": "Esc clears the edge selection first",
+     "pass": true,
+     "detail": {
+      "sel": null
+     }
+    },
+    {
+     "name": "Esc did not clear the Focus at the same time",
+     "pass": true,
+     "detail": {
+      "before": {
+       "nodes": [],
+       "edges": []
+      },
+      "after": {
+       "nodes": [],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "Generate (a new analysis): relation selection cleared like the node selection (existing contract), no stale panel",
+     "pass": true,
+     "detail": {
+      "before": "dataflow:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93@@items <- cart.items@@arg#0",
+      "after": null,
+      "nodes": []
+     }
+    }
+   ],
+   "clickMs": [
+    74.70000004768372,
+    15.100000143051147
+   ],
+   "tip": "dataflow ×2 · CheckoutService → payments"
+  }
+ }
+}

@@ -18,6 +18,10 @@ type Props = {
   onNodeDoubleClick: (event: MouseEvent, node: Node) => void;
   onNodeContextMenu: (event: MouseEvent, node: Node) => void;
   onPaneClick: () => void;
+  /** P18-E: an edge line was clicked or activated (`others`: edges under the pointer just as close) */
+  onEdgeClick?: (edgeId: string, others: string[]) => void;
+  /** P18-E: one-line tooltip text for a hovered edge */
+  edgeTip?: (edgeId: string, others: string[]) => string | null;
   onMoveEnd?: (viewport: Viewport) => void;
   onInit?: (instance: ReactFlowInstance) => void;
   onSnapshotReady?: (snapshot: WebglSnapshot | null) => void;
@@ -43,9 +47,11 @@ declare global {
       /** P18-C1: geometry metrics of the drawn routes (for P18-C2 / C3). */
       metrics?: () => ReturnType<GraphScene["debugMetrics"]>;
       headerAt: (x: number, y: number) => string | null;
-      hitAt?: (x: number, y: number) => { type: string; id: string | null };
+      hitAt?: (x: number, y: number) => { type: string; id: string | null; others?: string[] };
       /** P17-G.1c: draw a frame now (a harness arms a frame fault, then asks for a frame). */
       requestRender?: () => void;
+      /** P18-E: recent edge hit test times and candidate counts, and the index stats. */
+      edgeHits?: (reset?: boolean) => ReturnType<GraphScene["debugEdgeHits"]>;
     };
   }
 }
@@ -92,6 +98,8 @@ export function PixiGraphCanvas(props: Props) {
       onNodeDoubleClick: (e, n) => propsRef.current.onNodeDoubleClick(e, n as unknown as Node),
       onNodeContextMenu: (e, n) => propsRef.current.onNodeContextMenu(e, n as unknown as Node),
       onPaneClick: () => propsRef.current.onPaneClick(),
+      onEdgeClick: (_e, id, others) => propsRef.current.onEdgeClick?.(id, others),
+      edgeTip: (id, others) => propsRef.current.edgeTip?.(id, others) ?? null,
       onMoveEnd: (vp) => propsRef.current.onMoveEnd?.(vp),
       onError: (error) => {
         if (!disposed) propsRef.current.onError?.(error);
@@ -107,7 +115,7 @@ export function PixiGraphCanvas(props: Props) {
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
-        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y), requestRender: () => s.requestRender() };
+        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset) => s.debugEdgeHits(reset) };
         setReady(true);
       })
       .catch((error) => {

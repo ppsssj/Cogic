@@ -1,0 +1,147 @@
+{
+ "file": "src/context.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 2,
+ "probes": {
+  "interactions.mjs": {
+   "checks": [
+    {
+     "name": "hover: tooltip with kind and ends",
+     "pass": true,
+     "detail": {
+      "tip": "dataflow ×3 · context.ts → request.ts"
+     }
+    },
+    {
+     "name": "hover changes no selection",
+     "pass": true,
+     "detail": {
+      "sel": null,
+      "nodes": [],
+      "focus": {
+       "nodes": [],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "click: relation detail opens",
+     "pass": true,
+     "detail": {
+      "panel": "AGGREGATED RELATIONS",
+      "sel": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-dataflow\",\"in-dataflow\"]",
+      "expected": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/context.ts:0\",\"file:c:/dev/p11/projects/hono/src/request.ts:0\",\"out-dataflow\",\"in-dataflow\"]"
+     }
+    },
+    {
+     "name": "F2: Inspector count = badge count = members",
+     "pass": true,
+     "detail": {
+      "panel": 3,
+      "badge": 3,
+      "members": 3
+     }
+    },
+    {
+     "name": "F2: Inspector lists the same members as the selection (first page)",
+     "pass": true,
+     "detail": {
+      "items": 3
+     }
+    },
+    {
+     "name": "where-it-happens note shown",
+     "pass": true,
+     "detail": {
+      "note": "Where it happens: not recorded by the analysis for this kind. The buttons open the declarations."
+     }
+    },
+    {
+     "name": "edge selected -> click on expanded group body clears it",
+     "pass": true,
+     "detail": {
+      "sel": null
+     }
+    },
+    {
+     "name": "node <-> edge transitions",
+     "pass": null,
+     "detail": "not run: no clean point"
+    },
+    {
+     "name": "Esc clears the edge selection first",
+     "pass": true,
+     "detail": {
+      "sel": null
+     }
+    },
+    {
+     "name": "Esc did not clear the Focus at the same time",
+     "pass": true,
+     "detail": {
+      "before": {
+       "nodes": [],
+       "edges": []
+      },
+      "after": {
+       "nodes": [],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "Focus active -> edge click: relation selected, Focus unchanged",
+     "pass": true,
+     "detail": {
+      "sel": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+      "focusBefore": {
+       "nodes": [
+        "folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node"
+       ],
+       "edges": []
+      },
+      "focusAfter": {
+       "nodes": [
+        "folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node"
+       ],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "detail Focus toggle adds the relation to the Edge Focus",
+     "pass": true,
+     "detail": {
+      "id": "dataflow:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node/worker_threads.d.ts:40521@@value <- options@@arg#0",
+      "edges": [
+       "dataflow:file:c:/dev/p11/projects/hono/src/hono.test.ts:0->external:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node/worker_threads.d.ts:40521@@value <- options@@arg#0"
+      ]
+     }
+    },
+    {
+     "name": "level -> folder: selection kept on the same relations or cleared (kept)",
+     "pass": true,
+     "detail": {
+      "before": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+      "after": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+      "panel": 7
+     }
+    },
+    {
+     "name": "level -> symbol: selection kept on the same relations or cleared (kept)",
+     "pass": true,
+     "detail": {
+      "before": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+      "after": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/hono/src/hono.test.ts:0\",\"folder:C:/dev/p11/projects/hono/node_modules/.pnpm/@types+node@24.13.6/node_modules/@types/node\",\"out-dataflow\",\"in-dataflow\"]",
+      "panel": 7
+     }
+    }
+   ],
+   "clickMs": [
+    25.299999952316284
+   ],
+   "tip": "dataflow ×3 · context.ts → request.ts"
+  }
+ }
+}

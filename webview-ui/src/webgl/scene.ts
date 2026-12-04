@@ -16,6 +16,8 @@ import {
 } from "pixi.js";
 import { getViewportForBounds } from "reactflow";
 import { badgeShownInOverview, createLowDetailMode, createOverviewBadgeMode } from "../../../src/shared/edgeDetail";
+import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/shared/edgeHitIndex";
+import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
@@ -62,6 +64,10 @@ export type SceneCallbacks = {
   onMoveEnd?: (viewport: Viewport) => void;
   onError?: (error: unknown) => void;
   onLowDetailChange?: (low: boolean) => void;
+  /** P18-E: an edge was clicked (or activated from the keyboard); `others`: edges under the pointer just as close */
+  onEdgeClick?: (event: MouseEvent | KeyboardEvent | null, edgeId: string, others: string[]) => void;
+  /** P18-E: the one-line tooltip text for a hovered edge, or null for none */
+  edgeTip?: (edgeId: string, others: string[]) => string | null;
 };
 
 type AggregateData = {
@@ -121,6 +127,7 @@ type Hit =
   | { type: "child"; node: VNode; item: ChildItem }
   | { type: "header"; node: VNode }
   | { type: "node"; node: VNode }
+  | { type: "edge"; edge: FlowEdge; others: string[] }
   | { type: "pane" };
 
 export type SceneStats = {
@@ -169,6 +176,8 @@ export type SceneStats = {
   transitions: { started: number; interrupted: number; completed: number; frames: number; active: TransitionKind | null; last: Record<string, unknown> | null; rebuildMs: number; rebuildMaxMs: number; stepMs: number; breakdown: EdgeBreakdown; refines: number; refineMs: number; refineMaxMs: number };
   /** P18-C3C: frames that drew a refiner swap (its final routes): CPU edge rebuild (route keys, tessellation, mesh upload), render submit, whole frame */
   swap: { count: number; last: { rebuildMs: number; renderMs: number; frameMs: number; edges: number } | null; maxRebuildMs: number; maxRenderMs: number; maxFrameMs: number };
+  /** P18-E: the edge hit index (syncs, cost) and queries; `recent`: the last query times (ms) and candidate counts */
+  edgeHit: { syncs: number; setCalls: number; lastSyncMs: number; maxSyncMs: number; totalSyncMs: number; edges: number; segments: number; queries: number; maxSliceMs?: number; lastSlices?: number; recent?: { ms: number[]; candidates: number[] } };
   /** P18-D: the last label placement pass (labelled edges, ms) and how many passes ran */
   labelPlacement?: { count: number; ms: number; passes: number };
 };
@@ -262,7 +271,18 @@ export class GraphScene {
   /** P18-E follow-up: below the legibility zoom only selected / Focus-related badges are drawn (edgeDetail.ts) */
   private overviewBadges = createOverviewBadgeMode();
   private dpr = window.devicePixelRatio || 1;
-  private hover: { kind: "child" | "header" | "badge" | "card"; id: string } | null = null;
+  private hover: { kind: "child" | "header" | "badge" | "card" | "edge"; id: string; others?: string[] } | null = null;
+  /** P18-E: drawn edges by id, the hit index over their drawn centrelines, its pending sync and the hover outline */
+  private edgeById = new Map<string, FlowEdge>();
+  private edgeHit = new EdgeHitIndex();
+  private hitDirty = true;
+  private hitSyncTimer = 0;
+  /** P18-E: where an interrupted (time-sliced) index sync goes on, and the work of the current full sync */
+  private hitCursor = 0;
+  private hitSyncWork = { ms: 0, slices: 0 };
+  private edgeHighlight = new Graphics();
+  private hitSamples: number[] = [];
+  private hitCandidates: number[] = [];
   private drag: { mode: "pan" | "node" | "pending"; startX: number; startY: number; vp: Viewport; node?: VNode; rel?: { x: number; y: number }; moved: boolean; pointerId: number } | null = null;
   private overrides = new Map<string, { x: number; y: number }>();
   private topologyKey = "";
@@ -323,6 +343,7 @@ export class GraphScene {
       semantic: { applied: null, changes: 0, nodeRebuilds: 0 },
       transitions: { started: 0, interrupted: 0, completed: 0, frames: 0, active: null, last: null, rebuildMs: 0, rebuildMaxMs: 0, stepMs: 0, breakdown: emptyBreakdown(), refines: 0, refineMs: 0, refineMaxMs: 0 },
       swap: { count: 0, last: null, maxRebuildMs: 0, maxRenderMs: 0, maxFrameMs: 0 },
+      edgeHit: { syncs: 0, setCalls: 0, lastSyncMs: 0, maxSyncMs: 0, totalSyncMs: 0, edges: 0, segments: 0, queries: 0 },
     };
   }
 
@@ -388,7 +409,7 @@ export class GraphScene {
     this.edgeLayer.sortableChildren = true;
     // React Flow: .react-flow__nodes is one stacking context (z auto) while every edge z-level is its own
     // <svg class="react-flow__edges" style="z-index: N">, so all edges paint above all nodes; labels (7000) on top.
-    this.world.addChild(this.nodeLayer, this.pulseLayer, this.edgeLayer, this.labelLayer, this.flowMarkerLayer);
+    this.world.addChild(this.nodeLayer, this.pulseLayer, this.edgeLayer, this.edgeHighlight, this.labelLayer, this.flowMarkerLayer);
     this.root.addChild(this.world);
 
     const c = this.canvas;
@@ -552,6 +573,7 @@ export class GraphScene {
     }
     this.nodes = nodes;
     this.edges = edges;
+    this.edgeById = new Map(edges.map((edge) => [edge.id, edge]));
     if (this.keyboardSelectedEdge && !edges.some((edge) => edge.id === this.keyboardSelectedEdge)) {
       this.keyboardSelectedEdge = null;
     }
@@ -1149,6 +1171,7 @@ export class GraphScene {
       }
       for (const r of placeReq) { const p = this.labelPlacements.get(r.item.id); if (p) { labelSpecs[r.idx].x = p.x; labelSpecs[r.idx].y = p.y; } }
     }
+    if (!labelsOnly) this.markHitDirty();
     const t1 = performance.now();
     this.rebuildLabels(labelSpecs);
     this.stats.buildMs.labels = performance.now() - t1;
@@ -1480,6 +1503,7 @@ export class GraphScene {
       this.semanticZoom?.updateZoom("webgl", this.vp.zoom);
       this.placeLabels();
       if (this.overviewBadges.update(this.vp.zoom) !== null) this.scheduleDeclutter();
+      if (this.hover?.kind === "edge") this.drawEdgeOutline(this.hover.id);
       const next = this.lowDetail.update(this.vp.zoom);
       if (next !== null) {
         this.cb.onLowDetailChange?.(next);
@@ -1690,6 +1714,7 @@ export class GraphScene {
   /** P17-G.1 diagnostics: what the hit test returns at a client point (type and node). */
   debugHitAt(x: number, y: number) {
     const hit = this.hitTest(x, y);
+    if (hit.type === "edge") return { type: hit.type, id: hit.edge.id, others: hit.others };
     return { type: hit.type, id: "node" in hit ? hit.node.id : "label" in hit ? hit.label.badge?.info.id ?? null : null };
   }
 
@@ -1810,6 +1835,11 @@ export class GraphScene {
     return { sx, sy, x: (sx - this.vp.x) / this.vp.zoom, y: (sy - this.vp.y) / this.vp.zoom };
   }
 
+  /**
+   * P18-E event priority (HIT-TESTING-DESIGN.md): badge > group header > member row > card or collapsed group body >
+   * edge > expanded group body > pane. Edges are drawn above cards, but a card body keeps its click (most lines over a
+   * card only pass through it); an edge is picked where it runs over empty canvas or inside an expanded group.
+   */
   private hitTest(clientX: number, clientY: number): Hit {
     const p = this.toWorld(clientX, clientY);
     for (let i = this.labels.length - 1; i >= 0; i--) {
@@ -1831,9 +1861,109 @@ export class GraphScene {
         const b = c.box;
         if (p.x >= v.x + b.x && p.x <= v.x + b.x + b.w && p.y >= v.y + b.y && p.y <= v.y + b.y + b.h) return { type: "child", node: v, item: c.item };
       }
+      if (v.kind !== "code" && v.header && !v.collapsed) {
+        const e = this.edgeAt(p.x, p.y);
+        if (e) return e;
+      }
       return { type: "node", node: v };
     }
-    return { type: "pane" };
+    return this.edgeAt(p.x, p.y) ?? { type: "pane" };
+  }
+
+  /** P18-E: the edge under a world point (the hit index over the drawn centrelines), or null. None during a transition. */
+  private edgeAt(x: number, y: number): Hit | null {
+    if (this.trans || !this.edges.length) return null;
+    this.syncHitIndex(true);
+    const t0 = performance.now();
+    const q = this.edgeHit.query(x, y, EDGE_HIT_TOLERANCE_PX / this.vp.zoom, AMBIGUOUS_PX / this.vp.zoom, (id) => this.edgeById.has(id));
+    const ms = performance.now() - t0;
+    const st = this.stats.edgeHit;
+    st.queries++;
+    this.hitSamples.push(ms); this.hitCandidates.push(q.candidates);
+    if (this.hitSamples.length > 2048) { this.hitSamples.splice(0, 1024); this.hitCandidates.splice(0, 1024); }
+    if (!q.hits.length) return null;
+    const edge = this.edgeById.get(q.hits[0].id);
+    return edge ? { type: "edge", edge, others: q.hits.slice(1).map((h) => h.id) } : null;
+  }
+
+  private markHitDirty() {
+    this.hitDirty = true;
+    this.hitCursor = 0;
+    this.hitSyncWork = { ms: 0, slices: 0 };
+    window.clearTimeout(this.hitSyncTimer);
+    // built at rest, off the pointer path; a query before then syncs on demand
+    this.hitSyncTimer = window.setTimeout(() => this.syncHitIndex(), 60);
+    if (this.hover?.kind === "edge") this.setEdgeHover(null);
+  }
+
+  /**
+   * P18-E: brings the hit index to the drawn routes, edge by edge (only edges whose route key changed are re-indexed).
+   * At rest it runs in idle slices of at most ~8 ms; a pointer query (`force`) finishes it at once.
+   */
+  private syncHitIndex(force = false) {
+    if (!this.hitDirty || this.trans) return;
+    const t0 = performance.now();
+    let sets = 0;
+    const edges = this.edges;
+    let i = this.hitCursor;
+    for (; i < edges.length; i++) {
+      const e = edges[i];
+      const r = this.routes.get(e.id);
+      const part = r?.path.part;
+      if (r && part && part.vertices.length && this.edgeHit.set(e.id, r.key, { data: part.vertices, stride: 12, count: part.vertices.length / 12 })) sets++;
+      if (!force && (i & 15) === 15 && performance.now() - t0 > 8) { i++; break; }
+    }
+    const st = this.stats.edgeHit;
+    const slice = performance.now() - t0;
+    this.hitSyncWork.ms += slice; this.hitSyncWork.slices++;
+    st.setCalls += sets; st.maxSliceMs = Math.max(st.maxSliceMs ?? 0, slice);
+    if (i < edges.length) {
+      this.hitCursor = i;
+      window.clearTimeout(this.hitSyncTimer);
+      this.hitSyncTimer = window.setTimeout(() => this.syncHitIndex(), 0);
+      return;
+    }
+    const live = new Set(edges.map((e) => e.id));
+    for (const id of [...this.edgeHit.ids()]) if (!live.has(id)) this.edgeHit.delete(id);
+    this.hitDirty = false;
+    this.hitCursor = 0;
+    const ms = this.hitSyncWork.ms + (performance.now() - t0 - slice);
+    st.syncs++; st.lastSyncMs = ms; st.maxSyncMs = Math.max(st.maxSyncMs, ms); st.totalSyncMs += ms;
+    st.lastSlices = this.hitSyncWork.slices;
+    st.edges = this.edgeHit.size; st.segments = this.edgeHit.segmentCount;
+    this.hitSyncWork = { ms: 0, slices: 0 };
+  }
+
+  /** P18-E: the hovered edge's outline (world space, a constant screen width) and its tooltip. */
+  private setEdgeHover(next: { id: string; others: string[] } | null, clientX?: number, clientY?: number) {
+    const g = this.edgeHighlight;
+    g.clear();
+    if (!next) { hideEdgeTip(); return; }
+    this.drawEdgeOutline(next.id);
+    const text = this.cb.edgeTip?.(next.id, next.others) ?? null;
+    const host = this.host.parentElement ?? this.host;
+    if (text && clientX !== undefined && clientY !== undefined) {
+      const r = host.getBoundingClientRect();
+      showEdgeTip(host, text, clientX - r.left, clientY - r.top);
+    } else hideEdgeTip();
+  }
+
+  private drawEdgeOutline(id: string) {
+    const g = this.edgeHighlight;
+    g.clear();
+    const part = this.routes.get(id)?.path.part;
+    if (!part || part.vertices.length < 24) return;
+    const v = part.vertices;
+    g.moveTo(v[0], v[1]);
+    for (let i = 12; i < v.length; i += 12) g.lineTo(v[i], v[i + 1]);
+    g.stroke({ width: 5 / this.vp.zoom, color: 0x38bdf8, alpha: 0.38, cap: "round", join: "round" });
+  }
+
+  /** P18-E: query times and candidate counts of recent edge hit tests (for the live benchmark). */
+  debugEdgeHits(reset = false) {
+    const out = { ms: [...this.hitSamples], candidates: [...this.hitCandidates], stats: { ...this.stats.edgeHit } };
+    if (reset) { this.hitSamples = []; this.hitCandidates = []; }
+    return out;
   }
 
   private onPointerDown = (e: PointerEvent) => {
@@ -1864,6 +1994,7 @@ export class GraphScene {
     const dy = e.clientY - d.startY;
     if (!d.moved && Math.hypot(dx, dy) < 3) return;
     d.moved = true;
+    if (this.hover?.kind === "edge") { this.hover = null; this.setEdgeHover(null); }
     if (d.mode === "pending") d.mode = "node";
     this.host.classList.add("cgWebgl--grabbing");
     if (d.mode === "pan") {
@@ -1900,6 +2031,7 @@ export class GraphScene {
   private onPointerLeave = () => {
     this.pointer = null;
     if (!this.drag && this.hover) {
+      if (this.hover.kind === "edge") this.setEdgeHover(null);
       this.hover = null;
       this.host.classList.remove("cgWebgl--pointer");
       this.requestRender();
@@ -1914,10 +2046,20 @@ export class GraphScene {
     else if (hit.type === "badge") next = { kind: "badge", id: hit.label.badge!.info.id };
     // P17-C: a code card under the pointer has its own hover state (distinct from selection and search).
     else if (hit.type === "node" && hit.node.kind === "code") next = { kind: "card", id: hit.node.id };
+    // P18-E: an edge under the pointer: outline and a one-line tooltip (kind, count, ends)
+    else if (hit.type === "edge") next = { kind: "edge", id: hit.edge.id, others: hit.others };
     this.host.classList.toggle("cgWebgl--pointer", Boolean(next));
-    if (next?.kind !== this.hover?.kind || next?.id !== this.hover?.id) {
+    const changed = next?.kind !== this.hover?.kind || next?.id !== this.hover?.id || (next?.others?.length ?? 0) !== (this.hover?.others?.length ?? 0);
+    if (changed) {
+      const wasEdge = this.hover?.kind === "edge";
       this.hover = next;
+      if (next?.kind === "edge") this.setEdgeHover({ id: next.id, others: next.others ?? [] }, clientX, clientY);
+      else if (wasEdge) this.setEdgeHover(null);
       this.requestRender();
+    } else if (next?.kind === "edge") {
+      const host = this.host.parentElement ?? this.host;
+      const r = host.getBoundingClientRect();
+      moveEdgeTip(clientX - r.left, clientY - r.top);
     }
   }
 
@@ -1983,7 +2125,9 @@ export class GraphScene {
           const left = center.x * zoom + x - 6, top = center.y * zoom + y - 6;
           return { left, top, right: left + 12, bottom: top + 12 };
         },
-        activate: () => {
+        activate: (event) => {
+          // P18-E: the same selection as a click (Inspector relation detail); the old highlight-only toggle otherwise
+          if (this.cb.onEdgeClick) { this.cb.onEdgeClick(event ?? null, edge.id, []); return; }
           this.keyboardSelectedEdge = this.keyboardSelectedEdge === edge.id ? null : edge.id;
           this.edgeRebuildPending = true;
           this.requestRender();
@@ -2016,6 +2160,10 @@ export class GraphScene {
     }
     if (hit.type === "node") {
       this.cb.onNodeClick(e, hit.node.flow);
+      return;
+    }
+    if (hit.type === "edge" && this.cb.onEdgeClick) {
+      this.cb.onEdgeClick(e, hit.edge.id, hit.others);
       return;
     }
     if (this.keyboardSelectedEdge) {

@@ -1,0 +1,49 @@
+{
+ "file": "src/App.tsx",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 3,
+ "probes": {
+  "source-nav.mjs": {
+   "checks": [
+    {
+     "name": "JSX relation lists its two use sites",
+     "pass": true,
+     "detail": {
+      "sites": [
+       "8:7",
+       "10:7"
+      ]
+     }
+    },
+    {
+     "name": "use site 1 opens App.tsx at line 8",
+     "pass": true,
+     "detail": {
+      "site": "8:7",
+      "pos": "Ln 8, Col 7",
+      "tab": "App.tsx"
+     }
+    },
+    {
+     "name": "use site 2 opens App.tsx at line 10",
+     "pass": true,
+     "detail": {
+      "site": "10:7",
+      "pos": "Ln 10, Col 7",
+      "tab": "App.tsx"
+     }
+    },
+    {
+     "name": "target button opens the declaration (Button.tsx line 1)",
+     "pass": false,
+     "detail": {
+      "pos": "",
+      "tab": "Button.tsx"
+     }
+    }
+   ],
+   "edge": "calls:function:c:/dev/p13/p18e-wt/docs/p18/p18e/fixtures/jsx-fixture/src/App.tsx:71->external:c:/dev/p13/p18e-wt/docs/p18/p18e/fixtures/jsx-fixture/src/Button.tsx:0@@jsx@@"
+  }
+ }
+}

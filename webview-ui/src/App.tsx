@@ -22,6 +22,7 @@ import {
   type GraphNode,
   type GraphPayload,
   type GraphTraceEvent,
+  type JsxSite,
   type RuntimeDebugPayload,
   type TraceScope,
   type UINotice,
@@ -655,6 +656,10 @@ export default function App() {
     useState<InspectorSelectionOrigin>("graph");
   const [focusedFlow, setFocusedFlow] = useState<FocusedFlowState | null>(null);
   const [aggregateState, setAggregateState] = useState<AggregateState | null>(null);
+  // P18-E: CanvasPane selects a drawn edge by id (the Inspector switches to a sibling or an overlapping relation)
+  const edgeSelectorRef = useRef<((id: string) => void) | null>(null);
+  const aggregateStateRef = useRef(aggregateState);
+  aggregateStateRef.current = aggregateState;
   const [inspectorFocusRequest, setInspectorFocusRequest] =
     useState<InspectorFocusRequest | null>(null);
   const [runtimeDebug, setRuntimeDebug] = useState<RuntimeDebugState | null>(null);
@@ -1839,6 +1844,8 @@ export default function App() {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      // P18-E: a selected relation is cleared first; the next Esc clears the focus, as before
+      if (aggregateStateRef.current) { setAggregateState(null); return; }
       requestEdgeFocus((current) => (isFocusEmpty(current) ? current : EMPTY_EDGE_FOCUS));
     };
     window.addEventListener("keydown", onKeyDown);
@@ -2064,6 +2071,22 @@ export default function App() {
     [activeChip, clearSelectedNodes, graph, rootTarget, traceMode],
   );
   const clearAggregate = useCallback(() => setAggregateState(null), []);
+  // P18-E: a new analysis (Generate, a depth change, a refresh) keeps the selected relation when every member relation
+  // still exists in the new graph; CanvasPane then moves it to the edge that draws them, or clears it.
+  useEffect(() => {
+    setAggregateState((current) => {
+      if (!current || !graph || current.graph === graph) return current;
+      if (current.filter !== activeChip || current.rootTarget !== rootTarget || current.traceMode !== traceMode) return current;
+      const byId = new Map(graph.edges.map((edge) => [edge.id, edge]));
+      if (!current.selection.members.every((m) => byId.has(m.id))) return null;
+      return { ...current, graph };
+    });
+  }, [activeChip, graph, rootTarget, traceMode]);
+  // P18-E: open where a relation happens (a recorded use site, 1-based), not only its declarations
+  const openRelationSite = useCallback((site: JsxSite) => {
+    const at = { line: Math.max(0, site.line - 1), character: Math.max(0, site.column - 1) };
+    postOpenLocation("inspector.relation.site", { filePath: site.file, range: { start: at, end: at }, preserveFocus: false }, { line: site.line, column: site.column });
+  }, [postOpenLocation]);
   const selectedAggregate =
     aggregateState &&
     aggregateState.graph === graph &&
@@ -2498,6 +2521,7 @@ export default function App() {
         ].join(" ")}
       >
         <CanvasPane
+          edgeSelectorRef={edgeSelectorRef}
           profileRequestId={profileRequestId}
           graph={graph}
           hasData={hasGraphData}
@@ -2627,6 +2651,8 @@ export default function App() {
           selectedAggregate={selectedAggregate}
           onOpenAggregateMember={openAggregateMember}
           onCloseAggregate={clearAggregate}
+          onOpenRelationSite={openRelationSite}
+          onSelectRelation={(id: string) => edgeSelectorRef.current?.(id)}
           onRefreshActive={() =>
             postMessage("inspector.refreshActive", { type: "requestActiveFile" })
           }

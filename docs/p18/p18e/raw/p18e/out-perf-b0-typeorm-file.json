@@ -1,0 +1,29 @@
+{
+ "file": "src/entity-manager/EntityManager.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 0,
+ "probes": {
+  "perf.mjs": {
+   "pointermove": {
+    "n": 400,
+    "p50": 0,
+    "p95": 0.2,
+    "p99": 0.3,
+    "max": 0.4
+   },
+   "frameGap": {
+    "n": 314,
+    "p50": 9.8,
+    "p95": 10.8,
+    "p99": 11.4,
+    "max": 11.6
+   },
+   "longTasks": [],
+   "heapMB": 28.9,
+   "edgeHit": null,
+   "zoom": 0.48732718894009186,
+   "edges": 28
+  }
+ }
+}

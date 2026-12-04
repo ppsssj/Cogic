@@ -1,0 +1,322 @@
+{
+ "file": "src/main.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "acc-levels.mjs": {
+   "symbol": {
+    "fit": {
+     "zoom": 0.5056008623922009,
+     "routes": 130,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 90,
+      "correct": 90,
+      "ambiguous": 201,
+      "ambiguousOk": 201,
+      "ambiguousReported": 201,
+      "gray": 9,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 90,
+       "ok": 90
+      },
+      "parallel (same pair)": {
+       "n": 90,
+       "ok": 90
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 77,
+       "ok": 77
+      },
+      "no badge drawn": {
+       "n": 90,
+       "ok": 90
+      },
+      "near a node border (<= 8 px)": {
+       "n": 35,
+       "ok": 35
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.9133102482287896,
+     "routes": 130,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 127,
+      "correct": 127,
+      "ambiguous": 154,
+      "ambiguousOk": 154,
+      "ambiguousReported": 154,
+      "gray": 19,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 127,
+       "ok": 127
+      },
+      "parallel (same pair)": {
+       "n": 127,
+       "ok": 127
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 51,
+       "ok": 51
+      },
+      "long (> 1500 px)": {
+       "n": 79,
+       "ok": 79
+      },
+      "badge drawn": {
+       "n": 106,
+       "ok": 106
+      },
+      "no badge drawn": {
+       "n": 21,
+       "ok": 21
+      },
+      "near a node border (<= 8 px)": {
+       "n": 14,
+       "ok": 14
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.5178331413210446,
+     "routes": 128,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 81,
+      "correct": 81,
+      "ambiguous": 190,
+      "ambiguousOk": 190,
+      "ambiguousReported": 190,
+      "gray": 29,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 81,
+       "ok": 81
+      },
+      "parallel (same pair)": {
+       "n": 81,
+       "ok": 81
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 77,
+       "ok": 77
+      },
+      "no badge drawn": {
+       "n": 81,
+       "ok": 81
+      },
+      "near a node border (<= 8 px)": {
+       "n": 25,
+       "ok": 25
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.9596000122988413,
+     "routes": 128,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 141,
+      "correct": 141,
+      "ambiguous": 144,
+      "ambiguousOk": 144,
+      "ambiguousReported": 143,
+      "gray": 15,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 141,
+       "ok": 141
+      },
+      "parallel (same pair)": {
+       "n": 141,
+       "ok": 141
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 55,
+       "ok": 55
+      },
+      "long (> 1500 px)": {
+       "n": 103,
+       "ok": 103
+      },
+      "no badge drawn": {
+       "n": 32,
+       "ok": 32
+      },
+      "badge drawn": {
+       "n": 109,
+       "ok": 109
+      },
+      "near a node border (<= 8 px)": {
+       "n": 9,
+       "ok": 9
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 0.9931
+     },
+     "H3": 1
+    }
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.5178331413210444,
+     "routes": 128,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 81,
+      "correct": 81,
+      "ambiguous": 190,
+      "ambiguousOk": 190,
+      "ambiguousReported": 190,
+      "gray": 29,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 81,
+       "ok": 81
+      },
+      "parallel (same pair)": {
+       "n": 81,
+       "ok": 81
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 77,
+       "ok": 77
+      },
+      "no badge drawn": {
+       "n": 81,
+       "ok": 81
+      },
+      "near a node border (<= 8 px)": {
+       "n": 25,
+       "ok": 25
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.9596000122988404,
+     "routes": 128,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 141,
+      "correct": 141,
+      "ambiguous": 144,
+      "ambiguousOk": 144,
+      "ambiguousReported": 143,
+      "gray": 15,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 141,
+       "ok": 141
+      },
+      "parallel (same pair)": {
+       "n": 141,
+       "ok": 141
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 55,
+       "ok": 55
+      },
+      "long (> 1500 px)": {
+       "n": 103,
+       "ok": 103
+      },
+      "no badge drawn": {
+       "n": 32,
+       "ok": 32
+      },
+      "badge drawn": {
+       "n": 109,
+       "ok": 109
+      },
+      "near a node border (<= 8 px)": {
+       "n": 9,
+       "ok": 9
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 0.9931
+     },
+     "H3": 1
+    }
+   }
+  }
+ }
+}

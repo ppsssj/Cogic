@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Spline } from "lucide-react";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
-import type { GraphNode, GraphPayload } from "../../../src/shared/protocol";
-import type { AggregateSelection } from "./AggregateEdge";
+import type { GraphEdge, GraphEdgeKind, GraphNode, GraphPayload, JsxSite } from "../../../src/shared/protocol";
+import type { AggregateSelection, RelationRef } from "./AggregateEdge";
 
 const PAGE_SIZE = 20;
 
@@ -20,6 +21,20 @@ function endpointText(id: string, node: GraphNode | undefined) {
   return { kind: node?.kind ?? "node", name: node ? `${node.name} (${shortPath(node.file)})` : id };
 }
 
+/** P18-E: what one relation of a kind means, in the words of RELATION-INSPECTOR-CONTRACT.md. */
+const KIND_MEANING: Record<GraphEdgeKind, string> = {
+  calls: "calls",
+  constructs: "creates an instance of",
+  references: "refers to the type",
+  updates: "writes to",
+  dataflow: "passes a value to",
+};
+
+/** P18-E: where a relation happens, as far as the analysis recorded it (JSX use sites only, today). */
+function sitesOf(edge: GraphEdge | undefined): JsxSite[] {
+  return edge?.jsx?.sites ?? [];
+}
+
 /** Remount with `key={selection.id}` to reset paging. */
 export function AggregatePanel({
   selection,
@@ -27,12 +42,24 @@ export function AggregatePanel({
   activeEdgeId,
   onOpenMember,
   onClose,
+  onOpenSite,
+  onSelectRelation,
+  edgeFocus,
+  edgeFocusAvailable = false,
+  onToggleFocusEdge,
 }: {
   selection: AggregateSelection;
   graph: GraphPayload | undefined;
   activeEdgeId: string | null;
   onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void;
   onClose: () => void;
+  /** P18-E: open a recorded use site (1-based line / column) */
+  onOpenSite?: (site: JsxSite) => void;
+  /** P18-E: select another drawn edge (a sibling between the same ends, or one under the pointer just as close) */
+  onSelectRelation?: (id: string) => void;
+  edgeFocus?: { nodes: readonly string[]; edges: readonly string[] };
+  edgeFocusAvailable?: boolean;
+  onToggleFocusEdge?: (edgeId: string) => void;
 }) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -40,9 +67,18 @@ export function AggregatePanel({
     () => new Map((graph?.nodes ?? []).map((node) => [node.id, node])),
     [graph],
   );
+  const edgeById = useMemo(
+    () => new Map((graph?.edges ?? []).map((edge) => [edge.id, edge])),
+    [graph],
+  );
   const from = endpointText(selection.source, nodeById.get(selection.source));
   const to = endpointText(selection.target, nodeById.get(selection.target));
   const remaining = selection.members.length - limit;
+  const single = selection.members.length === 1 ? selection.members[0] : null;
+  const siblings = selection.siblings ?? [];
+  const overlapping = selection.overlapping ?? [];
+  const pairTotal = selection.members.length + siblings.reduce((n, r) => n + r.count, 0);
+  const sitesKnown = selection.members.some((m) => (edgeById.get(m.id)?.jsx?.sites.length ?? 0) > 0);
 
   // Bring the panel into view without scrolling any other ancestor.
   useEffect(() => {
@@ -50,9 +86,9 @@ export function AggregatePanel({
   }, [selection.id]);
 
   return (
-    <div className="panel panel--aggregate" ref={rootRef} role="region" aria-label="Aggregated relations">
+    <div className="panel panel--aggregate" ref={rootRef} role="region" aria-label={single ? "Relation" : "Aggregated relations"} data-relation-count={selection.members.length}>
       <div className="panelHeader">
-        <span className="panelHeaderTitleText">AGGREGATED RELATIONS</span>
+        <span className="panelHeaderTitleText">{single ? "RELATION" : "AGGREGATED RELATIONS"}</span>
         <button className="smallBtn" type="button" onClick={onClose}>
           Close
         </button>
@@ -61,7 +97,11 @@ export function AggregatePanel({
         <div className="kvList">
           <div className="kvRow">
             <div className="kvKey mono">relation</div>
-            <div className="kvVal mono">{`${selection.kind} ×${selection.members.length}`}</div>
+            <div className="kvVal mono">{single ? selection.kind : `${selection.kind} ×${selection.members.length}`}</div>
+          </div>
+          <div className="kvRow">
+            <div className="kvKey mono">direction</div>
+            <div className="kvVal mono" data-direction>{`${from.name} ${KIND_MEANING[selection.kind] ?? selection.kind} ${to.name}`}</div>
           </div>
           <div className="kvRow">
             <div className="kvKey mono">from {from.kind}</div>
@@ -71,6 +111,23 @@ export function AggregatePanel({
             <div className="kvKey mono">to {to.kind}</div>
             <div className="kvVal mono">{to.name}</div>
           </div>
+        </div>
+        {overlapping.length ? (
+          <div className="relationSection" data-overlapping>
+            <div className="mutedText">{`Also under the pointer (${overlapping.length})`}</div>
+            {overlapping.map((r) => <RelationButton key={r.id} rel={r} onSelect={onSelectRelation} nodeById={nodeById} />)}
+          </div>
+        ) : null}
+        {siblings.length ? (
+          <div className="relationSection" data-siblings>
+            <div className="mutedText">{`Between these ends: ${pairTotal} relations in ${siblings.length + 1} kinds`}</div>
+            {siblings.map((r) => <RelationButton key={r.id} rel={r} onSelect={onSelectRelation} nodeById={nodeById} />)}
+          </div>
+        ) : null}
+        <div className="mutedText relationSiteNote" data-site-note>
+          {sitesKnown
+            ? "Use sites are listed per relation."
+            : "Where it happens: not recorded by the analysis for this kind. The buttons open the declarations."}
         </div>
         <ul className="aggregateList" aria-label="Original relations">
           {selection.members.slice(0, limit).map((member) => (
@@ -97,7 +154,21 @@ export function AggregatePanel({
                   onOpen={() => onOpenMember(member, "target")}
                 />
               </div>
-              {member.label ? <div className="mono aggregateLabel">{member.label}</div> : null}
+              {member.label ? <div className="mono aggregateLabel" data-mapping={selection.kind === "dataflow" ? "" : undefined}>{selection.kind === "dataflow" ? `parameter ← argument: ${member.label}` : member.label}</div> : null}
+              <MemberSites sites={sitesOf(edgeById.get(member.id))} onOpenSite={onOpenSite} />
+              {edgeFocusAvailable && onToggleFocusEdge ? (
+                <button
+                  className={["evidenceFocusBtn", edgeFocus?.edges.includes(member.id) ? "evidenceFocusBtn--on" : ""].join(" ").trim()}
+                  type="button"
+                  aria-pressed={Boolean(edgeFocus?.edges.includes(member.id))}
+                  aria-label={`${edgeFocus?.edges.includes(member.id) ? "Remove this relation from" : "Add this relation to"} the edge focus`}
+                  title={edgeFocus?.edges.includes(member.id) ? "Relation in focus: click to remove" : "Focus this relation and its two ends"}
+                  data-focus-edge={member.id}
+                  onClick={() => onToggleFocusEdge(member.id)}
+                >
+                  <Spline size={13} aria-hidden="true" />
+                </button>
+              ) : null}
               <div className="mutedText mono aggregateId" title={member.id}>
                 {member.id}
               </div>
@@ -141,5 +212,29 @@ function EndButton({
       <span className="mono">{node?.name ?? id}</span>
       {node ? <span className="mutedText mono">{shortPath(node.file)}</span> : null}
     </button>
+  );
+}
+
+function RelationButton({ rel, onSelect, nodeById }: { rel: RelationRef; onSelect?: (id: string) => void; nodeById: Map<string, GraphNode> }) {
+  const a = endpointText(rel.source, nodeById.get(rel.source)).name, b = endpointText(rel.target, nodeById.get(rel.target)).name;
+  return (
+    <button className="smallBtn relationRefBtn mono" type="button" disabled={!onSelect} data-relation-id={rel.id} onClick={() => onSelect?.(rel.id)} title={`${a} → ${b}`}>
+      {`${rel.kind} ×${rel.count} · ${a} → ${b}`}
+    </button>
+  );
+}
+
+/** P18-E: the recorded use sites of one relation (JSX element starts), each opening the code there. */
+function MemberSites({ sites, onOpenSite }: { sites: JsxSite[]; onOpenSite?: (site: JsxSite) => void }) {
+  if (!sites.length) return null;
+  return (
+    <div className="relationSites" data-sites={sites.length}>
+      {sites.slice(0, 8).map((site) => (
+        <button key={`${site.file}:${site.line}:${site.column}`} className="smallBtn mono" type="button" disabled={!onOpenSite} data-site={`${site.line}:${site.column}`} onClick={() => onOpenSite?.(site)} title={site.file}>
+          {`use at ${shortPath(site.file)}:${site.line}`}
+        </button>
+      ))}
+      {sites.length > 8 ? <span className="mutedText">{`+${sites.length - 8} more`}</span> : null}
+    </div>
   );
 }

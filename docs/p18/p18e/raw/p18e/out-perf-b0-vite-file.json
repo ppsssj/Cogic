@@ -1,0 +1,31 @@
+{
+ "file": "src/node/server/index.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 0,
+ "probes": {
+  "perf.mjs": {
+   "pointermove": {
+    "n": 400,
+    "p50": 0.1,
+    "p95": 0.2,
+    "p99": 0.3,
+    "max": 0.4
+   },
+   "frameGap": {
+    "n": 339,
+    "p50": 9.7,
+    "p95": 11.4,
+    "p99": 12.8,
+    "max": 53.6
+   },
+   "longTasks": [
+    54
+   ],
+   "heapMB": 52.2,
+   "edgeHit": null,
+   "zoom": 0.1250869666048237,
+   "edges": 663
+  }
+ }
+}

@@ -1,0 +1,334 @@
+{
+ "file": "src/Scene.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "acc-levels.mjs": {
+   "symbol": {
+    "fit": {
+     "zoom": 0.22543467357686198,
+     "routes": 138,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 91,
+      "correct": 91,
+      "ambiguous": 160,
+      "ambiguousOk": 160,
+      "ambiguousReported": 160,
+      "gray": 49,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 91,
+       "ok": 91
+      },
+      "parallel (same pair)": {
+       "n": 76,
+       "ok": 76
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 84,
+       "ok": 84
+      },
+      "near a node border (<= 8 px)": {
+       "n": 71,
+       "ok": 71
+      },
+      "no badge drawn": {
+       "n": 91,
+       "ok": 91
+      },
+      "same-card bracket": {
+       "n": 8,
+       "ok": 8
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 0.8530967870979157,
+     "routes": 138,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 182,
+      "correct": 182,
+      "ambiguous": 90,
+      "ambiguousOk": 90,
+      "ambiguousReported": 90,
+      "gray": 28,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 182,
+       "ok": 182
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 140,
+       "ok": 140
+      },
+      "no badge drawn": {
+       "n": 136,
+       "ok": 136
+      },
+      "parallel (same pair)": {
+       "n": 158,
+       "ok": 158
+      },
+      "same-card bracket": {
+       "n": 82,
+       "ok": 82
+      },
+      "long (> 1500 px)": {
+       "n": 63,
+       "ok": 63
+      },
+      "badge drawn": {
+       "n": 46,
+       "ok": 46
+      },
+      "near a node border (<= 8 px)": {
+       "n": 49,
+       "ok": 49
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.3048005198915008,
+     "routes": 80,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 123,
+      "correct": 123,
+      "ambiguous": 139,
+      "ambiguousOk": 139,
+      "ambiguousReported": 139,
+      "gray": 38,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 123,
+       "ok": 123
+      },
+      "parallel (same pair)": {
+       "n": 89,
+       "ok": 89
+      },
+      "no badge drawn": {
+       "n": 123,
+       "ok": 123
+      },
+      "near a node border (<= 8 px)": {
+       "n": 57,
+       "ok": 57
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 89,
+       "ok": 89
+      },
+      "short (< 60 px)": {
+       "n": 9,
+       "ok": 9
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 1.1534354502771655,
+     "routes": 80,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 157,
+      "correct": 157,
+      "ambiguous": 129,
+      "ambiguousOk": 129,
+      "ambiguousReported": 129,
+      "gray": 14,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 157,
+       "ok": 157
+      },
+      "parallel (same pair)": {
+       "n": 116,
+       "ok": 116
+      },
+      "long (> 1500 px)": {
+       "n": 76,
+       "ok": 76
+      },
+      "near a node border (<= 8 px)": {
+       "n": 19,
+       "ok": 19
+      },
+      "no badge drawn": {
+       "n": 82,
+       "ok": 82
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 85,
+       "ok": 85
+      },
+      "badge drawn": {
+       "n": 75,
+       "ok": 75
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.7851945351945352,
+     "routes": 11,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 253,
+      "correct": 253,
+      "ambiguous": 26,
+      "ambiguousOk": 26,
+      "ambiguousReported": 26,
+      "gray": 21,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 226,
+       "ok": 226
+      },
+      "parallel (same pair)": {
+       "n": 229,
+       "ok": 229
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 126,
+       "ok": 126
+      },
+      "near a node border (<= 8 px)": {
+       "n": 27,
+       "ok": 27
+      },
+      "badge drawn": {
+       "n": 253,
+       "ok": 253
+      },
+      "straight": {
+       "n": 27,
+       "ok": 27
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    },
+    "zoomed": {
+     "zoom": 2.2,
+     "routes": 11,
+     "onRoute": {
+      "n": 300,
+      "unambiguous": 282,
+      "correct": 282,
+      "ambiguous": 14,
+      "ambiguousOk": 14,
+      "ambiguousReported": 14,
+      "gray": 4,
+      "wrong": []
+     },
+     "offRoute": {
+      "n": 200,
+      "hitEdge": 0,
+      "wrong": []
+     },
+     "classes": {
+      "curved": {
+       "n": 282,
+       "ok": 282
+      },
+      "parallel (same pair)": {
+       "n": 231,
+       "ok": 231
+      },
+      "badge drawn": {
+       "n": 282,
+       "ok": 282
+      },
+      "long (> 1500 px)": {
+       "n": 31,
+       "ok": 31
+      },
+      "crossing / near another edge (< 12 px)": {
+       "n": 136,
+       "ok": 136
+      },
+      "near a node border (<= 8 px)": {
+       "n": 11,
+       "ok": 11
+      }
+     },
+     "H1": 1,
+     "H2": {
+      "ok": 1,
+      "reported": 1
+     },
+     "H3": 1
+    }
+   }
+  }
+ }
+}

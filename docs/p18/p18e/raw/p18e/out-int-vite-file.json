@@ -1,0 +1,129 @@
+{
+ "file": "src/node/server/index.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 3,
+ "probes": {
+  "interactions.mjs": {
+   "checks": [
+    {
+     "name": "hover: tooltip with kind and ends",
+     "pass": true,
+     "detail": {
+      "tip": "dataflow ×2 · index.ts → types"
+     }
+    },
+    {
+     "name": "hover changes no selection",
+     "pass": true,
+     "detail": {
+      "sel": null,
+      "nodes": [],
+      "focus": {
+       "nodes": [],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "click: relation detail opens",
+     "pass": true,
+     "detail": {
+      "panel": "AGGREGATED RELATIONS",
+      "sel": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/chokidar@3.6.0_patch_hash=e_8dcb1f2395f99baf0887c1e81b346072/node_modules/chokidar/types\",\"out-dataflow\",\"in-dataflow\"]",
+      "expected": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/chokidar@3.6.0_patch_hash=e_8dcb1f2395f99baf0887c1e81b346072/node_modules/chokidar/types\",\"out-dataflow\",\"in-dataflow\"]"
+     }
+    },
+    {
+     "name": "F2: Inspector count = badge count = members",
+     "pass": true,
+     "detail": {
+      "panel": 2,
+      "badge": 2,
+      "members": 2
+     }
+    },
+    {
+     "name": "F2: Inspector lists the same members as the selection (first page)",
+     "pass": true,
+     "detail": {
+      "items": 2
+     }
+    },
+    {
+     "name": "where-it-happens note shown",
+     "pass": true,
+     "detail": {
+      "note": "Where it happens: not recorded by the analysis for this kind. The buttons open the declarations."
+     }
+    },
+    {
+     "name": "edge selected -> click on pane clears it",
+     "pass": true,
+     "detail": {
+      "sel": null
+     }
+    },
+    {
+     "name": "node <-> edge transitions",
+     "pass": null,
+     "detail": "not run: no clean point"
+    },
+    {
+     "name": "Esc clears the edge selection first",
+     "pass": true,
+     "detail": {
+      "sel": null
+     }
+    },
+    {
+     "name": "Esc did not clear the Focus at the same time",
+     "pass": true,
+     "detail": {
+      "before": {
+       "nodes": [],
+       "edges": []
+      },
+      "after": {
+       "nodes": [],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "Focus active -> edge click: relation selected, Focus unchanged",
+     "pass": true,
+     "detail": {
+      "sel": "aggregate:[\"dataflow\",\"file:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:0\",\"folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+remapping@2.3.5/node_modules/@jridgewell/remapping/types\",\"out-dataflow\",\"in-dataflow\"]",
+      "focusBefore": {
+       "nodes": [
+        "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+remapping@2.3.5/node_modules/@jridgewell/remapping/types"
+       ],
+       "edges": []
+      },
+      "focusAfter": {
+       "nodes": [
+        "folder:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+remapping@2.3.5/node_modules/@jridgewell/remapping/types"
+       ],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "detail Focus toggle adds the relation to the Edge Focus",
+     "pass": true,
+     "detail": {
+      "id": "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:28742->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+remapping@2.3.5/node_modules/@jridgewell/remapping/types/remapping.d.mts:964@@input <- sourcemapList@@arg#0",
+      "edges": [
+       "dataflow:function:c:/dev/p11/projects/vite/packages/vite/src/node/utils.ts:28742->external:C:/dev/p11/projects/vite/node_modules/.pnpm/@jridgewell+remapping@2.3.5/node_modules/@jridgewell/remapping/types/remapping.d.mts:964@@input <- sourcemapList@@arg#0"
+      ]
+     }
+    }
+   ],
+   "clickMs": [
+    78.90000009536743
+   ],
+   "tip": "dataflow ×2 · index.ts → types"
+  }
+ }
+}
