@@ -1,0 +1,55 @@
+﻿{
+  "zoom": 0.1,
+  "shared": 1264,
+  "cubic": 632,
+  "ambiguousSide": 0,
+  "endpointModelMismatch": 0,
+  "eligible": 632,
+  "failed": 14,
+  "maxErrorPx": 3.981493231177433,
+  "p95ErrorPx": 0.1274257322397716,
+  "maxAngleDeg": 0,
+  "examples": [
+    {
+      "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/f0/l0.ts:628->external:c:/dev/p13/p18-data/fixture-650/src/f3/l1.ts:726@@@@",
+      "maxErrorPx": 3.981493231177433,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/f0/l1.ts:726->external:c:/dev/p13/p18-data/fixture-650/src/f4/l2.ts:824@@@@",
+      "maxErrorPx": 2.1471550575841323,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/f0/l2.ts:628->external:c:/dev/p13/p18-data/fixture-650/src/f3/l3.ts:726@@@@",
+      "maxErrorPx": 3.9814932311774216,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/f0/l3.ts:628->external:c:/dev/p13/p18-data/fixture-650/src/f3/l4.ts:726@@@@",
+      "maxErrorPx": 3.981493231177433,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/f0/l5.ts:628->external:c:/dev/p13/p18-data/fixture-650/src/f3/l0.ts:726@@@@",
+      "maxErrorPx": 1.9907466155887166,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/f1/l0.ts:628->external:c:/dev/p13/p18-data/fixture-650/src/f4/l1.ts:726@@@@",
+      "maxErrorPx": 3.98149323117741,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/f1/l1.ts:726->external:c:/dev/p13/p18-data/fixture-650/src/f5/l2.ts:824@@@@",
+      "maxErrorPx": 2.1471550575841323,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "calls:function:c:/dev/p13/p18-data/fixture-650/src/f1/l2.ts:628->external:c:/dev/p13/p18-data/fixture-650/src/f4/l3.ts:726@@@@",
+      "maxErrorPx": 3.98149323117741,
+      "maxAngleDeg": 0
+    }
+  ],
+  "note": "fixed viewport zoom; linear anchor interpolation only; not actual transition frames, stroke width, labels, topology changes or lifecycle"
+}

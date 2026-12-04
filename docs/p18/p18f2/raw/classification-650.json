@@ -1,0 +1,26 @@
+﻿{
+  "counts": {
+    "symbol": 1266,
+    "file": 1264,
+    "sameId": 1264,
+    "symbolOnly": 2,
+    "fileOnly": 0,
+    "sameTopology": 1232,
+    "differentTopology": 32,
+    "rigidTranslation": 0,
+    "unchangedGeometry": 0,
+    "sameTopologyButDeformed": 1232,
+    "aggregateStable": 0,
+    "aggregateChangedIds": 0
+  },
+  "capabilities": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "WebKit",
+    "renderer": "WebKit WebGL",
+    "maxAttributes": 16,
+    "timerQuery": true,
+    "instancing": true
+  },
+  "note": "settled endpoints only; ID equality is not proof of relation membership, anchor side or safe interpolated geometry"
+}
