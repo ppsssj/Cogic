@@ -81,7 +81,8 @@ try {
       "--disable-updates",
       "--new-window",
     ],
-    env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1" },
+    // The projected edge endpoints used by the focus oracle are exposed by the existing profile-only diagnostics.
+    env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_PIPELINE_PROFILE: path.join(OUT, "pipeline.jsonl") },
     timeout: 60_000,
   });
   const page = await app.firstWindow();
@@ -235,6 +236,9 @@ try {
     return {
       nodes,
       edges,
+      // IDs preserve original analyzer endpoints even when P18-B resolves an external duplicate;
+      // the projected edge carries the actual displayed source/target for this state.
+      projectedEdges: window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.edges ?? [],
       badges,
       viewport: [m.e, m.f, m.a],
       state: btn?.dataset.focusState,
@@ -288,8 +292,17 @@ try {
    * their members, rows by their handle IDs, groups by path prefix.
    */
   const expectFor = (center, s, relations, memberOf) => {
-    const touching = relations.filter((id) => ends(id)?.includes(center));
-    const neighbors = new Set([center, ...touching.flatMap((id) => ends(id))]);
+    const projected = new Map(s.projectedEdges.filter((e) => !e.aggregate).map((e) => [e.id, [e.source, e.target]]));
+    // Projection maps a member to its containing class card; Focus still operates on the
+    // original member ID. Only external endpoints can resolve to a different analyzed node.
+    const displayedEnds = (id) => {
+      const original = ends(id);
+      const drawn = projected.get(id);
+      if (!original || !drawn) return original;
+      return original.map((end, i) => end.startsWith("external:") ? drawn[i] : end);
+    };
+    const touching = relations.filter((id) => displayedEnds(id)?.includes(center));
+    const neighbors = new Set([center, ...touching.flatMap((id) => displayedEnds(id))]);
     const collapsed = s.nodes.filter((n) => n.collapsed).map((n) => n.id);
     const rendered = new Set(s.nodes.map((n) => n.id));
     const rowOwner = new Map(s.nodes.flatMap((n) => n.rows.map((r) => [r.id, n.id])));
@@ -322,7 +335,7 @@ try {
     const edgeState = (e) => {
       const ids = e.id.startsWith("aggregate:") ? memberOf(e.id) : [e.id];
       if (!ids) return "unknown";
-      return ids.some((id) => ends(id)?.includes(center)) ? "related" : "context";
+      return ids.some((id) => displayedEnds(id)?.includes(center)) ? "related" : "context";
     };
     const rowState = (n, r) => n.id !== center && !neighbors.has(r.id);
     const problems = [];
@@ -434,6 +447,11 @@ try {
   check("on: same badge counts", same(s2.badges.map((b) => `${b.key}`), s1.badges.map((b) => `${b.key}`)));
   const e2 = expectFor(processId, s2, rel.all, memberOfExpanded);
   result.process = e2.counts;
+  // Preserve the oracle inputs when a row disagrees, so endpoint projection can be audited.
+  if (e2.problems.length) {
+    const rows = new Set(e2.problems.filter((p) => p[0] === "row").map((p) => p[1]));
+    result.focusOracleDiagnostic = { center: processId, rows: [...rows], relations: rel.all, projectedEdges: s2.projectedEdges };
+  }
   check("on: center, 1-hop and context match the relation IDs", e2.problems.length === 0, e2.problems);
   check("on: there is context and there are 1-hop relations", e2.counts.context > 0 && e2.counts.contextEdges > 0 && e2.counts.relatedEdges > 0, e2.counts);
   check("on: related edges keep color, dash, marker and path", unchangedRelated(s1, s2).length === 0, unchangedRelated(s1, s2).slice(0, 2).map((id) => [s1.edges.find((e) => e.id === id), s2.edges.find((e) => e.id === id)]));
@@ -470,6 +488,12 @@ try {
   await select(contextTitle.split(/[(\s]/)[0]);
   const pickedId = await idOf(contextTitle.split(/[(\s]/)[0]);
   const s5 = await snap();
+  const resolved = s5.projectedEdges.filter((e) => {
+    const original = ends(e.id);
+    return original?.some((id) => id.startsWith("external:") && id.slice("external:".length) === pickedId.replace(/^\w+:/, "")) &&
+      [e.source, e.target].includes(pickedId);
+  });
+  check("external declaration resolves to the selected visible node", resolved.length > 0, { pickedId, resolved });
   const e5 = expectFor(pickedId, s5, rel.all, memberOfExpanded);
   check("context node: selectable, becomes the center", s5.state === "active" && s5.nodes.find((n) => n.id === pickedId)?.focus === "cgFocus--center" && e5.problems.length === 0, [contextTitle, e5.problems]);
 
@@ -705,6 +729,9 @@ try {
   await sleep(900);
   const st = await snap();
   result.trace = { state: st.state, selected: tracedTitle, nodes: st.nodes.length };
+  if (st.state !== "paused" || st.focusClasses !== 0) {
+    result.traceDiagnostic = await frame.evaluate(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  }
   check("trace: a node selected during the trace is not dimmed around", st.state === "paused" && st.focusClasses === 0, st.state);
   check("trace: the trace highlight is kept", (await frame.locator(".cgNode--selected").count()) > 0);
   check("trace: canvas not empty", st.nodes.length > 0, st.nodes.length);

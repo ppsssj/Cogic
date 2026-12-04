@@ -1,0 +1,13 @@
+# Large graphs and resource stability
+
+P18-E used demo, Hono, TanStack Query, Vite, TypeORM and synthetic-650 among its recorded accuracy/performance cases; see its benchmark results. F1's product synthetic-650 transition rebuild p95 was 26.0/26.5 ms, above the 10ms research target. The target miss is a performance limitation, not by itself evidence of a new stability regression.
+
+P18-C1 recorded a 10-round-trip mixed scenario and one live renderer after switches on its then-current build; its memory readings were not forced-GC and are not a proof of leak freedom. F1 recorded 30 transitions and an offline forced-GC index measurement; neither establishes long mixed-operation retained memory, cancelled async work and listener cleanup, nor dispose/reopen behavior for this integration candidate. The limited continuation run is documented below; GC and GPU measurement limits prevent a leak-freedom claim.
+
+## Continuation: packaged VSIX, synthetic fixture
+
+`raw/live-stress-continue1.json`: the existing WebGL check 43 passed its 10 semantic-level round trips, group toggles, node focus/selection, renderer switch and injected context-loss fallback/retry. Its ledger reported one live renderer after recovery; observed minimum free system memory was 1,383 MiB. The analyzed graph had 650 nodes and 1,266 edges, but the collapsed projection displayed only 10–11 nodes and 128–130 edges: this is not a fully expanded large-graph stress result. Heap and process/GPU figures in the raw samples are unforced-GC and are not retained allocations attributable to the index or proof of no leaks. This run does not verify selected-edge preservation, route swaps, graph regeneration, listener/task cleanup, disposal/reopen, freeze limits or long-duration stability. The result JSON reports `ok: true`; PowerShell's redirected native stderr warning produced a nonzero shell status, so the recorded assertion result is the evidence, not that status.
+
+## Final closure: expanded synthetic fixture
+
+`raw/closure-stress-expanded1.json`: check 43 passed with 363 displayed nodes and 1,266 displayed edges at Symbol/Detail, versus 650 analyzed nodes and 1,266 analyzed edges. Ten level round trips, group toggles, selection/focus, renderer switch and injected context-loss retry completed; the renderer ledger reported one alive at each sampled point. Minimum available system memory was 1,116 MiB. JavaScript heap samples ranged 45–194 MiB and were not forced-GC measurements; this does not establish retained memory or absence of leaks. It does not cover long-duration usage, listeners, scheduler cleanup or webview disposal. The expanded fixture's full drawn graph contains 363 rather than 650 nodes due to projection and duplicate resolution.

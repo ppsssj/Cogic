@@ -1,0 +1,226 @@
+{
+  "mode": "motion",
+  "renderer": "webgl",
+  "depth": "3",
+  "workspace": "fixture-650",
+  "runs": [],
+  "checks": {
+    "setup": {
+      "ok": true,
+      "detail": {
+        "selected": "function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264",
+        "worstPx": 0,
+        "checked": 11,
+        "nodes": 11,
+        "layoutBoxes": 11
+      }
+    },
+    "46. selected relation survives context-loss fallback and retry": {
+      "ok": true,
+      "detail": {
+        "edgeControl": "edge:calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@",
+        "before": {
+          "renderer": "webgl",
+          "relation": {
+            "id": "calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@",
+            "kind": "calls",
+            "members": [
+              "calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@"
+            ],
+            "siblings": [
+              "dataflow:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@input <- n@@arg#0"
+            ],
+            "overlapping": []
+          },
+          "panel": {
+            "count": 1,
+            "text": "RELATION\nClose\nrelation\ncalls\ndirection\nmain (workspace/src/main.ts) calls workspace/src/f0\nfrom function\nmain (workspace/src/main.ts)\nto folder\nworkspace/src/f0\nBetween these ends: 2 relations in 2 kinds\ndataflow ×1 · main (workspace/src/main.ts) → workspace/src/f0\nWhere it happens: not recorded by the analysis for this kind. The buttons open the declarations.\nmain\nworkspace/src/main.ts\n->\nhub0\nsrc/f0/hub.ts\ncalls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@",
+            "items": [
+              "calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@"
+            ]
+          }
+        },
+        "fallback": {
+          "renderer": "reactflow",
+          "relation": {
+            "id": "calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@",
+            "kind": "calls",
+            "members": [
+              "calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@"
+            ],
+            "siblings": [
+              "dataflow:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@input <- n@@arg#0"
+            ],
+            "overlapping": []
+          },
+          "panel": {
+            "count": 1,
+            "text": "RELATION\nClose\nrelation\ncalls\ndirection\nmain (workspace/src/main.ts) calls workspace/src/f0\nfrom function\nmain (workspace/src/main.ts)\nto folder\nworkspace/src/f0\nBetween these ends: 2 relations in 2 kinds\ndataflow ×1 · main (workspace/src/main.ts) → workspace/src/f0\nWhere it happens: not recorded by the analysis for this kind. The buttons open the declarations.\nmain\nworkspace/src/main.ts\n->\nhub0\nsrc/f0/hub.ts\ncalls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@",
+            "items": [
+              "calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@"
+            ]
+          }
+        },
+        "recovered": {
+          "renderer": "webgl",
+          "relation": {
+            "id": "calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@",
+            "kind": "calls",
+            "members": [
+              "calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@"
+            ],
+            "siblings": [
+              "dataflow:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@input <- n@@arg#0"
+            ],
+            "overlapping": []
+          },
+          "panel": {
+            "count": 1,
+            "text": "RELATION\nClose\nrelation\ncalls\ndirection\nmain (workspace/src/main.ts) calls workspace/src/f0\nfrom function\nmain (workspace/src/main.ts)\nto folder\nworkspace/src/f0\nBetween these ends: 2 relations in 2 kinds\ndataflow ×1 · main (workspace/src/main.ts) → workspace/src/f0\nWhere it happens: not recorded by the analysis for this kind. The buttons open the declarations.\nmain\nworkspace/src/main.ts\n->\nhub0\nsrc/f0/hub.ts\ncalls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@",
+            "items": [
+              "calls:function:c:/dev/p13/p18g/closure-fallback2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-fallback2/workspace/src/f0/hub.ts:192@@@@"
+            ]
+          }
+        }
+      }
+    },
+    "46. label legibility: aggregate badges over card titles and member rows (static Symbol level)": {
+      "ok": true,
+      "detail": {
+        "fit": {
+          "zoom": 0.214,
+          "badges": 0,
+          "hiddenCovered": 112,
+          "overlaps": 0,
+          "overRows": 0,
+          "overTitles": 0,
+          "totalAreaPx": 0,
+          "list": []
+        },
+        "zoomed": {
+          "zoom": 0.352,
+          "badges": 0,
+          "hiddenCovered": 112,
+          "overlaps": 0,
+          "overRows": 0,
+          "overTitles": 0,
+          "totalAreaPx": 0,
+          "list": []
+        },
+        "midTransition": [
+          {
+            "overlaps": 0,
+            "overRows": 0,
+            "areaPx": 0
+          },
+          {
+            "overlaps": 0,
+            "overRows": 0,
+            "areaPx": 0
+          },
+          {
+            "overlaps": 0,
+            "overRows": 0,
+            "areaPx": 0
+          },
+          {
+            "overlaps": 0,
+            "overRows": 0,
+            "areaPx": 0
+          }
+        ],
+        "after": {
+          "overlaps": 0,
+          "overRows": 0,
+          "areaPx": 0
+        },
+        "shots": [
+          null,
+          null
+        ]
+      }
+    }
+  },
+  "motion": {
+    "perf": {},
+    "shots": [],
+    "anchors": [],
+    "pageErrors": [],
+    "g2aLabels": {
+      "fit": {
+        "zoom": 0.214,
+        "badges": 0,
+        "hiddenCovered": 112,
+        "overlaps": 0,
+        "overRows": 0,
+        "overTitles": 0,
+        "totalAreaPx": 0,
+        "list": []
+      },
+      "zoomed": {
+        "zoom": 0.352,
+        "badges": 0,
+        "hiddenCovered": 112,
+        "overlaps": 0,
+        "overRows": 0,
+        "overTitles": 0,
+        "totalAreaPx": 0,
+        "list": []
+      },
+      "mid": [
+        {
+          "zoom": 0.214,
+          "badges": 0,
+          "hiddenCovered": 112,
+          "overlaps": 0,
+          "overRows": 0,
+          "overTitles": 0,
+          "totalAreaPx": 0,
+          "list": []
+        },
+        {
+          "zoom": 0.214,
+          "badges": 0,
+          "hiddenCovered": 112,
+          "overlaps": 0,
+          "overRows": 0,
+          "overTitles": 0,
+          "totalAreaPx": 0,
+          "list": []
+        },
+        {
+          "zoom": 0.214,
+          "badges": 0,
+          "hiddenCovered": 112,
+          "overlaps": 0,
+          "overRows": 0,
+          "overTitles": 0,
+          "totalAreaPx": 0,
+          "list": []
+        },
+        {
+          "zoom": 0.214,
+          "badges": 0,
+          "hiddenCovered": 112,
+          "overlaps": 0,
+          "overRows": 0,
+          "overTitles": 0,
+          "totalAreaPx": 0,
+          "list": []
+        }
+      ],
+      "after": {
+        "zoom": 0.214,
+        "badges": 0,
+        "hiddenCovered": 112,
+        "overlaps": 0,
+        "overRows": 0,
+        "overTitles": 0,
+        "totalAreaPx": 0,
+        "list": []
+      }
+    }
+  },
+  "ok": true,
+  "minFreeMiB": 1434
+}

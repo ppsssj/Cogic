@@ -6145,6 +6145,74 @@ async function verifyMotion(depthChange) {
     return { levels, layout: sound?.session ?? null, deterministic: sig1 === sig0, samples };
   });
 
+  await check("98. route and filter changes: sampled hit identity and Inspector consistency", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const show = frame.locator('button[title="Show Inspector (I)"]');
+    if (await show.count()) await show.first().press("Enter");
+    const edge = frame.locator(".cgWebglKeyboard button[value^='edge:']").first();
+    if (!(await edge.count())) throw new Error("no selectable edge");
+    await edge.focus(); await page.keyboard.press("Enter");
+    await frame.locator(".panel--aggregate").waitFor({ timeout: 8000 });
+    const before = (await raw()).selectedRelation;
+    if (!before) throw new Error("selection missing");
+    const samples = [];
+    const sample = async (label) => {
+      const x = await exp(() => {
+        const d = window.__cogicWebglDebug, c = document.querySelector(".cgWebgl canvas"), s = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.();
+        if (!d || !c || !s) return { unavailable: true };
+        const rect = c.getBoundingClientRect(), ids = new Set(d.routes().map((r) => r.id)), hits = [];
+        for (let y = rect.top + 25; y < rect.bottom - 25; y += 28) for (let x = rect.left + 25; x < rect.right - 25; x += 28) {
+          const h = d.hitAt(x, y); if (h?.type === "edge") hits.push(h.id);
+        }
+        const p = document.querySelector(".panel--aggregate");
+        return { routing: s.routing, routeCount: ids.size, hits: hits.length, stale: hits.filter((id) => !ids.has(id)), relation: s.selectedRelation ?? null, panelCount: p ? Number(p.getAttribute("data-relation-count")) : null };
+      });
+      samples.push({ label, ...x });
+      if (x.unavailable || x.stale?.length) throw new Error(`${label}: stale or unavailable ${JSON.stringify(x)}`);
+      if (x.relation ? x.panelCount !== x.relation.members.length || JSON.stringify(x.relation.members) !== JSON.stringify(before.members) : x.panelCount !== null) throw new Error(`${label}: stale relation/Inspector ${JSON.stringify(x)}`);
+    };
+    await sample("initial");
+    baseSettings["cogic.experimental.edgeRouting"] = "refined"; writeRenderer("webgl");
+    await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.routing?.mode === "refined", null, { timeout: 20000 });
+    const filters = frame.locator(".filtersGroup button");
+    if ((await filters.count()) < 2) throw new Error("filter buttons unavailable");
+    await filters.nth(1).click(); await sample("refined + filter");
+    await filters.nth(0).click();
+    baseSettings["cogic.experimental.edgeRouting"] = "canonical"; writeRenderer("webgl");
+    await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.routing?.mode === "canonical", null, { timeout: 20000 });
+    await sleep(300); await sample("canonical + filter reset");
+    await idle().catch(() => {}); await settle(); await sample("settled");
+    return { before, samples };
+  });
+
+  await check("99. selected relation survives context-loss fallback and retry", async () => {
+    await choose("symbol"); await page.keyboard.press("Escape"); await idle();
+    const show = frame.locator('button[title="Show Inspector (I)"]');
+    if (await show.count()) await show.first().press("Enter");
+    const edge = frame.locator(".cgWebglKeyboard button[value^='edge:']").first();
+    if (!(await edge.count())) throw new Error("no selectable WebGL edge");
+    const edgeControl = await edge.getAttribute("value");
+    await edge.focus(); await page.keyboard.press("Enter");
+    await frame.locator(".panel--aggregate").waitFor({ timeout: 8000 });
+    const capture = () => exp(() => {
+      const s = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.();
+      const p = document.querySelector(".panel--aggregate");
+      return { renderer: s?.renderer, relation: s?.selectedRelation ?? null, panel: p ? { count: Number(p.getAttribute("data-relation-count")), text: p.innerText, items: [...p.querySelectorAll("[data-edge-id]")].map((e) => e.getAttribute("data-edge-id")).sort() } : null };
+    });
+    const before = await capture();
+    if (!before.relation || !before.panel || before.panel.count !== before.relation.members.length) throw new Error("selection or matching Inspector missing before fallback: " + JSON.stringify(before));
+    if (edgeControl !== `edge:${before.relation.id}`) throw new Error("keyboard edge and selected relation differ");
+    await exp(() => document.querySelector(".cgWebgl canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+    await rfReady();
+    const fallback = await capture();
+    await retryClick(); await webglBack();
+    const recovered = await capture();
+    for (const [label, value] of [["fallback", fallback], ["recovered", recovered]]) {
+      if (JSON.stringify(value.relation) !== JSON.stringify(before.relation) || JSON.stringify(value.panel) !== JSON.stringify(before.panel)) throw new Error(`${label}: selection or Inspector changed: ${JSON.stringify(value)}`);
+    }
+    return { edgeControl, before, fallback, recovered };
+  });
+
   await check("44. flag combinations (Semantic Zoom / Edge Focus), switched live", async () => {
     await ensureWebgl();
     const out = [];

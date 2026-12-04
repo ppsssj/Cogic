@@ -1,0 +1,109 @@
+{
+  "mode": "motion",
+  "renderer": "webgl",
+  "depth": "3",
+  "workspace": "fixture-650",
+  "runs": [],
+  "checks": {
+    "setup": {
+      "ok": true,
+      "detail": {
+        "selected": "function:c:/dev/p13/p18g/closure-revision1/workspace/src/main.ts:264",
+        "worstPx": 0,
+        "checked": 363,
+        "nodes": 363,
+        "layoutBoxes": 363
+      }
+    },
+    "3. group expand and collapse: animates, group stays, final = target; mid-frame between": {
+      "ok": true,
+      "detail": {
+        "group": "file:c:/dev/p13/p18g/closure-revision1/workspace/src/f0/hub.ts:0",
+        "steps": [
+          {
+            "step": "first",
+            "midActive": "focus",
+            "plan": {
+              "startedAt": 37045.699999809265,
+              "kind": "focus",
+              "duration": 160,
+              "plans": 34,
+              "entering": 0,
+              "exiting": 0,
+              "edgesEntering": 12,
+              "edgesExiting": 16
+            },
+            "groupErrPx": 0,
+            "worstPx": 0
+          },
+          {
+            "step": "back",
+            "midActive": "group",
+            "plan": {
+              "startedAt": 39286.09999990463,
+              "kind": "group",
+              "duration": 220,
+              "plans": 108,
+              "entering": 1,
+              "exiting": 0,
+              "edgesEntering": 0,
+              "edgesExiting": 0
+            },
+            "groupErrPx": 0,
+            "worstPx": 0
+          }
+        ]
+      }
+    },
+    "4. single and multi focus fade; hidden edges leave hit testing": {
+      "ok": true,
+      "detail": {
+        "midKind": "focus",
+        "single": 14,
+        "multi": 14,
+        "transitions": 1,
+        "last": {
+          "startedAt": 70409,
+          "kind": "focus",
+          "duration": 160,
+          "plans": 345,
+          "entering": 0,
+          "exiting": 0,
+          "edgesEntering": 0,
+          "edgesExiting": 1252
+        }
+      }
+    },
+    "6. rapid input: View buttons, toggles and focus without waiting; final state exact": {
+      "ok": true,
+      "detail": {
+        "started": 8,
+        "interrupted": 6,
+        "completed": 2,
+        "worstPx": 0
+      }
+    },
+    "8. hit testing after a transition: the card under the pointer is the one clicked": {
+      "ok": true,
+      "detail": {
+        "card": "function:c:/dev/p13/p18g/closure-revision1/workspace/src/f0/hub.ts:192"
+      }
+    },
+    "27. Generate runs a new analysis; the layout profile is kept": {
+      "ok": true,
+      "detail": {
+        "requests": 1,
+        "revision": 1,
+        "nodes": 363
+      }
+    }
+  },
+  "motion": {
+    "perf": {},
+    "shots": [],
+    "anchors": [],
+    "pageErrors": []
+  },
+  "ok": true,
+  "minFreeMiB": 910
+}

@@ -279,7 +279,10 @@ try {
   // ---- stale state
   const open = async () => {
     await fit();
-    await badge("calls", 25).click({ delay: 50 });
+    // A selected sibling may deliberately declutter this badge. Covered badges remain keyboard-accessible;
+    // mouse activation is exercised separately above on the uncovered dataflow badge.
+    await badge("calls", 25).focus();
+    await page.keyboard.press("Enter");
     await sleep(600);
     if (!(await panel())) throw new Error("panel did not open");
   };

@@ -1,0 +1,2499 @@
+{
+ "checks": [
+  {
+   "name": "main.ts: cursor 0..4 in order, one per Next",
+   "pass": true,
+   "detail": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "name": "main.ts: cursor 0 says the trace is ready, not an error",
+   "pass": true,
+   "detail": [
+    "ready",
+    "Trace ready",
+    false
+   ]
+  },
+  {
+   "name": "main.ts: cursor 1 (the file node only) is explained, not \"No visible nodes\"",
+   "pass": true,
+   "detail": [
+    "file-only",
+    "Trace step 1 / 4: main.ts added"
+   ]
+  },
+  {
+   "name": "main.ts: every step from cursor 2 draws code nodes in view",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "main.ts: no error empty state at any step",
+   "pass": true,
+   "detail": [
+    "Trace ready",
+    "Trace step 1 / 4: main.ts added",
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "main.ts: the step log matches the cursor",
+   "pass": true,
+   "detail": [
+    {
+     "cursor": 1,
+     "total": 4,
+     "eventType": "node",
+     "nodeKind": "file",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 1,
+     "edges": 0
+    },
+    {
+     "cursor": 2,
+     "total": 4,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 0
+    },
+    {
+     "cursor": 3,
+     "total": 4,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "calls",
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 1
+    }
+   ]
+  },
+  {
+   "name": "main.ts: edge steps add no node, node steps add one",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "main.ts: Prev back to 0 shows the same graph at each cursor",
+   "pass": true,
+   "detail": [
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "name": "main.ts: Next again shows the same graph",
+   "pass": true
+  },
+  {
+   "name": "trace end: the normal graph from before the trace comes back (same node and edge IDs)",
+   "pass": true,
+   "detail": [
+    5,
+    5,
+    7,
+    7,
+    null
+   ]
+  },
+  {
+   "name": "a.ts: cursor 0..16 in order, one per Next",
+   "pass": true,
+   "detail": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ]
+  },
+  {
+   "name": "a.ts: cursor 0 says the trace is ready, not an error",
+   "pass": true,
+   "detail": [
+    "ready",
+    "Trace ready",
+    false
+   ]
+  },
+  {
+   "name": "a.ts: cursor 1 (the file node only) is explained, not \"No visible nodes\"",
+   "pass": true,
+   "detail": [
+    "file-only",
+    "Trace step 1 / 16: a.ts added"
+   ]
+  },
+  {
+   "name": "a.ts: every step from cursor 2 draws code nodes in view",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "a.ts: no error empty state at any step",
+   "pass": true,
+   "detail": [
+    "Trace ready",
+    "Trace step 1 / 16: a.ts added",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a.ts: the step log matches the cursor",
+   "pass": true,
+   "detail": [
+    {
+     "cursor": 1,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "file",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 1,
+     "edges": 0
+    },
+    {
+     "cursor": 2,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 0
+    },
+    {
+     "cursor": 3,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 3,
+     "edges": 0
+    }
+   ]
+  },
+  {
+   "name": "a.ts: edge steps add no node, node steps add one",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "a.ts: Prev back to 0 shows the same graph at each cursor",
+   "pass": true,
+   "detail": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "name": "a.ts: Next again shows the same graph",
+   "pass": true
+  },
+  {
+   "name": "trace restart: ready at 0 with the same total",
+   "pass": true,
+   "detail": [
+    "0 / 16",
+    "ready"
+   ]
+  }
+ ],
+ "memory": {
+  "before": 2574,
+  "minimum": 1443,
+  "aborted": false,
+  "timeline": [
+   [
+    "start",
+    1468
+   ],
+   [
+    "end",
+    1656
+   ]
+  ]
+ },
+ "normal": {
+  "label": null,
+  "domNodes": 5,
+  "domCode": 1,
+  "domEdges": 7,
+  "inView": 5,
+  "ids": [
+   "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+   "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+   "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+   "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/svc",
+   "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+  ],
+  "edgeIds": [
+   "rf__edge-aggregate:[\"calls\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/svc\",\"out-control\",\"in-control\"]",
+   "rf__edge-aggregate:[\"calls\",\"function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app\",\"\",\"in-control\"]",
+   "rf__edge-aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/svc\",\"out-dataflow\",\"in-dataflow\"]",
+   "rf__edge-aggregate:[\"dataflow\",\"function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app\",\"\",\"in-dataflow\"]",
+   "rf__edge-calls:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@@@",
+   "rf__edge-constructs:method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:717->external:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/svc/b.ts:214@@@@",
+   "rf__edge-dataflow:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@n <- 1@@arg#0"
+  ],
+  "selected": [],
+  "empty": null,
+  "emptySub": null,
+  "emptyState": null,
+  "generateButton": false,
+  "viewport": [
+   27.59,
+   225.03,
+   0.48
+  ],
+  "rf": [
+   5,
+   7
+  ],
+  "traceStep": null,
+  "loading": false
+ },
+ "main": {
+  "total": 4,
+  "steps": [
+   {
+    "label": "0 / 4",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace ready",
+    "emptySub": "Press -> (Next) to show the first analyzed step.",
+    "emptyState": "ready",
+    "generateButton": false,
+    "viewport": null,
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": null,
+    "loading": false
+   },
+   {
+    "label": "1 / 4",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace step 1 / 4: main.ts added",
+    "emptySub": "The trace adds the file first. Its declarations appear from the next step.",
+    "emptyState": "file-only",
+    "generateButton": false,
+    "viewport": [
+     0,
+     0,
+     1
+    ],
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": {
+     "cursor": 1,
+     "total": 4,
+     "eventType": "node",
+     "nodeKind": "file",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 1,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "2 / 4",
+    "domNodes": 3,
+    "domCode": 1,
+    "domEdges": 0,
+    "inView": 3,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     65.45,
+     105.2,
+     1.15
+    ],
+    "rf": [
+     3,
+     0
+    ],
+    "traceStep": {
+     "cursor": 2,
+     "total": 4,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "3 / 4",
+    "domNodes": 3,
+    "domCode": 1,
+    "domEdges": 1,
+    "inView": 3,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "edgeIds": [
+     "rf__edge-calls:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@@@"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     119.8,
+     231.5,
+     0.9
+    ],
+    "rf": [
+     3,
+     1
+    ],
+    "traceStep": {
+     "cursor": 3,
+     "total": 4,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "calls",
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 1
+    },
+    "loading": false
+   },
+   {
+    "label": "4 / 4",
+    "domNodes": 3,
+    "domCode": 1,
+    "domEdges": 2,
+    "inView": 3,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "edgeIds": [
+     "rf__edge-calls:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@@@",
+     "rf__edge-dataflow:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@n <- 1@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     96.85,
+     198.5,
+     1.05
+    ],
+    "rf": [
+     3,
+     2
+    ],
+    "traceStep": {
+     "cursor": 4,
+     "total": 4,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 2
+    },
+    "loading": false
+   }
+  ],
+  "back": [
+   {
+    "label": "0 / 4",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace ready",
+    "emptySub": "Press -> (Next) to show the first analyzed step.",
+    "emptyState": "ready",
+    "generateButton": false,
+    "viewport": null,
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": {
+     "cursor": 0,
+     "total": 4,
+     "eventType": null,
+     "nodeKind": null,
+     "edgeKind": null,
+     "hasGraph": false,
+     "nodes": 0,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "1 / 4",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace step 1 / 4: main.ts added",
+    "emptySub": "The trace adds the file first. Its declarations appear from the next step.",
+    "emptyState": "file-only",
+    "generateButton": false,
+    "viewport": [
+     65.45,
+     105.2,
+     1.15
+    ],
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": {
+     "cursor": 1,
+     "total": 4,
+     "eventType": "node",
+     "nodeKind": "file",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 1,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "2 / 4",
+    "domNodes": 3,
+    "domCode": 1,
+    "domEdges": 0,
+    "inView": 3,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     65.45,
+     105.2,
+     1.15
+    ],
+    "rf": [
+     3,
+     0
+    ],
+    "traceStep": {
+     "cursor": 2,
+     "total": 4,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "3 / 4",
+    "domNodes": 3,
+    "domCode": 1,
+    "domEdges": 1,
+    "inView": 3,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "edgeIds": [
+     "rf__edge-calls:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@@@"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     119.8,
+     231.5,
+     0.9
+    ],
+    "rf": [
+     3,
+     1
+    ],
+    "traceStep": {
+     "cursor": 3,
+     "total": 4,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "calls",
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 1
+    },
+    "loading": false
+   }
+  ],
+  "again": [
+   {
+    "label": "1 / 4",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace step 1 / 4: main.ts added",
+    "emptySub": "The trace adds the file first. Its declarations appear from the next step.",
+    "emptyState": "file-only",
+    "generateButton": false,
+    "viewport": [
+     0,
+     0,
+     1
+    ],
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": {
+     "cursor": 1,
+     "total": 4,
+     "eventType": "node",
+     "nodeKind": "file",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 1,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "2 / 4",
+    "domNodes": 3,
+    "domCode": 1,
+    "domEdges": 0,
+    "inView": 3,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     65.45,
+     105.2,
+     1.15
+    ],
+    "rf": [
+     3,
+     0
+    ],
+    "traceStep": {
+     "cursor": 2,
+     "total": 4,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "3 / 4",
+    "domNodes": 3,
+    "domCode": 1,
+    "domEdges": 1,
+    "inView": 3,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "edgeIds": [
+     "rf__edge-calls:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@@@"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     119.8,
+     231.5,
+     0.9
+    ],
+    "rf": [
+     3,
+     1
+    ],
+    "traceStep": {
+     "cursor": 3,
+     "total": 4,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "calls",
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 1
+    },
+    "loading": false
+   },
+   {
+    "label": "4 / 4",
+    "domNodes": 3,
+    "domCode": 1,
+    "domEdges": 2,
+    "inView": 3,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+    ],
+    "edgeIds": [
+     "rf__edge-calls:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@@@",
+     "rf__edge-dataflow:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@n <- 1@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     96.85,
+     198.5,
+     1.05
+    ],
+    "rf": [
+     3,
+     2
+    ],
+    "traceStep": {
+     "cursor": 4,
+     "total": 4,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 2
+    },
+    "loading": false
+   }
+  ]
+ },
+ "afterMain": {
+  "label": null,
+  "domNodes": 5,
+  "domCode": 1,
+  "domEdges": 7,
+  "inView": 5,
+  "ids": [
+   "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0",
+   "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+   "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+   "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/svc",
+   "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99"
+  ],
+  "edgeIds": [
+   "rf__edge-aggregate:[\"calls\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/svc\",\"out-control\",\"in-control\"]",
+   "rf__edge-aggregate:[\"calls\",\"function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app\",\"\",\"in-control\"]",
+   "rf__edge-aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/svc\",\"out-dataflow\",\"in-dataflow\"]",
+   "rf__edge-aggregate:[\"dataflow\",\"function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99\",\"folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app\",\"\",\"in-dataflow\"]",
+   "rf__edge-calls:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@@@",
+   "rf__edge-constructs:method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:717->external:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/svc/b.ts:214@@@@",
+   "rf__edge-dataflow:file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:0->function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/main.ts:99@@n <- 1@@arg#0"
+  ],
+  "selected": [],
+  "empty": null,
+  "emptySub": null,
+  "emptyState": null,
+  "generateButton": false,
+  "viewport": [
+   27.59,
+   225.03,
+   0.48
+  ],
+  "rf": [
+   5,
+   7
+  ],
+  "traceStep": {
+   "cursor": 4,
+   "total": 4,
+   "eventType": "edge",
+   "nodeKind": null,
+   "edgeKind": "dataflow",
+   "hasGraph": true,
+   "nodes": 2,
+   "edges": 2
+  },
+  "loading": false
+ },
+ "a": {
+  "total": 16,
+  "steps": [
+   {
+    "label": "0 / 16",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace ready",
+    "emptySub": "Press -> (Next) to show the first analyzed step.",
+    "emptyState": "ready",
+    "generateButton": false,
+    "viewport": null,
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": {
+     "cursor": 4,
+     "total": 4,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 2
+    },
+    "loading": false
+   },
+   {
+    "label": "1 / 16",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace step 1 / 16: a.ts added",
+    "emptySub": "The trace adds the file first. Its declarations appear from the next step.",
+    "emptyState": "file-only",
+    "generateButton": false,
+    "viewport": [
+     0,
+     0,
+     1
+    ],
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": {
+     "cursor": 1,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "file",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 1,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "2 / 16",
+    "domNodes": 4,
+    "domCode": 1,
+    "domEdges": 0,
+    "inView": 4,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -35.1,
+     1.15
+    ],
+    "rf": [
+     4,
+     0
+    ],
+    "traceStep": {
+     "cursor": 2,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "3 / 16",
+    "domNodes": 5,
+    "domCode": 2,
+    "domEdges": 0,
+    "inView": 5,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -253.6,
+     1.15
+    ],
+    "rf": [
+     5,
+     0
+    ],
+    "traceStep": {
+     "cursor": 3,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 3,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "4 / 16",
+    "domNodes": 5,
+    "domCode": 2,
+    "domEdges": 0,
+    "inView": 5,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -253.6,
+     1.15
+    ],
+    "rf": [
+     6,
+     0
+    ],
+    "traceStep": {
+     "cursor": 4,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 4,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "5 / 16",
+    "domNodes": 5,
+    "domCode": 2,
+    "domEdges": 0,
+    "inView": 5,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -364.65,
+     -253.6,
+     1.15
+    ],
+    "rf": [
+     7,
+     0
+    ],
+    "traceStep": {
+     "cursor": 5,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "class",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 5,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "6 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -472.1,
+     1.15
+    ],
+    "rf": [
+     8,
+     0
+    ],
+    "traceStep": {
+     "cursor": 6,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 6,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "7 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:640"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:640"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -364.65,
+     -472.1,
+     1.15
+    ],
+    "rf": [
+     9,
+     0
+    ],
+    "traceStep": {
+     "cursor": 7,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 7,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "8 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -690.6,
+     1.15
+    ],
+    "rf": [
+     10,
+     0
+    ],
+    "traceStep": {
+     "cursor": 8,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "class",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 8,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "9 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -690.6,
+     1.15
+    ],
+    "rf": [
+     10,
+     0
+    ],
+    "traceStep": {
+     "cursor": 9,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "method",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 9,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "10 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -690.6,
+     1.15
+    ],
+    "rf": [
+     10,
+     0
+    ],
+    "traceStep": {
+     "cursor": 10,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "method",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "11 / 16",
+    "domNodes": 9,
+    "domCode": 6,
+    "domEdges": 1,
+    "inView": 9,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:640",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -76.4,
+     -190.6,
+     0.9
+    ],
+    "rf": [
+     10,
+     1
+    ],
+    "traceStep": {
+     "cursor": 11,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "constructs",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 1
+    },
+    "loading": false
+   },
+   {
+    "label": "12 / 16",
+    "domNodes": 8,
+    "domCode": 5,
+    "domEdges": 2,
+    "inView": 8,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -132.05,
+     -293.95,
+     1.05
+    ],
+    "rf": [
+     10,
+     2
+    ],
+    "traceStep": {
+     "cursor": 12,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 2
+    },
+    "loading": false
+   },
+   {
+    "label": "13 / 16",
+    "domNodes": 8,
+    "domCode": 5,
+    "domEdges": 3,
+    "inView": 8,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@key <- 1@@arg#0",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -132.05,
+     -293.95,
+     1.05
+    ],
+    "rf": [
+     10,
+     3
+    ],
+    "traceStep": {
+     "cursor": 13,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 3
+    },
+    "loading": false
+   },
+   {
+    "label": "14 / 16",
+    "domNodes": 8,
+    "domCode": 5,
+    "domEdges": 3,
+    "inView": 8,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [
+     "rf__edge-aggregate:[\"dataflow\",\"function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564\",\"class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311\",\"\",\"\",\"value <- word\"]",
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@key <- 1@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -132.05,
+     -293.95,
+     1.05
+    ],
+    "rf": [
+     10,
+     3
+    ],
+    "traceStep": {
+     "cursor": 14,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 4
+    },
+    "loading": false
+   },
+   {
+    "label": "15 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 4,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:640"
+    ],
+    "edgeIds": [
+     "rf__edge-aggregate:[\"dataflow\",\"function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564\",\"class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311\",\"\",\"\",\"value <- word\"]",
+     "rf__edge-calls:method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:717->method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:797@@@@",
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@key <- 1@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     46.45,
+     -992.2,
+     1.05
+    ],
+    "rf": [
+     10,
+     4
+    ],
+    "traceStep": {
+     "cursor": 15,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "calls",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 5
+    },
+    "loading": false
+   },
+   {
+    "label": "16 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 5,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:640"
+    ],
+    "edgeIds": [
+     "rf__edge-aggregate:[\"dataflow\",\"function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564\",\"class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311\",\"\",\"\",\"value <- word\"]",
+     "rf__edge-calls:method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:717->method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:797@@@@",
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@key <- 1@@arg#0",
+     "rf__edge-dataflow:method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:717->method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:797@@v <- v@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -1127.6,
+     1.15
+    ],
+    "rf": [
+     10,
+     5
+    ],
+    "traceStep": {
+     "cursor": 16,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 6
+    },
+    "loading": false
+   }
+  ],
+  "back": [
+   {
+    "label": "0 / 16",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace ready",
+    "emptySub": "Press -> (Next) to show the first analyzed step.",
+    "emptyState": "ready",
+    "generateButton": false,
+    "viewport": null,
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": {
+     "cursor": 0,
+     "total": 16,
+     "eventType": null,
+     "nodeKind": null,
+     "edgeKind": null,
+     "hasGraph": false,
+     "nodes": 0,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "1 / 16",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace step 1 / 16: a.ts added",
+    "emptySub": "The trace adds the file first. Its declarations appear from the next step.",
+    "emptyState": "file-only",
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -35.1,
+     1.15
+    ],
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": {
+     "cursor": 1,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "file",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 1,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "2 / 16",
+    "domNodes": 4,
+    "domCode": 1,
+    "domEdges": 0,
+    "inView": 4,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -35.1,
+     1.15
+    ],
+    "rf": [
+     4,
+     0
+    ],
+    "traceStep": {
+     "cursor": 2,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "3 / 16",
+    "domNodes": 5,
+    "domCode": 2,
+    "domEdges": 0,
+    "inView": 5,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -253.6,
+     1.15
+    ],
+    "rf": [
+     5,
+     0
+    ],
+    "traceStep": {
+     "cursor": 3,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 3,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "4 / 16",
+    "domNodes": 5,
+    "domCode": 2,
+    "domEdges": 0,
+    "inView": 5,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -253.6,
+     1.15
+    ],
+    "rf": [
+     6,
+     0
+    ],
+    "traceStep": {
+     "cursor": 4,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 4,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "5 / 16",
+    "domNodes": 5,
+    "domCode": 2,
+    "domEdges": 0,
+    "inView": 5,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -364.65,
+     -253.6,
+     1.15
+    ],
+    "rf": [
+     7,
+     0
+    ],
+    "traceStep": {
+     "cursor": 5,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "class",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 5,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "6 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -472.1,
+     1.15
+    ],
+    "rf": [
+     8,
+     0
+    ],
+    "traceStep": {
+     "cursor": 6,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 6,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "7 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:640"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:640"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -364.65,
+     -472.1,
+     1.15
+    ],
+    "rf": [
+     9,
+     0
+    ],
+    "traceStep": {
+     "cursor": 7,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 7,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "8 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -690.6,
+     1.15
+    ],
+    "rf": [
+     10,
+     0
+    ],
+    "traceStep": {
+     "cursor": 8,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "class",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 8,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "9 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -690.6,
+     1.15
+    ],
+    "rf": [
+     10,
+     0
+    ],
+    "traceStep": {
+     "cursor": 9,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "method",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 9,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "10 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -690.6,
+     1.15
+    ],
+    "rf": [
+     10,
+     0
+    ],
+    "traceStep": {
+     "cursor": 10,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "method",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "11 / 16",
+    "domNodes": 9,
+    "domCode": 6,
+    "domEdges": 1,
+    "inView": 9,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:640",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -76.4,
+     -190.6,
+     0.9
+    ],
+    "rf": [
+     10,
+     1
+    ],
+    "traceStep": {
+     "cursor": 11,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "constructs",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 1
+    },
+    "loading": false
+   },
+   {
+    "label": "12 / 16",
+    "domNodes": 8,
+    "domCode": 5,
+    "domEdges": 2,
+    "inView": 8,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -132.05,
+     -293.95,
+     1.05
+    ],
+    "rf": [
+     10,
+     2
+    ],
+    "traceStep": {
+     "cursor": 12,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 2
+    },
+    "loading": false
+   },
+   {
+    "label": "13 / 16",
+    "domNodes": 8,
+    "domCode": 5,
+    "domEdges": 3,
+    "inView": 8,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@key <- 1@@arg#0",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@value <- word@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -132.05,
+     -293.95,
+     1.05
+    ],
+    "rf": [
+     10,
+     3
+    ],
+    "traceStep": {
+     "cursor": 13,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 3
+    },
+    "loading": false
+   },
+   {
+    "label": "14 / 16",
+    "domNodes": 8,
+    "domCode": 5,
+    "domEdges": 3,
+    "inView": 8,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [
+     "rf__edge-aggregate:[\"dataflow\",\"function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564\",\"class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311\",\"\",\"\",\"value <- word\"]",
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@key <- 1@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -132.05,
+     -293.95,
+     1.05
+    ],
+    "rf": [
+     10,
+     3
+    ],
+    "traceStep": {
+     "cursor": 14,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "dataflow",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 4
+    },
+    "loading": false
+   },
+   {
+    "label": "15 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 4,
+    "inView": 6,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:693",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:640"
+    ],
+    "edgeIds": [
+     "rf__edge-aggregate:[\"dataflow\",\"function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564\",\"class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311\",\"\",\"\",\"value <- word\"]",
+     "rf__edge-calls:method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:717->method:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:797@@@@",
+     "rf__edge-constructs:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@@@",
+     "rf__edge-dataflow:function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564->class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311@@key <- 1@@arg#0"
+    ],
+    "selected": [],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     46.45,
+     -992.2,
+     1.05
+    ],
+    "rf": [
+     10,
+     4
+    ],
+    "traceStep": {
+     "cursor": 15,
+     "total": 16,
+     "eventType": "edge",
+     "nodeKind": null,
+     "edgeKind": "calls",
+     "hasGraph": true,
+     "nodes": 10,
+     "edges": 5
+    },
+    "loading": false
+   }
+  ],
+  "again": [
+   {
+    "label": "1 / 16",
+    "domNodes": 0,
+    "domCode": 0,
+    "domEdges": 0,
+    "inView": 0,
+    "ids": [],
+    "edgeIds": [],
+    "selected": [],
+    "empty": "Trace step 1 / 16: a.ts added",
+    "emptySub": "The trace adds the file first. Its declarations appear from the next step.",
+    "emptyState": "file-only",
+    "generateButton": false,
+    "viewport": [
+     0,
+     0,
+     1
+    ],
+    "rf": [
+     0,
+     0
+    ],
+    "traceStep": {
+     "cursor": 1,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "file",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 1,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "2 / 16",
+    "domNodes": 4,
+    "domCode": 1,
+    "domEdges": 0,
+    "inView": 4,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -35.1,
+     1.15
+    ],
+    "rf": [
+     4,
+     0
+    ],
+    "traceStep": {
+     "cursor": 2,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 2,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "3 / 16",
+    "domNodes": 5,
+    "domCode": 2,
+    "domEdges": 0,
+    "inView": 5,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -253.6,
+     1.15
+    ],
+    "rf": [
+     5,
+     0
+    ],
+    "traceStep": {
+     "cursor": 3,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 3,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "4 / 16",
+    "domNodes": 5,
+    "domCode": 2,
+    "domEdges": 0,
+    "inView": 5,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -253.6,
+     1.15
+    ],
+    "rf": [
+     6,
+     0
+    ],
+    "traceStep": {
+     "cursor": 4,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 4,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "5 / 16",
+    "domNodes": 5,
+    "domCode": 2,
+    "domEdges": 0,
+    "inView": 5,
+    "ids": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311",
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:166"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "class:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:311"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     -364.65,
+     -253.6,
+     1.15
+    ],
+    "rf": [
+     7,
+     0
+    ],
+    "traceStep": {
+     "cursor": 5,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "class",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 5,
+     "edges": 0
+    },
+    "loading": false
+   },
+   {
+    "label": "6 / 16",
+    "domNodes": 6,
+    "domCode": 3,
+    "domEdges": 0,
+    "inView": 6,
+    "ids": [
+     "file:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:0",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src",
+     "folder:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:234",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564",
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:82"
+    ],
+    "edgeIds": [],
+    "selected": [
+     "function:c:/dev/p13/p18e/e2e-p18g-closure1/trace-steps-canonical-true-reactflow/workspace/src/app/a.ts:564"
+    ],
+    "empty": null,
+    "emptySub": null,
+    "emptyState": null,
+    "generateButton": false,
+    "viewport": [
+     26.35,
+     -472.1,
+     1.15
+    ],
+    "rf": [
+     8,
+     0
+    ],
+    "traceStep": {
+     "cursor": 6,
+     "total": 16,
+     "eventType": "node",
+     "nodeKind": "function",
+     "edgeKind": null,
+     "hasGraph": true,
+     "nodes": 6,
+     "edges": 0
+    },
+    "loading": false
+   }
+  ]
+ }
+}
