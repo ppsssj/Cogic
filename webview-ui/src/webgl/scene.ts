@@ -16,7 +16,7 @@ import {
 } from "pixi.js";
 import { getViewportForBounds } from "reactflow";
 import { badgeShownInOverview, createLowDetailMode, createOverviewBadgeMode } from "../../../src/shared/edgeDetail";
-import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex, STRIP_TOLERANCE_WORLD } from "../../../src/shared/edgeHitIndex";
+import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/shared/edgeHitIndex";
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
@@ -27,8 +27,7 @@ import { easeOutCubic, edgeFade, edgeRoles, frameAlpha, lerpBox, planNodes, pref
 import { Atlas, resolutionBucket } from "./atlas";
 import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
-import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry, type MotionOptions } from "./edgeMeshes";
-import { perfFlags } from "./perfFlags";
+import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
 import { getRouteRefiner, reportHeaderWidth, scheduleRouteDrain, subscribeRouteRefiner } from "../routeRefinerStore";
 import { getLabelBlocked, labelObstaclesVersion, subscribeLabelPlacement } from "../labelPlacementStore";
@@ -163,8 +162,6 @@ export type SceneStats = {
     setData: number; rebuilds: number; graphics: number; contexts: number; dashSegments: number;
     created: number; removedWithoutDestroy: number; disposed: number;
     routesBuilt: number; routesReused: number; labelRefreshes: number; labelsReused?: number;
-    /** P18-F A2: routes moved by translation; the largest vertex difference to a fresh tessellation (A2V check) */
-    a2Translated?: number; a2MaxDiff?: number;
     mesh: (ReturnType<EdgeMeshes["stats"]> & { visible: number }) | null;
   };
   motion: { dash: boolean; markers: number };
@@ -246,8 +243,6 @@ export class GraphScene {
   private routes = new Map<string, {
     key: string; geometry: EdgeGeometry; commandCount: number; path: ReturnType<typeof tessellateEdge>;
     arrow?: ReturnType<typeof tessellateArrow>; arrowScale?: number;
-    /** P18-F A2: the canonical route's shape relative to its source anchor, and that anchor (motion mode only) */
-    rel?: string; ax?: number; ay?: number;
   }>();
   private flowMarkers = new Map<string, { display: Graphics; path: ReturnType<typeof tessellateEdge>; start: number }>();
   private labelEdges: FlowEdge[] = [];
@@ -282,10 +277,6 @@ export class GraphScene {
   private edgeHit = new EdgeHitIndex();
   private hitDirty = true;
   private hitSyncTimer = 0;
-  /** P18-F D1: when the last frame with >= 8 ms of edge work ended */
-  private lastHeavyFrameAt = -Infinity;
-  /** P18-F B1: per edge, the motion segment count of each curve, fixed for one transition */
-  private motionSegments = new Map<string, number[]>();
   /** P18-E: where an interrupted (time-sliced) index sync goes on, and the work of the current full sync */
   private hitCursor = 0;
   private hitSyncWork = { ms: 0, slices: 0 };
@@ -608,7 +599,6 @@ export class GraphScene {
       const edgesChange = [...roles.values()].some((r) => r !== "persisting");
       if (plans.length || edgesChange) {
         this.trans = { kind, start: performance.now(), duration, plans, ghosts, edgeRoles: roles, ghostEdges, t: 0 };
-        this.motionSegments.clear(); // P18-F B1: segment counts are fixed per transition
         this.stats.transitions.started++;
         this.stats.transitions.active = kind;
         this.stats.transitions.last = { startedAt: performance.now(), kind, duration, plans: plans.length, entering: plans.filter((p) => p.role === "entering").length, exiting: plans.filter((p) => p.role === "exiting").length, edgesEntering: [...roles.values()].filter((r) => r === "entering").length, edgesExiting: ghostEdges.length };
@@ -1003,48 +993,13 @@ export class GraphScene {
         const refined = refiner ? refiner.route(e.id, canonicalKey, () => routedEdgePath(e.type, se, te, lane, sameCardX).cmds, e.source, e.target, sameCardX !== undefined) : null;
         if (refiner) timing.routeMs += performance.now() - tF;
         const key = `${e.type}|${tessMode}|${canonicalKey}${refined ? `|rr${refined.serial}` : ""}`;
-        // P18-F A2: in a transition frame, a canonical route whose shape relative to its source anchor is unchanged (both
-        // ends moved by the same delta) is the previous strip translated: no routing, no tessellation, no normals.
-        const pfA2 = tessMode === "motion" && !refined && route?.key !== key ? perfFlags() : null;
-        const rel = pfA2?.A2 ? relShapeKey(e.type, se, te, lane, sameCardX) : undefined;
         if (route?.key === key) { work.routesReused++; timing.routesReused++; }
-        else if (rel !== undefined && route && route.rel === rel && route.ax !== undefined && route.ay !== undefined && route.path.part.vertices.length) {
-          const tT = performance.now();
-          const dx = se.x - route.ax, dy = se.y - route.ay;
-          const moved = translateRoute(route, dx, dy, Boolean(pfA2?.A1));
-          if (pfA2?.A2V) {
-            const fresh = tessellateEdge(routedEdgePath(e.type, se, te, lane, sameCardX).cmds, "motion");
-            let diff = fresh.part.vertices.length === moved.path.part.vertices.length ? 0 : Infinity;
-            for (let i = 0; i < fresh.part.vertices.length && diff !== Infinity; i++) diff = Math.max(diff, Math.abs(fresh.part.vertices[i] - moved.path.part.vertices[i]));
-            this.stats.edgeWork.a2MaxDiff = Math.max(this.stats.edgeWork.a2MaxDiff ?? 0, diff);
-          }
-          route = { ...moved, key, rel, ax: se.x, ay: se.y };
-          this.routes.set(e.id, route);
-          this.stats.edgeWork.a2Translated = (this.stats.edgeWork.a2Translated ?? 0) + 1;
-          timing.tessellateMs += performance.now() - tT;
-          work.routesBuilt++;
-          timing.routesBuilt++;
-        }
         else {
           const tR = performance.now();
           const canonical = routedEdgePath(e.type, se, te, lane, sameCardX);
           const geometry = refined ? { ...canonical, cmds: refined.cmds as Cmd[] } : canonical;
           const tT = performance.now();
-          // P18-F A1 / B1 (switches in perfFlags(); defaults = P18-E behaviour)
-          let motion: MotionOptions | undefined;
-          if (tessMode === "motion") {
-            const pf = perfFlags();
-            if (pf.A1 || pf.B1 || pf.E1) {
-              motion = { reuse: pf.A1 ? route?.path.part : undefined, fast: pf.E1 };
-              if (pf.B1) {
-                let segs = this.motionSegments.get(e.id);
-                if (!segs) { segs = []; this.motionSegments.set(e.id, segs); }
-                motion.segments = segs;
-                motion.tolerance = 0.5 / Math.max(0.01, this.transitionMinZoom());
-              }
-            }
-          }
-          route = { key, geometry, commandCount: geometry.cmds.length, path: tessellateEdge(geometry.cmds, tessMode, motion ?? (perfFlags().E1 ? { fast: true } : undefined)), ...(rel !== undefined ? { rel, ax: se.x, ay: se.y } : {}) };
+          route = { key, geometry, commandCount: geometry.cmds.length, path: tessellateEdge(geometry.cmds, tessMode) };
           timing.routeMs += tT - tR;
           timing.tessellateMs += performance.now() - tT;
           this.routes.set(e.id, route);
@@ -1376,7 +1331,6 @@ export class GraphScene {
       this.labelsRefreshPending = false;
       const tr0 = performance.now();
       this.rebuildEdges();
-      if (performance.now() - tr0 >= 8) this.lastHeavyFrameAt = performance.now();
       const batches = getRouteRefiner()?.stats.batches ?? 0;
       if (batches !== this.swapBatches) { this.swapBatches = batches; if (batches) {this.swapRebuildMs = performance.now() - tr0;} }
       if (inTransition) {
@@ -1760,12 +1714,7 @@ export class GraphScene {
   /** P17-G.1 diagnostics: what the hit test returns at a client point (type and node). */
   debugHitAt(x: number, y: number) {
     const hit = this.hitTest(x, y);
-    if (hit.type === "edge") {
-      // P18-F (H2 analysis): every edge within the tolerance with its screen distance, not only the ambiguity cut
-      const p = this.toWorld(x, y);
-      const all = this.edgeHit.query(p.x, p.y, EDGE_HIT_TOLERANCE_PX / this.vp.zoom, Infinity, (id) => this.edgeById.has(id)).hits.slice(0, 6).map((h): [string, number] => [h.id, +(h.d * this.vp.zoom).toFixed(3)]);
-      return { type: hit.type, id: hit.edge.id, others: hit.others, near: all };
-    }
+    if (hit.type === "edge") return { type: hit.type, id: hit.edge.id, others: hit.others };
     return { type: hit.type, id: "node" in hit ? hit.node.id : "label" in hit ? hit.label.badge?.info.id ?? null : null };
   }
 
@@ -1924,17 +1873,9 @@ export class GraphScene {
   /** P18-E: the edge under a world point (the hit index over the drawn centrelines), or null. None during a transition. */
   private edgeAt(x: number, y: number): Hit | null {
     if (this.trans || !this.edges.length) return null;
-    // P18-F C1: a pointer query does not finish an unfinished sync; it accepts only entries indexed from the drawn
-    // route (index key = route key). An edge not re-indexed yet is briefly not hittable, never hit at an old place.
-    const c1 = perfFlags().C1;
-    if (!c1) this.syncHitIndex(true);
+    this.syncHitIndex(true);
     const t0 = performance.now();
-    const accept = c1 && this.hitDirty
-      ? (id: string) => this.edgeById.has(id) && this.edgeHit.keyOf(id) === this.routes.get(id)?.key
-      : (id: string) => this.edgeById.has(id);
-    // P18-F C3: the 1 px ambiguity band measured on the true curves, i.e. widened by the strip's flattening bound
-    const amb = AMBIGUOUS_PX / this.vp.zoom + (perfFlags().C3 ? 2 * STRIP_TOLERANCE_WORLD : 0);
-    const q = this.edgeHit.query(x, y, EDGE_HIT_TOLERANCE_PX / this.vp.zoom, amb, accept);
+    const q = this.edgeHit.query(x, y, EDGE_HIT_TOLERANCE_PX / this.vp.zoom, AMBIGUOUS_PX / this.vp.zoom, (id) => this.edgeById.has(id));
     const ms = performance.now() - t0;
     const st = this.stats.edgeHit;
     st.queries++;
@@ -1943,11 +1884,6 @@ export class GraphScene {
     if (!q.hits.length) return null;
     const edge = this.edgeById.get(q.hits[0].id);
     return edge ? { type: "edge", edge, others: q.hits.slice(1).map((h) => h.id) } : null;
-  }
-
-  /** P18-F B1: the smallest zoom a running transition shows (the camera may animate with it). */
-  private transitionMinZoom() {
-    return Math.min(this.vp.zoom, this.anim ? Math.min(this.anim.from.zoom, this.anim.to.zoom) : this.vp.zoom);
   }
 
   private markHitDirty() {
@@ -1966,23 +1902,9 @@ export class GraphScene {
    */
   private syncHitIndex(force = false) {
     if (!this.hitDirty || this.trans) return;
-    const pf = perfFlags();
-    // P18-F D1: idle slices yield to a frame that just spent >= 8 ms on edge work (rebuild / refine)
-    if (!force && pf.D1 && performance.now() - this.lastHeavyFrameAt < 20) {
-      window.clearTimeout(this.hitSyncTimer);
-      this.hitSyncTimer = window.setTimeout(() => this.syncHitIndex(), 20);
-      return;
-    }
     const t0 = performance.now();
     let sets = 0;
     const edges = this.edges;
-    // P18-F C2: when most drawn edges changed route (a level change), clear and re-index from scratch: deleting edge by
-    // edge filters every cell list it touches, which costs more than building anew.
-    if (pf.C2 && this.hitCursor === 0) {
-      let changed = 0;
-      for (const e of edges) { const r = this.routes.get(e.id); if (this.edgeHit.keyOf(e.id) !== r?.key) changed++; }
-      if (changed > edges.length / 2) this.edgeHit.clear();
-    }
     let i = this.hitCursor;
     for (; i < edges.length; i++) {
       const e = edges[i];
@@ -2035,13 +1957,6 @@ export class GraphScene {
     g.moveTo(v[0], v[1]);
     for (let i = 12; i < v.length; i += 12) g.lineTo(v[i], v[i + 1]);
     g.stroke({ width: 5 / this.vp.zoom, color: 0x38bdf8, alpha: 0.38, cap: "round", join: "round" });
-  }
-
-  /** P18-F T3: how many drawn routes are tessellated in motion vs exact mode (at rest all should be exact). */
-  debugRouteModes() {
-    let motion = 0, exact = 0, stale = 0;
-    for (const e of this.edges) { const r = this.routes.get(e.id); if (!r) continue; if (r.key.includes("|motion|")) motion++; else exact++; if (this.edgeHit.keyOf(e.id) !== undefined && this.edgeHit.keyOf(e.id) !== r.key) stale++; }
-    return { motion, exact, hitStale: stale, hitDirty: this.hitDirty, transition: Boolean(this.trans) };
   }
 
   /** P18-E: query times and candidate counts of recent edge hit tests (for the live benchmark). */
@@ -2403,26 +2318,4 @@ function roundRectPoints(x: number, y: number, w: number, h: number, r: number):
   arc(x + r, y + r, Math.PI);
   pts.push({ x: x + r, y });
   return pts;
-}
-
-
-/** P18-F A2: the canonical route's inputs relative to the source anchor (rounded to 1e-3 world px). */
-function relShapeKey(type: string | undefined, se: RouteEnd, te: RouteEnd, lane: number, sameCardX: number | undefined) {
-  const r = (v: number) => Math.round(v * 1000) / 1000;
-  const x0 = se.x, y0 = se.y;
-  return `${type}|${se.pos}|${se.dy ?? ""}|${se.exitX === undefined ? "" : r(se.exitX - x0)}|${r(te.x - x0)}|${r(te.y - y0)}|${te.pos}|${te.dy ?? ""}|${te.exitX === undefined ? "" : r(te.exitX - x0)}|${lane}|${sameCardX === undefined ? "" : r(sameCardX - x0)}`;
-}
-
-/** P18-F A2: a route moved by (dx, dy): the strip's positions, bounds, end, label point and commands translated. */
-function translateRoute<R extends { geometry: EdgeGeometry; commandCount: number; path: ReturnType<typeof tessellateEdge> }>(route: R, dx: number, dy: number, reuse: boolean) {
-  const src = route.path.part.vertices;
-  const v = reuse ? src : new Float32Array(src.length);
-  if (!reuse) v.set(src);
-  for (let i = 0; i < v.length; i += 6) { v[i] += dx; v[i + 1] += dy; }
-  const b = route.path.part.bounds;
-  const path = { ...route.path, part: { vertices: v, indices: route.path.part.indices, bounds: { x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy } }, end: route.path.end ? { x: route.path.end.x + dx, y: route.path.end.y + dy } : undefined };
-  const g = route.geometry;
-  const cmds = g.cmds.map((c) => ({ c: c.c, p: c.p.map((val, k) => val + (k % 2 ? dy : dx)) })) as Cmd[];
-  const geometry = { ...g, cmds, labelX: g.labelX + dx, labelY: g.labelY + dy };
-  return { geometry, commandCount: route.commandCount, path };
 }

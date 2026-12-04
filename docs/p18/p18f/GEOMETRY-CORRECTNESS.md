@@ -1,0 +1,7 @@
+# Geometry correctness
+
+`probes/geometry-numeric.ts` fixes its tolerances in source before execution. A1's 1,000 synthetic route changes had 600 same-array reuses and 400 allocations; all matched fresh Float32 geometry and endpoint/angle results, and a separately held edge stayed unchanged. The audit-only build independently recalculated the same transition commands during actual Webview rebuilds: 61,946 A1 edge recalculations matched fresh tessellation element-for-element and angle/length. Maximum first command point to stored Float32 position difference was 0.0004883 world units, below the predeclared 0.01; final command endpoint error was zero. `raw/out-f1-a1-frame-650.json` includes settled route-mode counts.
+
+These checks use the same route commands for both tessellators; they do not independently establish port/anchor derivation, every rasterized pixel, every arrow, labels, or all progress/revision combinations. The audit performs extra CPU work and is not a performance run. E1's finite overflow and underflow mismatches are in `raw/f1-geometry-numeric.json`. A1 and E1 are not included in the product candidate.
+
+Reproduction requires the experimental source at `9434e5e`: the product source intentionally has no `MotionOptions` or performance flags. `probes/a1-audit.patch` preserves the diagnostic insertion for that source, and `a1-frame-audit.mjs` drives it. The numeric probe also targets the experimental source and is not a test of the cleaned product API.

@@ -53,7 +53,7 @@ export default async ({ page, f, ctx, frameOffset, sleep }) => {
       const lv = await frames(async () => { for (let i = 0; i < 5; i++) { await choose("file"); await choose("symbol"); } });
       // T3: at rest every route is exact again (no motion strip left), after the transitions settle
       await sleep(1500);
-      for (let w = 0; w < 30; w++) { const m = await exp(() => window.__cogicWebglDebug.routeModes()); if (!m.motion) break; await sleep(300); } lv.rest = await exp(() => window.__cogicWebglDebug.routeModes());
+      for (let w = 0; w < 30; w++) { const m = await exp(() => window.__cogicWebglDebug.routeModes?.() ?? null); if (!m || !m.motion) break; await sleep(300); } lv.rest = await exp(() => window.__cogicWebglDebug.routeModes?.() ?? null);
       lv.a2 = await exp(() => ({ translated: window.__cogicWebglStats.edgeWork.a2Translated ?? 0, maxDiff: window.__cogicWebglStats.edgeWork.a2MaxDiff ?? null }));
       (out.configs[c] ??= []).push(lv);
     }

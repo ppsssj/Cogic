@@ -1,0 +1,133 @@
+{
+ "file": "src/context.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "transition-bench.mjs": {
+   "state": {
+    "focus": {
+     "nodes": [],
+     "edges": []
+    },
+    "nodes": 59,
+    "edges": 162,
+    "labels": 0,
+    "zoom": 0.1616056447746884,
+    "level": null,
+    "routing": "canonical"
+   },
+   "configs": {
+    "B0": [
+     {
+      "frames": 916,
+      "gap": {
+       "p50": 8.3,
+       "p95": 8.5,
+       "p99": 16.6,
+       "max": 16.8
+      },
+      "over33": 0,
+      "rebuildPerTrFrame": {
+       "n": 299,
+       "p50": 1.9,
+       "p95": 3,
+       "p99": 4.4,
+       "max": 5.7
+      },
+      "longTasks": [],
+      "gcFrames": 20,
+      "breakdown": {
+       "rebuilds": 299,
+       "edges": 51129,
+       "routesBuilt": 22785,
+       "routesReused": 28344,
+       "anchorMs": 93.1,
+       "routeMs": 18.6,
+       "tessellateMs": 218.2,
+       "meshMs": 128.6,
+       "otherMs": 161.9,
+       "chunkInPlace": 1106,
+       "chunkRebuilt": 68
+      },
+      "trFrames": 299,
+      "rebuildMs": 609.4,
+      "refine": {
+       "n": 15,
+       "ms": 93.5,
+       "max": 23
+      },
+      "hit": {
+       "syncs": 48,
+       "setCalls": 4466,
+       "lastSyncMs": 1.7000000476837158,
+       "maxSyncMs": 9.399999856948853,
+       "totalSyncMs": 104,
+       "edges": 162,
+       "segments": 6248,
+       "queries": 1,
+       "maxSliceMs": 9.099999904632568,
+       "lastSlices": 1
+      },
+      "rest": null,
+      "a2": {
+       "translated": 0,
+       "maxDiff": null
+      }
+     }
+    ]
+   },
+   "cold": {
+    "frames": 892,
+    "gap": {
+     "p50": 8.3,
+     "p95": 8.5,
+     "p99": 16.6,
+     "max": 25
+    },
+    "over33": 0,
+    "rebuildPerTrFrame": {
+     "n": 297,
+     "p50": 2.1,
+     "p95": 3.9,
+     "p99": 5,
+     "max": 5.6
+    },
+    "longTasks": [],
+    "gcFrames": 20,
+    "breakdown": {
+     "rebuilds": 297,
+     "edges": 50787,
+     "routesBuilt": 22560,
+     "routesReused": 28227,
+     "anchorMs": 102,
+     "routeMs": 24.6,
+     "tessellateMs": 233.3,
+     "meshMs": 130.1,
+     "otherMs": 181.1,
+     "chunkInPlace": 1095,
+     "chunkRebuilt": 67
+    },
+    "trFrames": 297,
+    "rebuildMs": 661.7,
+    "refine": {
+     "n": 15,
+     "ms": 103.5,
+     "max": 23
+    },
+    "hit": {
+     "syncs": 28,
+     "setCalls": 2696,
+     "lastSyncMs": 1.6999998092651367,
+     "maxSyncMs": 9.399999856948853,
+     "totalSyncMs": 81,
+     "edges": 162,
+     "segments": 6248,
+     "queries": 1,
+     "maxSliceMs": 9.099999904632568,
+     "lastSlices": 1
+    }
+   }
+  }
+ }
+}

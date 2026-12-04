@@ -1,0 +1,336 @@
+{
+ "file": "src/main.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "soak.mjs": {
+   "flags": {
+    "A1": true
+   },
+   "samples": [
+    {
+     "round": 0,
+     "heap": {
+      "used": 68044458,
+      "total": 167842458
+     },
+     "modes": {
+      "motion": 0,
+      "exact": 1266,
+      "hitStale": 0,
+      "hitDirty": false,
+      "transition": false
+     },
+     "stats": {
+      "transitions": {
+       "started": 65,
+       "interrupted": 61,
+       "completed": 4,
+       "frames": 485,
+       "active": null,
+       "last": {
+        "startedAt": 21579.5,
+        "kind": "focus",
+        "duration": 160,
+        "plans": 297,
+        "entering": 0,
+        "exiting": 0,
+        "edgesEntering": 1216,
+        "edgesExiting": 0
+       },
+       "rebuildMs": 2065.099993944168,
+       "rebuildMaxMs": 16.799999952316284,
+       "stepMs": 274.2000033855438,
+       "breakdown": {
+        "rebuilds": 546,
+        "edges": 136092,
+        "routesBuilt": 98286,
+        "routesReused": 37806,
+        "anchorMs": 240.80000114440918,
+        "routeMs": 108.50000357627869,
+        "tessellateMs": 903.6999950408936,
+        "meshMs": 488.4000024795532,
+        "otherMs": 548.6999909877777,
+        "chunkInPlace": 2450,
+        "chunkRebuilt": 509
+       },
+       "refines": 12,
+       "refineMs": 152.5,
+       "refineMaxMs": 33.19999980926514
+      },
+      "edgeHit": {
+       "syncs": 11,
+       "setCalls": 3466,
+       "lastSyncMs": 46.90000033378601,
+       "maxSyncMs": 46.90000033378601,
+       "totalSyncMs": 128.50000047683716,
+       "edges": 1266,
+       "segments": 68027,
+       "queries": 1,
+       "maxSliceMs": 9,
+       "lastSlices": 6
+      }
+     }
+    },
+    {
+     "round": 5,
+     "heap": {
+      "used": 91241032,
+      "total": 221340108
+     },
+     "modes": {
+      "motion": 0,
+      "exact": 1266,
+      "hitStale": 0,
+      "hitDirty": false,
+      "transition": false
+     },
+     "stats": {
+      "transitions": {
+       "started": 75,
+       "interrupted": 61,
+       "completed": 14,
+       "frames": 552,
+       "active": null,
+       "last": {
+        "startedAt": 32684.799999952316,
+        "kind": "level",
+        "duration": 240,
+        "plans": 363,
+        "entering": 297,
+        "exiting": 0,
+        "edgesEntering": 2,
+        "edgesExiting": 0
+       },
+       "rebuildMs": 3264.399993419647,
+       "rebuildMaxMs": 36.299999952316284,
+       "stepMs": 477.1000032424927,
+       "breakdown": {
+        "rebuilds": 613,
+        "edges": 220914,
+        "routesBuilt": 170354,
+        "routesReused": 50560,
+        "anchorMs": 367.70000171661377,
+        "routeMs": 196.2000024318695,
+        "tessellateMs": 1526.4999985694885,
+        "meshMs": 649.4000017642975,
+        "otherMs": 775.3999879360199,
+        "chunkInPlace": 3711,
+        "chunkRebuilt": 849
+       },
+       "refines": 92,
+       "refineMs": 1092.9000005722046,
+       "refineMaxMs": 33.19999980926514
+      },
+      "edgeHit": {
+       "syncs": 30,
+       "setCalls": 28286,
+       "lastSyncMs": 38.40000009536743,
+       "maxSyncMs": 55,
+       "totalSyncMs": 741.4000008106232,
+       "edges": 1266,
+       "segments": 68027,
+       "queries": 1,
+       "maxSliceMs": 9.299999952316284,
+       "lastSlices": 5
+      }
+     }
+    },
+    {
+     "round": 10,
+     "heap": {
+      "used": 73694682,
+      "total": 220700570
+     },
+     "modes": {
+      "motion": 0,
+      "exact": 1266,
+      "hitStale": 0,
+      "hitDirty": false,
+      "transition": false
+     },
+     "stats": {
+      "transitions": {
+       "started": 85,
+       "interrupted": 61,
+       "completed": 24,
+       "frames": 622,
+       "active": null,
+       "last": {
+        "startedAt": 44748.10000014305,
+        "kind": "level",
+        "duration": 240,
+        "plans": 363,
+        "entering": 297,
+        "exiting": 0,
+        "edgesEntering": 2,
+        "edgesExiting": 0
+       },
+       "rebuildMs": 4434.199992418289,
+       "rebuildMaxMs": 36.299999952316284,
+       "stepMs": 692.9000041484833,
+       "breakdown": {
+        "rebuilds": 683,
+        "edges": 309534,
+        "routesBuilt": 246214,
+        "routesReused": 63320,
+        "anchorMs": 474.3999967575073,
+        "routeMs": 264.60000586509705,
+        "tessellateMs": 2134.700002193451,
+        "meshMs": 803.4000022411346,
+        "otherMs": 1008.1999852657318,
+        "chunkInPlace": 5056,
+        "chunkRebuilt": 1189
+       },
+       "refines": 172,
+       "refineMs": 2061.5000009536743,
+       "refineMaxMs": 36.5
+      },
+      "edgeHit": {
+       "syncs": 50,
+       "setCalls": 53586,
+       "lastSyncMs": 36.30000019073486,
+       "maxSyncMs": 55.299999952316284,
+       "totalSyncMs": 1423.3000028133392,
+       "edges": 1266,
+       "segments": 68027,
+       "queries": 1,
+       "maxSliceMs": 9.299999952316284,
+       "lastSlices": 5
+      }
+     }
+    },
+    {
+     "round": 20,
+     "heap": {
+      "used": 146451254,
+      "total": 297435606
+     },
+     "modes": {
+      "motion": 0,
+      "exact": 1266,
+      "hitStale": 0,
+      "hitDirty": false,
+      "transition": false
+     },
+     "stats": {
+      "transitions": {
+       "started": 105,
+       "interrupted": 61,
+       "completed": 44,
+       "frames": 759,
+       "active": null,
+       "last": {
+        "startedAt": 67195.40000009537,
+        "kind": "level",
+        "duration": 240,
+        "plans": 363,
+        "entering": 297,
+        "exiting": 0,
+        "edgesEntering": 2,
+        "edgesExiting": 0
+       },
+       "rebuildMs": 6813.199991703033,
+       "rebuildMaxMs": 36.89999985694885,
+       "stepMs": 1142.3000047206879,
+       "breakdown": {
+        "rebuilds": 820,
+        "edges": 482976,
+        "routesBuilt": 394142,
+        "routesReused": 88834,
+        "anchorMs": 712.3999953269958,
+        "routeMs": 410.90000009536743,
+        "tessellateMs": 3391.9000146389008,
+        "meshMs": 1109.1000022888184,
+        "otherMs": 1444.6999802589417,
+        "chunkInPlace": 7662,
+        "chunkRebuilt": 1869
+       },
+       "refines": 332,
+       "refineMs": 4004.8999993801117,
+       "refineMaxMs": 36.5
+      },
+      "edgeHit": {
+       "syncs": 89,
+       "setCalls": 104170,
+       "lastSyncMs": 35.799999952316284,
+       "maxSyncMs": 65.30000019073486,
+       "totalSyncMs": 2672.900004386902,
+       "edges": 1266,
+       "segments": 68027,
+       "queries": 1,
+       "maxSliceMs": 9.799999952316284,
+       "lastSlices": 5
+      }
+     }
+    },
+    {
+     "round": 30,
+     "heap": {
+      "used": 315378341,
+      "total": 374696089
+     },
+     "modes": {
+      "motion": 0,
+      "exact": 1266,
+      "hitStale": 0,
+      "hitDirty": false,
+      "transition": false
+     },
+     "stats": {
+      "transitions": {
+       "started": 125,
+       "interrupted": 61,
+       "completed": 64,
+       "frames": 897,
+       "active": null,
+       "last": {
+        "startedAt": 89646.40000009537,
+        "kind": "level",
+        "duration": 240,
+        "plans": 363,
+        "entering": 297,
+        "exiting": 0,
+        "edgesEntering": 2,
+        "edgesExiting": 0
+       },
+       "rebuildMs": 9134.899991989136,
+       "rebuildMaxMs": 36.89999985694885,
+       "stepMs": 1593.4000058174133,
+       "breakdown": {
+        "rebuilds": 958,
+        "edges": 657684,
+        "routesBuilt": 543334,
+        "routesReused": 114350,
+        "anchorMs": 934.6999924182892,
+        "routeMs": 548.5000035762787,
+        "tessellateMs": 4646.500015258789,
+        "meshMs": 1419.8000049591064,
+        "otherMs": 1885.0999779701233,
+        "chunkInPlace": 10296,
+        "chunkRebuilt": 2549
+       },
+       "refines": 492,
+       "refineMs": 5953.799998044968,
+       "refineMaxMs": 36.5
+      },
+      "edgeHit": {
+       "syncs": 129,
+       "setCalls": 154770,
+       "lastSyncMs": 44.299999713897705,
+       "maxSyncMs": 65.30000019073486,
+       "totalSyncMs": 3992.7000036239624,
+       "edges": 1266,
+       "segments": 68027,
+       "queries": 1,
+       "maxSliceMs": 9.799999952316284,
+       "lastSlices": 6
+      }
+     }
+    }
+   ],
+   "note": "Heap readings are not forced-GC measurements and do not measure GPU execution time."
+  }
+ }
+}

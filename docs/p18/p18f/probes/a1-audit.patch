@@ -1,0 +1,17 @@
+diff --git a/webview-ui/src/webgl/scene.ts b/webview-ui/src/webgl/scene.ts
+--- a/webview-ui/src/webgl/scene.ts
++++ b/webview-ui/src/webgl/scene.ts
+@@ -1047,2 +1047,13 @@
+           route = { key, geometry, commandCount: geometry.cmds.length, path: tessellateEdge(geometry.cmds, tessMode, motion ?? (perfFlags().E1 ? { fast: true } : undefined)), ...(rel !== undefined ? { rel, ax: se.x, ay: se.y } : {}) };
++          const audit = (globalThis as typeof globalThis & { __cogicA1Audit?: { edges: number; mismatch: number; startError: number; endError: number } }).__cogicA1Audit;
++          if (audit && this.trans && motion?.reuse && perfFlags().A1 && !perfFlags().E1) {
++            const reference = tessellateEdge(geometry.cmds, tessMode);
++            const actual = route.path;
++            const av = actual.part.vertices, bv = reference.part.vertices;
++            const bad = av.length !== bv.length || av.some((v, i) => !Object.is(v, bv[i])) || actual.angle !== reference.angle || actual.length !== reference.length;
++            audit.edges++; if (bad) audit.mismatch++;
++            const first = geometry.cmds[0], last = geometry.cmds.at(-1);
++            if (first && av.length) audit.startError = Math.max(audit.startError, Math.hypot(av[0] - first.p[first.p.length - 2], av[1] - first.p[first.p.length - 1]));
++            if (last && actual.end) audit.endError = Math.max(audit.endError, Math.hypot(actual.end.x - last.p[last.p.length - 2], actual.end.y - last.p[last.p.length - 1]));
++          }
+           timing.routeMs += tT - tR;

@@ -141,48 +141,21 @@ function stripIndices(points: number) {
  * `motion` (during a transition): fixed subdivision, so an edge's vertex count stays the same from frame to frame and
  * its chunk can be updated in place. Both modes pass through every command end point exactly (the anchors).
  */
-/**
- * P18-F options for motion mode (EXPERIMENT-PROTOCOL.md):
- *   - `reuse` (A1): the edge's previous strip; when the point count is unchanged its vertex array is rewritten instead
- *     of allocating a new one (a new Part object is still returned, so chunks see the change);
- *   - `segments` (B1): per-curve segment counts for this edge, fixed for the transition. When given (same curve count)
- *     they replace the fixed 12 / 6; `tolerance` (world units) fills them on first use from a chord-error bound.
- */
-export type MotionOptions = { reuse?: Part; segments?: number[]; tolerance?: number; /** P18-F E1: sqrt instead of Math.hypot in the strip loop (both modes) */ fast?: boolean };
-
-/** P18-F B1: segments so the chord error of a cubic stays within `tol` (|B''| <= 6 max second difference; error <= M/8n^2). */
-function cubicSegments(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number, tol: number, max: number) {
-  const m = 6 * Math.max(Math.hypot(ax - 2 * bx + cx, ay - 2 * by + cy), Math.hypot(bx - 2 * cx + dx, by - 2 * cy + dy));
-  const n = Math.ceil(Math.sqrt(m / (8 * Math.max(tol, 1e-3))));
-  return Math.min(max, Math.max(2, n));
-}
-
-export function tessellateEdge(commands: Cmd[], mode: "exact" | "motion" = "exact", motion?: MotionOptions) {
+export function tessellateEdge(commands: Cmd[], mode: "exact" | "motion" = "exact") {
   count = 0;
-  let curve = 0;
-  const segs = mode === "motion" ? motion?.segments : undefined;
   for (const { c, p } of commands) {
     const ex = p[p.length - 2], ey = p[p.length - 1];
     if (!count || c === "M" || c === "L") { push(ex, ey); continue; }
     const sx = scratch[count * 2 - 2], sy = scratch[count * 2 - 1];
     if (c === "C") {
       if (mode === "exact") sampleCurve(sx, sy, p[0], p[1], p[2], p[3], ex, ey, 0);
-      else {
-        let n = MOTION_CUBIC_SEGMENTS;
-        if (segs) { if (segs[curve] === undefined && motion?.tolerance) segs[curve] = cubicSegments(sx, sy, p[0], p[1], p[2], p[3], ex, ey, motion.tolerance, MOTION_CUBIC_SEGMENTS); n = segs[curve] ?? n; }
-        uniformCurve(sx, sy, p[0], p[1], p[2], p[3], ex, ey, n);
-      }
+      else uniformCurve(sx, sy, p[0], p[1], p[2], p[3], ex, ey, MOTION_CUBIC_SEGMENTS);
     } else {
       const b1x = sx + (p[0] - sx) * 2 / 3, b1y = sy + (p[1] - sy) * 2 / 3;
       const b2x = ex + (p[0] - ex) * 2 / 3, b2y = ey + (p[1] - ey) * 2 / 3;
       if (mode === "exact") sampleCurve(sx, sy, b1x, b1y, b2x, b2y, ex, ey, 0);
-      else {
-        let n = MOTION_QUAD_SEGMENTS;
-        if (segs) { if (segs[curve] === undefined && motion?.tolerance) segs[curve] = cubicSegments(sx, sy, b1x, b1y, b2x, b2y, ex, ey, motion.tolerance, MOTION_QUAD_SEGMENTS); n = segs[curve] ?? n; }
-        uniformCurve(sx, sy, b1x, b1y, b2x, b2y, ex, ey, n);
-      }
+      else uniformCurve(sx, sy, b1x, b1y, b2x, b2y, ex, ey, MOTION_QUAD_SEGMENTS);
     }
-    curve++;
   }
   // drop repeated points (exact mode only: motion mode keeps its fixed count; a zero-length segment draws nothing)
   let n = 0;
@@ -192,9 +165,7 @@ export function tessellateEdge(commands: Cmd[], mode: "exact" | "motion" = "exac
     scratch[n * 2 + 1] = scratch[i * 2 + 1];
     n++;
   }
-  const reuse = mode === "motion" ? motion?.reuse : undefined;
-  const fast = Boolean(motion?.fast);
-  const vertices = reuse && reuse.vertices.length === n * 2 * SHAPE ? reuse.vertices : new Float32Array(n * 2 * SHAPE);
+  const vertices = new Float32Array(n * 2 * SHAPE);
   let along = 0;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   let lx = 0, ly = 0; // the normal of the segment before the point
@@ -207,10 +178,10 @@ export function tessellateEdge(commands: Cmd[], mode: "exact" | "motion" = "exac
     let rx = 0, ry = 0;
     if (i + 1 < n) {
       const qx = scratch[i * 2 + 2], qy = scratch[i * 2 + 3];
-      const len = fast ? Math.sqrt((qx - px) * (qx - px) + (qy - py) * (qy - py)) : Math.hypot(qx - px, qy - py);
+      const len = Math.hypot(qx - px, qy - py);
       if (len > 0) { rx = (py - qy) / len; ry = (qx - px) / len; } else { rx = lx; ry = ly; }
     }
-    if (i > 0) { const ux = px - scratch[i * 2 - 2], uy = py - scratch[i * 2 - 1]; along += fast ? Math.sqrt(ux * ux + uy * uy) : Math.hypot(ux, uy); }
+    if (i > 0) along += Math.hypot(px - scratch[i * 2 - 2], py - scratch[i * 2 - 1]);
     const lX = i > 0 ? lx : rx, lY = i > 0 ? ly : ry;
     const rX = i + 1 < n ? rx : lX, rY = i + 1 < n ? ry : lY;
     const denom = 1 + lX * rX + lY * rY;

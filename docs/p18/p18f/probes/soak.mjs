@@ -1,6 +1,7 @@
 // FINAL: 30 File/Symbol round trips; live JS heap is not GC-controlled.
 export default async ({ f, page, sleep }) => {
-  await f.evaluate(() => { window.__cogicPerf = { A1: true, E1: true, C1: true, C2: true, C3: true }; });
+  const flags = process.env.FLAGS ? JSON.parse(process.env.FLAGS) : { A1: true, E1: true, C1: true, C2: true, C3: true };
+  await f.evaluate((value) => { window.__cogicPerf = value; }, flags);
   const sample = async (round) => f.evaluate((round) => ({
     round,
     heap: performance.memory ? { used: performance.memory.usedJSHeapSize, total: performance.memory.totalJSHeapSize } : null,
@@ -35,5 +36,5 @@ export default async ({ f, page, sleep }) => {
     if ([5, 10, 20, 30].includes(round)) { await sleep(1500); samples.push(await sample(round)); }
   }
   await f.evaluate(() => { window.__cogicPerf = undefined; });
-  return { samples, note: "Heap readings are not forced-GC measurements and do not measure GPU execution time." };
+  return { flags, samples, note: "Heap readings are not forced-GC measurements and do not measure GPU execution time." };
 };

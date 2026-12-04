@@ -1,0 +1,23 @@
+{
+ "file": "src/main.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "a1-frame-audit.mjs": {
+   "audit": {
+    "edges": 61946,
+    "mismatch": 0,
+    "startError": 0.00048828125,
+    "endError": 0
+   },
+   "rest": {
+    "motion": 0,
+    "exact": 1266,
+    "hitStale": 0,
+    "hitDirty": false,
+    "transition": false
+   }
+  }
+ }
+}

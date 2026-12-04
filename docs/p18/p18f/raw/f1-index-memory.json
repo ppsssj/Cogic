@@ -1,0 +1,210 @@
+﻿{
+  "note": "Offline V8 heap, preallocated tessellated route arrays excluded; sampled peak is a lower bound, not a browser or GPU allocation measurement.",
+  "routeVertexBytes": 3326064,
+  "before": {
+    "heap": 6965136,
+    "external": 4806008,
+    "arrayBuffers": 3539467,
+    "rss": 59420672
+  },
+  "samples": [
+    {
+      "round": 0,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 16143800,
+      "beforeGc": {
+        "heap": 16150464,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 63430656
+      },
+      "afterGc": {
+        "heap": 11601824,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 66838528
+      }
+    },
+    {
+      "round": 1,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 20129848,
+      "beforeGc": {
+        "heap": 19045544,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 71471104
+      },
+      "afterGc": {
+        "heap": 11603616,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 72269824
+      }
+    },
+    {
+      "round": 2,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 26142168,
+      "beforeGc": {
+        "heap": 26148832,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 77783040
+      },
+      "afterGc": {
+        "heap": 11604688,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 77856768
+      }
+    },
+    {
+      "round": 3,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 26417880,
+      "beforeGc": {
+        "heap": 26424544,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 84688896
+      },
+      "afterGc": {
+        "heap": 11606000,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 84783104
+      }
+    },
+    {
+      "round": 4,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 24176800,
+      "beforeGc": {
+        "heap": 24183496,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 84791296
+      },
+      "afterGc": {
+        "heap": 11606576,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 84799488
+      }
+    },
+    {
+      "round": 5,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 24178032,
+      "beforeGc": {
+        "heap": 24184696,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 84799488
+      },
+      "afterGc": {
+        "heap": 11607840,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 84799488
+      }
+    },
+    {
+      "round": 6,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 24180624,
+      "beforeGc": {
+        "heap": 24187192,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 84832256
+      },
+      "afterGc": {
+        "heap": 11610856,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 85864448
+      }
+    },
+    {
+      "round": 7,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 24172896,
+      "beforeGc": {
+        "heap": 24179464,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 85925888
+      },
+      "afterGc": {
+        "heap": 11611168,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 86323200
+      }
+    },
+    {
+      "round": 8,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 24173208,
+      "beforeGc": {
+        "heap": 24179776,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 86388736
+      },
+      "afterGc": {
+        "heap": 11611480,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 86388736
+      }
+    },
+    {
+      "round": 9,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 24173824,
+      "beforeGc": {
+        "heap": 24180392,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 86388736
+      },
+      "afterGc": {
+        "heap": 11612096,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 86392832
+      }
+    },
+    {
+      "round": 10,
+      "entries": 1266,
+      "segments": 68027,
+      "peakHeap": 24174232,
+      "beforeGc": {
+        "heap": 24180800,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 86392832
+      },
+      "afterGc": {
+        "heap": 11612504,
+        "external": 4806012,
+        "arrayBuffers": 3539467,
+        "rss": 86392832
+      }
+    }
+  ]
+}

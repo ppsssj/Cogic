@@ -47,13 +47,11 @@ declare global {
       /** P18-C1: geometry metrics of the drawn routes (for P18-C2 / C3). */
       metrics?: () => ReturnType<GraphScene["debugMetrics"]>;
       headerAt: (x: number, y: number) => string | null;
-      hitAt?: (x: number, y: number) => { type: string; id: string | null; others?: string[]; near?: Array<[string, number]> };
+      hitAt?: (x: number, y: number) => { type: string; id: string | null; others?: string[] };
       /** P17-G.1c: draw a frame now (a harness arms a frame fault, then asks for a frame). */
       requestRender?: () => void;
       /** P18-E: recent edge hit test times and candidate counts, and the index stats. */
       edgeHits?: (reset?: boolean) => ReturnType<GraphScene["debugEdgeHits"]>;
-      /** P18-F: route tessellation modes and hit index staleness. */
-      routeModes?: () => ReturnType<GraphScene["debugRouteModes"]>;
     };
   }
 }
@@ -117,7 +115,7 @@ export function PixiGraphCanvas(props: Props) {
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
-        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset) => s.debugEdgeHits(reset), routeModes: () => s.debugRouteModes() };
+        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset) => s.debugEdgeHits(reset) };
         setReady(true);
       })
       .catch((error) => {
