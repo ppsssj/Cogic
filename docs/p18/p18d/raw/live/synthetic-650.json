@@ -1,0 +1,659 @@
+{
+ "name": "synthetic-650",
+ "file": "src/main.ts",
+ "depth": "3",
+ "firstDrawMs": 1582,
+ "modes": {
+  "canonical": {
+   "status": {
+    "mode": "canonical",
+    "stats": null
+   },
+   "settleMs": 219,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 9,
+    "swap": {
+     "count": 0,
+     "last": null,
+     "maxRebuildMs": 0,
+     "maxRenderMs": 0,
+     "maxFrameMs": 0
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "labels": {
+      "now": {
+       "badges": 112,
+       "nodeCollisions": 9,
+       "overlaps": 14,
+       "hiddenSim": 14,
+       "offPath": 0,
+       "maxDist": 1
+      },
+      "old": {
+       "badges": 112,
+       "nodeCollisions": 14,
+       "overlaps": 128,
+       "hiddenSim": 72,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "coveredNow": 14,
+      "placement": {
+       "count": 112,
+       "ms": 5,
+       "passes": 2
+      },
+      "stable": {
+       "passesBefore": 2,
+       "passesAfter": 2,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 130,
+      "crossings": 1959,
+      "intersectingEdges": 9,
+      "intersections": 9,
+      "bends": 58,
+      "totalLength": 120765,
+      "overlapLength": 71927
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1524,
+      "h": 1206,
+      "area": 1837944
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 11,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5056008623922009,
+     "shot": "synthetic-650-symbol-canonical.png",
+     "positions": {
+      "folder:c:/dev/p13/p18-data/fixture-650/src": [
+       0,
+       0,
+       1524,
+       1206
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f0": [
+       600,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f1": [
+       1130,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f2": [
+       34,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f3": [
+       564,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f4": [
+       1094,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f5": [
+       34,
+       998,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f6": [
+       564,
+       998,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f7": [
+       1094,
+       998,
+       360,
+       174
+      ],
+      "file:c:/dev/p13/p18-data/fixture-650/src/main.ts:0": [
+       34,
+       122,
+       396,
+       342
+      ],
+      "function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264": [
+       62,
+       246,
+       260,
+       96
+      ]
+     }
+    },
+    "file": {
+     "labels": {
+      "now": {
+       "badges": 112,
+       "nodeCollisions": 14,
+       "overlaps": 21,
+       "hiddenSim": 19,
+       "offPath": 0,
+       "maxDist": 1
+      },
+      "old": {
+       "badges": 112,
+       "nodeCollisions": 20,
+       "overlaps": 168,
+       "hiddenSim": 81,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "coveredNow": 19,
+      "placement": {
+       "count": 112,
+       "ms": 3.799999952316284,
+       "passes": 4
+      },
+      "stable": {
+       "passesBefore": 4,
+       "passesAfter": 4,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 128,
+      "crossings": 2057,
+      "intersectingEdges": 26,
+      "intersections": 27,
+      "bends": 64,
+      "totalLength": 110425,
+      "overlapLength": 66283
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1040,
+      "area": 1547520
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "synthetic-650-file-canonical.png"
+    },
+    "folder": {
+     "labels": {
+      "now": {
+       "badges": 112,
+       "nodeCollisions": 14,
+       "overlaps": 21,
+       "hiddenSim": 19,
+       "offPath": 0,
+       "maxDist": 1
+      },
+      "old": {
+       "badges": 112,
+       "nodeCollisions": 20,
+       "overlaps": 168,
+       "hiddenSim": 81,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "coveredNow": 19,
+      "placement": {
+       "count": 112,
+       "ms": 2.4000000953674316,
+       "passes": 5
+      },
+      "stable": {
+       "passesBefore": 5,
+       "passesAfter": 5,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 128,
+      "crossings": 2057,
+      "intersectingEdges": 26,
+      "intersections": 27,
+      "bends": 64,
+      "totalLength": 110425,
+      "overlapLength": 66283
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1040,
+      "area": 1547520
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "canonical",
+      "stats": null
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "synthetic-650-folder-canonical.png"
+    }
+   }
+  },
+  "refined": {
+   "status": {
+    "mode": "refined",
+    "stats": {
+     "reuse": 59,
+     "samecard": 0,
+     "detour": 51,
+     "search": 18,
+     "fallback": 2,
+     "kept": 0,
+     "known": 130,
+     "queued": 0,
+     "batches": 1,
+     "guardRejected": 39,
+     "lostHitReduction": 84,
+     "nudgeApplied": 22,
+     "nudgeFailed": {
+      "no shared channel": 5,
+      "more crossings": 3
+     },
+     "refineMs": 29.200000047683716,
+     "maxEdgeMs": 1.7999999523162842,
+     "maxSliceMs": 8.400000095367432,
+     "batchMs": 147.90000009536743,
+     "createdAt": 33036.59999990463,
+     "settledAt": 33287.90000009537,
+     "obstacles": 19,
+     "batchSlices": 7,
+     "batchWorkMs": 46.09999990463257,
+     "maxStepMs": 1.2000000476837158,
+     "restarts": 0,
+     "slicesOver8": 2,
+     "slicesOver50": 0,
+     "pending": 0
+    }
+   },
+   "settleMs": 1508,
+   "perf": {
+    "longTasks": 0,
+    "longMax": 0,
+    "maxFrameGapMs": 14,
+    "swap": {
+     "count": 1,
+     "last": {
+      "rebuildMs": 9.700000047683716,
+      "renderMs": 0.5,
+      "frameMs": 10.799999952316284,
+      "edges": 130
+     },
+     "maxRebuildMs": 9.700000047683716,
+     "maxRenderMs": 0.5,
+     "maxFrameMs": 10.799999952316284
+    }
+   },
+   "profile": {
+    "aspect": 1.0200945626477542,
+    "revision": 1
+   },
+   "views": {
+    "symbol": {
+     "labels": {
+      "now": {
+       "badges": 112,
+       "nodeCollisions": 7,
+       "overlaps": 11,
+       "hiddenSim": 11,
+       "offPath": 0,
+       "maxDist": 0
+      },
+      "old": {
+       "badges": 112,
+       "nodeCollisions": 14,
+       "overlaps": 128,
+       "hiddenSim": 72,
+       "offPath": 25,
+       "maxDist": 410
+      },
+      "coveredNow": 11,
+      "placement": {
+       "count": 112,
+       "ms": 2.3000001907348633,
+       "passes": 9
+      },
+      "stable": {
+       "passesBefore": 9,
+       "passesAfter": 9,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 130,
+      "crossings": 1840,
+      "intersectingEdges": 4,
+      "intersections": 4,
+      "bends": 161,
+      "totalLength": 127260,
+      "overlapLength": 88319
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1524,
+      "h": 1206,
+      "area": 1837944
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 11,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 59,
+       "samecard": 0,
+       "detour": 51,
+       "search": 18,
+       "fallback": 2,
+       "kept": 0,
+       "known": 130,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 39,
+       "lostHitReduction": 84,
+       "nudgeApplied": 22,
+       "nudgeFailed": {
+        "no shared channel": 5,
+        "more crossings": 3
+       },
+       "refineMs": 29.200000047683716,
+       "maxEdgeMs": 1.7999999523162842,
+       "maxSliceMs": 8.400000095367432,
+       "batchMs": 147.90000009536743,
+       "createdAt": 33036.59999990463,
+       "settledAt": 33287.90000009537,
+       "obstacles": 19,
+       "batchSlices": 7,
+       "batchWorkMs": 46.09999990463257,
+       "maxStepMs": 1.2000000476837158,
+       "restarts": 0,
+       "slicesOver8": 2,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5056008623922009,
+     "shot": "synthetic-650-symbol-refined.png",
+     "positions": {
+      "folder:c:/dev/p13/p18-data/fixture-650/src": [
+       0,
+       0,
+       1524,
+       1206
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f0": [
+       600,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f1": [
+       1130,
+       122,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f2": [
+       34,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f3": [
+       564,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f4": [
+       1094,
+       644,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f5": [
+       34,
+       998,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f6": [
+       564,
+       998,
+       360,
+       174
+      ],
+      "folder:c:/dev/p13/p18-data/fixture-650/src/f7": [
+       1094,
+       998,
+       360,
+       174
+      ],
+      "file:c:/dev/p13/p18-data/fixture-650/src/main.ts:0": [
+       34,
+       122,
+       396,
+       342
+      ],
+      "function:c:/dev/p13/p18-data/fixture-650/src/main.ts:264": [
+       62,
+       246,
+       260,
+       96
+      ]
+     }
+    },
+    "file": {
+     "labels": {
+      "now": {
+       "badges": 112,
+       "nodeCollisions": 12,
+       "overlaps": 15,
+       "hiddenSim": 14,
+       "offPath": 0,
+       "maxDist": 1
+      },
+      "old": {
+       "badges": 112,
+       "nodeCollisions": 20,
+       "overlaps": 168,
+       "hiddenSim": 81,
+       "offPath": 27,
+       "maxDist": 267
+      },
+      "coveredNow": 14,
+      "placement": {
+       "count": 112,
+       "ms": 2.1000001430511475,
+       "passes": 12
+      },
+      "stable": {
+       "passesBefore": 12,
+       "passesAfter": 12,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 128,
+      "crossings": 2027,
+      "intersectingEdges": 15,
+      "intersections": 16,
+      "bends": 144,
+      "totalLength": 116094,
+      "overlapLength": 81768
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1040,
+      "area": 1547520
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 57,
+       "samecard": 0,
+       "detour": 51,
+       "search": 20,
+       "fallback": 0,
+       "kept": 0,
+       "known": 128,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 40,
+       "lostHitReduction": 98,
+       "nudgeApplied": 23,
+       "nudgeFailed": {
+        "no shared channel": 6,
+        "more crossings": 2
+       },
+       "refineMs": 52.39999985694885,
+       "maxEdgeMs": 3.6999998092651367,
+       "maxSliceMs": 9.599999904632568,
+       "batchMs": 225.29999995231628,
+       "createdAt": 42802.59999990463,
+       "settledAt": 43429.200000047684,
+       "obstacles": 19,
+       "batchSlices": 10,
+       "batchWorkMs": 72.80000042915344,
+       "maxStepMs": 0.6000001430511475,
+       "restarts": 0,
+       "slicesOver8": 12,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "synthetic-650-file-refined.png"
+    },
+    "folder": {
+     "labels": {
+      "now": {
+       "badges": 112,
+       "nodeCollisions": 12,
+       "overlaps": 15,
+       "hiddenSim": 14,
+       "offPath": 0,
+       "maxDist": 1
+      },
+      "old": {
+       "badges": 112,
+       "nodeCollisions": 20,
+       "overlaps": 168,
+       "hiddenSim": 81,
+       "offPath": 27,
+       "maxDist": 267
+      },
+      "coveredNow": 14,
+      "placement": {
+       "count": 112,
+       "ms": 1.2000000476837158,
+       "passes": 14
+      },
+      "stable": {
+       "passesBefore": 14,
+       "passesAfter": 14,
+       "samePositions": true
+      }
+     },
+     "metrics": {
+      "edges": 128,
+      "crossings": 2027,
+      "intersectingEdges": 15,
+      "intersections": 16,
+      "bends": 144,
+      "totalLength": 116094,
+      "overlapLength": 81768
+     },
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1040,
+      "area": 1547520
+     },
+     "overlaps": 0,
+     "containment": 0,
+     "boxes": 10,
+     "routing": {
+      "mode": "refined",
+      "stats": {
+       "reuse": 0,
+       "samecard": 0,
+       "detour": 0,
+       "search": 0,
+       "fallback": 0,
+       "kept": 128,
+       "known": 128,
+       "queued": 0,
+       "batches": 1,
+       "guardRejected": 40,
+       "lostHitReduction": 98,
+       "nudgeApplied": 23,
+       "nudgeFailed": {
+        "no shared channel": 6,
+        "more crossings": 2
+       },
+       "refineMs": 0,
+       "maxEdgeMs": 0,
+       "maxSliceMs": 8,
+       "batchMs": 107,
+       "createdAt": 50178.299999952316,
+       "settledAt": 50308.09999990463,
+       "obstacles": 19,
+       "batchSlices": 5,
+       "batchWorkMs": 37.99999976158142,
+       "maxStepMs": 0.20000004768371582,
+       "restarts": 0,
+       "slicesOver8": 0,
+       "slicesOver50": 0,
+       "pending": 0
+      }
+     },
+     "fitZoom": 0.5178331413210445,
+     "shot": "synthetic-650-folder-refined.png"
+    }
+   }
+  }
+ }
+}

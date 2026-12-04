@@ -1,0 +1,127 @@
+{
+ "file": "src/Scene.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "density.mjs": {
+   "symbol": {
+    "fit": {
+     "zoom": 0.225,
+     "textPx": 2.3,
+     "inView": 47,
+     "D0": {
+      "drawn": 47,
+      "ink": 0.0052,
+      "illegible": 47
+     },
+     "D2": {
+      "drawn": 0,
+      "ink": 0,
+      "illegible": 0,
+      "zoomHidden": 47
+     },
+     "sameAsD0": false,
+     "passes": 5
+    },
+    "near": {
+     "zoom": 0.853,
+     "textPx": 8.5,
+     "inView": 14,
+     "D0": {
+      "drawn": 14,
+      "ink": 0.0235,
+      "illegible": 0
+     },
+     "D2": {
+      "drawn": 14,
+      "ink": 0.0235,
+      "illegible": 0,
+      "zoomHidden": 0
+     },
+     "sameAsD0": true,
+     "passes": 5
+    },
+    "passStable": true
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.305,
+     "textPx": 3,
+     "inView": 45,
+     "D0": {
+      "drawn": 45,
+      "ink": 0.009,
+      "illegible": 45
+     },
+     "D2": {
+      "drawn": 0,
+      "ink": 0,
+      "illegible": 0,
+      "zoomHidden": 45
+     },
+     "sameAsD0": false,
+     "passes": 7
+    },
+    "near": {
+     "zoom": 0.827,
+     "textPx": 8.3,
+     "inView": 17,
+     "D0": {
+      "drawn": 17,
+      "ink": 0.0263,
+      "illegible": 0
+     },
+     "D2": {
+      "drawn": 17,
+      "ink": 0.0263,
+      "illegible": 0,
+      "zoomHidden": 0
+     },
+     "sameAsD0": true,
+     "passes": 7
+    },
+    "passStable": true
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.785,
+     "textPx": 7.9,
+     "inView": 11,
+     "D0": {
+      "drawn": 11,
+      "ink": 0.0144,
+      "illegible": 0
+     },
+     "D2": {
+      "drawn": 11,
+      "ink": 0.0144,
+      "illegible": 0,
+      "zoomHidden": 0
+     },
+     "sameAsD0": true,
+     "passes": 9
+    },
+    "near": {
+     "zoom": 0.785,
+     "textPx": 7.9,
+     "inView": 11,
+     "D0": {
+      "drawn": 11,
+      "ink": 0.0144,
+      "illegible": 0
+     },
+     "D2": {
+      "drawn": 11,
+      "ink": 0.0144,
+      "illegible": 0,
+      "zoomHidden": 0
+     },
+     "sameAsD0": true,
+     "passes": 9
+    },
+    "passStable": true
+   }
+  }
+ }
+}

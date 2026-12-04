@@ -8,7 +8,8 @@ import {
 } from "reactflow";
 import type { GraphEdgeKind } from "../../../src/shared/protocol";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
-import { useRoutedPath, type EdgePortData } from "./routedEdge";
+import { useLabelPoint, useRoutedPath, type EdgePortData } from "./routedEdge";
+import { labelPairKey } from "../../../src/shared/edgeLabel";
 
 /** What the canvas hands to the Inspector when an aggregated edge is selected. */
 export type AggregateSelection = {
@@ -149,12 +150,15 @@ ${focusText.trim()}` : ""}`}
 /** Same path as a control edge (P18-B shared route), plus the badge. */
 export function AggregateEdge(props: EdgeProps<EdgePortData & { aggregate?: AggregateEdgeData }>) {
   const { id, markerEnd, style, data } = props;
-  const { d: path, labelX, labelY } = useRoutedPath(props, "bezier");
+  const { d: path } = useRoutedPath(props, "bezier");
+  // P18-D: the badge on the drawn route (src/shared/edgeLabel.ts), sized by "<kind> ×<count>"
+  const agg = data?.aggregate;
+  const at = useLabelPoint(id, path, agg ? `${agg.kind} ×${agg.members.length}` : null, data?.labelSlot, agg?.members.length ?? 1, labelPairKey(props.source, props.target));
 
   return (
     <>
       <BaseEdge id={id} path={path} markerEnd={markerEnd} style={style} />
-      {data?.aggregate ? <AggregateBadge data={data.aggregate} x={labelX} y={labelY} /> : null}
+      {agg && at ? <AggregateBadge data={agg} x={at.x} y={at.y} /> : null}
     </>
   );
 }

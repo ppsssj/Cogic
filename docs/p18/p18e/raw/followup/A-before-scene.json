@@ -1,0 +1,1221 @@
+{
+ "file": "src/app/checkout.ts",
+ "mode": "canonical",
+ "view": "folder",
+ "zoomSteps": 0,
+ "probes": {
+  "scene-dump.mjs": {
+   "zoom": 0.5178331413210445,
+   "nodes": [
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src",
+     "kind": "folder",
+     "collapsed": false,
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1488,
+      "h": 1038
+     },
+     "header": {
+      "x": 15,
+      "y": 13,
+      "w": 143,
+      "h": 47
+     },
+     "rows": []
+    },
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "kind": "folder",
+     "collapsed": true,
+     "rect": {
+      "x": 34,
+      "y": 122,
+      "w": 360,
+      "h": 174
+     },
+     "header": {
+      "x": 49,
+      "y": 135,
+      "w": 148,
+      "h": 47
+     },
+     "rows": []
+    },
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart",
+     "kind": "folder",
+     "collapsed": true,
+     "rect": {
+      "x": 564,
+      "y": 122,
+      "w": 360,
+      "h": 174
+     },
+     "header": {
+      "x": 579,
+      "y": 135,
+      "w": 148,
+      "h": 47
+     },
+     "rows": []
+    },
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory",
+     "kind": "folder",
+     "collapsed": true,
+     "rect": {
+      "x": 1094,
+      "y": 122,
+      "w": 360,
+      "h": 174
+     },
+     "header": {
+      "x": 1109,
+      "y": 135,
+      "w": 168,
+      "h": 47
+     },
+     "rows": []
+    },
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications",
+     "kind": "folder",
+     "collapsed": true,
+     "rect": {
+      "x": 34,
+      "y": 476,
+      "w": 360,
+      "h": 174
+     },
+     "header": {
+      "x": 49,
+      "y": 489,
+      "w": 181,
+      "h": 47
+     },
+     "rows": []
+    },
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders",
+     "kind": "folder",
+     "collapsed": true,
+     "rect": {
+      "x": 564,
+      "y": 476,
+      "w": 360,
+      "h": 174
+     },
+     "header": {
+      "x": 579,
+      "y": 489,
+      "w": 164,
+      "h": 47
+     },
+     "rows": []
+    },
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments",
+     "kind": "folder",
+     "collapsed": true,
+     "rect": {
+      "x": 1094,
+      "y": 476,
+      "w": 360,
+      "h": 174
+     },
+     "header": {
+      "x": 1109,
+      "y": 489,
+      "w": 174,
+      "h": 47
+     },
+     "rows": []
+    },
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing",
+     "kind": "folder",
+     "collapsed": true,
+     "rect": {
+      "x": 34,
+      "y": 830,
+      "w": 360,
+      "h": 174
+     },
+     "header": {
+      "x": 49,
+      "y": 843,
+      "w": 166,
+      "h": 47
+     },
+     "rows": []
+    },
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt",
+     "kind": "folder",
+     "collapsed": true,
+     "rect": {
+      "x": 564,
+      "y": 830,
+      "w": 360,
+      "h": 174
+     },
+     "header": {
+      "x": 579,
+      "y": 843,
+      "w": 157,
+      "h": 47
+     },
+     "rows": []
+    },
+    {
+     "id": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping",
+     "kind": "folder",
+     "collapsed": true,
+     "rect": {
+      "x": 1094,
+      "y": 830,
+      "w": 360,
+      "h": 174
+     },
+     "header": {
+      "x": 1109,
+      "y": 843,
+      "w": 169,
+      "h": 47
+     },
+     "rows": []
+    }
+   ],
+   "routes": [
+    {
+     "id": "calls:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        140.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        744,
+        140.5,
+        744,
+        158.5,
+        1091,
+        158.5
+       ]
+      }
+     ],
+     "labelX": 744,
+     "labelY": 149.5
+    },
+    {
+     "id": "dataflow:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93@@items <- cart.items@@arg#0",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        214,
+        299
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        314
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        214,
+        329,
+        229,
+        329
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        726,
+        329
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        744,
+        329,
+        744,
+        311
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        744,
+        107
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        744,
+        89,
+        762,
+        89
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        1259,
+        89
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        1274,
+        89,
+        1274,
+        104
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        1274,
+        119
+       ]
+      }
+     ],
+     "labelX": 744,
+     "labelY": 209
+    },
+    {
+     "id": "calls:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:100@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        158.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        744,
+        158.5,
+        744,
+        503.5,
+        1091,
+        503.5
+       ]
+      }
+     ],
+     "labelX": 744,
+     "labelY": 331
+    },
+    {
+     "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments\",\"out-dataflow\",\"in-dataflow\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        214,
+        299
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        329
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        368
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        214,
+        386,
+        232,
+        386
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        1256,
+        386
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        1274,
+        386,
+        1274,
+        404
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        1274,
+        443
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        1274,
+        473
+       ]
+      }
+     ],
+     "labelX": 744,
+     "labelY": 386
+    },
+    {
+     "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        140.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        479,
+        140.5,
+        479,
+        499,
+        561,
+        499
+       ]
+      }
+     ],
+     "labelX": 479,
+     "labelY": 319.75
+    },
+    {
+     "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-dataflow\",\"in-dataflow\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        214,
+        299
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        329
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        368
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        214,
+        386,
+        232,
+        386
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        726,
+        386
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        744,
+        386,
+        744,
+        404
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        744,
+        443
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        744,
+        473
+       ]
+      }
+     ],
+     "labelX": 479,
+     "labelY": 386
+    },
+    {
+     "id": "calls:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:108@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        149.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        516.5695404356812,
+        149.5,
+        -88.5695404356812,
+        512.5,
+        31,
+        512.5
+       ]
+      }
+     ],
+     "labelX": 214.00000000000003,
+     "labelY": 331
+    },
+    {
+     "id": "dataflow:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:729->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:108@@order <- order@@arg#0",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        214,
+        299
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        329
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        386
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        386
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        443
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        473
+       ]
+      }
+     ],
+     "labelX": 214,
+     "labelY": 386
+    },
+    {
+     "id": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing\",\"out-control\",\"in-control\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        176.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        516.5695404356812,
+        176.5,
+        -88.5695404356812,
+        866.5,
+        31,
+        866.5
+       ]
+      }
+     ],
+     "labelX": 214.00000000000003,
+     "labelY": 521.5
+    },
+    {
+     "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing\",\"out-dataflow\",\"in-dataflow\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        214,
+        299
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        329
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        563
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        563
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        797
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        827
+       ]
+      }
+     ],
+     "labelX": 214,
+     "labelY": 563
+    },
+    {
+     "id": "calls:method:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1073->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping/shipping.ts:109@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        176.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        744,
+        176.5,
+        744,
+        866.5,
+        1091,
+        866.5
+       ]
+      }
+     ],
+     "labelX": 744,
+     "labelY": 521.5
+    },
+    {
+     "id": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"out-dataflow\",\"in-dataflow\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        214,
+        299
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        329
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        545
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        214,
+        563,
+        232,
+        563
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        1256,
+        563
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        1274,
+        563,
+        1274,
+        581
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        1274,
+        797
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        1274,
+        827
+       ]
+      }
+     ],
+     "labelX": 744,
+     "labelY": 563
+    },
+    {
+     "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/orderRepository.ts:41@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        158.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        479,
+        158.5,
+        479,
+        517,
+        561,
+        517
+       ]
+      }
+     ],
+     "labelX": 479,
+     "labelY": 337.75
+    },
+    {
+     "id": "constructs:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:1376->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        167.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        744,
+        167.5,
+        744,
+        512.5,
+        1091,
+        512.5
+       ]
+      }
+     ],
+     "labelX": 744,
+     "labelY": 340
+    },
+    {
+     "id": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        149.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        479,
+        149.5,
+        479,
+        508,
+        561,
+        508
+       ]
+      }
+     ],
+     "labelX": 479,
+     "labelY": 328.75
+    },
+    {
+     "id": "references:class:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:574->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments/paymentGateway.ts:67@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        167.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        744,
+        167.5,
+        744,
+        521.5,
+        1091,
+        521.5
+       ]
+      }
+     ],
+     "labelX": 744,
+     "labelY": 344.5
+    },
+    {
+     "id": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        140.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        479,
+        140.5,
+        479,
+        140.5,
+        561,
+        140.5
+       ]
+      }
+     ],
+     "labelX": 479,
+     "labelY": 140.5
+    },
+    {
+     "id": "references:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory/stock.ts:93->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:0@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/inventory",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        1457,
+        158.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        1644.082869338697,
+        158.5,
+        373.91713066130296,
+        149.5,
+        561,
+        149.5
+       ]
+      }
+     ],
+     "labelX": 1009,
+     "labelY": 154
+    },
+    {
+     "id": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        927,
+        512.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        1046.5695404356811,
+        512.5,
+        441.43045956431877,
+        158.5,
+        561,
+        158.5
+       ]
+      }
+     ],
+     "labelX": 744,
+     "labelY": 335.5
+    },
+    {
+     "id": "calls:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:108->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt/formatReceipt.ts:95@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        517
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        479,
+        517,
+        479,
+        866.5,
+        561,
+        866.5
+       ]
+      }
+     ],
+     "labelX": 479,
+     "labelY": 691.75
+    },
+    {
+     "id": "dataflow:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:108->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt/formatReceipt.ts:95@@order <- order@@arg#0",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/receipt",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        214,
+        653
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        683
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        214,
+        722
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        214,
+        740,
+        232,
+        740
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        726,
+        740
+       ]
+      },
+      {
+       "c": "Q",
+       "p": [
+        744,
+        740,
+        744,
+        758
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        744,
+        797
+       ]
+      },
+      {
+       "c": "L",
+       "p": [
+        744,
+        827
+       ]
+      }
+     ],
+     "labelX": 479,
+     "labelY": 740
+    },
+    {
+     "id": "references:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications/mailer.ts:108->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders/order.ts:45@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/notifications",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        508
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        479,
+        508,
+        479,
+        526,
+        561,
+        526
+       ]
+      }
+     ],
+     "labelX": 479,
+     "labelY": 517
+    },
+    {
+     "id": "references:function:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing/subtotal.ts:49->external:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart/cart.ts:0@@@@",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        397,
+        866.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        479,
+        866.5,
+        479,
+        176.5,
+        561,
+        176.5
+       ]
+      }
+     ],
+     "labelX": 479,
+     "labelY": 521.5
+    },
+    {
+     "id": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart",
+     "cmds": [
+      {
+       "c": "M",
+       "p": [
+        1457,
+        866.5
+       ]
+      },
+      {
+       "c": "C",
+       "p": [
+        1644.082869338697,
+        866.5,
+        373.91713066130296,
+        167.5,
+        561,
+        167.5
+       ]
+      }
+     ],
+     "labelX": 1009,
+     "labelY": 517
+    }
+   ],
+   "labels": [
+    {
+     "edgeId": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/payments\",\"out-dataflow\",\"in-dataflow\"]",
+     "x": 744.0000000000001,
+     "y": 386,
+     "w": 78.478515625,
+     "h": 20,
+     "badge": true,
+     "count": 2,
+     "covered": false
+    },
+    {
+     "edgeId": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+     "x": 478.9999999999999,
+     "y": 319.74999999999994,
+     "w": 61.984375,
+     "h": 20,
+     "badge": true,
+     "count": 2,
+     "covered": false
+    },
+    {
+     "edgeId": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-dataflow\",\"in-dataflow\"]",
+     "x": 382.3520876949341,
+     "y": 386,
+     "w": 78.478515625,
+     "h": 20,
+     "badge": true,
+     "count": 4,
+     "covered": false
+    },
+    {
+     "edgeId": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing\",\"out-control\",\"in-control\"]",
+     "x": 353.1660549786192,
+     "y": 317.5102151307095,
+     "w": 61.984375,
+     "h": 20,
+     "badge": true,
+     "count": 3,
+     "covered": false
+    },
+    {
+     "edgeId": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/pricing\",\"out-dataflow\",\"in-dataflow\"]",
+     "x": 214,
+     "y": 436.28,
+     "w": 78.478515625,
+     "h": 20,
+     "badge": true,
+     "count": 5,
+     "covered": false
+    },
+    {
+     "edgeId": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"out-dataflow\",\"in-dataflow\"]",
+     "x": 744.0000000000002,
+     "y": 563,
+     "w": 78.478515625,
+     "h": 20,
+     "badge": true,
+     "count": 2,
+     "covered": false
+    },
+    {
+     "edgeId": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+     "x": 492.23414897523793,
+     "y": 384.90082751709383,
+     "w": 89.474609375,
+     "h": 20,
+     "badge": true,
+     "count": 3,
+     "covered": false
+    },
+    {
+     "edgeId": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+     "x": 479,
+     "y": 140.5,
+     "w": 89.474609375,
+     "h": 20,
+     "badge": true,
+     "count": 3,
+     "covered": false
+    },
+    {
+     "edgeId": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+     "x": 744,
+     "y": 335.5,
+     "w": 89.474609375,
+     "h": 20,
+     "badge": true,
+     "count": 2,
+     "covered": false
+    },
+    {
+     "edgeId": "aggregate:[\"references\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/cart\",\"out-control\",\"in-control\"]",
+     "x": 1009,
+     "y": 517,
+     "w": 89.474609375,
+     "h": 20,
+     "badge": true,
+     "count": 2,
+     "covered": false
+    }
+   ]
+  }
+ }
+}

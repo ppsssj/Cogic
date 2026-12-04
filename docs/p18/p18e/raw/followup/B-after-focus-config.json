@@ -1,0 +1,19 @@
+{
+ "file": "src/node/server/index.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 0,
+ "probes": {
+  "focus-config.mjs": {
+   "target": "file:c:/dev/p11/projects/vite/packages/vite/src/node/config.ts:0",
+   "badges": 72,
+   "related": 72,
+   "relatedDim": [],
+   "relatedMuted": 0,
+   "alphaOfRelated": [
+    1
+   ],
+   "alphaOfContext": []
+  }
+ }
+}

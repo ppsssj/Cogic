@@ -1,0 +1,18 @@
+{
+ "file": "src/node/server/index.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 0,
+ "probes": {
+  "focus-overview.mjs": {
+   "zoom": 0.442,
+   "badges": 72,
+   "related": 72,
+   "relatedZoomHidden": 0,
+   "relatedDrawn": 69,
+   "relatedDeclutterHidden": 3,
+   "context": 0,
+   "contextDrawn": 0
+  }
+ }
+}

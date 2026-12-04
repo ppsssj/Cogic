@@ -1,0 +1,19 @@
+{
+ "file": "src/app/checkout.ts",
+ "mode": "canonical",
+ "view": "folder",
+ "zoomSteps": 3,
+ "probes": {
+  "labels-in-nodes.mjs": {
+   "labels": 10,
+   "inNodes": 0,
+   "zoom": 1.4049893608239017,
+   "bad": [],
+   "stats": {
+    "count": 10,
+    "ms": 1.0999999046325684,
+    "passes": 4
+   }
+  }
+ }
+}

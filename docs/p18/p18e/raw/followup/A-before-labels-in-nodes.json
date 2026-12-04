@@ -1,0 +1,36 @@
+{
+ "file": "src/app/checkout.ts",
+ "mode": "canonical",
+ "view": "folder",
+ "zoomSteps": 3,
+ "probes": {
+  "labels-in-nodes.mjs": {
+   "labels": 10,
+   "inNodes": 1,
+   "zoom": 1.4049893608239017,
+   "bad": [
+    {
+     "edgeId": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping\",\"out-dataflow\",\"in-dataflow\"]",
+     "badge": true,
+     "count": 2,
+     "at": [
+      744,
+      563
+     ],
+     "hits": [
+      "group:folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders"
+     ],
+     "source": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app",
+     "target": "folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/shipping",
+     "routeLen": 1567,
+     "cmds": "M214,299 L214,329 L214,545 Q214,563,232,563 L1256,563 Q1274,563,1274,581 L1274,797 L1274,827"
+    }
+   ],
+   "stats": {
+    "count": 10,
+    "ms": 0.2999999523162842,
+    "passes": 4
+   }
+  }
+ }
+}

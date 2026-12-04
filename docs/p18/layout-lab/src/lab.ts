@@ -480,7 +480,7 @@ export function boxCenters(boxes: Map<string, LayoutBox>): Centers { const m: Ce
 const ROW_LEFT = 42, ROW_RIGHT = 13, HANDLE = 4, CARD_GAP_LEFT = 14;
 const GROUP_HEADER_W = 220, GROUP_HEADER_H = 46;
 
-export type Drawn = { id: string; source: string; target: string; kind: Kind; sourceHandle: string; targetHandle: string; members: string[]; cmds: Cmd[] };
+export type Drawn = { id: string; source: string; target: string; kind: Kind; sourceHandle: string; targetHandle: string; members: string[]; cmds: Cmd[]; /** P18-D: the route function's label point (before P18-D the drawn label / badge point) */ labelX?: number; labelY?: number };
 
 /** P18-C3C Phase 3: `twoCol` = class cards drawn with two member columns (declaration order: left column top-down, then
  * right); a left-column row's relations use its LEFT border, a right-column row's its RIGHT border (in and out). */
@@ -559,7 +559,7 @@ export function drawnRoutes(graph: GraphPayload, boxes: Map<string, LayoutBox>, 
         r = { ...r, cmds: [{ c: "M", p: [pts[0].x, pts[0].y] }, ...pts.slice(1).map((p) => ({ c: "L", p: [p.x, p.y] }))] as Cmd[] };
       }
     }
-    out.push({ id: e.id, source: e.source, target: e.target, kind: e.kind, sourceHandle: sHandle, targetHandle: tHandle, members: e.members.map((m) => m.id), cmds: r.cmds });
+    out.push({ id: e.id, source: e.source, target: e.target, kind: e.kind, sourceHandle: sHandle, targetHandle: tHandle, members: e.members.map((m) => m.id), cmds: r.cmds, labelX: r.labelX, labelY: r.labelY });
   });
   return out;
 }

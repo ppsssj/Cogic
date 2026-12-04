@@ -1,3 +1,40 @@
+# P18-D — edge labels, aggregation badges and semantic readability (handoff)
+
+**Branch:** `feat/p18d-edge-labels` from #97 `7926e64` (product base). Draft PR onto
+`feat/p18c3c-congestion-geometry`. #93, #98 and #99 are not included.
+- **Research conclusion of #99:** the orientation track is closed, and port sides stay on the product policy.
+- **Default:** `canonical`; `refined` is opt-in.
+
+## Verdict: LABELS_READY (user visual review pending)
+
+**Change**
+- Badges and labels sit on the route actually drawn (`src/shared/edgeLabel.ts`): by arc length, exactly on the
+  curve, slotted among siblings, clear of ends and obstacles.
+- One pass per state in WebGL and in the React Flow export; per node pair in interactive React Flow.
+
+**Results (live, 42 views)**
+
+| metric | before → after |
+|---|---|
+| node collisions | 910 → 182 |
+| badge overlaps | 2,042 → 168 |
+| declutter-hidden | 1,346 → 171 |
+| off-route badges under refined | 830 → 13 (coarse check), 0 on fine re-check |
+
+- Positions are stable under zoom / pan.
+- A pass costs ≤ 8.4 ms.
+
+**E2E:** aggregate-inspector 24/25 (#97: 18/19); the rest are as on #97.
+
+**Open items**
+- Badge scale differs between React Flow and WebGL; this causes the remaining aggregate-inspector failure.
+- Carried from C3C: the E2E suite updates, the 650-node transition p95, the swap-frame GPU raster, edge hit testing
+  (P18-E).
+
+Docs: `docs/p18/p18d/REPORT.md`.
+
+---
+
 # P18-C3C — routing congestion reduction and adaptive class geometry (handoff)
 
 **Branch and base:** `feat/p18c3c-congestion-geometry` from #96 (`176fe6f`). Draft PR onto
