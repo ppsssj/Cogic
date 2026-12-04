@@ -177,7 +177,7 @@ export type SceneStats = {
   /** P18-C3C: frames that drew a refiner swap (its final routes): CPU edge rebuild (route keys, tessellation, mesh upload), render submit, whole frame */
   swap: { count: number; last: { rebuildMs: number; renderMs: number; frameMs: number; edges: number } | null; maxRebuildMs: number; maxRenderMs: number; maxFrameMs: number };
   /** P18-E: the edge hit index (syncs, cost) and queries; `recent`: the last query times (ms) and candidate counts */
-  edgeHit: { syncs: number; setCalls: number; lastSyncMs: number; maxSyncMs: number; totalSyncMs: number; edges: number; segments: number; queries: number; recent?: { ms: number[]; candidates: number[] } };
+  edgeHit: { syncs: number; setCalls: number; lastSyncMs: number; maxSyncMs: number; totalSyncMs: number; edges: number; segments: number; queries: number; maxSliceMs?: number; lastSlices?: number; recent?: { ms: number[]; candidates: number[] } };
   /** P18-D: the last label placement pass (labelled edges, ms) and how many passes ran */
   labelPlacement?: { count: number; ms: number; passes: number };
 };
@@ -277,6 +277,9 @@ export class GraphScene {
   private edgeHit = new EdgeHitIndex();
   private hitDirty = true;
   private hitSyncTimer = 0;
+  /** P18-E: where an interrupted (time-sliced) index sync goes on, and the work of the current full sync */
+  private hitCursor = 0;
+  private hitSyncWork = { ms: 0, slices: 0 };
   private edgeHighlight = new Graphics();
   private hitSamples: number[] = [];
   private hitCandidates: number[] = [];
@@ -1870,7 +1873,7 @@ export class GraphScene {
   /** P18-E: the edge under a world point (the hit index over the drawn centrelines), or null. None during a transition. */
   private edgeAt(x: number, y: number): Hit | null {
     if (this.trans || !this.edges.length) return null;
-    this.syncHitIndex();
+    this.syncHitIndex(true);
     const t0 = performance.now();
     const q = this.edgeHit.query(x, y, EDGE_HIT_TOLERANCE_PX / this.vp.zoom, AMBIGUOUS_PX / this.vp.zoom, (id) => this.edgeById.has(id));
     const ms = performance.now() - t0;
@@ -1885,31 +1888,50 @@ export class GraphScene {
 
   private markHitDirty() {
     this.hitDirty = true;
+    this.hitCursor = 0;
+    this.hitSyncWork = { ms: 0, slices: 0 };
     window.clearTimeout(this.hitSyncTimer);
     // built at rest, off the pointer path; a query before then syncs on demand
     this.hitSyncTimer = window.setTimeout(() => this.syncHitIndex(), 60);
     if (this.hover?.kind === "edge") this.setEdgeHover(null);
   }
 
-  /** P18-E: brings the hit index to the drawn routes, edge by edge (only edges whose route key changed are re-indexed). */
-  private syncHitIndex() {
+  /**
+   * P18-E: brings the hit index to the drawn routes, edge by edge (only edges whose route key changed are re-indexed).
+   * At rest it runs in idle slices of at most ~8 ms; a pointer query (`force`) finishes it at once.
+   */
+  private syncHitIndex(force = false) {
     if (!this.hitDirty || this.trans) return;
     const t0 = performance.now();
     let sets = 0;
-    const seen = new Set<string>();
-    for (const e of this.edges) {
+    const edges = this.edges;
+    let i = this.hitCursor;
+    for (; i < edges.length; i++) {
+      const e = edges[i];
       const r = this.routes.get(e.id);
       const part = r?.path.part;
-      if (!r || !part || !part.vertices.length) continue;
-      seen.add(e.id);
-      if (this.edgeHit.set(e.id, r.key, { data: part.vertices, stride: 12, count: part.vertices.length / 12 })) sets++;
+      if (r && part && part.vertices.length && this.edgeHit.set(e.id, r.key, { data: part.vertices, stride: 12, count: part.vertices.length / 12 })) sets++;
+      if (!force && (i & 15) === 15 && performance.now() - t0 > 8) { i++; break; }
     }
-    for (const id of [...this.edgeHit.ids()]) if (!seen.has(id)) this.edgeHit.delete(id);
-    this.hitDirty = false;
-    const ms = performance.now() - t0;
     const st = this.stats.edgeHit;
-    st.syncs++; st.setCalls += sets; st.lastSyncMs = ms; st.maxSyncMs = Math.max(st.maxSyncMs, ms); st.totalSyncMs += ms;
+    const slice = performance.now() - t0;
+    this.hitSyncWork.ms += slice; this.hitSyncWork.slices++;
+    st.setCalls += sets; st.maxSliceMs = Math.max(st.maxSliceMs ?? 0, slice);
+    if (i < edges.length) {
+      this.hitCursor = i;
+      window.clearTimeout(this.hitSyncTimer);
+      this.hitSyncTimer = window.setTimeout(() => this.syncHitIndex(), 0);
+      return;
+    }
+    const live = new Set(edges.map((e) => e.id));
+    for (const id of [...this.edgeHit.ids()]) if (!live.has(id)) this.edgeHit.delete(id);
+    this.hitDirty = false;
+    this.hitCursor = 0;
+    const ms = this.hitSyncWork.ms + (performance.now() - t0 - slice);
+    st.syncs++; st.lastSyncMs = ms; st.maxSyncMs = Math.max(st.maxSyncMs, ms); st.totalSyncMs += ms;
+    st.lastSlices = this.hitSyncWork.slices;
     st.edges = this.edgeHit.size; st.segments = this.edgeHit.segmentCount;
+    this.hitSyncWork = { ms: 0, slices: 0 };
   }
 
   /** P18-E: the hovered edge's outline (world space, a constant screen width) and its tooltip. */
