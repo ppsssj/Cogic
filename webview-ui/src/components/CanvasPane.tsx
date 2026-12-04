@@ -86,6 +86,9 @@ import { splitSymbolCaption, CAPTION_SEPARATOR } from "../../../src/shared/symbo
 import { ICON_STROKE_PX, symbolIconKind } from "../webgl/symbolIcons";
 import { SYMBOL_ICONS, type SymbolIconKind } from "../webgl/symbolIconSets";
 import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons";
+import { HYBRID } from "../../../src/shared/obstacleRoute";
+import { RouteRefiner, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
+import { setRouteRefiner } from "../routeRefinerStore";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
@@ -2123,6 +2126,7 @@ export const CanvasPane = memo(function CanvasPane({
   dataflowMotion = DEFAULT_DATAFLOW_MOTION_POLICY,
   renderer = "reactflow",
   semanticZoomEnabled = false,
+  edgeRoutingMode = "canonical",
   semanticViewMode = "auto",
   onSemanticViewStatus,
   edgeFocus,
@@ -3382,6 +3386,25 @@ export const CanvasPane = memo(function CanvasPane({
     [nodes],
   );
   const layoutKey = useMemo(() => layoutSignature(layoutBoxes), [layoutBoxes]);
+  // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
+  // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.
+  const routeRefinerRef = useRef<RouteRefiner | null>(null);
+  const memberRows = useMemo(() => {
+    const ids = new Set((filteredGraph?.nodes ?? []).map((n) => n.id));
+    const m = new Map<string, number>();
+    for (const n of filteredGraph?.nodes ?? []) if (n.parentId && ids.has(n.parentId)) m.set(n.parentId, (m.get(n.parentId) ?? 0) + 1);
+    return m;
+  }, [filteredGraph]);
+  const routeRefiner = useMemo(() => {
+    if (edgeRoutingMode !== "hybrid" || !layoutBoxes.size) return null;
+    const prev = routeRefinerRef.current;
+    return prev ? prev.next(layoutBoxes, memberRows) : new RouteRefiner(layoutBoxes, memberRows, { frameBudgetMs: 6, policy: HYBRID, now: () => performance.now() });
+  }, [edgeRoutingMode, layoutBoxes, memberRows]);
+  useEffect(() => {
+    routeRefinerRef.current = routeRefiner;
+    setRouteRefiner(routeRefiner);
+  }, [routeRefiner]);
+  useEffect(() => () => setRouteRefiner(null), []);
   const layoutRevisionsRef = useRef(createLayoutRevisions());
   const layoutPrevRef = useRef<{ boxes: Map<string, LayoutBox>; key: string; graph: string; selectionRep: string | null; edges: Array<[string, string, string]>; lod: SemanticLod | null; mode: string } | null>(null);
   const lastLayoutTransitionRef = useRef<(LayoutTransition & { compensated: boolean; skipped?: string; cameraBefore?: Viewport; cameraAfter?: Viewport; edges: { previous: Array<[string, string, string]>; next: Array<[string, string, string]> }; layoutMs: number }) | null>(null);
@@ -3601,6 +3624,8 @@ export const CanvasPane = memo(function CanvasPane({
       webglRecovery: { renderer, active: activeWebgl ? "webgl" : "reactflow", failure: webglFailure, retry: retryState, log: [...recoveryLogRef.current] },
       // P17-G.1b (profile-only): the current profile, and a comparison of layouts for the current state.
       layoutProfile,
+      // P18-C3A: hybrid routing state (mode, methods, cache hits, deferred, refine time, pending).
+      routing: { mode: edgeRoutingMode, stats: routeRefiner ? { ...routeRefiner.stats, pending: routeRefiner.pending } : null },
       // P17-E layout: canonical boxes of the current state, their consistency, and the last layout change (the
       // transition contract for P17-F: previous / target boxes, entering / persisting / exiting, anchor, camera).
       layout: (() => {
@@ -4852,6 +4877,8 @@ type Props = {
   renderer?: CanvasRenderer;
   /** Setting cogic.experimental.semanticZoom (P17-A); on unless explicitly false (0.1.0). */
   semanticZoomEnabled?: boolean;
+  /** P18-C3A hidden setting cogic.experimental.edgeRouting: "canonical" (P18-C1 routes) or "hybrid". */
+  edgeRoutingMode?: EdgeRoutingMode;
   /** P17-D View control: Auto follows the camera, a level is kept whatever the zoom. */
   semanticViewMode?: SemanticViewMode;
   /** P17-D: what the View control shows; called only when the applied level, renderer or suspension changes. */

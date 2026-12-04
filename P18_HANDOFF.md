@@ -1,3 +1,53 @@
+# P18-C3A — Selective obstacle-aware hybrid edge routing (handoff)
+
+**Branch and base:**
+- branch `feat/p18c3-hybrid-routing` from **#92** (`6673c79`); draft PR onto `research/p18c2a2-direct-layout`.
+- **#93 (P18-C2B) is kept as a research record, not merged**, and none of its product code is in this branch. The
+  layout decision is Option C: keep the existing layout.
+
+**Product default: unchanged** (canonical P18-C1 routes). The new routing is behind the hidden setting
+`cogic.experimental.edgeRouting` = `canonical` | `hybrid`.
+
+## Verdict: **ROUTING_PARTIAL**
+
+**Built:**
+- `src/shared/obstacleRoute.ts`:
+  - obstacle index, per-edge hit analysis with blockers;
+  - R1 local detour, R2 bounded orthogonal A*, R3 policy;
+  - channel nudging (lab only);
+  - `affectedRoutes`, `evaluateRoutes` with crossing positions.
+- `src/shared/routeRefiner.ts`:
+  - one refiner per displayed state, shared by WebGL and React Flow (and so the SVG export);
+  - corridor-signature cache carried across states;
+  - 6 ms frame budget and idle drain;
+  - never during transitions.
+
+**Lab (C0 layout fixed, 8 graphs incl. the excalidraw holdout):** R3n Symbol through-node edges:
+- −71 … −100 % on small and medium graphs;
+- −86 % holdout, −82 % on 650, −39 % on vite.
+
+**Live VS Code (hybrid, R3 without nudging):**
+- through-node edges −27 … −100 %;
+- **but** overlap +30 … +148 %, crossings −20 … +24 %, length +6 … +13 %, many more rounded bends.
+
+**Verified:**
+- renderer parity 37 / 37 (≤ 1 px);
+- stability: no node ever moved; identical routes on every return;
+- E2E export-viewport 52 / 52 in both modes;
+- tests 336 (327 + 9), lint clean.
+
+**Unverified:**
+- the other E2E suites (memory preflight; see `docs/p18/p18c3/REPORT.md`);
+- the C1 650-node transition benchmark (p95 25.8 ms vs 10 ms stays open; routing does not run in transitions);
+- long-session memory.
+
+**Next**
+1. Limited improvements inside C3A: product channel nudging and crossing-aware acceptance; then re-measure live.
+2. The user's visual review (`docs/p18/tools/c3-launch.ps1`).
+3. P18-C3B / C3C (edge-aware local layout, joint optimization) can reuse the interfaces in `ROUTING-ARCHITECTURE.md`.
+
+---
+
 # P18-C2A2 — Direct coordinate compound layout and semantic force validation (handoff)
 
 **Branch and base:**

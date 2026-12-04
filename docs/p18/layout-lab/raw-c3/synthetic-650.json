@@ -1,0 +1,738 @@
+{
+ "graph": "synthetic-650",
+ "role": "tuning",
+ "peakRssMB": 819,
+ "rows": [
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R0 canonical",
+   "edges": 1266,
+   "ms": 0,
+   "refineMs": 0,
+   "msPerEdge": 0,
+   "methods": {},
+   "reasons": {},
+   "visitedMax": 0,
+   "hitEdges": 1063,
+   "hits": {
+    "card": 5621,
+    "row": 0,
+    "header": 929,
+    "group": 0,
+    "own": 246
+   },
+   "crossings": 218749,
+   "length": {
+    "total": 6167126,
+    "median": 4548,
+    "p95": 9177
+   },
+   "bends": 28,
+   "c1": {
+    "intersectingEdges": 1063,
+    "intersections": 6550,
+    "crossings": 218749,
+    "overlapLength": 3856713,
+    "bends": 28,
+    "totalLength": 6167126
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1266
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R1 local detour",
+   "edges": 1266,
+   "ms": 944.1,
+   "refineMs": 944,
+   "msPerEdge": 0.746,
+   "methods": {
+    "reuse": 185,
+    "fallback": 907,
+    "detour": 174
+   },
+   "reasons": {
+    "detour: too-many-bends": 189,
+    "detour: no-route": 718
+   },
+   "visitedMax": 0,
+   "hitEdges": 896,
+   "hits": {
+    "card": 5407,
+    "row": 0,
+    "header": 866,
+    "group": 0,
+    "own": 208
+   },
+   "crossings": 220308,
+   "length": {
+    "total": 6194765,
+    "median": 4584,
+    "p95": 9177
+   },
+   "bends": 358,
+   "c1": {
+    "intersectingEdges": 896,
+    "intersections": 6273,
+    "crossings": 220308,
+    "overlapLength": 3833932,
+    "bends": 358,
+    "totalLength": 6194765
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1266
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R2 orthogonal search",
+   "edges": 1266,
+   "ms": 2590.2,
+   "refineMs": 2590.2,
+   "msPerEdge": 2.046,
+   "methods": {
+    "reuse": 185,
+    "search": 878,
+    "fallback": 203
+   },
+   "reasons": {
+    "search: no-route": 105,
+    "search: too-many-bends": 98
+   },
+   "visitedMax": 4462,
+   "hitEdges": 203,
+   "hits": {
+    "card": 1370,
+    "row": 0,
+    "header": 221,
+    "group": 0,
+    "own": 69
+   },
+   "crossings": 218139,
+   "length": {
+    "total": 6590249,
+    "median": 4916,
+    "p95": 9414
+   },
+   "bends": 3540,
+   "c1": {
+    "intersectingEdges": 203,
+    "intersections": 1591,
+    "crossings": 218139,
+    "overlapLength": 5532343,
+    "bends": 3540,
+    "totalLength": 6590249
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1266
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R2s search + channel share cost",
+   "edges": 1266,
+   "ms": 4871.7,
+   "refineMs": 4871.7,
+   "msPerEdge": 3.848,
+   "methods": {
+    "reuse": 185,
+    "search": 239,
+    "fallback": 842
+   },
+   "reasons": {
+    "search: no-route": 109,
+    "search: too-many-bends": 733
+   },
+   "visitedMax": 3270,
+   "hitEdges": 829,
+   "hits": {
+    "card": 4661,
+    "row": 0,
+    "header": 810,
+    "group": 0,
+    "own": 222
+   },
+   "crossings": 219140,
+   "length": {
+    "total": 6269550,
+    "median": 4690,
+    "p95": 9177
+   },
+   "bends": 1170,
+   "c1": {
+    "intersectingEdges": 829,
+    "intersections": 5471,
+    "crossings": 219140,
+    "overlapLength": 3621409,
+    "bends": 1170,
+    "totalLength": 6269550
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1266
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3 hybrid",
+   "edges": 1266,
+   "ms": 2722.8,
+   "refineMs": 2722.8,
+   "msPerEdge": 2.151,
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "reasons": {
+    "detour: no-route; search: no-route": 98,
+    "detour: no-route; search: too-many-bends": 75,
+    "detour: too-many-bends; search: no-route": 6,
+    "detour: too-many-bends; search: too-many-bends": 16
+   },
+   "visitedMax": 4462,
+   "hitEdges": 195,
+   "hits": {
+    "card": 1357,
+    "row": 0,
+    "header": 220,
+    "group": 0,
+    "own": 69
+   },
+   "crossings": 220917,
+   "length": {
+    "total": 6574544,
+    "median": 4911,
+    "p95": 9414
+   },
+   "bends": 3248,
+   "c1": {
+    "intersectingEdges": 195,
+    "intersections": 1577,
+    "crossings": 220917,
+    "overlapLength": 5343448,
+    "bends": 3248,
+    "totalLength": 6574544
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1266
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3s hybrid + channel share cost",
+   "edges": 1266,
+   "ms": 2956.9,
+   "refineMs": 2956.9,
+   "msPerEdge": 2.336,
+   "methods": {
+    "reuse": 185,
+    "search": 193,
+    "detour": 174,
+    "fallback": 714
+   },
+   "reasons": {
+    "detour: no-route; search: no-route": 101,
+    "detour: no-route; search: too-many-bends": 495,
+    "detour: too-many-bends; search: too-many-bends": 112,
+    "detour: too-many-bends; search: no-route": 6
+   },
+   "visitedMax": 3234,
+   "hitEdges": 703,
+   "hits": {
+    "card": 4452,
+    "row": 0,
+    "header": 744,
+    "group": 0,
+    "own": 190
+   },
+   "crossings": 220959,
+   "length": {
+    "total": 6287672,
+    "median": 4704,
+    "p95": 9177
+   },
+   "bends": 1254,
+   "c1": {
+    "intersectingEdges": 703,
+    "intersections": 5196,
+    "crossings": 220959,
+    "overlapLength": 3718574,
+    "bends": 1254,
+    "totalLength": 6287672
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1266
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R3n hybrid + channel nudging",
+   "edges": 1266,
+   "ms": 1893.3,
+   "refineMs": 1844.9,
+   "msPerEdge": 1.457,
+   "methods": {
+    "reuse": 185,
+    "search": 712,
+    "detour": 174,
+    "fallback": 195
+   },
+   "reasons": {
+    "detour: no-route; search: no-route": 98,
+    "detour: no-route; search: too-many-bends": 75,
+    "detour: too-many-bends; search: no-route": 6,
+    "detour: too-many-bends; search: too-many-bends": 16
+   },
+   "visitedMax": 4462,
+   "hitEdges": 195,
+   "hits": {
+    "card": 1357,
+    "row": 0,
+    "header": 220,
+    "group": 0,
+    "own": 69
+   },
+   "crossings": 222258,
+   "length": {
+    "total": 6575156,
+    "median": 4911,
+    "p95": 9414
+   },
+   "bends": 3383,
+   "c1": {
+    "intersectingEdges": 195,
+    "intersections": 1577,
+    "crossings": 222258,
+    "overlapLength": 4779961,
+    "bends": 3383,
+    "totalLength": 6575156
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1266
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "symbol",
+   "variant": "R2n search + channel nudging",
+   "edges": 1266,
+   "ms": 1739.3,
+   "refineMs": 1726.4,
+   "msPerEdge": 1.364,
+   "methods": {
+    "reuse": 185,
+    "search": 878,
+    "fallback": 203
+   },
+   "reasons": {
+    "search: no-route": 105,
+    "search: too-many-bends": 98
+   },
+   "visitedMax": 4462,
+   "hitEdges": 203,
+   "hits": {
+    "card": 1370,
+    "row": 0,
+    "header": 221,
+    "group": 0,
+    "own": 69
+   },
+   "crossings": 219666,
+   "length": {
+    "total": 6590442,
+    "median": 4916,
+    "p95": 9414
+   },
+   "bends": 3540,
+   "c1": {
+    "intersectingEdges": 203,
+    "intersections": 1591,
+    "crossings": 219666,
+    "overlapLength": 4980416,
+    "bends": 3540,
+    "totalLength": 6590442
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1266
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R0 canonical",
+   "edges": 1264,
+   "ms": 0,
+   "refineMs": 0,
+   "msPerEdge": 0,
+   "methods": {},
+   "reasons": {},
+   "visitedMax": 0,
+   "hitEdges": 913,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 2024,
+    "group": 2251,
+    "own": 1058
+   },
+   "crossings": 209011,
+   "length": {
+    "total": 3218984,
+    "median": 2427,
+    "p95": 4957
+   },
+   "bends": 66,
+   "c1": {
+    "intersectingEdges": 795,
+    "intersections": 2024,
+    "crossings": 209011,
+    "overlapLength": 2207556,
+    "bends": 66,
+    "totalLength": 3218984
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1264
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R1 local detour",
+   "edges": 1264,
+   "ms": 148.2,
+   "refineMs": 148.2,
+   "msPerEdge": 0.117,
+   "methods": {
+    "reuse": 77,
+    "fallback": 1040,
+    "detour": 147
+   },
+   "reasons": {
+    "detour: no-route": 965,
+    "detour: too-many-bends": 75
+   },
+   "visitedMax": 0,
+   "hitEdges": 794,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1959,
+    "group": 2127,
+    "own": 964
+   },
+   "crossings": 211385,
+   "length": {
+    "total": 3238942,
+    "median": 2461,
+    "p95": 4957
+   },
+   "bends": 468,
+   "c1": {
+    "intersectingEdges": 745,
+    "intersections": 1959,
+    "crossings": 211385,
+    "overlapLength": 2254102,
+    "bends": 468,
+    "totalLength": 3238942
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1264
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R2 orthogonal search",
+   "edges": 1264,
+   "ms": 2017.3,
+   "refineMs": 2017.3,
+   "msPerEdge": 1.596,
+   "methods": {
+    "reuse": 77,
+    "fallback": 632,
+    "search": 555
+   },
+   "reasons": {
+    "search: no-route": 632
+   },
+   "visitedMax": 2224,
+   "hitEdges": 391,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1177,
+    "group": 1078,
+    "own": 704
+   },
+   "crossings": 194661,
+   "length": {
+    "total": 3556385,
+    "median": 2703,
+    "p95": 5447
+   },
+   "bends": 2192,
+   "c1": {
+    "intersectingEdges": 390,
+    "intersections": 1177,
+    "crossings": 194661,
+    "overlapLength": 3475449,
+    "bends": 2192,
+    "totalLength": 3556385
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1264
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R2s search + channel share cost",
+   "edges": 1264,
+   "ms": 2973,
+   "refineMs": 2973,
+   "msPerEdge": 2.352,
+   "methods": {
+    "reuse": 77,
+    "fallback": 1080,
+    "search": 107
+   },
+   "reasons": {
+    "search: no-route": 632,
+    "search: too-many-bends": 448
+   },
+   "visitedMax": 3295,
+   "hitEdges": 822,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1886,
+    "group": 2094,
+    "own": 1007
+   },
+   "crossings": 210311,
+   "length": {
+    "total": 3269820,
+    "median": 2469,
+    "p95": 5047
+   },
+   "bends": 606,
+   "c1": {
+    "intersectingEdges": 718,
+    "intersections": 1886,
+    "crossings": 210311,
+    "overlapLength": 2235129,
+    "bends": 606,
+    "totalLength": 3269820
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1264
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3 hybrid",
+   "edges": 1264,
+   "ms": 1710.1,
+   "refineMs": 1710.1,
+   "msPerEdge": 1.353,
+   "methods": {
+    "reuse": 77,
+    "fallback": 632,
+    "detour": 147,
+    "search": 408
+   },
+   "reasons": {
+    "detour: no-route; search: no-route": 632
+   },
+   "visitedMax": 2224,
+   "hitEdges": 391,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1177,
+    "group": 1078,
+    "own": 704
+   },
+   "crossings": 199843,
+   "length": {
+    "total": 3510633,
+    "median": 2663,
+    "p95": 5447
+   },
+   "bends": 2024,
+   "c1": {
+    "intersectingEdges": 390,
+    "intersections": 1177,
+    "crossings": 199843,
+    "overlapLength": 3261239,
+    "bends": 2024,
+    "totalLength": 3510633
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1264
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3s hybrid + channel share cost",
+   "edges": 1264,
+   "ms": 2861.9,
+   "refineMs": 2861.9,
+   "msPerEdge": 2.264,
+   "methods": {
+    "reuse": 77,
+    "fallback": 967,
+    "detour": 147,
+    "search": 73
+   },
+   "reasons": {
+    "detour: no-route; search: no-route": 632,
+    "detour: no-route; search: too-many-bends": 268,
+    "detour: too-many-bends; search: too-many-bends": 67
+   },
+   "visitedMax": 2813,
+   "hitEdges": 721,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1825,
+    "group": 1967,
+    "own": 927
+   },
+   "crossings": 212170,
+   "length": {
+    "total": 3285864,
+    "median": 2472,
+    "p95": 5047
+   },
+   "bends": 837,
+   "c1": {
+    "intersectingEdges": 675,
+    "intersections": 1825,
+    "crossings": 212170,
+    "overlapLength": 2303758,
+    "bends": 837,
+    "totalLength": 3285864
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1264
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R3n hybrid + channel nudging",
+   "edges": 1264,
+   "ms": 2081.5,
+   "refineMs": 2041.7,
+   "msPerEdge": 1.615,
+   "methods": {
+    "reuse": 77,
+    "fallback": 632,
+    "detour": 147,
+    "search": 408
+   },
+   "reasons": {
+    "detour: no-route; search: no-route": 632
+   },
+   "visitedMax": 2224,
+   "hitEdges": 391,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1177,
+    "group": 1078,
+    "own": 704
+   },
+   "crossings": 199025,
+   "length": {
+    "total": 3513095,
+    "median": 2675,
+    "p95": 5447
+   },
+   "bends": 2118,
+   "c1": {
+    "intersectingEdges": 390,
+    "intersections": 1177,
+    "crossings": 199025,
+    "overlapLength": 3229058,
+    "bends": 2118,
+    "totalLength": 3513095
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1264
+  },
+  {
+   "graph": "synthetic-650",
+   "role": "tuning",
+   "level": "file",
+   "variant": "R2n search + channel nudging",
+   "edges": 1264,
+   "ms": 1813.5,
+   "refineMs": 1806.2,
+   "msPerEdge": 1.429,
+   "methods": {
+    "reuse": 77,
+    "fallback": 632,
+    "search": 555
+   },
+   "reasons": {
+    "search: no-route": 632
+   },
+   "visitedMax": 2224,
+   "hitEdges": 391,
+   "hits": {
+    "card": 0,
+    "row": 0,
+    "header": 1177,
+    "group": 1078,
+    "own": 704
+   },
+   "crossings": 194162,
+   "length": {
+    "total": 3557667,
+    "median": 2703,
+    "p95": 5447
+   },
+   "bends": 2167,
+   "c1": {
+    "intersectingEdges": 390,
+    "intersections": 1177,
+    "crossings": 194162,
+    "overlapLength": 3419339,
+    "bends": 2167,
+    "totalLength": 3557667
+   },
+   "nanFree": true,
+   "anchorsKept": true,
+   "relationIds": 1264
+  }
+ ]
+}
