@@ -1,0 +1,87 @@
+{
+  "mode": "motion",
+  "renderer": "webgl",
+  "depth": "3",
+  "workspace": "fixture-650",
+  "runs": [],
+  "checks": {
+    "setup": {
+      "ok": true,
+      "detail": {
+        "selected": "function:c:/dev/p13/p18g/closure-route-filter1/workspace/src/main.ts:264",
+        "worstPx": 0,
+        "checked": 363,
+        "nodes": 363,
+        "layoutBoxes": 363
+      }
+    },
+    "98. route and filter changes: sampled hit identity and Inspector consistency": {
+      "ok": true,
+      "detail": {
+        "before": {
+          "id": "calls:function:c:/dev/p13/p18g/closure-route-filter1/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter1/workspace/src/f0/hub.ts:192@@@@",
+          "kind": "calls",
+          "members": [
+            "calls:function:c:/dev/p13/p18g/closure-route-filter1/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter1/workspace/src/f0/hub.ts:192@@@@"
+          ],
+          "siblings": [
+            "dataflow:function:c:/dev/p13/p18g/closure-route-filter1/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter1/workspace/src/f0/hub.ts:192@@input <- n@@arg#0"
+          ],
+          "overlapping": []
+        },
+        "samples": [
+          {
+            "label": "initial",
+            "routeCount": 1266,
+            "hits": 18,
+            "stale": [],
+            "relation": {
+              "id": "calls:function:c:/dev/p13/p18g/closure-route-filter1/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter1/workspace/src/f0/hub.ts:192@@@@",
+              "kind": "calls",
+              "members": [
+                "calls:function:c:/dev/p13/p18g/closure-route-filter1/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter1/workspace/src/f0/hub.ts:192@@@@"
+              ],
+              "siblings": [
+                "dataflow:function:c:/dev/p13/p18g/closure-route-filter1/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter1/workspace/src/f0/hub.ts:192@@input <- n@@arg#0"
+              ],
+              "overlapping": []
+            },
+            "panelCount": 1
+          },
+          {
+            "label": "refined + filter",
+            "routeCount": 2,
+            "hits": 0,
+            "stale": [],
+            "relation": null,
+            "panelCount": null
+          },
+          {
+            "label": "canonical + filter reset",
+            "routeCount": 1266,
+            "hits": 292,
+            "stale": [],
+            "relation": null,
+            "panelCount": null
+          },
+          {
+            "label": "settled",
+            "routeCount": 1266,
+            "hits": 292,
+            "stale": [],
+            "relation": null,
+            "panelCount": null
+          }
+        ]
+      }
+    }
+  },
+  "motion": {
+    "perf": {},
+    "shots": [],
+    "anchors": [],
+    "pageErrors": []
+  },
+  "ok": true,
+  "minFreeMiB": 1383
+}

@@ -1,0 +1,131 @@
+{
+  "mode": "motion",
+  "renderer": "webgl",
+  "depth": "3",
+  "workspace": "fixture-650",
+  "runs": [],
+  "checks": {
+    "setup": {
+      "ok": true,
+      "detail": {
+        "selected": "function:c:/dev/p13/p18g/closure-route-filter2/workspace/src/main.ts:264",
+        "worstPx": 0,
+        "checked": 363,
+        "nodes": 363,
+        "layoutBoxes": 363
+      }
+    },
+    "98. route and filter changes: sampled hit identity and Inspector consistency": {
+      "ok": true,
+      "detail": {
+        "before": {
+          "id": "calls:function:c:/dev/p13/p18g/closure-route-filter2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter2/workspace/src/f0/hub.ts:192@@@@",
+          "kind": "calls",
+          "members": [
+            "calls:function:c:/dev/p13/p18g/closure-route-filter2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter2/workspace/src/f0/hub.ts:192@@@@"
+          ],
+          "siblings": [
+            "dataflow:function:c:/dev/p13/p18g/closure-route-filter2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter2/workspace/src/f0/hub.ts:192@@input <- n@@arg#0"
+          ],
+          "overlapping": []
+        },
+        "samples": [
+          {
+            "label": "initial",
+            "routing": {
+              "mode": "canonical",
+              "stats": null
+            },
+            "routeCount": 1266,
+            "hits": 18,
+            "stale": [],
+            "relation": {
+              "id": "calls:function:c:/dev/p13/p18g/closure-route-filter2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter2/workspace/src/f0/hub.ts:192@@@@",
+              "kind": "calls",
+              "members": [
+                "calls:function:c:/dev/p13/p18g/closure-route-filter2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter2/workspace/src/f0/hub.ts:192@@@@"
+              ],
+              "siblings": [
+                "dataflow:function:c:/dev/p13/p18g/closure-route-filter2/workspace/src/main.ts:264->external:c:/dev/p13/p18g/closure-route-filter2/workspace/src/f0/hub.ts:192@@input <- n@@arg#0"
+              ],
+              "overlapping": []
+            },
+            "panelCount": 1
+          },
+          {
+            "label": "refined + filter",
+            "routing": {
+              "mode": "refined",
+              "stats": {
+                "reuse": 0,
+                "samecard": 0,
+                "detour": 0,
+                "search": 0,
+                "fallback": 0,
+                "kept": 121,
+                "known": 2,
+                "queued": 0,
+                "batches": 1,
+                "guardRejected": 0,
+                "lostHitReduction": 0,
+                "nudgeApplied": 0,
+                "nudgeFailed": {},
+                "refineMs": 0,
+                "maxEdgeMs": 0,
+                "maxSliceMs": 1.3999998569488525,
+                "batchMs": 1.0999999046325684,
+                "createdAt": 36200.59999990463,
+                "settledAt": 36237.39999985695,
+                "obstacles": 363,
+                "batchSlices": 1,
+                "batchWorkMs": 0.8999998569488525,
+                "maxStepMs": 0.5,
+                "restarts": 0,
+                "slicesOver8": 0,
+                "slicesOver50": 0,
+                "pending": 0
+              }
+            },
+            "routeCount": 2,
+            "hits": 0,
+            "stale": [],
+            "relation": null,
+            "panelCount": null
+          },
+          {
+            "label": "canonical + filter reset",
+            "routing": {
+              "mode": "canonical",
+              "stats": null
+            },
+            "routeCount": 1266,
+            "hits": 292,
+            "stale": [],
+            "relation": null,
+            "panelCount": null
+          },
+          {
+            "label": "settled",
+            "routing": {
+              "mode": "canonical",
+              "stats": null
+            },
+            "routeCount": 1266,
+            "hits": 292,
+            "stale": [],
+            "relation": null,
+            "panelCount": null
+          }
+        ]
+      }
+    }
+  },
+  "motion": {
+    "perf": {},
+    "shots": [],
+    "anchors": [],
+    "pageErrors": []
+  },
+  "ok": true,
+  "minFreeMiB": 1306
+}
