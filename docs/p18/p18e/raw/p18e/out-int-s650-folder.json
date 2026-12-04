@@ -1,0 +1,129 @@
+{
+ "file": "src/main.ts",
+ "mode": "refined",
+ "view": "folder",
+ "zoomSteps": 1,
+ "probes": {
+  "interactions.mjs": {
+   "checks": [
+    {
+     "name": "hover: tooltip with kind and ends",
+     "pass": true,
+     "detail": {
+      "tip": "calls ×12 · f0 → f3"
+     }
+    },
+    {
+     "name": "hover changes no selection",
+     "pass": true,
+     "detail": {
+      "sel": null,
+      "nodes": [],
+      "focus": {
+       "nodes": [],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "click: relation detail opens",
+     "pass": true,
+     "detail": {
+      "panel": "AGGREGATED RELATIONS",
+      "sel": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]",
+      "expected": "aggregate:[\"calls\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f3\",\"out-control\",\"in-control\"]"
+     }
+    },
+    {
+     "name": "F2: Inspector count = badge count = members",
+     "pass": true,
+     "detail": {
+      "panel": 12,
+      "badge": 12,
+      "members": 12
+     }
+    },
+    {
+     "name": "F2: Inspector lists the same members as the selection (first page)",
+     "pass": true,
+     "detail": {
+      "items": 12
+     }
+    },
+    {
+     "name": "where-it-happens note shown",
+     "pass": true,
+     "detail": {
+      "note": "Where it happens: not recorded by the analysis for this kind. The buttons open the declarations."
+     }
+    },
+    {
+     "name": "edge selected -> click on expanded group body clears it",
+     "pass": true,
+     "detail": {
+      "sel": null
+     }
+    },
+    {
+     "name": "node <-> edge transitions",
+     "pass": null,
+     "detail": "not run: no clean point"
+    },
+    {
+     "name": "Esc clears the edge selection first",
+     "pass": true,
+     "detail": {
+      "sel": null
+     }
+    },
+    {
+     "name": "Esc did not clear the Focus at the same time",
+     "pass": true,
+     "detail": {
+      "before": {
+       "nodes": [],
+       "edges": []
+      },
+      "after": {
+       "nodes": [],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "Focus active -> edge click: relation selected, Focus unchanged",
+     "pass": true,
+     "detail": {
+      "sel": "aggregate:[\"dataflow\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f0\",\"folder:c:/dev/p13/p18-data/fixture-650/src/f1\",\"out-dataflow\",\"in-dataflow\"]",
+      "focusBefore": {
+       "nodes": [
+        "folder:c:/dev/p13/p18-data/fixture-650/src/f0"
+       ],
+       "edges": []
+      },
+      "focusAfter": {
+       "nodes": [
+        "folder:c:/dev/p13/p18-data/fixture-650/src/f0"
+       ],
+       "edges": []
+      }
+     }
+    },
+    {
+     "name": "detail Focus toggle adds the relation to the Edge Focus",
+     "pass": true,
+     "detail": {
+      "id": "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/f0/l0.ts:432->external:c:/dev/p13/p18-data/fixture-650/src/f1/l1.ts:530@@value1 <- value0@@arg#0",
+      "edges": [
+       "dataflow:function:c:/dev/p13/p18-data/fixture-650/src/f0/l0.ts:432->external:c:/dev/p13/p18-data/fixture-650/src/f1/l1.ts:530@@value1 <- value0@@arg#0"
+      ]
+     }
+    }
+   ],
+   "clickMs": [
+    51.10000014305115
+   ],
+   "tip": "calls ×12 · f0 → f3"
+  }
+ }
+}

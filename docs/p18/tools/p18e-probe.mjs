@@ -7,7 +7,7 @@ import { attach, cogicFrame, command, dismissPopups, frameOffset, sleep } from "
 const OUT = process.argv[2];
 const FILE = process.env.FILE, DEPTH = process.env.DEPTH ?? "2", MODE = process.env.MODE ?? "canonical", VIEW = process.env.VIEW ?? "file";
 const SETTINGS = process.env.SETTINGS;
-const setMode = (mode) => { const s = JSON.parse(fs.readFileSync(SETTINGS, "utf8").replace(/^﻿/, "")); s["cogic.experimental.edgeRouting"] = mode; fs.writeFileSync(SETTINGS, JSON.stringify(s, null, 2)); };
+const setMode = (mode) => { const s = JSON.parse(fs.readFileSync(SETTINGS, "utf8").replace(/^﻿/, "")); s["cogic.experimental.edgeRouting"] = mode; if (process.env.RENDERER) s["cogic.experimental.renderer"] = process.env.RENDERER; else delete s["cogic.experimental.renderer"]; fs.writeFileSync(SETTINGS, JSON.stringify(s, null, 2)); };
 setMode(MODE);
 const ctx = await attach(Number(process.env.CDP_PORT ?? 9353));
 if (process.env.WS_TITLE) {
@@ -46,10 +46,10 @@ if (!process.env.KEEP_INSPECTOR) { const h = f.locator('button[title="Hide Inspe
 await f.locator('select[aria-label="Graph depth"]').selectOption(DEPTH).catch(() => {});
 await sleep(300);
 await f.getByRole("button", { name: "Generate", exact: true }).click();
-for (let i = 0; i < 480; i++) { await sleep(250); if (await f.evaluate(() => (window.__cogicWebglDebug?.geometry?.().nodes.length ?? 0) > 0).catch(() => false)) break; }
+for (let i = 0; i < 480; i++) { await sleep(250); if (await f.evaluate(() => (window.__cogicWebglDebug?.geometry?.().nodes.length ?? 0) > 0 || document.querySelectorAll(".react-flow__node").length > 0).catch(() => false)) break; }
 await sleep(1500);
 if (!process.env.KEEP_INSPECTOR) { const h = f.locator('button[title="Hide Inspector (I)"]'); if (await h.count()) { await h.first().click(); await sleep(600); } }
-await f.locator(`.viewOption[data-view="${VIEW}"]`).click(); await sleep(1500);
+if (!process.env.RENDERER) { await f.locator(`.viewOption[data-view="${VIEW}"]`).click(); await sleep(1500); }
 for (let i = 0; i < 240 && MODE !== "canonical"; i++) { const st = await f.evaluate(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.routing?.stats ?? null); if (st && st.pending === 0 && st.settledAt !== null) break; await sleep(500); }
 await f.locator('.canvasControls button[title="Fit Graph"]').first().click(); await sleep(1500);
 if (process.env.ZOOM) {

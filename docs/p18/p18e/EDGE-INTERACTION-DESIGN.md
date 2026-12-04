@@ -28,7 +28,7 @@ Hover is temporary and changes no selection or Focus.
   - A soft outline (accent colour, 5 px, 38 % alpha) on the hovered route, above the edges and below the labels.
   - A one-line tooltip, `kind ×count · source → target`. A single dataflow relation shows its mapping instead of the
     kind. "+N more here" when ambiguous.
-- **React Flow.** The stroke widens on `:hover` and the same tooltip is shown (`edgeHoverTip.ts`, shared).
+- **React Flow.** The hovered edge gets `cgEdgeHover` (a wider stroke) and the same tooltip is shown (`edgeHoverTip.ts`, shared).
 - **Hidden badges.** The tooltip is how a badge hidden by the overview rule or by declutter is still read without
   zooming.
 - **No animation**, delay or growth: the tooltip appears with the outline, follows the pointer and hides on leave,
@@ -84,7 +84,8 @@ semantics: the relation and its two ends).
 | ambiguity reporting ("+N more", "Also under the pointer") | yes | **no**: SVG gives the top-most path only |
 | click → relation detail | yes | yes |
 | keyboard (edge control → detail) | yes | **no** (the React Flow keyboard path was not changed) |
-| hit geometry | the tessellated centreline, 6 px | the SVG path, 12 px interaction stroke |
+| hit geometry | the tessellated centreline, 6 px | the SVG interaction path, 12 px (`isPointInStroke`), from pane and expanded-group events only |
+| a node under an elevated edge | node wins | node wins (the paths take no pointer events) |
 
 ## 7. What P19 and P20 can reuse
 

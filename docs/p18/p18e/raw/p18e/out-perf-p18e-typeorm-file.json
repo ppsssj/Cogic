@@ -1,0 +1,40 @@
+{
+ "file": "src/entity-manager/EntityManager.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 0,
+ "probes": {
+  "perf.mjs": {
+   "pointermove": {
+    "n": 400,
+    "p50": 0.1,
+    "p95": 0.4,
+    "p99": 0.5,
+    "max": 0.6
+   },
+   "frameGap": {
+    "n": 377,
+    "p50": 8.4,
+    "p95": 9.4,
+    "p99": 10,
+    "max": 10.3
+   },
+   "longTasks": [],
+   "heapMB": 44.3,
+   "edgeHit": {
+    "syncs": 4,
+    "setCalls": 112,
+    "lastSyncMs": 1,
+    "maxSyncMs": 3.200000047683716,
+    "totalSyncMs": 5.400000095367432,
+    "edges": 28,
+    "segments": 1041,
+    "queries": 330,
+    "maxSliceMs": 3,
+    "lastSlices": 1
+   },
+   "zoom": 0.48732718894009186,
+   "edges": 28
+  }
+ }
+}

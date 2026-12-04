@@ -1,0 +1,29 @@
+{
+ "file": "src/main.ts",
+ "mode": "canonical",
+ "view": "folder",
+ "zoomSteps": 0,
+ "probes": {
+  "perf.mjs": {
+   "pointermove": {
+    "n": 400,
+    "p50": 0,
+    "p95": 0.1,
+    "p99": 0.3,
+    "max": 0.6
+   },
+   "frameGap": {
+    "n": 330,
+    "p50": 9.7,
+    "p95": 11,
+    "p99": 11.3,
+    "max": 12.2
+   },
+   "longTasks": [],
+   "heapMB": 23,
+   "edgeHit": null,
+   "zoom": 0.5178331413210443,
+   "edges": 128
+  }
+ }
+}

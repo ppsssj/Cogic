@@ -61,8 +61,16 @@ React Flow uses its own SVG interaction path.
   cards hard to click.
 - Every edge has a part outside the node bodies (ports sit on the border), so it remains selectable there.
 
-**React Flow.** Its SVG edges sit under the node layer, so the DOM gives the same order: badge (button) > node > edge
-interaction path > pane.
+**React Flow.** The same priority, enforced differently (decided after an E2E run):
+- **What went wrong first.** The first build gave React Flow's 12 px interaction path `pointer-events: stroke`.
+  Elevated edges (dataflow, zIndex 3000) are drawn **above** nodes, so their paths took node and header clicks. The
+  `aggregate-inspector` and `focus-context` E2E failed on exactly that.
+- **Now the paths stay pointer-transparent**, as before P18-E. CanvasPane tests them with `isPointInStroke` only from
+  events React Flow gives when no card is under the pointer:
+  - `onPaneClick` / `onPaneMouseMove`;
+  - `onNodeClick` / `onNodeMouseMove` on an **expanded group's body**, not its header or buttons. In React Flow
+    groups are nodes too.
+- The top-most path wins. There is no distance or overlap reporting in React Flow.
 
 ## Pointer behaviour
 

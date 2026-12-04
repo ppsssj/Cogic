@@ -1,0 +1,40 @@
+{
+ "file": "src/node/server/index.ts",
+ "mode": "canonical",
+ "view": "folder",
+ "zoomSteps": 0,
+ "probes": {
+  "perf.mjs": {
+   "pointermove": {
+    "n": 400,
+    "p50": 0.3,
+    "p95": 0.6,
+    "p99": 0.8,
+    "max": 1.1
+   },
+   "frameGap": {
+    "n": 402,
+    "p50": 8.3,
+    "p95": 9.7,
+    "p99": 10.6,
+    "max": 14.7
+   },
+   "longTasks": [],
+   "heapMB": 54.4,
+   "edgeHit": {
+    "syncs": 3,
+    "setCalls": 1326,
+    "lastSyncMs": 0.6999998092651367,
+    "maxSyncMs": 39.50000023841858,
+    "totalSyncMs": 60.89999961853027,
+    "edges": 663,
+    "segments": 33955,
+    "queries": 396,
+    "maxSliceMs": 9.700000047683716,
+    "lastSlices": 1
+   },
+   "zoom": 0.1250869666048237,
+   "edges": 663
+  }
+ }
+}

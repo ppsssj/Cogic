@@ -1696,13 +1696,14 @@ body.vscode-light .canvas {
   display: none;
 }
 
-/* P18-E: React Flow edges take pointer events on their invisible interaction path only (not the drawn stroke) */
+/*
+ * P18-E: React Flow edges stay pointer-transparent (nodes keep their clicks under elevated edges). CanvasPane tests the
+ * 12 px interaction path from pane events (isPointInStroke) and marks the hovered edge.
+ */
 .canvasFlow .react-flow__edge .react-flow__edge-interaction {
-  pointer-events: stroke;
   stroke-width: 12px;
-  cursor: pointer;
 }
 
-.canvasFlow .react-flow__edge:hover .react-flow__edge-path {
+.canvasFlow .react-flow__edge.cgEdgeHover .react-flow__edge-path {
   stroke-width: 3.2;
 }

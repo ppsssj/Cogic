@@ -91,7 +91,7 @@ import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons"
 import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, routeObstaclesOf, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
 import { ObstacleIndex } from "../../../src/shared/obstacleRoute";
 import { labelPairKey } from "../../../src/shared/edgeLabel";
-import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
+import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
 import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths } from "../routeRefinerStore";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
@@ -3340,6 +3340,52 @@ export const CanvasPane = memo(function CanvasPane({
     const more = others.length ? ` · +${others.length} more here` : "";
     return `${what} · ${endName(e.source)} → ${endName(e.target)}${more}`;
   }, [drawnEdgeById, endName]);
+  /**
+   * P18-E, React Flow: the edge under a client point, from its rendered interaction paths (isPointInStroke works on
+   * the pointer-transparent paths). Called only from pane events, so a node under the pointer always wins. The top-most
+   * path wins; React Flow does not report overlaps (WebGL does).
+   */
+  const rfEdgeAt = useCallback((clientX: number, clientY: number): string | null => {
+    const host = canvasFlowRef.current;
+    if (!host) return null;
+    const paths = host.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction");
+    for (let i = paths.length - 1; i >= 0; i--) {
+      const path = paths[i];
+      const m = path.getScreenCTM();
+      if (!m) continue;
+      const pt = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+      if (!path.isPointInStroke(pt)) continue;
+      const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, "");
+      if (id && drawnEdgeById.has(id)) return id;
+    }
+    return null;
+  }, [drawnEdgeById]);
+  /** P18-E, React Flow: the pointer is on an expanded group's body (not its header, not a card inside it) */
+  const rfGroupBody = useCallback((event: ReactMouseEvent, node: Node) => {
+    if (node.type !== "fileGroup" && node.type !== "folderGroup") return false;
+    if ((node.data as { collapsed?: boolean } | undefined)?.collapsed) return false;
+    const t = event.target as Element | null;
+    return !t?.closest(".cgGroupHeader, .cgFolderHeader, button");
+  }, []);
+  const rfHoverRef = useRef<{ id: string | null; frame: number }>({ id: null, frame: 0 });
+  const rfEdgeHover = useCallback((clientX: number | null, clientY: number | null) => {
+    const state = rfHoverRef.current;
+    cancelAnimationFrame(state.frame);
+    state.frame = requestAnimationFrame(() => {
+      const host = canvasFlowRef.current;
+      const id = clientX === null || clientY === null ? null : rfEdgeAt(clientX, clientY);
+      if (id !== state.id) {
+        host?.querySelector(".react-flow__edge.cgEdgeHover")?.classList.remove("cgEdgeHover");
+        if (id) host?.querySelector(`.react-flow__edge[data-testid="rf__edge-${CSS.escape(id)}"]`)?.classList.add("cgEdgeHover");
+        state.id = id;
+      }
+      if (host) host.style.cursor = id ? "pointer" : "";
+      if (!host || !id || clientX === null || clientY === null) { hideEdgeTip(); return; }
+      const r = host.getBoundingClientRect();
+      const text = edgeTipText(id, []);
+      if (text) showEdgeTip(host, text, clientX - r.left, clientY - r.top);
+    });
+  }, [edgeTipText, rfEdgeAt]);
   // For a later transition engine (P17-F): the previous and next visible edge sets of the last focus change.
   const visibleEdgeHistoryRef = useRef<{ previous: Set<string>; next: Set<string> }>({ previous: new Set(), next: new Set() });
   // Profile-only: each focus change from App's request to its commit and the frame after it.
@@ -4849,20 +4895,21 @@ export const CanvasPane = memo(function CanvasPane({
               panOnDrag
               selectionOnDrag={false}
               zoomOnDoubleClick={false}
-              onNodeClick={handleNodeClick}
+              onNodeClick={(event, node) => {
+                // P18-E: inside an expanded group's empty body an edge comes first (as in WebGL); a header never
+                const id = rfGroupBody(event, node) ? rfEdgeAt(event.clientX, event.clientY) : null;
+                if (id) selectEdge(id);
+                else handleNodeClick(event, node);
+              }}
+              onNodeMouseMove={(event, node) => rfEdgeHover(rfGroupBody(event, node) ? event.clientX : null, rfGroupBody(event, node) ? event.clientY : null)}
+              onNodeMouseLeave={() => rfEdgeHover(null, null)}
               onNodeDoubleClick={handleNodeDoubleClick}
               onNodeContextMenu={handleNodeContextMenu}
-              onPaneClick={onClearSelection}
-              // P18-E: React Flow's own edge events over its interaction path (12 px, CanvasPane.css)
-              onEdgeClick={(_, edge) => selectEdge(edge.id)}
-              onEdgeMouseEnter={(event, edge) => {
-                const host = canvasFlowRef.current; const text = edgeTipText(edge.id, []);
-                if (!host || !text) return;
-                const r = host.getBoundingClientRect();
-                showEdgeTip(host, text, event.clientX - r.left, event.clientY - r.top);
-              }}
-              onEdgeMouseMove={(event) => { const host = canvasFlowRef.current; if (!host) return; const r = host.getBoundingClientRect(); moveEdgeTip(event.clientX - r.left, event.clientY - r.top); }}
-              onEdgeMouseLeave={() => hideEdgeTip()}
+              onPaneClick={(event) => { const id = rfEdgeAt(event.clientX, event.clientY); if (id) selectEdge(id); else onClearSelection(); }}
+              // P18-E: edges are hit only where React Flow reports the pane (no node under the pointer), so nodes keep
+              // their clicks even under elevated edges (dataflow is drawn above nodes); see rfEdgeAt
+              onPaneMouseMove={(event) => rfEdgeHover(event.clientX, event.clientY)}
+              onPaneMouseLeave={() => rfEdgeHover(null, null)}
               onMoveEnd={(_, viewport) => {
                 if (!traceVisible) {
                   normalViewportRef.current = { signature: filteredGraphSignature, viewport };

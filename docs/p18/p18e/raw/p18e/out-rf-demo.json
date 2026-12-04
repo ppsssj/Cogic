@@ -1,0 +1,42 @@
+{
+ "file": "src/app/checkout.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 0,
+ "probes": {
+  "rf-interaction.mjs": {
+   "checks": [
+    {
+     "name": "hover: tooltip and an edge under the pointer marked (7 edge(s) there; React Flow takes the top-most)",
+     "pass": true,
+     "detail": {
+      "tip": "references ×3 · checkout.ts → orders",
+      "hov": "rf__edge-aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+      "under": 7
+     }
+    },
+    {
+     "name": "click: relation detail for an edge under the pointer",
+     "pass": true,
+     "detail": {
+      "panel": {
+       "count": 3,
+       "title": "AGGREGATED RELATIONS"
+      },
+      "sel": "aggregate:[\"references\",\"file:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/app/checkout.ts:0\",\"folder:c:/dev/p13/p18-edge-audit/docs/demo-workspace/src/orders\",\"out-control\",\"in-control\"]",
+      "under": 7
+     }
+    },
+    {
+     "name": "count = members",
+     "pass": true,
+     "detail": {
+      "panel": 3,
+      "members": 3
+     }
+    }
+   ],
+   "tip": "references ×3 · checkout.ts → orders"
+  }
+ }
+}
