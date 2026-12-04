@@ -1,0 +1,55 @@
+﻿{
+  "zoom": 0.11676567365236401,
+  "shared": 594,
+  "cubic": 386,
+  "ambiguousSide": 0,
+  "endpointModelMismatch": 0,
+  "eligible": 386,
+  "failed": 129,
+  "maxErrorPx": 24.299995754301854,
+  "p95ErrorPx": 10.156601574065474,
+  "maxAngleDeg": 0,
+  "examples": [
+    {
+      "id": "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779->external:c:/dev/p11/projects/vite/packages/vite/src/node/publicDir.ts:320@@@@",
+      "maxErrorPx": 8.216143522169801,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "constructs:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:15779->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/mixedModuleGraph.ts:7416@@@@",
+      "maxErrorPx": 2.9782285301604814,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "calls:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:33439->external:C:/dev/p11/projects/vite/node_modules/.pnpm/launch-editor-middleware@2.14.2/node_modules/launch-editor-middleware/index.d.ts:494@@@@",
+      "maxErrorPx": 8.730126760019376,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365->external:c:/dev/p11/projects/vite/packages/vite/src/node/http.ts:507@@@@",
+      "maxErrorPx": 10.642314642817711,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:4365->external:c:/dev/p11/projects/vite/packages/vite/src/node/watch.ts:1777@@@@",
+      "maxErrorPx": 16.40642600803833,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/ws.ts:1663@@@@",
+      "maxErrorPx": 2.3245086964037887,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "references:interface:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:10366->external:c:/dev/p11/projects/vite/packages/vite/src/node/server/pluginContainer.ts:36313@@@@",
+      "maxErrorPx": 2.1991664598348084,
+      "maxAngleDeg": 0
+    },
+    {
+      "id": "references:function:c:/dev/p11/projects/vite/packages/vite/src/node/server/index.ts:39994->external:c:/dev/p11/projects/vite/packages/vite/src/node/logger.ts:288@@@@",
+      "maxErrorPx": 1.536061141837887,
+      "maxAngleDeg": 0
+    }
+  ],
+  "note": "fixed viewport zoom; linear anchor interpolation only; not actual transition frames, stroke width, labels, topology changes or lifecycle"
+}
