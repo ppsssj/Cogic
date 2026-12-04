@@ -1,0 +1,127 @@
+{
+ "file": "src/app/checkout.ts",
+ "mode": "canonical",
+ "view": "symbol",
+ "zoomSteps": 0,
+ "probes": {
+  "density.mjs": {
+   "symbol": {
+    "fit": {
+     "zoom": 0.421,
+     "textPx": 4.2,
+     "inView": 8,
+     "D0": {
+      "drawn": 8,
+      "ink": 0.003,
+      "illegible": 8
+     },
+     "D2": {
+      "drawn": 0,
+      "ink": 0,
+      "illegible": 0,
+      "zoomHidden": 8
+     },
+     "sameAsD0": false,
+     "passes": 2
+    },
+    "near": {
+     "zoom": 0.819,
+     "textPx": 8.2,
+     "inView": 8,
+     "D0": {
+      "drawn": 8,
+      "ink": 0.0113,
+      "illegible": 0
+     },
+     "D2": {
+      "drawn": 8,
+      "ink": 0.0113,
+      "illegible": 0,
+      "zoomHidden": 0
+     },
+     "sameAsD0": true,
+     "passes": 2
+    },
+    "passStable": true
+   },
+   "file": {
+    "fit": {
+     "zoom": 0.498,
+     "textPx": 5,
+     "inView": 10,
+     "D0": {
+      "drawn": 10,
+      "ink": 0.0054,
+      "illegible": 10
+     },
+     "D2": {
+      "drawn": 0,
+      "ink": 0,
+      "illegible": 0,
+      "zoomHidden": 10
+     },
+     "sameAsD0": false,
+     "passes": 4
+    },
+    "near": {
+     "zoom": 0.694,
+     "textPx": 6.9,
+     "inView": 10,
+     "D0": {
+      "drawn": 10,
+      "ink": 0.0105,
+      "illegible": 0
+     },
+     "D2": {
+      "drawn": 10,
+      "ink": 0.0105,
+      "illegible": 0,
+      "zoomHidden": 0
+     },
+     "sameAsD0": true,
+     "passes": 4
+    },
+    "passStable": true
+   },
+   "folder": {
+    "fit": {
+     "zoom": 0.518,
+     "textPx": 5.2,
+     "inView": 10,
+     "D0": {
+      "drawn": 10,
+      "ink": 0.0058,
+      "illegible": 10
+     },
+     "D2": {
+      "drawn": 0,
+      "ink": 0,
+      "illegible": 0,
+      "zoomHidden": 10
+     },
+     "sameAsD0": false,
+     "passes": 6
+    },
+    "near": {
+     "zoom": 0.722,
+     "textPx": 7.2,
+     "inView": 10,
+     "D0": {
+      "drawn": 10,
+      "ink": 0.0114,
+      "illegible": 0
+     },
+     "D2": {
+      "drawn": 10,
+      "ink": 0.0114,
+      "illegible": 0,
+      "zoomHidden": 0
+     },
+     "sameAsD0": true,
+     "passes": 6
+    },
+    "passStable": true
+   }
+  }
+ }
+}

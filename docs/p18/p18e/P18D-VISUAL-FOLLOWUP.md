@@ -160,4 +160,97 @@ V2 is therefore defined as:
 
 ## 3. Results
 
-(appended after the measurements; see below)
+### A and S: placement search (lab, 7 graphs × 3 levels × 2 routings = 42 states; `raw/followup/lab-V0-V1-V2.json`)
+
+| total over all states | V0 (P18-D) | V1 (fine fallback) | V2 (nearest, px slots) |
+|---|---|---|---|
+| node collisions | 137 | **48** | 75 |
+| badge overlaps | 108 | 60 | 82 |
+| declutter-hidden | 104 | 53 | 72 |
+| off-path | 0 | 0 | 0 |
+| not clear | 245 | 99 | 133 |
+| max pass time (ms) | 9.97 | 6.64 | 7.58 |
+| sibling dispersion (median of state medians, px) | 296 | 278 | 145 |
+
+**Verdicts**
+
+| id | result | verdict |
+|---|---|---|
+| A1 | 137 → 48; no state got worse | pass |
+| A2 | overlaps 108 → 60, hidden 104 → 53 | pass |
+| A3 | off-path 0 | pass |
+| A4 | ≤ 16 ms on every state (max 6.64 ms) | pass |
+| A4 | ≤ 2 × V0 on the largest states | **missed on 3 of 6**: vite Folder refined 2.58 ×, synthetic-650 Folder 3.5 × and 3.1 × (absolute 1.4 – 4.2 ms) |
+| S1 | dispersion −48 % vs V1, but node collisions +56 % (75 vs 48) | **fail** |
+
+**Decision**
+- **V1 is adopted, with the A4 deviation recorded.**
+  - The pass runs once per drawn state at rest, never per frame.
+  - Its absolute cost stays ≤ 6.6 ms, against the 16 ms frame budget.
+  - The ratio limit was set to catch a pathological slowdown, which this is not. It is still reported as missed.
+  - `LABEL_SEARCH_DEFAULT = "fine"` in src/shared/edgeLabel.ts. Setting it back to "coarse" reverts the change.
+- **V2 is not adopted.** Sibling dispersion stays as in P18-D. The details of one pair are reachable through P18-E's
+  hover and Inspector instead.
+
+**Live (demo-d2 Folder canonical, the reproduced state).**
+- Labels overlapping a node: 1 → **0** of 10.
+- The `dataflow ×2` badge now sits in the gap left of `orders` (screenshot `after/demo-d2-folder-canonical-zoom`
+  vs before).
+
+### B: Focus-related dataflow (live, vite File canonical, `config.ts` focused)
+
+- **After:** 72 of 72 Focus-related badges are drawn at alpha 1, and 0 are muted.
+- **Before:** the P18-D build does not expose label alpha. The review screenshot shows the dim `dataflow ×38`, `×12`,
+  `×3`, `×2` and `×4` badges at the same camera.
+- The after shot has the same composition (`after/vite-server-file-canonical-focus`).
+
+### C: badge visibility by zoom (live, D2 as built, 7 graphs × 3 levels; `raw/followup/out-dens-*.json`)
+
+D0 is the shipped rule, simulated on the same screen. "Near" is the view after zooming in at the centre to ≥ 0.6.
+
+| graph | level | fit zoom | text px | D0 drawn | D0 ink | D2 drawn | D2 illegible | near zoom | near D0 / D2 | near = D0 | no new pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| demo-d2 | symbol | 0.421 | 4.2 | 8 | 0.30 % | 0 | 0 | 0.819 | 8 / 8 | yes | yes |
+| demo-d2 | file | 0.498 | 5 | 10 | 0.54 % | 0 | 0 | 0.694 | 10 / 10 | yes | yes |
+| demo-d2 | folder | 0.518 | 5.2 | 10 | 0.58 % | 0 | 0 | 0.722 | 10 / 10 | yes | yes |
+| hono-context | symbol | 0.23 | 2.3 | 54 | 0.63 % | 0 | 0 | 0.623 | 6 / 6 | yes | yes |
+| hono-context | file | 0.352 | 3.5 | 37 | 1.01 % | 0 | 0 | 0.685 | 36 / 36 | yes | yes |
+| hono-context | folder | 0.352 | 3.5 | 37 | 1.01 % | 0 | 0 | 0.685 | 36 / 36 | yes | yes |
+| query-client | symbol | 0.197 | 2 | 94 | 0.30 % | 0 | 0 | 0.746 | 20 / 20 | yes | yes |
+| query-client | file | 0.351 | 3.5 | 61 | 1.63 % | 0 | 0 | 0.683 | 44 / 44 | yes | yes |
+| query-client | folder | 1.33 | 13.3 | 2 | 0.68 % | 2 | 0 | 1.33 | 2 / 2 | yes | yes |
+| typeorm-entity-manager | symbol | 0.182 | 1.8 | 104 | 0.27 % | 0 | 0 | 0.687 | 7 / 7 | yes | yes |
+| typeorm-entity-manager | file | 0.487 | 4.9 | 27 | 1.42 % | 0 | 0 | 0.68 | 26 / 26 | yes | yes |
+| typeorm-entity-manager | folder | 0.518 | 5.2 | 26 | 1.54 % | 0 | 0 | 0.722 | 25 / 25 | yes | yes |
+| vite-server | symbol | 0.117 | 1.2 | 466 | 0.52 % | 0 | 0 | 0.86 | 27 / 27 | yes | yes |
+| vite-server | file | 0.125 | 1.3 | 444 | 0.57 % | 0 | 0 | 0.66 | 38 / 38 | yes | yes |
+| vite-server | folder | 0.125 | 1.3 | 444 | 0.57 % | 0 | 0 | 0.66 | 38 / 38 | yes | yes |
+| excalidraw-scene | symbol | 0.225 | 2.3 | 47 | 0.52 % | 0 | 0 | 0.853 | 14 / 14 | yes | yes |
+| excalidraw-scene | file | 0.305 | 3 | 45 | 0.90 % | 0 | 0 | 0.827 | 17 / 17 | yes | yes |
+| excalidraw-scene | folder | 0.785 | 7.9 | 11 | 1.44 % | 11 | 0 | 0.785 | 11 / 11 | yes | yes |
+| synthetic-650 | symbol | 0.506 | 5.1 | 103 | 5.40 % | 0 | 0 | 0.705 | 103 / 103 | yes | yes |
+| synthetic-650 | file | 0.518 | 5.2 | 99 | 5.44 % | 0 | 0 | 0.722 | 99 / 99 | yes | yes |
+| synthetic-650 | folder | 0.518 | 5.2 | 99 | 5.44 % | 0 | 0 | 0.722 | 99 / 99 | yes | yes |
+
+**Verdicts**
+
+| id | result | verdict |
+|---|---|---|
+| C1 | 0 illegible non-focus badges drawn at any fit view | pass |
+| C2 | at the zoomed view, D2 draws exactly the D0 set in 21 of 21 states | pass |
+| C3 | Focus at overview zoom: vite 72 related, 0 hidden by the zoom rule (3 by the existing declutter); demo 8 related, 0 hidden (2 by declutter) | pass |
+| C4 | the placement pass count is unchanged by zooming, 21 of 21 | pass |
+
+**What this changes for the user.**
+- At the fit view of every graph except query Folder and excalidraw Folder (their fit zoom is ≥ 0.78), **no badge is
+  drawn** unless it is selected or in Focus.
+- One zoom step past 0.6 brings them back. Focus brings back the badges it concerns.
+- D1 (count-only) was not built: it fails C1 by construction.
+- This is a visible policy change, made so the overview shows structure first. If the user prefers badges in the
+  overview of small graphs, the threshold is one constant (`BADGE_OVERVIEW_ZOOM` / `BADGE_LEGIBLE_ZOOM`).
+
+### Not verified live
+
+- The React Flow fallback for A / B / C. It uses the same shared functions, and C uses a CSS class, but no live probe
+  ran in React Flow for the follow-up.
+- The light theme. The changes are alpha / visibility rules, not colours.

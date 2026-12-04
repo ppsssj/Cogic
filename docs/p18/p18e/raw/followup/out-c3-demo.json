@@ -1,0 +1,18 @@
+{
+ "file": "src/app/checkout.ts",
+ "mode": "canonical",
+ "view": "file",
+ "zoomSteps": 0,
+ "probes": {
+  "focus-overview.mjs": {
+   "zoom": 0.442,
+   "badges": 8,
+   "related": 8,
+   "relatedZoomHidden": 0,
+   "relatedDrawn": 6,
+   "relatedDeclutterHidden": 2,
+   "context": 0,
+   "contextDrawn": 0
+  }
+ }
+}
