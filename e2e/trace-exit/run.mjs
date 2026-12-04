@@ -572,7 +572,13 @@ try {
   };
   const folderRoot = async (suffix) => {
     await fit();
-    const id = (await groups()).find((g) => g.id.endsWith(suffix))?.id;
+    let id = (await groups()).find((g) => g.id.endsWith(suffix))?.id;
+    // After a rooted reanalysis the containing /src group can be collapsed, hiding /src/app.
+    // Expand it through the actual UI, then still require the requested folder to exist.
+    if (!id && suffix === "/src/app" && (await group("/src"))?.collapsed) {
+      await toggle("/src", false);
+      id = (await groups()).find((g) => g.id.endsWith(suffix))?.id;
+    }
     if (!id) throw new Error(`no folder ${suffix}`);
     await frame.locator(`.react-flow__node[data-id="${id}"] .cgFolderHeader`).first().click();
     await sleep(1200);

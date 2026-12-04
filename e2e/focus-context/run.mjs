@@ -81,7 +81,8 @@ try {
       "--disable-updates",
       "--new-window",
     ],
-    env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1" },
+    // The projected edge endpoints used by the focus oracle are exposed by the existing profile-only diagnostics.
+    env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_PIPELINE_PROFILE: path.join(OUT, "pipeline.jsonl") },
     timeout: 60_000,
   });
   const page = await app.firstWindow();
@@ -235,6 +236,9 @@ try {
     return {
       nodes,
       edges,
+      // IDs preserve original analyzer endpoints even when P18-B resolves an external duplicate;
+      // the projected edge carries the actual displayed source/target for this state.
+      projectedEdges: window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.edges ?? [],
       badges,
       viewport: [m.e, m.f, m.a],
       state: btn?.dataset.focusState,
@@ -288,8 +292,10 @@ try {
    * their members, rows by their handle IDs, groups by path prefix.
    */
   const expectFor = (center, s, relations, memberOf) => {
-    const touching = relations.filter((id) => ends(id)?.includes(center));
-    const neighbors = new Set([center, ...touching.flatMap((id) => ends(id))]);
+    const projected = new Map(s.projectedEdges.filter((e) => !e.aggregate).map((e) => [e.id, [e.source, e.target]]));
+    const displayedEnds = (id) => projected.get(id) ?? ends(id);
+    const touching = relations.filter((id) => displayedEnds(id)?.includes(center));
+    const neighbors = new Set([center, ...touching.flatMap((id) => displayedEnds(id))]);
     const collapsed = s.nodes.filter((n) => n.collapsed).map((n) => n.id);
     const rendered = new Set(s.nodes.map((n) => n.id));
     const rowOwner = new Map(s.nodes.flatMap((n) => n.rows.map((r) => [r.id, n.id])));
@@ -322,7 +328,7 @@ try {
     const edgeState = (e) => {
       const ids = e.id.startsWith("aggregate:") ? memberOf(e.id) : [e.id];
       if (!ids) return "unknown";
-      return ids.some((id) => ends(id)?.includes(center)) ? "related" : "context";
+      return ids.some((id) => displayedEnds(id)?.includes(center)) ? "related" : "context";
     };
     const rowState = (n, r) => n.id !== center && !neighbors.has(r.id);
     const problems = [];
@@ -470,6 +476,12 @@ try {
   await select(contextTitle.split(/[(\s]/)[0]);
   const pickedId = await idOf(contextTitle.split(/[(\s]/)[0]);
   const s5 = await snap();
+  const resolved = s5.projectedEdges.filter((e) => {
+    const original = ends(e.id);
+    return original?.some((id) => id.startsWith("external:") && id.slice("external:".length) === pickedId.replace(/^\w+:/, "")) &&
+      [e.source, e.target].includes(pickedId);
+  });
+  check("external declaration resolves to the selected visible node", resolved.length > 0, { pickedId, resolved });
   const e5 = expectFor(pickedId, s5, rel.all, memberOfExpanded);
   check("context node: selectable, becomes the center", s5.state === "active" && s5.nodes.find((n) => n.id === pickedId)?.focus === "cgFocus--center" && e5.problems.length === 0, [contextTitle, e5.problems]);
 

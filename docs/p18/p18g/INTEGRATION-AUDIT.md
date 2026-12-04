@@ -1,0 +1,9 @@
+# P18-G integration audit
+
+Branch starts at P18-F/F1 #103 `e0a098d`, whose production sources match P18-E #102 `bfd60cc`. This is a stacked history; no individual changes were cherry-picked or merged.
+
+`git merge-base --is-ancestor` confirms heads of #88–#92, #94–#97, #100, #102 and #103 are ancestors. Heads of #93, #98, #99, #101, #104 and #105 are not ancestors. The #105 object was fetched read-only to verify this. This is a commit-ancestry statement, not proof that no independently reimplemented similar code exists.
+
+Against local `main`, 578 paths differ: 535 under `docs`, 19 under `src`, 17 under `webview-ui`, six E2E scripts and one root handoff. Product changes include shared geometry/anchors, route refinement, projection, labels, hit index and interaction. Most paths are research material. The source dependency search found no `elkjs`, `cytoscape` or `fcose` in runtime source or root/webview package locks; layout-lab owns a separate private package. The package script stages `package.json`, lock, README, CHANGELOG, LICENSE, assets, media and compiled output, and `.vscodeignore` excludes docs and E2E. Inspection of the existing F1 VSIX found no `layout-lab`, `elkjs`, `cytoscape`, or P18 raw/docs entries (202 entries). The final P18-G VSIX still needs its own inspection.
+
+The P18-G review VSIX was built and inspected: 202 entries, no lab/research paths or above library names. Every entry's uncompressed SHA-256 matches the existing F1 product VSIX; the ZIP file itself has its own hash. This confirms identical packaged content, not that the new E2E harness changes passed. Instrumentation in runtime is used by existing diagnostics and E2E; it has not been removed. No separate new runtime dependency has been removed because none was found. P21 backlog inherited from earlier history is documentation, not #105 assets.

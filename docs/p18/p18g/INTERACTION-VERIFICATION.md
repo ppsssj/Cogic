@@ -1,0 +1,5 @@
+# Edge interaction and geometry verification
+
+P18-E live evidence is retained in `docs/p18/p18e/BENCHMARK-RESULTS.md` and `VISUAL-VERIFICATION.md`: H1 6,159/6,159 and H3 8,400/8,400 over the measured states; H2 nearest-edge selection 5,290/5,290, overlap reporting 5,280/5,290. Ten 1px boundary misses remain. P18-F1 product VSIX demo live probe had 12/12 checks, including hover, click, Inspector, node/edge selection, Escape and regeneration (`docs/p18/p18f/raw/out-f1-product-live-demo.json`). JSX use-site and declaration navigation were checked during P18-E; other relation use sites are not recorded by the analyzer.
+
+These are inherited measurements, not new P18-G tests. The new P18-G VSIX has byte-identical archive entries to the F1 product VSIX. The requested combined scenarios—especially selection during renderer change, route/refinement revision races, full external resolution, all levels and all interaction transitions—remain unverified on P18-G. Existing F1 revision evidence does not prove transient hover or Inspector consistency. Do not infer a pass from source identity alone.
