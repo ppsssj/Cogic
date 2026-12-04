@@ -1,0 +1,146 @@
+{
+ "name": "arch-fixture",
+ "files": 19,
+ "nodes": 51,
+ "relations": 25,
+ "buildMs": 1640,
+ "analysisFailures": 0,
+ "levels": {
+  "symbol": {
+   "units": 40,
+   "edges": 13,
+   "relations": 14,
+   "internal": 0,
+   "selfLoops": 1,
+   "externalRelations": 1,
+   "sccs": 3,
+   "unitsInCycles": 7,
+   "largestScc": 3,
+   "fanIn": {
+    "min": 0,
+    "median": 0,
+    "p90": 1,
+    "max": 2
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 0,
+    "p90": 1,
+    "max": 1
+   }
+  },
+  "file": {
+   "units": 19,
+   "edges": 10,
+   "relations": 14,
+   "internal": 3,
+   "selfLoops": 1,
+   "externalRelations": 1,
+   "sccs": 2,
+   "unitsInCycles": 5,
+   "largestScc": 3,
+   "fanIn": {
+    "min": 0,
+    "median": 1,
+    "p90": 1,
+    "max": 1
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 1,
+    "p90": 1,
+    "max": 1
+   }
+  },
+  "folder": {
+   "units": 10,
+   "edges": 3,
+   "relations": 14,
+   "internal": 10,
+   "selfLoops": 1,
+   "externalRelations": 1,
+   "sccs": 1,
+   "unitsInCycles": 2,
+   "largestScc": 2,
+   "fanIn": {
+    "min": 0,
+    "median": 0,
+    "p90": 1,
+    "max": 1
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 0,
+    "p90": 1,
+    "max": 1
+   }
+  }
+ },
+ "R1": {
+  "fileEdges": 10,
+  "explained": 10,
+  "precision": 1,
+  "unexplained": [],
+  "unexplainedTransitivelyImported": 0,
+  "posthocTransitivePrecision": 1
+ },
+ "R2": {
+  "missedReexport": 1,
+  "missedTypeOnlyNotReexport": 0,
+  "missedOtherSample": [],
+  "directImportEdges": 11,
+  "covered": 10,
+  "recall": 0.9091,
+  "missedTypeOnly": 0,
+  "missedSample": [
+   [
+    "src/lib/index.ts",
+    "src/lib/helper.ts",
+    false
+   ]
+  ]
+ },
+ "R3": {
+  "onlyImportExplainedByReexport": 0,
+  "onlyImportExplainedByReexportOrTypeOnly": 0,
+  "onlyImportUnexplained": [],
+  "cogicCyclicNotInValueImportCycles": 0,
+  "importCyclicFiles": 5,
+  "cogicCyclicFiles": 5,
+  "both": 5,
+  "jaccard": 1,
+  "onlyImport": [],
+  "onlyCogic": []
+ },
+ "R4": {
+  "deterministic": true
+ },
+ "P1": {
+  "metricMs": 4,
+  "heapMB": 0.5,
+  "oracleMs": 19,
+  "tsconfig": "C:/dev/p13/p18-edge-audit/docs/p19/p19a/fixtures/arch-fixture/tsconfig.json",
+  "specifiers": 12,
+  "unresolvedInWorkspace": 0
+ },
+ "variants": {
+  "value": {
+   "edges": 9,
+   "relations": 13,
+   "sccs": 2,
+   "unitsInCycles": 5
+  },
+  "type": {
+   "edges": 1,
+   "relations": 1,
+   "sccs": 0,
+   "unitsInCycles": 0
+  },
+  "withDataflow": {
+   "edges": 10,
+   "relations": 23,
+   "sccs": 2,
+   "unitsInCycles": 5
+  }
+ }
+}

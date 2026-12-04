@@ -1,0 +1,388 @@
+{
+ "name": "excalidraw-element",
+ "files": 55,
+ "nodes": 1719,
+ "relations": 12021,
+ "buildMs": 15445,
+ "analysisFailures": 0,
+ "levels": {
+  "symbol": {
+   "units": 1172,
+   "edges": 3961,
+   "relations": 3983,
+   "internal": 0,
+   "selfLoops": 3,
+   "externalRelations": 1400,
+   "sccs": 4,
+   "unitsInCycles": 83,
+   "largestScc": 55,
+   "fanIn": {
+    "min": 0,
+    "median": 1,
+    "p90": 6,
+    "max": 286
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 2,
+    "p90": 8,
+    "max": 53
+   }
+  },
+  "file": {
+   "units": 55,
+   "edges": 330,
+   "relations": 3983,
+   "internal": 1513,
+   "selfLoops": 3,
+   "externalRelations": 1400,
+   "sccs": 2,
+   "unitsInCycles": 26,
+   "largestScc": 24,
+   "fanIn": {
+    "min": 0,
+    "median": 2,
+    "p90": 16,
+    "max": 51
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 6,
+    "p90": 12,
+    "max": 14
+   }
+  },
+  "folder": {
+   "units": 2,
+   "edges": 1,
+   "relations": 3983,
+   "internal": 3925,
+   "selfLoops": 3,
+   "externalRelations": 1400,
+   "sccs": 0,
+   "unitsInCycles": 0,
+   "largestScc": 0,
+   "fanIn": {
+    "min": 0,
+    "median": 1,
+    "p90": 1,
+    "max": 1
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 1,
+    "p90": 1,
+    "max": 1
+   }
+  }
+ },
+ "R1": {
+  "fileEdges": 330,
+  "explained": 328,
+  "precision": 0.9939,
+  "unexplained": [
+   [
+    "src/arrows/helpers.ts",
+    "src/Scene.ts",
+    1
+   ],
+   [
+    "src/convertToShape.ts",
+    "src/Scene.ts",
+    2
+   ]
+  ],
+  "unexplainedTransitivelyImported": 2,
+  "posthocTransitivePrecision": 1
+ },
+ "R2": {
+  "missedReexport": 51,
+  "missedTypeOnlyNotReexport": 0,
+  "missedOtherSample": [
+   [
+    "src/elbowArrow.ts",
+    "src/shape.ts",
+    false
+   ],
+   [
+    "src/shape.ts",
+    "src/renderElement.ts",
+    false
+   ]
+  ],
+  "directImportEdges": 368,
+  "covered": 315,
+  "recall": 0.856,
+  "missedTypeOnly": 0,
+  "missedSample": [
+   [
+    "src/elbowArrow.ts",
+    "src/shape.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/align.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/arrowEndpointText.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/binding.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/bounds.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/bucketFill.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/collision.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/comparisons.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/containerCache.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/cropElement.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/delta.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/distance.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/distribute.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/dragElements.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/duplicate.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/elbowArrow.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/elementLink.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/embeddable.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/flowchart.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/arrows/focus.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/fractionalIndex.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/frame.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/groups.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/heading.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/image.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/linearElementEditor.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/listMarker.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/mutateElement.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/newElement.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/positionElementsOnGrid.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/renderElement.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/renderEnvironment.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/resizeElements.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/resizeTest.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/Scene.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/selection.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/shape.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/showSelectedShapeActions.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/sortElements.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/store.ts",
+    false
+   ]
+  ]
+ },
+ "R3": {
+  "onlyImportExplainedByReexport": 17,
+  "onlyImportExplainedByReexportOrTypeOnly": 17,
+  "onlyImportUnexplained": [
+   "src/cropElement.ts",
+   "src/renderElement.ts",
+   "src/resizeElements.ts"
+  ],
+  "cogicCyclicNotInValueImportCycles": 9,
+  "importCyclicFiles": 46,
+  "cogicCyclicFiles": 26,
+  "both": 26,
+  "jaccard": 0.5652,
+  "onlyImport": [
+   "src/align.ts",
+   "src/arrowEndpointText.ts",
+   "src/arrows/focus.ts",
+   "src/arrows/helpers.ts",
+   "src/bucketFill.ts",
+   "src/convertToShape.ts",
+   "src/cropElement.ts",
+   "src/distribute.ts",
+   "src/dragElements.ts",
+   "src/elementLink.ts",
+   "src/embeddable.ts",
+   "src/flowchart.ts",
+   "src/listMarker.ts",
+   "src/newElement.ts",
+   "src/positionElementsOnGrid.ts",
+   "src/renderElement.ts",
+   "src/resizeElements.ts",
+   "src/resizeTest.ts",
+   "src/showSelectedShapeActions.ts",
+   "src/transform.ts"
+  ],
+  "onlyCogic": []
+ },
+ "R4": {
+  "deterministic": true
+ },
+ "P1": {
+  "metricMs": 57,
+  "heapMB": 10.6,
+  "oracleMs": 374,
+  "tsconfig": "C:/dev/p11/projects/excalidraw/packages/element/tsconfig.json",
+  "specifiers": 570,
+  "unresolvedInWorkspace": 158
+ },
+ "variants": {
+  "value": {
+   "edges": 257,
+   "relations": 1948,
+   "sccs": 1,
+   "unitsInCycles": 23
+  },
+  "type": {
+   "edges": 128,
+   "relations": 2035,
+   "sccs": 2,
+   "unitsInCycles": 7
+  },
+  "withDataflow": {
+   "edges": 330,
+   "relations": 8551,
+   "sccs": 2,
+   "unitsInCycles": 26
+  }
+ }
+}

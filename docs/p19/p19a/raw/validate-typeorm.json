@@ -1,0 +1,565 @@
+{
+ "name": "typeorm",
+ "files": 496,
+ "nodes": 5315,
+ "relations": 24028,
+ "buildMs": 298893,
+ "analysisFailures": 0,
+ "levels": {
+  "symbol": {
+   "units": 4154,
+   "edges": 12480,
+   "relations": 12929,
+   "internal": 0,
+   "selfLoops": 71,
+   "externalRelations": 259,
+   "sccs": 16,
+   "unitsInCycles": 182,
+   "largestScc": 129,
+   "fanIn": {
+    "min": 0,
+    "median": 1,
+    "p90": 5,
+    "max": 531
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 2,
+    "p90": 8,
+    "max": 43
+   }
+  },
+  "file": {
+   "units": 496,
+   "edges": 2569,
+   "relations": 12929,
+   "internal": 3058,
+   "selfLoops": 71,
+   "externalRelations": 259,
+   "sccs": 2,
+   "unitsInCycles": 218,
+   "largestScc": 216,
+   "fanIn": {
+    "min": 0,
+    "median": 1,
+    "p90": 12,
+    "max": 125
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 2,
+    "p90": 15,
+    "max": 48
+   }
+  },
+  "folder": {
+   "units": 67,
+   "edges": 651,
+   "relations": 12929,
+   "internal": 4574,
+   "selfLoops": 71,
+   "externalRelations": 259,
+   "sccs": 1,
+   "unitsInCycles": 56,
+   "largestScc": 56,
+   "fanIn": {
+    "min": 0,
+    "median": 3,
+    "p90": 33,
+    "max": 45
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 9,
+    "p90": 17,
+    "max": 36
+   }
+  }
+ },
+ "R1": {
+  "fileEdges": 2569,
+  "explained": 2354,
+  "precision": 0.9163,
+  "unexplained": [
+   [
+    "src/cache/DbQueryResultCache.ts",
+    "src/driver/Driver.ts",
+    2
+   ],
+   [
+    "src/cache/DbQueryResultCache.ts",
+    "src/entity-manager/EntityManager.ts",
+    2
+   ],
+   [
+    "src/cache/DbQueryResultCache.ts",
+    "src/query-builder/DeleteQueryBuilder.ts",
+    3
+   ],
+   [
+    "src/cache/DbQueryResultCache.ts",
+    "src/query-builder/InsertQueryBuilder.ts",
+    3
+   ],
+   [
+    "src/cache/DbQueryResultCache.ts",
+    "src/query-builder/QueryBuilder.ts",
+    7
+   ],
+   [
+    "src/cache/DbQueryResultCache.ts",
+    "src/query-builder/SelectQueryBuilder.ts",
+    5
+   ],
+   [
+    "src/cache/DbQueryResultCache.ts",
+    "src/query-builder/UpdateQueryBuilder.ts",
+    3
+   ],
+   [
+    "src/cache/RedisQueryResultCache.ts",
+    "src/logger/Logger.ts",
+    1
+   ],
+   [
+    "src/commands/CacheClearCommand.ts",
+    "src/cache/QueryResultCache.ts",
+    1
+   ],
+   [
+    "src/commands/MigrationGenerateCommand.ts",
+    "src/driver/Driver.ts",
+    1
+   ],
+   [
+    "src/commands/MigrationGenerateCommand.ts",
+    "src/schema-builder/SchemaBuilder.ts",
+    1
+   ],
+   [
+    "src/commands/SchemaLogCommand.ts",
+    "src/driver/Driver.ts",
+    1
+   ],
+   [
+    "src/commands/SchemaLogCommand.ts",
+    "src/schema-builder/SchemaBuilder.ts",
+    1
+   ],
+   [
+    "src/connection/ConnectionMetadataBuilder.ts",
+    "src/metadata-args/MetadataArgsStorage.ts",
+    1
+   ],
+   [
+    "src/data-source/DataSource.ts",
+    "src/repository/BaseEntity.ts",
+    1
+   ],
+   [
+    "src/data-source/DataSource.ts",
+    "src/schema-builder/SchemaBuilder.ts",
+    1
+   ],
+   [
+    "src/driver/aurora-mysql/AuroraMysqlDriver.ts",
+    "src/logger/Logger.ts",
+    3
+   ],
+   [
+    "src/driver/aurora-mysql/AuroraMysqlQueryRunner.ts",
+    "src/driver/Driver.ts",
+    1
+   ],
+   [
+    "src/driver/aurora-mysql/AuroraMysqlQueryRunner.ts",
+    "src/naming-strategy/NamingStrategyInterface.ts",
+    12
+   ],
+   [
+    "src/driver/aurora-mysql/AuroraMysqlQueryRunner.ts",
+    "src/query-builder/SelectQueryBuilder.ts",
+    2
+   ],
+   [
+    "src/driver/aurora-postgres/AuroraPostgresDriver.ts",
+    "src/logger/Logger.ts",
+    2
+   ],
+   [
+    "src/driver/aurora-postgres/AuroraPostgresQueryRunner.ts",
+    "src/driver/postgres/PostgresDriver.ts",
+    2
+   ],
+   [
+    "src/driver/aurora-postgres/AuroraPostgresQueryRunner.ts",
+    "src/subscriber/Broadcaster.ts",
+    3
+   ],
+   [
+    "src/driver/better-sqlite3/BetterSqlite3QueryRunner.ts",
+    "src/driver/sqlite-abstract/AbstractSqliteDriver.ts",
+    1
+   ],
+   [
+    "src/driver/better-sqlite3/BetterSqlite3QueryRunner.ts",
+    "src/logger/Logger.ts",
+    3
+   ],
+   [
+    "src/driver/capacitor/CapacitorQueryRunner.ts",
+    "src/logger/Logger.ts",
+    2
+   ],
+   [
+    "src/driver/cockroachdb/CockroachDriver.ts",
+    "src/logger/Logger.ts",
+    1
+   ],
+   [
+    "src/driver/cockroachdb/CockroachQueryRunner.ts",
+    "src/driver/Driver.ts",
+    2
+   ],
+   [
+    "src/driver/cockroachdb/CockroachQueryRunner.ts",
+    "src/logger/Logger.ts",
+    4
+   ],
+   [
+    "src/driver/cockroachdb/CockroachQueryRunner.ts",
+    "src/naming-strategy/NamingStrategyInterface.ts",
+    24
+   ],
+   [
+    "src/driver/cockroachdb/CockroachQueryRunner.ts",
+    "src/query-builder/SelectQueryBuilder.ts",
+    2
+   ],
+   [
+    "src/driver/cordova/CordovaQueryRunner.ts",
+    "src/logger/Logger.ts",
+    3
+   ],
+   [
+    "src/driver/expo/ExpoQueryRunner.ts",
+    "src/logger/Logger.ts",
+    3
+   ],
+   [
+    "src/driver/mongodb/MongoDriver.ts",
+    "src/driver/mongodb/typings.ts",
+    1
+   ],
+   [
+    "src/driver/mysql/MysqlDriver.ts",
+    "src/logger/Logger.ts",
+    1
+   ],
+   [
+    "src/driver/mysql/MysqlQueryRunner.ts",
+    "src/driver/Driver.ts",
+    1
+   ],
+   [
+    "src/driver/mysql/MysqlQueryRunner.ts",
+    "src/logger/Logger.ts",
+    4
+   ],
+   [
+    "src/driver/mysql/MysqlQueryRunner.ts",
+    "src/naming-strategy/NamingStrategyInterface.ts",
+    12
+   ],
+   [
+    "src/driver/mysql/MysqlQueryRunner.ts",
+    "src/query-builder/SelectQueryBuilder.ts",
+    2
+   ],
+   [
+    "src/driver/nativescript/NativescriptQueryRunner.ts",
+    "src/logger/Logger.ts",
+    3
+   ]
+  ],
+  "unexplainedTransitivelyImported": 215,
+  "posthocTransitivePrecision": 1
+ },
+ "R2": {
+  "missedReexport": 235,
+  "missedTypeOnlyNotReexport": 22,
+  "missedOtherSample": [
+   [
+    "src/cli-ts-node-commonjs.ts",
+    "src/cli.ts",
+    false
+   ],
+   [
+    "src/driver/mongodb/typings.ts",
+    "src/platform/PlatformTools.ts",
+    false
+   ]
+  ],
+  "directImportEdges": 2598,
+  "covered": 2339,
+  "recall": 0.9003,
+  "missedTypeOnly": 85,
+  "missedSample": [
+   [
+    "src/cli-ts-node-commonjs.ts",
+    "src/cli.ts",
+    false
+   ],
+   [
+    "src/data-source/index.ts",
+    "src/data-source/DataSource.ts",
+    false
+   ],
+   [
+    "src/data-source/index.ts",
+    "src/data-source/DataSourceOptions.ts",
+    true
+   ],
+   [
+    "src/decorator/columns/Column.ts",
+    "src/decorator/options/ColumnCommonOptions.ts",
+    true
+   ],
+   [
+    "src/decorator/columns/Column.ts",
+    "src/decorator/options/ColumnEnumOptions.ts",
+    true
+   ],
+   [
+    "src/decorator/columns/Column.ts",
+    "src/decorator/options/ColumnHstoreOptions.ts",
+    true
+   ],
+   [
+    "src/decorator/columns/Column.ts",
+    "src/decorator/options/ColumnNumericOptions.ts",
+    true
+   ],
+   [
+    "src/decorator/columns/Column.ts",
+    "src/decorator/options/ColumnUnsignedOptions.ts",
+    true
+   ],
+   [
+    "src/decorator/columns/Column.ts",
+    "src/decorator/options/ColumnWithLengthOptions.ts",
+    true
+   ],
+   [
+    "src/decorator/columns/Column.ts",
+    "src/decorator/options/SpatialColumnOptions.ts",
+    true
+   ],
+   [
+    "src/driver/aurora-mysql/AuroraMysqlQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/driver/cockroachdb/CockroachQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/driver/mongodb/MongoQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/driver/mongodb/typings.ts",
+    "src/platform/PlatformTools.ts",
+    false
+   ],
+   [
+    "src/driver/mysql/MysqlQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/driver/oracle/OracleQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/driver/postgres/PostgresQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/driver/sap/SapQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/driver/spanner/SpannerQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/driver/sqlite-abstract/AbstractSqliteDriver.ts",
+    "src/driver/types/ReplicationMode.ts",
+    true
+   ],
+   [
+    "src/driver/sqlite-abstract/AbstractSqliteQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/driver/sqlserver/SqlServerQueryRunner.ts",
+    "src/platform/PlatformTools.ts",
+    true
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/CannotReflectMethodParameterTypeError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/AlreadyHasActiveConnectionError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/SubjectWithoutIdentifierError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/CannotConnectAlreadyConnectedError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/LockNotSupportedOnGivenDriverError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/ConnectionIsNotSetError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/CannotCreateEntityIdMapError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/MetadataAlreadyExistsError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/CannotDetermineEntityError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/UpdateValuesMissingError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/TreeRepositoryNotSupportedError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/TransactionNotStartedError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/TransactionAlreadyStartedError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/EntityNotFoundError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/EntityMetadataNotFoundError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/MustBeEntityError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/OptimisticLockVersionMismatchError.ts",
+    false
+   ],
+   [
+    "src/error/index.ts",
+    "src/error/LimitOnUpdateNotSupportedError.ts",
+    false
+   ]
+  ]
+ },
+ "R3": {
+  "onlyImportExplainedByReexport": 11,
+  "onlyImportExplainedByReexportOrTypeOnly": 11,
+  "onlyImportUnexplained": [],
+  "cogicCyclicNotInValueImportCycles": 218,
+  "importCyclicFiles": 229,
+  "cogicCyclicFiles": 218,
+  "both": 218,
+  "jaccard": 0.952,
+  "onlyImport": [
+   "src/data-source/index.ts",
+   "src/entity-schema/EntitySchemaEmbeddedError.ts",
+   "src/error/MissingJoinColumnError.ts",
+   "src/error/MissingJoinTableError.ts",
+   "src/error/RepositoryNotTreeError.ts",
+   "src/error/UsingJoinColumnIsNotAllowedError.ts",
+   "src/error/UsingJoinColumnOnlyOnOneSideAllowedError.ts",
+   "src/error/UsingJoinTableIsNotAllowedError.ts",
+   "src/error/UsingJoinTableOnlyOnOneSideAllowedError.ts",
+   "src/error/index.ts",
+   "src/util/DepGraph.ts"
+  ],
+  "onlyCogic": []
+ },
+ "R4": {
+  "deterministic": true
+ },
+ "P1": {
+  "metricMs": 147,
+  "heapMB": 15.9,
+  "oracleMs": 938,
+  "tsconfig": "C:/dev/p11/projects/typeorm/packages/typeorm/tsconfig.json",
+  "specifiers": 2683,
+  "unresolvedInWorkspace": 0
+ },
+ "variants": {
+  "value": {
+   "edges": 1357,
+   "relations": 7277,
+   "sccs": 2,
+   "unitsInCycles": 102
+  },
+  "type": {
+   "edges": 1905,
+   "relations": 5652,
+   "sccs": 3,
+   "unitsInCycles": 129
+  },
+  "withDataflow": {
+   "edges": 2569,
+   "relations": 23463,
+   "sccs": 2,
+   "unitsInCycles": 218
+  }
+ }
+}

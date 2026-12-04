@@ -1,0 +1,653 @@
+{
+ "name": "hono",
+ "files": 189,
+ "nodes": 1923,
+ "relations": 4825,
+ "buildMs": 11724,
+ "analysisFailures": 0,
+ "levels": {
+  "symbol": {
+   "units": 1555,
+   "edges": 2953,
+   "relations": 3008,
+   "internal": 0,
+   "selfLoops": 17,
+   "externalRelations": 63,
+   "sccs": 10,
+   "unitsInCycles": 33,
+   "largestScc": 8,
+   "fanIn": {
+    "min": 0,
+    "median": 1,
+    "p90": 4,
+    "max": 105
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 1,
+    "p90": 5,
+    "max": 50
+   }
+  },
+  "file": {
+   "units": 189,
+   "edges": 437,
+   "relations": 3008,
+   "internal": 1560,
+   "selfLoops": 17,
+   "externalRelations": 63,
+   "sccs": 4,
+   "unitsInCycles": 16,
+   "largestScc": 8,
+   "fanIn": {
+    "min": 0,
+    "median": 0,
+    "p90": 4,
+    "max": 54
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 2,
+    "p90": 5,
+    "max": 9
+   }
+  },
+  "folder": {
+   "units": 69,
+   "edges": 158,
+   "relations": 3008,
+   "internal": 1949,
+   "selfLoops": 17,
+   "externalRelations": 63,
+   "sccs": 2,
+   "unitsInCycles": 12,
+   "largestScc": 7,
+   "fanIn": {
+    "min": 0,
+    "median": 0,
+    "p90": 4,
+    "max": 57
+   },
+   "fanOut": {
+    "min": 0,
+    "median": 2,
+    "p90": 5,
+    "max": 5
+   }
+  }
+ },
+ "R1": {
+  "fileEdges": 437,
+  "explained": 404,
+  "precision": 0.9245,
+  "unexplained": [
+   [
+    "src/adapter/aws-lambda/conninfo.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/adapter/aws-lambda/handler.ts",
+    "src/hono-base.ts",
+    2
+   ],
+   [
+    "src/adapter/bun/websocket.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/adapter/cloudflare-pages/conninfo.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/adapter/cloudflare-pages/handler.ts",
+    "src/hono-base.ts",
+    1
+   ],
+   [
+    "src/adapter/cloudflare-workers/conninfo.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/adapter/cloudflare-workers/websocket.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/adapter/deno/websocket.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/adapter/lambda-edge/handler.ts",
+    "src/hono-base.ts",
+    1
+   ],
+   [
+    "src/adapter/netlify/handler.ts",
+    "src/hono-base.ts",
+    1
+   ],
+   [
+    "src/adapter/service-worker/handler.ts",
+    "src/hono-base.ts",
+    1
+   ],
+   [
+    "src/adapter/vercel/conninfo.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/adapter/vercel/handler.ts",
+    "src/hono-base.ts",
+    1
+   ],
+   [
+    "src/client/client.ts",
+    "src/hono-base.ts",
+    1
+   ],
+   [
+    "src/helper/accepts/accepts.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/helper/dev/index.ts",
+    "src/router.ts",
+    1
+   ],
+   [
+    "src/helper/ssg/ssg.ts",
+    "src/hono-base.ts",
+    2
+   ],
+   [
+    "src/helper/testing/index.ts",
+    "src/hono-base.ts",
+    1
+   ],
+   [
+    "src/middleware/bearer-auth/index.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/middleware/compress/index.ts",
+    "src/context.ts",
+    1
+   ],
+   [
+    "src/middleware/compress/index.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/middleware/cors/index.ts",
+    "src/request.ts",
+    2
+   ],
+   [
+    "src/middleware/csrf/index.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/middleware/etag/index.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/middleware/jsx-renderer/index.ts",
+    "src/utils/html.ts",
+    1
+   ],
+   [
+    "src/middleware/language/language.ts",
+    "src/request.ts",
+    2
+   ],
+   [
+    "src/middleware/method-override/index.ts",
+    "src/hono-base.ts",
+    1
+   ],
+   [
+    "src/middleware/method-override/index.ts",
+    "src/request.ts",
+    2
+   ],
+   [
+    "src/middleware/pretty-json/index.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/middleware/request-id/request-id.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/middleware/serve-static/index.ts",
+    "src/request.ts",
+    1
+   ],
+   [
+    "src/middleware/trailing-slash/index.ts",
+    "src/context.ts",
+    2
+   ],
+   [
+    "src/validator/validator.ts",
+    "src/request.ts",
+    7
+   ]
+  ],
+  "unexplainedTransitivelyImported": 33,
+  "posthocTransitivePrecision": 1
+ },
+ "R2": {
+  "missedReexport": 54,
+  "missedTypeOnlyNotReexport": 4,
+  "missedOtherSample": [
+   [
+    "src/helper/css/index.ts",
+    "src/helper/html/index.ts",
+    false
+   ],
+   [
+    "src/helper/css/index.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/helper/route/index.ts",
+    "src/request/constants.ts",
+    false
+   ],
+   [
+    "src/helper/ssg/utils.ts",
+    "src/router.ts",
+    false
+   ],
+   [
+    "src/hono-base.ts",
+    "src/utils/constants.ts",
+    false
+   ],
+   [
+    "src/index.ts",
+    "src/hono.ts",
+    false
+   ],
+   [
+    "src/jsx/base.ts",
+    "src/helper/html/index.ts",
+    false
+   ],
+   [
+    "src/jsx/base.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/jsx/base.ts",
+    "src/jsx/intrinsic-element/common.ts",
+    false
+   ],
+   [
+    "src/jsx/base.ts",
+    "src/jsx/intrinsic-element/components.ts",
+    false
+   ],
+   [
+    "src/jsx/components.ts",
+    "src/helper/html/index.ts",
+    false
+   ],
+   [
+    "src/jsx/components.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/jsx/components.ts",
+    "src/jsx/dom/components.ts",
+    false
+   ],
+   [
+    "src/jsx/components.ts",
+    "src/jsx/streaming.ts",
+    false
+   ],
+   [
+    "src/jsx/context.ts",
+    "src/helper/html/index.ts",
+    false
+   ],
+   [
+    "src/jsx/context.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/jsx/dom/components.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/jsx/dom/context.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/jsx/dom/hooks/index.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/jsx/dom/index.ts",
+    "src/jsx/children.ts",
+    false
+   ],
+   [
+    "src/jsx/dom/index.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/jsx/dom/index.ts",
+    "src/jsx/dom/components.ts",
+    false
+   ],
+   [
+    "src/jsx/dom/jsx-dev-runtime.ts",
+    "src/jsx/dom/intrinsic-element/components.ts",
+    false
+   ],
+   [
+    "src/jsx/dom/render.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/jsx/dom/utils.ts",
+    "src/jsx/constants.ts",
+    false
+   ]
+  ],
+  "directImportEdges": 506,
+  "covered": 403,
+  "recall": 0.7964,
+  "missedTypeOnly": 23,
+  "missedSample": [
+   [
+    "src/adapter/aws-lambda/index.ts",
+    "src/adapter/aws-lambda/handler.ts",
+    true
+   ],
+   [
+    "src/adapter/aws-lambda/index.ts",
+    "src/adapter/aws-lambda/conninfo.ts",
+    false
+   ],
+   [
+    "src/adapter/aws-lambda/index.ts",
+    "src/adapter/aws-lambda/types.ts",
+    true
+   ],
+   [
+    "src/adapter/bun/index.ts",
+    "src/adapter/bun/serve-static.ts",
+    false
+   ],
+   [
+    "src/adapter/bun/index.ts",
+    "src/adapter/bun/ssg.ts",
+    false
+   ],
+   [
+    "src/adapter/bun/index.ts",
+    "src/adapter/bun/websocket.ts",
+    true
+   ],
+   [
+    "src/adapter/bun/index.ts",
+    "src/adapter/bun/conninfo.ts",
+    false
+   ],
+   [
+    "src/adapter/bun/index.ts",
+    "src/adapter/bun/server.ts",
+    false
+   ],
+   [
+    "src/adapter/cloudflare-pages/index.ts",
+    "src/adapter/cloudflare-pages/handler.ts",
+    true
+   ],
+   [
+    "src/adapter/cloudflare-pages/index.ts",
+    "src/adapter/cloudflare-pages/conninfo.ts",
+    false
+   ],
+   [
+    "src/adapter/cloudflare-workers/index.ts",
+    "src/adapter/cloudflare-workers/serve-static-module.ts",
+    false
+   ],
+   [
+    "src/adapter/cloudflare-workers/index.ts",
+    "src/adapter/cloudflare-workers/websocket.ts",
+    false
+   ],
+   [
+    "src/adapter/cloudflare-workers/index.ts",
+    "src/adapter/cloudflare-workers/conninfo.ts",
+    false
+   ],
+   [
+    "src/adapter/deno/index.ts",
+    "src/adapter/deno/serve-static.ts",
+    false
+   ],
+   [
+    "src/adapter/deno/index.ts",
+    "src/adapter/deno/ssg.ts",
+    false
+   ],
+   [
+    "src/adapter/deno/index.ts",
+    "src/adapter/deno/websocket.ts",
+    false
+   ],
+   [
+    "src/adapter/deno/index.ts",
+    "src/adapter/deno/conninfo.ts",
+    false
+   ],
+   [
+    "src/adapter/lambda-edge/index.ts",
+    "src/adapter/lambda-edge/handler.ts",
+    true
+   ],
+   [
+    "src/adapter/lambda-edge/index.ts",
+    "src/adapter/lambda-edge/conninfo.ts",
+    false
+   ],
+   [
+    "src/adapter/netlify/index.ts",
+    "src/adapter/netlify/mod.ts",
+    false
+   ],
+   [
+    "src/adapter/netlify/mod.ts",
+    "src/adapter/netlify/handler.ts",
+    false
+   ],
+   [
+    "src/adapter/netlify/mod.ts",
+    "src/adapter/netlify/conninfo.ts",
+    false
+   ],
+   [
+    "src/adapter/vercel/index.ts",
+    "src/adapter/vercel/handler.ts",
+    false
+   ],
+   [
+    "src/adapter/vercel/index.ts",
+    "src/adapter/vercel/conninfo.ts",
+    false
+   ],
+   [
+    "src/client/index.ts",
+    "src/client/client.ts",
+    false
+   ],
+   [
+    "src/client/index.ts",
+    "src/client/utils.ts",
+    false
+   ],
+   [
+    "src/client/index.ts",
+    "src/client/types.ts",
+    true
+   ],
+   [
+    "src/client/types.ts",
+    "src/router.ts",
+    true
+   ],
+   [
+    "src/helper/accepts/index.ts",
+    "src/helper/accepts/accepts.ts",
+    false
+   ],
+   [
+    "src/helper/conninfo/index.ts",
+    "src/helper/conninfo/types.ts",
+    true
+   ],
+   [
+    "src/helper/css/index.ts",
+    "src/helper/html/index.ts",
+    false
+   ],
+   [
+    "src/helper/css/index.ts",
+    "src/jsx/constants.ts",
+    false
+   ],
+   [
+    "src/helper/route/index.ts",
+    "src/request/constants.ts",
+    false
+   ],
+   [
+    "src/helper/ssg/index.ts",
+    "src/helper/ssg/ssg.ts",
+    false
+   ],
+   [
+    "src/helper/ssg/index.ts",
+    "src/helper/ssg/middleware.ts",
+    false
+   ],
+   [
+    "src/helper/ssg/index.ts",
+    "src/helper/ssg/plugins.ts",
+    false
+   ],
+   [
+    "src/helper/ssg/utils.ts",
+    "src/router.ts",
+    false
+   ],
+   [
+    "src/helper/streaming/index.ts",
+    "src/helper/streaming/stream.ts",
+    false
+   ],
+   [
+    "src/helper/streaming/index.ts",
+    "src/helper/streaming/sse.ts",
+    true
+   ],
+   [
+    "src/helper/streaming/index.ts",
+    "src/helper/streaming/text.ts",
+    false
+   ]
+  ]
+ },
+ "R3": {
+  "onlyImportExplainedByReexport": 7,
+  "onlyImportExplainedByReexportOrTypeOnly": 12,
+  "onlyImportUnexplained": [
+   "src/jsx/components.ts",
+   "src/jsx/intrinsic-element/components.ts",
+   "src/jsx/streaming.ts"
+  ],
+  "cogicCyclicNotInValueImportCycles": 14,
+  "importCyclicFiles": 31,
+  "cogicCyclicFiles": 16,
+  "both": 16,
+  "jaccard": 0.5161,
+  "onlyImport": [
+   "src/helper/streaming/index.ts",
+   "src/helper/streaming/text.ts",
+   "src/jsx/children.ts",
+   "src/jsx/components.ts",
+   "src/jsx/dom/components.ts",
+   "src/jsx/dom/hooks/index.ts",
+   "src/jsx/dom/intrinsic-element/components.ts",
+   "src/jsx/dom/jsx-dev-runtime.ts",
+   "src/jsx/dom/jsx-runtime.ts",
+   "src/jsx/index.ts",
+   "src/jsx/intrinsic-element/common.ts",
+   "src/jsx/intrinsic-element/components.ts",
+   "src/jsx/streaming.ts",
+   "src/utils/jwt/jws.ts",
+   "src/utils/jwt/types.ts"
+  ],
+  "onlyCogic": []
+ },
+ "R4": {
+  "deterministic": true
+ },
+ "P1": {
+  "metricMs": 42,
+  "heapMB": 4.2,
+  "oracleMs": 435,
+  "tsconfig": "C:/dev/p11/projects/hono/tsconfig.json",
+  "specifiers": 599,
+  "unresolvedInWorkspace": 0
+ },
+ "variants": {
+  "value": {
+   "edges": 269,
+   "relations": 987,
+   "sccs": 2,
+   "unitsInCycles": 4
+  },
+  "type": {
+   "edges": 300,
+   "relations": 2021,
+   "sccs": 3,
+   "unitsInCycles": 10
+  },
+  "withDataflow": {
+   "edges": 437,
+   "relations": 4691,
+   "sccs": 4,
+   "unitsInCycles": 16
+  }
+ }
+}
