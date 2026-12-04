@@ -13,6 +13,12 @@
 
 export const EDGE_HIT_TOLERANCE_PX = 6;
 export const AMBIGUOUS_PX = 1;
+/**
+ * P18-F C3: the largest distance between the indexed strip and the true curve at rest (the exact tessellation's
+ * flattening bound, edgeMeshes.ts sampleCurve: control points within 0.2 world units of the chord). Two measured
+ * distances can each be off by it, so an ambiguity band on the true geometry needs 2 x this added in world units.
+ */
+export const STRIP_TOLERANCE_WORLD = 0.2;
 const CELL = 128;
 
 /** A polyline as a flat float array: x at `offset + i * stride`, y right after it. */
