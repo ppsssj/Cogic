@@ -99,3 +99,24 @@ export function getFocusUiState(
   }
   return paused ? "paused" : "active";
 }
+
+/**
+ * P18-E follow-up (P18D-VISUAL-FOLLOWUP.md §1 B): whether a dataflow edge is drawn muted. An explicit flow highlight
+ * decides first. While a Focus (Focus mode or Edge Focus) is active, Focus decides: a relation it counts as related is
+ * never muted, so its badge and line are as readable as the Focus says. Without a Focus the older selection rule holds
+ * (a node is selected and no member starts or ends at a selected node).
+ */
+export function isDataflowMuted(input: {
+  isDataflow: boolean;
+  highlighted: boolean;
+  isHighlightedFlow: boolean;
+  /** the Focus state of the edge (classifyFocusEdge), undefined without an active Focus */
+  focus?: FocusEdgeState;
+  anySelected: boolean;
+  isSelectedFlow: boolean;
+}): boolean {
+  if (!input.isDataflow) {return false;}
+  if (input.highlighted) {return !input.isHighlightedFlow;}
+  if (input.focus) {return !input.focus.related;}
+  return input.anySelected && !input.isSelectedFlow;
+}

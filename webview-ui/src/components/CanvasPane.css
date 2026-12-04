@@ -595,6 +595,15 @@
   pointer-events: none;
 }
 
+/*
+ * P18-E follow-up (P18D-VISUAL-FOLLOWUP.md): below the legibility zoom only selected and Focus-related badges are shown.
+ * The relation stays drawn; zoom in, Focus or the Inspector show its badge. Export removes the class.
+ */
+.canvasFlow--overviewBadges .cgAggregateBadge:not(.cgAggregateBadge--selected):not(.cgAggregateBadge--focusRelated):not(:focus-visible) {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
 /* Zoomed out: count only, the border color still tells the kind. */
 .canvasFlow--lowDetailEdges .cgAggregateBadgeKind {
   display: none;

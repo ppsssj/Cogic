@@ -64,27 +64,64 @@ function sampler(cmds: readonly Cmd[]) {
   return { total, at };
 }
 
+/**
+ * P18-E follow-up (docs/p18/p18e/P18D-VISUAL-FOLLOWUP.md):
+ *   - "coarse" (P18-D): the 7 fractions, then the fewest-obstacles fallback;
+ *   - "fine": the coarse candidates, and when none is clear, the clear position nearest to the preferred point found
+ *     by an 8 px arc-length scan over the endpoint range (a gap between two cards that the fractions miss);
+ *   - "nearest": sibling slots as arc-length offsets and, for every label, the nearest clear position by arc length
+ *     (8 px steps outward, within ±0.3 of the route), keeping siblings of one pair together.
+ */
+export type LabelSearch = "coarse" | "fine" | "nearest";
+export const LABEL_SEARCH_DEFAULT: LabelSearch = "fine";
+const SCAN_STEP = 8;
+const SLOT_PX = 48;
+
 export function labelPointOnPath(
   cmds: readonly Cmd[],
   size: { w: number; h: number },
-  opts: { slot?: number; blocked?: (box: LabelBox) => number } = {},
+  opts: { slot?: number; blocked?: (box: LabelBox) => number; search?: LabelSearch } = {},
 ): LabelPlacement {
   const { total, at } = sampler(cmds);
   const exact = (t: number) => at(t * total);
-  const centre = Math.min(0.85, Math.max(0.15, 0.5 + (SLOT_SHIFT[opts.slot ?? 0] ?? 0)));
+  const search = opts.search ?? LABEL_SEARCH_DEFAULT;
   const half = Math.max(size.w, size.h) / 2;
   const clearEnds = total > 2 * (ENDPOINT_CLEAR + half);
+  const lo = clearEnds ? ENDPOINT_CLEAR + half : 0, hi = clearEnds ? total - ENDPOINT_CLEAR - half : total;
+  const boxAt = (p: Pt) => ({ x: p.x - size.w / 2 - LABEL_PAD, y: p.y - size.h / 2 - LABEL_PAD, w: size.w + 2 * LABEL_PAD, h: size.h + 2 * LABEL_PAD });
+  /** the clear arc-length position nearest to `pref` within [a, b] (8 px steps outward), or null */
+  const scan = (pref: number, a: number, b: number): LabelPlacement | null => {
+    if (!opts.blocked || total <= 0) {return null;}
+    const p0 = Math.min(b, Math.max(a, pref));
+    for (let k = 0; ; k++) {
+      const ds = k === 0 ? [p0] : [p0 - k * SCAN_STEP, p0 + k * SCAN_STEP];
+      let inside = false;
+      for (const d of ds) {
+        if (d < a || d > b) {continue;}
+        inside = true;
+        if (opts.blocked(boxAt(at(d))) === 0) { const t = d / total; const q = exact(t); return { x: q.x, y: q.y, t, clear: true, hits: 0 }; }
+      }
+      if (!inside) {return null;}
+    }
+  };
+  if (search === "nearest") {
+    const k = opts.slot ?? 0;
+    const pref = 0.5 * total + (k === 0 ? 0 : (k % 2 ? -1 : 1) * Math.ceil(k / 2) * SLOT_PX);
+    const found = scan(pref, Math.max(lo, pref - 0.3 * total), Math.min(hi, pref + 0.3 * total));
+    if (found) {return found;}
+  }
+  const centre = Math.min(0.85, Math.max(0.15, search === "nearest" ? 0.5 : 0.5 + (SLOT_SHIFT[opts.slot ?? 0] ?? 0)));
   let best: LabelPlacement | null = null;
   for (const step of STEPS) {
     const t = Math.min(0.85, Math.max(0.15, centre + step));
     const d = t * total;
     if (clearEnds && (d < ENDPOINT_CLEAR + half || total - d < ENDPOINT_CLEAR + half)) {continue;}
     const p = at(d);
-    const box = { x: p.x - size.w / 2 - LABEL_PAD, y: p.y - size.h / 2 - LABEL_PAD, w: size.w + 2 * LABEL_PAD, h: size.h + 2 * LABEL_PAD };
-    const hits = opts.blocked ? opts.blocked(box) : 0;
+    const hits = opts.blocked ? opts.blocked(boxAt(p)) : 0;
     if (hits === 0) { const q = exact(t); return { x: q.x, y: q.y, t, clear: true, hits: 0 }; }
     if (!best || hits < best.hits) {best = { x: p.x, y: p.y, t, clear: false, hits };}
   }
+  if (best && search === "fine") { const found = scan(centre * total, lo, hi); if (found) {return found;} }
   if (best) { const q = exact(best.t); return { ...best, x: q.x, y: q.y }; }
   const q = exact(centre);
   return { x: q.x, y: q.y, t: centre, clear: !opts.blocked, hits: 0 };
@@ -112,7 +149,7 @@ export type LabelItem = { id: string; cmds: readonly Cmd[]; size: { w: number; h
  * the best spots. Deterministic: the same items give the same placements in any renderer. Placed boxes are kept in a
  * 128 px grid (cost ≈ linear in the number of labels).
  */
-export function placeLabels(items: readonly LabelItem[], blocked?: (box: LabelBox) => number): Map<string, LabelPlacement> {
+export function placeLabels(items: readonly LabelItem[], blocked?: (box: LabelBox) => number, search?: LabelSearch): Map<string, LabelPlacement> {
   const CELL = 128;
   const grid = new Map<number, LabelBox[]>();
   const key = (cx: number, cy: number) => (cx + 32768) * 65536 + (cy + 32768);
@@ -127,7 +164,7 @@ export function placeLabels(items: readonly LabelItem[], blocked?: (box: LabelBo
   const out = new Map<string, LabelPlacement>();
   const order = [...items].sort((a, b) => b.priority - a.priority || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const it of order) {
-    const p = labelPointOnPath(it.cmds, it.size, { slot: it.slot, blocked: (b) => (blocked ? blocked(b) : 0) + placedHits(b) });
+    const p = labelPointOnPath(it.cmds, it.size, { slot: it.slot, blocked: (b) => (blocked ? blocked(b) : 0) + placedHits(b), search });
     out.set(it.id, p);
     const box = { x: p.x - it.size.w / 2, y: p.y - it.size.h / 2, w: it.size.w, h: it.size.h };
     cells(box, (k) => { const l = grid.get(k); if (l) {l.push(box);} else {grid.set(k, [box]);} });

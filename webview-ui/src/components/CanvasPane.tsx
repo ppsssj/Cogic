@@ -62,7 +62,7 @@ import type {
   GraphTraceEvent,
   UINotice,
 } from "../lib/vscode";
-import { createLowDetailMode } from "../../../src/shared/edgeDetail";
+import { createLowDetailMode, createOverviewBadgeMode } from "../../../src/shared/edgeDetail";
 import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -76,6 +76,7 @@ import { classifyTraceStep } from "../../../src/shared/traceSteps";
 import {
   classifyFocusEdge,
   computeFocusNeighborhood,
+  isDataflowMuted,
   getFocusUiState,
   isFocusPaused,
   type FocusNeighborhood,
@@ -1198,6 +1199,8 @@ function DataflowEdge(props: EdgeProps<DataflowEdgeData>) {
 const edgeTypes = { dataflow: DataflowEdge, aggregate: AggregateEdge, control: ControlEdge };
 
 const LOW_DETAIL_EDGES_CLASS = "canvasFlow--lowDetailEdges";
+/** P18-E follow-up: below the legibility zoom only selected / Focus-related badges are shown (edgeDetail.ts) */
+const OVERVIEW_BADGES_CLASS = "canvasFlow--overviewBadges";
 
 /**
  * Toggles the low-detail edge class from React Flow's own zoom. It subscribes to the
@@ -1214,19 +1217,24 @@ function LowDetailEdges({
   // Survives the pause for export, so the hysteresis goes on from the mode the view had.
   const modeRef = useRef<ReturnType<typeof createLowDetailMode> | null>(null);
   modeRef.current ??= createLowDetailMode();
+  const overviewRef = useRef<ReturnType<typeof createOverviewBadgeMode> | null>(null);
+  overviewRef.current ??= createOverviewBadgeMode();
 
   useEffect(() => {
     const container = containerRef.current;
     const mode = modeRef.current;
-    // Export copies computed styles, so it must see the original strokes.
-    if (!container || !mode || suspended) return;
+    const overview = overviewRef.current;
+    // Export copies computed styles, so it must see the original strokes (and every badge).
+    if (!container || !mode || !overview || suspended) return;
 
     // Put back the mode from before the pause, then follow the zoom from there.
     if (mode.low) container.classList.add(LOW_DETAIL_EDGES_CLASS);
+    if (overview.low) container.classList.add(OVERVIEW_BADGES_CLASS);
     const apply = (zoom: number) => {
       const next = mode.update(zoom);
-      if (next === null) return;
-      container.classList.toggle(LOW_DETAIL_EDGES_CLASS, next);
+      if (next !== null) container.classList.toggle(LOW_DETAIL_EDGES_CLASS, next);
+      const ov = overview.update(zoom);
+      if (ov !== null) container.classList.toggle(OVERVIEW_BADGES_CLASS, ov);
     };
 
     apply(store.getState().transform[2]);
@@ -1234,6 +1242,7 @@ function LowDetailEdges({
     return () => {
       unsubscribe();
       container.classList.remove(LOW_DETAIL_EDGES_CLASS);
+      container.classList.remove(OVERVIEW_BADGES_CLASS);
     };
   }, [containerRef, store, suspended]);
 
@@ -1435,17 +1444,22 @@ function toReactFlowEdges(
     );
     const isFocusedFlow = Boolean(focusedMember);
     const isCollapsedBridge = Boolean(e.collapsedBridge);
-    const muted = Boolean(
-      isDataflow &&
-        ((highlightedEdgeId && !isFocusedFlow) ||
-          (!highlightedEdgeId && selectedNodeIdSet.size > 0 && !isSelectedFlow)),
-    );
     const showDataflowLabel = Boolean(
       isFocusedFlow || (selectedNodeIdSet.size > 0 && isSelectedFlow),
     );
     const isSelectedAggregate = e.aggregated && e.id === selectedAggregateId;
     // Style only: the edge, its members and its count stay as they are.
     const focusState = classifyFocusEdge(e.members, focus ?? null);
+    // P18-E follow-up: while a Focus is active it decides (a focused file group selects the group id, not the symbols
+    // its dataflow members start at, so the selection rule muted relations the Focus counts as related).
+    const muted = isDataflowMuted({
+      isDataflow,
+      highlighted: Boolean(highlightedEdgeId),
+      isHighlightedFlow: isFocusedFlow,
+      focus: focusState,
+      anySelected: selectedNodeIdSet.size > 0,
+      isSelectedFlow,
+    });
     const focusContext = Boolean(focusState && !focusState.related);
     const explicitFocus = Boolean(explicitEdgeIds?.size && e.members.some((m) => explicitEdgeIds.has(m.id)));
     const aggregate: AggregateEdgeData | undefined =

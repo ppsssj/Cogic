@@ -15,7 +15,7 @@ import {
   type Renderer,
 } from "pixi.js";
 import { getViewportForBounds } from "reactflow";
-import { createLowDetailMode } from "../../../src/shared/edgeDetail";
+import { badgeShownInOverview, createLowDetailMode, createOverviewBadgeMode } from "../../../src/shared/edgeDetail";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
@@ -112,6 +112,8 @@ type LabelDisplay = {
   badge?: { info: BadgeInfo; agg: AggregateData };
   alpha: number;
   covered?: boolean;
+  /** P18-E follow-up: hidden by the overview rule (part of `covered`) */
+  zoomHidden?: boolean;
 };
 
 type Hit =
@@ -257,6 +259,8 @@ export class GraphScene {
   private settleTimer = 0;
   private declutterTimer = 0;
   private lowDetail = createLowDetailMode();
+  /** P18-E follow-up: below the legibility zoom only selected / Focus-related badges are drawn (edgeDetail.ts) */
+  private overviewBadges = createOverviewBadgeMode();
   private dpr = window.devicePixelRatio || 1;
   private hover: { kind: "child" | "header" | "badge" | "card"; id: string } | null = null;
   private drag: { mode: "pan" | "node" | "pending"; startX: number; startY: number; vp: Viewport; node?: VNode; rel?: { x: number; y: number }; moved: boolean; pointerId: number } | null = null;
@@ -1233,7 +1237,13 @@ export class GraphScene {
     }
     const badges = this.labels.filter((l) => l.badge);
     badges.sort((a, b) => Number(b.badge!.info.selected) - Number(a.badge!.info.selected) || b.badge!.info.count - a.badge!.info.count);
+    const overview = this.overviewBadges.low;
     for (const b of badges) {
+      // P18-E follow-up: in the overview a badge that is neither selected nor Focus-related is not drawn and takes no
+      // space (export draws every badge: the frame ignores `covered` while exporting)
+      const zoomHidden = overview && !badgeShownInOverview(b.badge!.info);
+      b.zoomHidden = zoomHidden;
+      if (zoomHidden) { b.covered = true; b.sprite.visible = false; continue; }
       const r = this.labelScreenRect(b);
       const covered = !b.badge!.info.selected && taken.some((t) => overlaps(r, t));
       if (!covered) taken.push(r);
@@ -1469,6 +1479,7 @@ export class GraphScene {
     if (zoomChanged) {
       this.semanticZoom?.updateZoom("webgl", this.vp.zoom);
       this.placeLabels();
+      if (this.overviewBadges.update(this.vp.zoom) !== null) this.scheduleDeclutter();
       const next = this.lowDetail.update(this.vp.zoom);
       if (next !== null) {
         this.cb.onLowDetailChange?.(next);
@@ -1689,7 +1700,7 @@ export class GraphScene {
 
   /** P18-D: each label / badge in world space (centre, size), its edge, whether it is a badge and whether declutter hid it. */
   debugLabels() {
-    return this.labels.map((l) => ({ edgeId: l.edgeId ?? null, x: l.x, y: l.y + l.offsetY, w: l.w, h: l.h, badge: Boolean(l.badge), count: l.badge?.info.count ?? null, covered: Boolean(l.covered) }));
+    return this.labels.map((l) => ({ edgeId: l.edgeId ?? null, x: l.x, y: l.y + l.offsetY, w: l.w, h: l.h, badge: Boolean(l.badge), count: l.badge?.info.count ?? null, covered: Boolean(l.covered), zoomHidden: Boolean(l.zoomHidden), alpha: l.sprite.alpha, muted: l.badge ? l.badge.info.muted : null, focusRelated: l.badge?.info.focusRelated ?? null, selected: l.badge ? Boolean(l.badge.info.selected) : null }));
   }
 
   /** P18-C1: each drawn edge's canonical route (world-space M/L/Q/C commands) and label point, for parity checks. */
