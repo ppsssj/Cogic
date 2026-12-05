@@ -52,15 +52,17 @@ function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
   const suspended = status?.suspended ?? null;
   const disabled = !webgl || Boolean(suspended);
   const applied = status?.applied ?? null;
-  const lockReasons = [status?.geometricLodHeld ? "Alt + Scroll" : "", status?.selectionLodHeld ? "Selection Lock" : ""].filter(Boolean);
+  const activeLockReasons = [status?.geometricZoomActive ? "Alt + Scroll" : "", status?.selectionLodHeld ? "Selection Lock" : ""].filter(Boolean);
   const reason = !webgl
     ? "View levels are available with the WebGL renderer"
     : suspended
       ? `View levels are paused during ${suspended === "runtime" ? "runtime debugging" : suspended}`
       : status?.geometricZoomActive
-        ? `${lockReasons.length ? `${lockReasons.join(" + ")} + ` : "Alt + Scroll: "}Zoom without changing View`
-        : lockReasons.length
-          ? `${lockReasons.join(" + ")}: Auto View is held until the lock condition ends`
+        ? `${activeLockReasons.join(" + ")}: Zoom without changing View`
+        : activeLockReasons.length
+          ? `${activeLockReasons.join(" + ")}: Auto View is held while the lock condition remains`
+          : status?.geometricLodHeld
+            ? "Auto View resumes on the next regular Scroll"
           : undefined;
   const select = (next: SemanticViewMode) => {
     if (!disabled && next !== mode) onChange(next);
@@ -102,7 +104,7 @@ function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
               title={disabled ? reason : o.key === "auto" && checked ? reason ?? o.hint : o.hint}
               onClick={() => select(o.key)}
             >
-              {label}{o.key === "auto" && checked && lockReasons.length ? <LockKeyhole className="viewOptionLock" size={12} aria-hidden="true" /> : null}
+              {label}{o.key === "auto" && checked && (status?.geometricZoomActive || status?.selectionLodHeld) ? <LockKeyhole className="viewOptionLock" size={12} aria-hidden="true" /> : null}
             </button>
           );
         })}

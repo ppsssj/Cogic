@@ -272,4 +272,16 @@ suite("P17-A/D semantic zoom controller", () => {
     assert.strictEqual(sz.state.geometricLodHeld, false);
     assert.strictEqual(sz.applied, "folder");
   });
+
+  test("disabling Semantic Zoom clears geometric hold and re-enabling uses the current camera zoom", () => {
+    const sz = createSemanticZoom();
+    sz.setEnabled(true);
+    sz.attach("webgl", 1);
+    sz.noteWheelInput("webgl", true);
+    sz.updateZoom("webgl", 0.15);
+    sz.setEnabled(false);
+    assert.strictEqual(sz.state.geometricLodHeld, false);
+    sz.setEnabled(true);
+    assert.strictEqual(sz.applied, "folder");
+  });
 });

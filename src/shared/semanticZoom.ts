@@ -275,8 +275,21 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       return () => { stateListeners.delete(listener); };
     },
     setEnabled(enabled: boolean) {
+      if (!enabled) {
+        state.geometricLodHeld = false;
+        state.geometricZoomActive = false;
+        pendingWheel = null;
+      }
       state.enabled = enabled;
+      if (enabled && state.mode === "auto" && !state.selectionLodHeld && state.zoom !== null) {
+        const next = nextSemanticLod(state.lod, state.zoom, thresholds);
+        if (next !== state.lod) {
+          if (state.lod !== null) {state.transitions++;}
+          state.lod = next;
+        }
+      }
       publish();
+      for (const listener of [...stateListeners]) {listener();}
     },
     setSuspended(reason: SemanticZoomSuspension) {
       state.suspended = reason;
