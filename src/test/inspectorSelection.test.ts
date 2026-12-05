@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { classifySelectionRelations } from "../shared/inspectorSelection";
+import { classifySelectionRelations, initialRelationDirection } from "../shared/inspectorSelection";
 import type { GraphNode, GraphPayload } from "../shared/protocol";
 
 suite("Inspector multi-selection relations", () => {
@@ -30,5 +30,11 @@ suite("Inspector multi-selection relations", () => {
     assert.deepStrictEqual(classifySelectionRelations(paths, ["folder:/src/Foo"]).outgoing.map((edge) => edge.id), ["posix"]);
     assert.deepStrictEqual(classifySelectionRelations(paths, ["folder:c:/src"]).outgoing.map((edge) => edge.id), ["windows"]);
     assert.deepStrictEqual(classifySelectionRelations(paths, ["folder:/"]).internal.map((edge) => edge.id), ["posix"]);
+  });
+  test("initial relation direction favors internal, then incoming, then outgoing", () => {
+    assert.strictEqual(initialRelationDirection({ internal: [1], incoming: [1], outgoing: [1] }), "internal");
+    assert.strictEqual(initialRelationDirection({ internal: [], incoming: [1], outgoing: [1] }), "incoming");
+    assert.strictEqual(initialRelationDirection({ internal: [], incoming: [], outgoing: [1] }), "outgoing");
+    assert.strictEqual(initialRelationDirection({ internal: [], incoming: [], outgoing: [] }), "internal");
   });
 });

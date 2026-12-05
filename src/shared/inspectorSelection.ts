@@ -42,3 +42,8 @@ export function classifySelectionRelations(graph: GraphPayload | undefined, sele
   }
   return result;
 }
+
+/** Initial direction only; subsequent changes belong to the user. */
+export function initialRelationDirection(grouped: { internal: readonly unknown[]; incoming: readonly unknown[]; outgoing: readonly unknown[] }): "internal" | "incoming" | "outgoing" {
+  return grouped.internal.length ? "internal" : grouped.incoming.length ? "incoming" : grouped.outgoing.length ? "outgoing" : "internal";
+}

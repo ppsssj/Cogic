@@ -3,7 +3,7 @@ import { Box, Braces, Code2, FileCode2, FolderTree, Link2 } from "lucide-react";
 import type { GraphEdge, GraphNode, GraphPayload, JsxSite } from "../lib/vscode";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
-import { classifySelectionRelations } from "../../../src/shared/inspectorSelection";
+import { classifySelectionRelations, initialRelationDirection } from "../../../src/shared/inspectorSelection";
 
 function NodeIcon({ kind }: { kind?: GraphNode["kind"] }) {
   const Icon = kind === "file" ? FileCode2 : kind === "class" ? Box : kind === "interface" ? Braces : kind === "external" ? Link2 : kind ? Code2 : FolderTree;
@@ -42,11 +42,11 @@ type Props = Omit<FlowProps, "edges"> & { selectedIds: string[]; onRemove: (id: 
 export function MultiSelectionInspector({ graph, selectedIds, onRemove, onClear, onLensSelectionChange, onRegisterLensClose, onOpenMember, onOpenSite, edgeFocus, edgeFocusAvailable, onToggleFocusEdge, onPreview, onFocus }: Props) {
   const [detail, setDetail] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [direction, setDirection] = useState<"internal" | "incoming" | "outgoing">("internal");
+  const grouped = useMemo(() => classifySelectionRelations(graph, selectedIds), [graph, selectedIds]);
+  const [direction, setDirection] = useState<"internal" | "incoming" | "outgoing">(() => initialRelationDirection(grouped));
   const [kind, setKind] = useState("all");
   const [nodeLimit, setNodeLimit] = useState(20);
   const [relationLimit, setRelationLimit] = useState(20);
-  const grouped = useMemo(() => classifySelectionRelations(graph, selectedIds), [graph, selectedIds]);
   const names = new Map((graph?.nodes ?? []).map((node) => [node.id, node]));
   const matches = selectedIds.filter((id) => { const n = names.get(id); return `${n?.name ?? id} ${n?.file ?? ""} ${n?.kind ?? "folder"}`.toLowerCase().includes(query.toLowerCase()); });
   const all = [...grouped.internal, ...grouped.incoming, ...grouped.outgoing];
