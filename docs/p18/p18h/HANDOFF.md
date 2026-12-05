@@ -1,11 +1,9 @@
-# P18-H handoff
+# P18-H final handoff
 
-Live continuation: see `REPORT.md` for the completed Demo equal-zoom screenshots, partial Synthetic capture, A1 band/Inspector-open/renderer-switch observations, passing Fixed-policy regression checks, failed check 48 and Hono guard stops. The user explicitly allowed starting below the former 2,250 MiB preflight for this run; the in-run guard remained in force. Do not present the unequal camera positions as an identical-camera comparison or treat the guard stops as product OOMs. B0 remains default.
+A1 is not adopted. Keep Fixed as the default; do not start A2 or change unrelated product behavior. PR #107 remains a draft research record and must not be merged or deployed as a product change.
 
-The A1 candidate is opt-in through `cogic.experimental.semanticZoomPolicy`, with B0 still the default. Read `REPORT.md` before changing the policy: the analyzer-graph policy probe is not a live UX comparison and the required adoption criteria have not been verified. Existing anchor compensation remains intentionally unchanged.
+`REPORT.md` records the final targeted comparison and live evidence. In isolated Fixed-policy check 48, main and #107 both passed with identical level/zoom and hysteresis results. A previous #107 failure after an Inspector test was not reproduced in the isolated run; its exact cause remains open.
 
-Next: with at least 2,250 MiB available, run the affected existing E2E sequentially and inspect each result JSON. Use the existing small, medium and synthetic-650 fixtures to capture actual B0/A1 views and metrics, including analyzed versus rendered node counts, fit bounds, transitions, card/text pixels, resize/filter/collapse/focus, renderer fallback/recovery and costs. Do not count the historical P18-G data as a new pass. Select A1 only if measured UX improvement and regression requirements are met; otherwise retain B0. Consider A2 only after that comparison.
+The baseline Focus test reproduced the prior #107 `no second card` and dependent null-ID failures on the collapsed fixture. Baseline clear diagnostics show the Clear button worked, while the test's supposed empty-background click focused a folder; the subsequent Esc check was not isolated. A targeted #107 Focus rerun was stopped by the existing in-run memory guard before the checks. Multi-Focus and independent empty-background/Esc behavior remain unverified; do not mark them passed or attribute a product regression without a controlled comparison.
 
-For user comparison select Fixed or Adaptive in VS Code Settings, then zoom. The internal profiling harness also exposes `window.__CODEGRAPH_WEBVIEW_DEBUG__.setSemanticZoomPolicy('adaptive'|'fixed')`; `canvasSnapshot().semanticZoom` reports the stored reference and thresholds. Neither live path has been exercised in this run.
-
-No E2E was started below its preflight. GitHub CLI previously reported invalid authentication; push/PR still need verification. The review VSIX retains B0 as its default and must not be represented as a validated adaptive release.
+Raw outputs and screenshots are in this directory. The user authorized starting P18-H tests below the prior start preflight for the live continuation; the 500 MiB in-run guard remained enabled. Chrome, Edge and required processes were preserved.

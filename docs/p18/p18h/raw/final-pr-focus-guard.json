@@ -1,0 +1,24 @@
+{
+  "mode": "focus",
+  "renderer": "webgl",
+  "depth": "3",
+  "workspace": "fixture-650",
+  "runs": [],
+  "checks": {
+    "setup: Symbol level and all edges drawn": {
+      "ok": false,
+      "error": "Error: frame.evaluate: Target page, context or browser has been closed"
+    }
+  },
+  "focus": {
+    "changes": [],
+    "shots": [],
+    "memory": null
+  },
+  "memoryGuard": {
+    "freeMiB": 479,
+    "thresholdMiB": 500
+  },
+  "ok": false,
+  "minFreeMiB": 479
+}

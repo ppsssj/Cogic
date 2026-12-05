@@ -1,5 +1,20 @@
 # P18-H — experimental A1 checkpoint
 
+## Final regression decision
+
+**A1 is rejected for adoption; Fixed remains the default.** A2 research and additional algorithm work are out of scope. PR #107 remains a draft research record.
+
+The baseline review VSIX was packaged at P18-G commit `1c5d6a8` (SHA-256 `6edc3db9af4de1247505dac69710765d1879e925fcf2b660def66b1e8744da6e`); `git diff 656c092 1c5d6a8 -- src webview-ui package.json package-lock.json scripts/package-vsix.mjs` is empty. The P18-H VSIX is from `94f835e`, whose product source is unchanged at `9650457`. Both were tested sequentially with the same 650-node fixture, renderer and harness. The in-run 500 MiB guard was kept.
+
+| Check | Baseline main | #107 Fixed | Finding |
+| --- | --- | --- | --- |
+| 48 Auto/search, independently run | Pass | Pass | Same six recorded levels/zooms and two transitions per hysteresis band; `main` search hit and selection succeeded in both. The earlier #107 failure followed an Inspector test in the same session. Its exact cause is not established; it was not reproduced in isolated comparison. |
+| Focus replacement | `no second card` | Same error in earlier #107 run | The collapsed fixture had one displayed code card. An equivalent P18-G theme run also recorded no second card. This test cannot exercise replacement in that state; no evidence of an A1 regression. |
+| Multi-Focus | null ID | Same error in earlier #107 run | The test dereferences `B.id` after replacement failed to produce B: a cascading harness failure. Multi-Focus behavior itself remains unverified. |
+| Focus clear | Fails after empty-canvas click | Failed in earlier #107 run | Baseline diagnostics show Clear button restored all edges and cleared focus. The supposed empty click selected the `src` folder and the following Esc check still had folder focus; the helper excludes group headers but not group bodies. The previous #107 run had intervening tests, so the failures are not an identical-state proof; separate empty-background and Esc behavior remains unverified. |
+
+Baseline and #107 check 48 results: [main](raw/final-base-48.json), [#107](raw/final-pr-48.json). Focus diagnostics: [main](raw/final-base-focus.json), [earlier #107](raw/focus-1.json). Initial comparable #107 check 48 and Focus reruns, plus a baseline Focus attempt, were interrupted by the in-run memory guard; they are not product failures or passes. The successful baseline and #107 check 48 reruns reached minima of 532 and 569 MiB respectively. Targeted #107 Focus reruns were also guard-interrupted before the checks; no claim of a fully controlled Focus regression comparison is made.
+
 ## Live validation continuation
 
 The user authorized attempting P18-H tests below the prior start preflight. The existing 500 MiB in-run guard remained active. All sessions ran sequentially on the packaged review VSIX; Chrome and Edge were not closed. The capture harness writes VS Code's actual `cogic.experimental.semanticZoomPolicy` setting and waits for the canvas to report it. It then records Fit, 12 wheel-in and 12 wheel-out inputs. Its `ok` only means that capture completed, not that an equal-camera comparison or a UX test passed.

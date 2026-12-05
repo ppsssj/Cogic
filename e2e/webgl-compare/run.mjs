@@ -3942,6 +3942,7 @@ async function verifyFocus(depthChange) {
   result.focus = { changes: [], shots: [], memory: null };
   const check = async (name, fn) => {
     if (aborted) return;
+    if (process.env.FOCUS_ONLY && !name.startsWith('setup:') && !process.env.FOCUS_ONLY.split(',').some((n) => name.startsWith(`${n}.`))) return;
     try { result.checks[name] = { ok: true, detail: await fn() }; }
     catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
     log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
@@ -4121,7 +4122,10 @@ async function verifyFocus(depthChange) {
   await check("2. another node: the focus is replaced", async () => {
     const s0 = await snap();
     B = await pickNode(s0, [A.id]);
-    if (!B) throw new Error("no second card");
+    if (!B) {
+      result.focus.noSecondCard = { first: A?.id, geometry: (await geometry()).nodes.map((n) => ({ id: n.id, kind: n.kind, title: n.title, rect: n.rect, children: n.children?.length ?? 0 })), pane: await exp(() => document.querySelector('.canvasFlow').getBoundingClientRect().toJSON()) };
+      throw new Error("no second card");
+    }
     await clickCard(B);
     const s = await snap();
     const p = [...scoped(s, expected(s, [B.id]))];
@@ -4303,7 +4307,8 @@ async function verifyFocus(depthChange) {
   await check("11. clear: Clear button, empty-canvas click and Esc restore every relation", async () => {
     await choose("symbol");
     const p = [];
-    const restoreAll = (s, how) => { if (s.f.applied || s.f.visibleEdges !== s.f.drawnEdges || s.bar) p.push(`${how}: ${s.f.visibleEdges}/${s.f.drawnEdges}`); };
+    const evidence = [];
+    const restoreAll = (s, how) => { evidence.push({ how, applied: Boolean(s.f.applied), visibleEdges: s.f.visibleEdges, drawnEdges: s.f.drawnEdges, bar: s.bar, focus: s.f.focus }); if (s.f.applied || s.f.visibleEdges !== s.f.drawnEdges || s.bar) p.push(`${how}: ${s.f.visibleEdges}/${s.f.drawnEdges}`); };
     await frame.locator(".cgFocusClear").click(); await sleep(300); await settle();
     restoreAll(await snap(), "Clear");
     await shoot("7-after-clear", "After Clear: every relation again");
@@ -4316,6 +4321,7 @@ async function verifyFocus(depthChange) {
     await frame.locator("body").press("Escape").catch(() => page.keyboard.press("Escape"));
     await sleep(400); await settle();
     restoreAll(await snap(), "Esc");
+    result.focus.clearDiagnostic = evidence;
     if (p.length) throw new Error(p.join("; "));
     return { ok: true };
   });
@@ -6601,7 +6607,11 @@ async function verifyMotion(depthChange) {
       for (const n of g.nodes.filter((x) => x.kind === "code" && !x.children?.length && x.rect.w > 60 && x.rect.x > pane.left + 10 && x.rect.x + x.rect.w < pane.right - 10 && x.rect.y > pane.top + 60 && x.rect.y + x.rect.h < pane.bottom - 60 && /[A-Za-z_]\w{2,}/.test(x.title))) { if (await onCanvas(n)) { target = n; break; } }
       if (!target) { const codes = g.nodes.filter((x) => x.kind === "code"); await tick(codes.length && codes.every((x) => x.rect.w <= 60) ? -120 : 120, 150); await idle().catch(() => {}); await settle(); }
     }
-    if (!target) throw new Error("no clickable card in view for the search step");
+    if (!target) {
+      const g = await geometry();
+      result.motion.g2aSearchDiagnostic = { pane, viewport: g.viewport, nodes: g.nodes.filter((n) => n.kind === 'code').map((n) => ({ id: n.id, title: n.title, rect: n.rect, children: n.children?.length ?? 0 })) };
+      throw new Error("no clickable card in view for the search step");
+    }
     const term = target.title.replace(/\(.*$/, "");
     const search = frame.locator('input[placeholder="Search nodes, files, symbols..."]');
     const tS = Date.now(); await search.click(); await search.fill(term); await sleep(900); await settle();
