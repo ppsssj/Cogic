@@ -1,4 +1,4 @@
-﻿import * as assert from "assert";
+import * as assert from "assert";
 import { classifySelectionRelations } from "../shared/inspectorSelection";
 import type { GraphNode, GraphPayload } from "../shared/protocol";
 
@@ -21,5 +21,14 @@ suite("Inspector multi-selection relations", () => {
     assert.deepStrictEqual(result.internal.map((edge) => edge.id), ["out", "in", "self"]);
     assert.deepStrictEqual(result.incoming.map((edge) => edge.id), ["internal"]);
     assert.deepStrictEqual(result.outgoing, []);
+  });
+  test("POSIX paths remain case-sensitive while Windows paths match case-insensitively", () => {
+    const paths: GraphPayload = { nodes: [node("upper", "function", "/src/Foo/a.ts"), node("lower", "function", "/src/foo/b.ts"), node("win", "function", "C:/SRC/a.ts")], edges: [
+      { id: "posix", kind: "calls", source: "upper", target: "lower" },
+      { id: "windows", kind: "calls", source: "win", target: "lower" },
+    ] };
+    assert.deepStrictEqual(classifySelectionRelations(paths, ["folder:/src/Foo"]).outgoing.map((edge) => edge.id), ["posix"]);
+    assert.deepStrictEqual(classifySelectionRelations(paths, ["folder:c:/src"]).outgoing.map((edge) => edge.id), ["windows"]);
+    assert.deepStrictEqual(classifySelectionRelations(paths, ["folder:/"]).internal.map((edge) => edge.id), ["posix"]);
   });
 });

@@ -5,7 +5,11 @@ export function classifySelectionRelations(graph: GraphPayload | undefined, sele
   const nodes = graph?.nodes ?? [];
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const selected = new Set(selectedIds);
-  const normalize = (path: string) => path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  const normalize = (path: string) => {
+    const slashes = path.replace(/\\/g, "/");
+    const trimmed = slashes.replace(/\/+$/, "") || (slashes.startsWith("/") ? "/" : "");
+    return /^[a-z]:\//i.test(slashes) || slashes.startsWith("//") ? trimmed.toLowerCase() : trimmed;
+  };
   const folders = selectedIds.filter((id) => id.startsWith("folder:")).map((id) => normalize(id.slice(7)));
   const files = new Set(selectedIds.flatMap((id) => {
     const node = byId.get(id);
@@ -16,7 +20,7 @@ export function classifySelectionRelations(graph: GraphPayload | undefined, sele
     const node = byId.get(id);
     if (!node) {return false;}
     const file = normalize(node.file);
-    if (files.has(file) || folders.some((folder) => file.startsWith(`${folder}/`))) {return true;}
+    if (files.has(file) || folders.some((folder) => file.startsWith(folder === "/" ? "/" : `${folder}/`))) {return true;}
     const visited = new Set<string>();
     let parent = node.parentId;
     while (parent && !visited.has(parent)) {

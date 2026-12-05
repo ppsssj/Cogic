@@ -866,7 +866,7 @@ export function Inspector({
 
   const selectedNodeId = selectedNode?.id ?? selectedFolderPath;
   const selectedAggregateId = selectedAggregate?.id ?? null;
-  useEffect(() => () => onPreviewRelation?.(null), [onPreviewRelation, selectedNodeId, selectedAggregateId, inspectorArea, nodeArea, collapsed, selectedNodeIds]);
+  useEffect(() => () => onPreviewRelation?.(null), [onPreviewRelation, selectedNodeId, selectedAggregateId, inspectorArea, nodeArea, collapsed, selectedNodeIds, settingsMode]);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       setStructurePath([]);
