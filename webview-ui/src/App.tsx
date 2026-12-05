@@ -654,6 +654,7 @@ export default function App() {
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [inspectorSelectionOrigin, setInspectorSelectionOrigin] =
     useState<InspectorSelectionOrigin>("graph");
+  const [inspectorPreviewEdgeId, setInspectorPreviewEdgeId] = useState<string | null>(null);
   const [focusedFlow, setFocusedFlow] = useState<FocusedFlowState | null>(null);
   const [aggregateState, setAggregateState] = useState<AggregateState | null>(null);
   // P18-E: CanvasPane selects a drawn edge by id (the Inspector switches to a sibling or an overlapping relation)
@@ -2541,6 +2542,7 @@ export default function App() {
           analysisDiagnostics={analysis?.diagnostics ?? []}
           highlightedNodeIds={highlightedNodeIds}
           highlightedEdgeId={effectiveFocusedFlow?.edgeId ?? null}
+          previewEdgeId={inspectorPreviewEdgeId}
           traceActiveNodeId={traceActiveNodeId}
           runtimeActiveNodeId={runtimeActiveNodeId}
           runtimeFocusRequest={runtimeFocusRequest}
@@ -2626,6 +2628,7 @@ export default function App() {
           analysis={analysis}
           graph={graph}
           selectedNode={selectedNode}
+          selectedFolderPath={selectedNodeId?.startsWith("folder:") ? selectedNodeId.slice("folder:".length) : null}
           runtimeDebug={runtimeDebug}
           runtimeActiveNode={runtimeActiveNode}
           runtimeMatch={
@@ -2644,6 +2647,7 @@ export default function App() {
           edgeFocusAvailable={edgeFocusEnabled && (semanticViewStatus?.webgl ?? false)}
           onToggleFocusNode={toggleInspectorFocusNode}
           onToggleFocusEdge={toggleInspectorFocusEdge}
+          onPreviewRelation={setInspectorPreviewEdgeId}
           onActivateGraphNode={activateGraphNode}
           inspectorSelectionOrigin={inspectorSelectionOrigin}
           onFocusParamFlow={focusParamFlow}

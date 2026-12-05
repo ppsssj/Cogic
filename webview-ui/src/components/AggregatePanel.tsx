@@ -94,23 +94,9 @@ export function AggregatePanel({
         </button>
       </div>
       <div className="panelBody">
-        <div className="kvList">
-          <div className="kvRow">
-            <div className="kvKey mono">relation</div>
-            <div className="kvVal mono">{single ? selection.kind : `${selection.kind} ×${selection.members.length}`}</div>
-          </div>
-          <div className="kvRow">
-            <div className="kvKey mono">direction</div>
-            <div className="kvVal mono" data-direction>{`${from.name} ${KIND_MEANING[selection.kind] ?? selection.kind} ${to.name}`}</div>
-          </div>
-          <div className="kvRow">
-            <div className="kvKey mono">from {from.kind}</div>
-            <div className="kvVal mono">{from.name}</div>
-          </div>
-          <div className="kvRow">
-            <div className="kvKey mono">to {to.kind}</div>
-            <div className="kvVal mono">{to.name}</div>
-          </div>
+        <div className="inspectorRelationIdentity" data-direction={`${from.name} ${KIND_MEANING[selection.kind] ?? selection.kind} ${to.name}`}>
+          <span className="inspectorRelationKind">{selection.kind}{single ? "" : ` ×${selection.members.length}`}</span>
+          <div className="inspectorRelationPath"><span title={`${from.kind}: ${from.name}`}>{from.name}</span><span aria-label="to">→</span><span title={`${to.kind}: ${to.name}`}>{to.name}</span></div>
         </div>
         {overlapping.length ? (
           <div className="relationSection" data-overlapping>

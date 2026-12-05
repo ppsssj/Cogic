@@ -1507,7 +1507,7 @@ function toReactFlowEdges(
       id: e.id,
       source: e.source,
       target: e.target,
-      className: explicitFocus
+      className: explicitFocus || (!isDataflow && isFocusedFlow)
         ? "cgFocus--related cgFocus--explicit"
         : focusState
           ? focusState.related
@@ -1533,7 +1533,7 @@ function toReactFlowEdges(
             strokeDasharray: "8 6",
             opacity: isSelectedAggregate || explicitFocus ? 0.92 : muted ? 0.16 : isCollapsedBridge ? 0.26 : 0.92,
           }
-        : explicitFocus
+        : explicitFocus || isFocusedFlow
           ? {
               // P17-D.1/E: a relation focused on its own reads stronger than the other focus relations by width only:
               // it keeps its kind's colour, dash and arrow (blue is dataflow's colour, so a control edge stays grey).
@@ -2130,6 +2130,7 @@ export const CanvasPane = memo(function CanvasPane({
   analysisDiagnostics,
   highlightedNodeIds,
   highlightedEdgeId,
+  previewEdgeId,
   traceActiveNodeId,
   runtimeActiveNodeId,
   runtimeFocusRequest,
@@ -3439,7 +3440,7 @@ export const CanvasPane = memo(function CanvasPane({
           toReactFlowEdges(
             visibleEdges,
             selectedNodeIds,
-            highlightedEdgeId,
+            previewEdgeId ?? highlightedEdgeId,
             selectedAggregate?.id,
             nodeNameById,
             selectAggregateWithContext,
@@ -3458,6 +3459,7 @@ export const CanvasPane = memo(function CanvasPane({
       cardHasRows,
       edgeFocusScope,
       highlightedEdgeId,
+      previewEdgeId,
       nodeNameById,
       selectAggregateWithContext,
       selectedAggregate?.id,
@@ -5025,6 +5027,7 @@ type Props = {
   analysisDiagnostics?: CodeDiagnostic[];
   highlightedNodeIds?: string[];
   highlightedEdgeId?: string | null;
+  previewEdgeId?: string | null;
   traceActiveNodeId?: string | null;
   runtimeActiveNodeId?: string | null;
   runtimeFocusRequest?: { nodeId: string; token: number } | null;

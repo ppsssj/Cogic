@@ -8,6 +8,13 @@ import {
   InspectionPanel,
   Settings,
   Spline,
+  Code2,
+  FileCode2,
+  FolderTree,
+  ExternalLink,
+  Box,
+  Braces,
+  Link2,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,6 +33,7 @@ import { AnalysisPanel } from "./AnalysisPanel";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
 import type { AggregateSelection } from "./AggregateEdge";
 import { formatSignature } from "../../../src/shared/semanticProjection";
+import { inspectorChildren, inspectorRelationCounts } from "../../../src/shared/inspectorStructure";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
 import "./Inspector.css";
 
@@ -67,11 +75,13 @@ type Props = {
   edgeFocusAvailable?: boolean;
   onToggleFocusNode?: (nodeId: string) => void;
   onToggleFocusEdge?: (edgeId: string) => void;
+  onPreviewRelation?: (edgeId: string | null) => void;
   activeFile: ActiveFilePayload;
   selection: SelectionPayload;
   analysis: AnalysisPayload;
   graph?: GraphPayload;
   selectedNode: GraphNode | null;
+  selectedFolderPath?: string | null;
   runtimeDebug?: RuntimeDebugState | null;
   runtimeActiveNode?: GraphNode | null;
   runtimeMatch?: {
@@ -163,13 +173,13 @@ type Props = {
 const SECTION_STORAGE_KEY = "cg.inspector.sections";
 const SECTION_LAYOUT_STORAGE_KEY = "cg.inspector.section-layout";
 const DEFAULT_SECTION_STATE: Record<SectionKey, boolean> = {
-  snapshot: true,
+  snapshot: false,
   root: true,
   runtime: false,
   selected: true,
   selection: true,
-  flow: true,
-  analysis: true,
+  flow: false,
+  analysis: false,
 };
 const SECTION_DEFS: Array<{
   key: SectionKey;
@@ -195,7 +205,7 @@ const DEFAULT_SECTION_VISIBILITY: Record<SectionKey, boolean> = {
   analysis: true,
 };
 const RUNTIME_VAR_HOVER_DELAY_MS = 300;
-const AUTO_EXPAND_SECTION_KEYS: SectionKey[] = ["selected", "flow"];
+const AUTO_EXPAND_SECTION_KEYS: SectionKey[] = ["selected"];
 
 function shortFile(p: string) {
   const parts = p.split(/[/\\]/);
@@ -530,16 +540,58 @@ function InspectorPanel({
   );
 }
 
+function FolderStructure({ path, graph, onSelect, onOpen }: {
+  path: string;
+  graph?: GraphPayload;
+  onSelect: (id: string, origin?: "selected-evidence") => void;
+  onOpen: (id: string, origin?: "selected-evidence") => void;
+}) {
+  const [trail, setTrail] = useState<Array<{ kind: "folder" | "node"; id: string }>>([{ kind: "folder", id: path }]);
+  const current = trail[trail.length - 1];
+  const normalized = (value: string) => value.replace(/\\/g, "/").replace(/\/$/, "");
+  const currentNode = current.kind === "node" ? graph?.nodes.find((node) => node.id === current.id) : null;
+  const folders = new Map<string, string>();
+  const files: GraphNode[] = [];
+  if (current.kind === "folder") {
+    const root = normalized(current.id);
+    for (const node of graph?.nodes ?? []) {
+      if (node.kind !== "file") continue;
+      const file = normalized(node.file);
+      if (!file.toLowerCase().startsWith(`${root.toLowerCase()}/`)) continue;
+      const rest = file.slice(root.length + 1);
+      if (rest.includes("/")) {
+        const name = rest.split("/")[0];
+        folders.set(`${root}/${name}`, name);
+      } else files.push(node);
+    }
+  }
+  const nodes = currentNode ? inspectorChildren(graph, currentNode) : files;
+  return <div className="inspectorStructure" aria-label="Folder structure">
+    <div className="inspectorIdentity"><FolderTree size={18} aria-hidden="true" /><strong>{currentNode?.name ?? baseNameOf(current.id)}</strong></div>
+    {trail.length > 1 ? <button type="button" className="smallBtn" onClick={() => setTrail((value) => value.slice(0, -1))}>← Back</button> : null}
+    {[...folders].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => <div className="inspectorStructureRow" key={id}><FolderTree size={14} aria-hidden="true" /><button type="button" className="inspectorStructureName" onClick={() => setTrail((value) => [...value, { kind: "folder", id }])}>{name}</button></div>)}
+    {nodes.map((node) => <div className="inspectorStructureRow" key={node.id}><Code2 size={14} aria-hidden="true" /><button type="button" className="inspectorStructureName" onClick={() => setTrail((value) => [...value, { kind: "node", id: node.id }])}>{node.name}</button><button type="button" className="iconBtn subtle" title="Select in graph" aria-label={`Select ${node.name} in graph`} onClick={() => onSelect(node.id, "selected-evidence")}><Crosshair size={14} aria-hidden="true" /></button><button type="button" className="iconBtn subtle" title="Open source" aria-label={`Open ${node.name} source`} onClick={() => onOpen(node.id, "selected-evidence")}><ExternalLink size={14} aria-hidden="true" /></button></div>)}
+    {!folders.size && !nodes.length ? <span className="mutedText">No recorded child symbols.</span> : null}
+  </div>;
+}
+
+function InspectorNodeIcon({ kind }: { kind: GraphNode["kind"] }) {
+  const Icon = kind === "file" ? FileCode2 : kind === "class" ? Box : kind === "interface" ? Braces : kind === "external" ? Link2 : Code2;
+  return <Icon size={18} aria-hidden="true" />;
+}
+
 export function Inspector({
   edgeFocus,
   edgeFocusAvailable = false,
   onToggleFocusNode,
   onToggleFocusEdge,
+  onPreviewRelation,
   activeFile,
   selection,
   analysis,
   graph,
   selectedNode,
+  selectedFolderPath = null,
   runtimeDebug = null,
   runtimeActiveNode = null,
   runtimeMatch = null,
@@ -576,6 +628,12 @@ export function Inspector({
   onToggleCollapsed,
 }: Props) {
   const [settingsMode, setSettingsMode] = useState(false);
+  const [inspectorArea, setInspectorArea] = useState<"inspect" | "context" | "analysis">("inspect");
+  const [nodeArea, setNodeArea] = useState<"structure" | "relations">("structure");
+  const [structurePath, setStructurePath] = useState<string[]>([]);
+  const [relationQuery, setRelationQuery] = useState("");
+  const [relationDirection, setRelationDirection] = useState<"all" | "incoming" | "outgoing">("all");
+  const [relationLimit, setRelationLimit] = useState(20);
   const [sectionOpen, setSectionOpen] = useState<Record<SectionKey, boolean>>(
     () => loadSectionState(),
   );
@@ -595,6 +653,9 @@ export function Inspector({
   );
   const previousSelectedNodeIdRef = useRef<string | null>(selectedNode?.id ?? null);
   const nodeById = new Map((graph?.nodes ?? []).map((n) => [n.id, n]));
+  const relationCounts = useMemo(() => inspectorRelationCounts(graph), [graph]);
+  const structureNode = nodeById.get(structurePath.at(-1) ?? "") ?? selectedNode;
+  const structureChildren = structureNode ? inspectorChildren(graph, structureNode) : [];
   const collapseDirection: CollapseDirection =
     effectivePlacement === "bottom" ? "horizontal" : "vertical";
 
@@ -633,7 +694,6 @@ export function Inspector({
   const selectedNodeEvidence = selectedNode
     ? (graph?.edges ?? [])
         .filter((edge) => edge.source === selectedNode.id || edge.target === selectedNode.id)
-        .slice(0, 8)
         .map((edge) => {
           const sourceName = relationEndpointName(nodeById.get(edge.source), edge.source);
           const targetName = relationEndpointName(nodeById.get(edge.target), edge.target);
@@ -654,6 +714,9 @@ export function Inspector({
           };
         })
     : [];
+  const matchingEvidence = selectedNodeEvidence.filter((edge) =>
+    (relationDirection === "all" || edge.direction === relationDirection) && `${edge.otherName} ${edge.kind} ${edge.direction}`.toLowerCase().includes(relationQuery.toLowerCase()),
+  );
   const activeFlowEdge =
     activeFlowCard
       ? graph?.edges.find((edge) => edge.id === activeFlowCard.id) ?? null
@@ -781,6 +844,7 @@ export function Inspector({
     let scroll = 0;
     const raf = requestAnimationFrame(() => {
       setSettingsMode(false);
+      setInspectorArea("analysis");
       setSectionVisible((prev) => (prev.analysis ? prev : { ...prev, analysis: true }));
       setSectionOpen((prev) => (prev.analysis ? prev : { ...prev, analysis: true }));
       scroll = requestAnimationFrame(() => {
@@ -792,6 +856,21 @@ export function Inspector({
       cancelAnimationFrame(scroll);
     };
   }, [diagnosticsRequest]);
+
+  const selectedNodeId = selectedNode?.id ?? selectedFolderPath;
+  const selectedAggregateId = selectedAggregate?.id ?? null;
+  useEffect(() => () => onPreviewRelation?.(null), [onPreviewRelation, selectedNodeId, selectedAggregateId, inspectorArea, nodeArea, collapsed]);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setStructurePath([]);
+      setRelationQuery("");
+      setRelationDirection("all");
+      setRelationLimit(20);
+      setNodeArea("structure");
+      if (selectedNodeId || selectedAggregateId) setInspectorArea("inspect");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selectedNodeId, selectedAggregateId]);
 
   const toggleSection = (key: SectionKey) => {
     setSectionOpen((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -838,10 +917,11 @@ export function Inspector({
   const effectiveSectionOpen = useMemo(
     () => ({
       ...sectionOpen,
+      flow: sectionOpen.flow || Boolean(activeFlowPreview),
       runtime:
         sectionOpen.runtime || Boolean(runtimeDebug && runtimeDebug.state !== "inactive"),
     }),
-    [runtimeDebug, sectionOpen],
+    [activeFlowPreview, runtimeDebug, sectionOpen],
   );
   const effectiveHoveredRuntimeVarKey =
     hoveredRuntimeVarKey && runtimeVariableKeys.has(hoveredRuntimeVarKey)
@@ -1153,93 +1233,56 @@ export function Inspector({
         onToggle={() => toggleSection("selected")}
         collapseDirection={collapseDirection}
       >
-        {!selectedNode ? (
+        {!selectedNode && selectedFolderPath ? (
+          <FolderStructure key={selectedFolderPath} path={selectedFolderPath} graph={graph} onSelect={onSelectGraphNode} onOpen={onActivateGraphNode} />
+        ) : !selectedNode ? (
           <div className="mutedText">
             No node selected. Click a node in the graph.
           </div>
         ) : (
           <div className="selectedNodeView" data-node-id={selectedNode.id}>
-            <div className="kvList selectedNodeBlock">
-              <div className="kvRow">
-                <div className="kvKey mono">kind</div>
-                <div className="kvVal mono">{selectedNode.kind}</div>
-              </div>
-              <div className="kvRow">
-                <div className="kvKey mono">name</div>
-                <div className="kvVal mono">{selectedNode.name}</div>
-              </div>
-              <div className="kvRow">
-                <div className="kvKey mono">file</div>
-                <div className="kvVal mono">{shortFile(selectedNode.file)}</div>
-              </div>
-              <div className="kvRow">
-                <div className="kvKey mono">range</div>
-                <div className="kvVal mono">{fmtRange(selectedNode)}</div>
-              </div>
-              <div className="kvRow">
-                <div className="kvKey mono">signature</div>
-                <div className="kvVal mono">
-                  {fmtSig(selectedNode as GraphNodeWithSig)}
-                </div>
-              </div>
+            <div className="inspectorIdentity">
+              <InspectorNodeIcon kind={selectedNode.kind} />
+              <div className="inspectorIdentityText"><strong>{selectedNode.name}</strong><span title={selectedNode.file}>{selectedNode.kind} · {shortFile(selectedNode.file)} · {fmtRange(selectedNode)}</span></div>
+              <button className="iconBtn subtle" type="button" aria-label="Open source" title="Open source" onClick={() => onActivateGraphNode(selectedNode.id, "selected-evidence")}><ExternalLink size={15} aria-hidden="true" /></button>
+              {edgeFocusAvailable && onToggleFocusNode ? <button className="iconBtn subtle" type="button" aria-label="Toggle node focus" aria-pressed={Boolean(edgeFocus?.nodes.includes(selectedNode.id))} title="Toggle node focus" onClick={() => onToggleFocusNode(selectedNode.id)}><Crosshair size={15} aria-hidden="true" /></button> : null}
             </div>
+            <div className="inspectorNodeAreas" aria-label="Node details">
+              <button type="button" aria-pressed={nodeArea === "structure"} onClick={() => setNodeArea("structure")}>Structure</button>
+              <button type="button" aria-pressed={nodeArea === "relations"} onClick={() => setNodeArea("relations")}>Relations <span>{selectedNodeEvidence.length}</span></button>
+            </div>
+            {nodeArea === "structure" ? <div className="inspectorStructure">
+              {structurePath.length > 0 ? <button type="button" className="smallBtn" onClick={() => setStructurePath((path) => path.slice(0, -1))}>← {structureNode?.name}</button> : null}
+              {structureNode && formatSignature(structureNode) ? <div className="mono inspectorSignature">{formatSignature(structureNode)}</div> : null}
+              {structureChildren.length ? structureChildren.map((child) => {
+                const count = relationCounts.get(child.id) ?? 0;
+                return <div className="inspectorStructureRow" key={child.id}><FolderTree size={14} aria-hidden="true" /><button type="button" className="inspectorStructureName" onClick={() => setStructurePath((path) => [...path, child.id])} title={`Inspect ${child.name}`}>{child.name}</button><span title="Graph relations">{count}</span><button type="button" className="iconBtn subtle" aria-label={`Select ${child.name} in graph`} title="Select in graph" onClick={() => onSelectGraphNode(child.id, "selected-evidence")}><Crosshair size={14} aria-hidden="true" /></button><button type="button" className="iconBtn subtle" aria-label={`Open ${child.name} source`} title="Open source" onClick={() => onActivateGraphNode(child.id, "selected-evidence")}><ExternalLink size={14} aria-hidden="true" /></button></div>;
+              }) : <div className="mutedText">No recorded child symbols.</div>}
+            </div> : null}
 
-            <div className="selectedNodeBlock">
+            {nodeArea === "relations" ? <div className="selectedNodeBlock">
               <div
                 className="mono"
                 style={{ fontSize: 11, opacity: 0.75, marginBottom: 8 }}
               >
-                Analyzer Context
+                {selectedNodeEvidence.filter((edge) => edge.direction === "incoming").length} incoming · {selectedNodeEvidence.filter((edge) => edge.direction === "outgoing").length} outgoing
               </div>
-              <div className="kvList">
-                <div className="kvRow">
-                  <div className="kvKey mono">mode</div>
-                  <div className="kvVal mono">
-                    {fmtAnalyzerMode(analysis?.meta?.mode)}
-                  </div>
-                </div>
-                <div className="kvRow">
-                  <div className="kvKey mono">language</div>
-                  <div className="kvVal mono">{analysis?.languageId ?? "(unknown)"}</div>
-                </div>
-                {analysis?.meta?.mode === "workspace" ? (
-                  <>
-                    <div className="kvRow">
-                      <div className="kvKey mono">root files</div>
-                      <div className="kvVal mono">{analysis.meta.rootFiles}</div>
-                    </div>
-                    <div className="kvRow">
-                      <div className="kvKey mono">tsconfig</div>
-                      <div className="kvVal mono">
-                        {analysis.meta.usedTsconfig ? "enabled" : "fallback"}
-                      </div>
-                    </div>
-                  </>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="selectedNodeBlock">
-              <div
-                className="mono"
-                style={{ fontSize: 11, opacity: 0.75, marginBottom: 8 }}
-              >
-                How This Node Is Connected
-              </div>
-              <div className="mutedText" style={{ marginBottom: 10 }}>
-                These cards show who calls this node, what values flow into it, and what it
-                reads or updates.
-              </div>
+              <label className="inspectorRelationSearch">Search relations<input value={relationQuery} onChange={(event) => { setRelationQuery(event.target.value); setRelationLimit(20); }} /></label>
+              <label className="inspectorRelationSearch">Direction<select value={relationDirection} onChange={(event) => { setRelationDirection(event.target.value as "all" | "incoming" | "outgoing"); setRelationLimit(20); }}><option value="all">All</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option></select></label>
               {selectedNodeEvidence.length === 0 ? (
                 <div className="mutedText">
                   No graph connections are attached to this node yet.
                 </div>
               ) : (
                 <div className="selectedNodeEvidenceList">
-                  {selectedNodeEvidence.map((edge) => (
+                  {matchingEvidence.slice(0, relationLimit).map((edge) => (
                     <div
                       key={edge.id}
                       className="selectedNodeEvidenceCard"
+                      onMouseEnter={() => onPreviewRelation?.(edge.id)}
+                      onMouseLeave={() => onPreviewRelation?.(null)}
+                      onFocus={() => onPreviewRelation?.(edge.id)}
+                      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onPreviewRelation?.(null); }}
                     >
                       <div className="selectedNodeEvidenceTop">
                         <div
@@ -1257,6 +1300,7 @@ export function Inspector({
                           >
                             {edge.otherName}
                           </button>
+                          {edge.otherFile ? <button type="button" className="evidenceFocusBtn" aria-label={`Open ${edge.otherName} source`} title="Open declaration" onClick={() => onActivateGraphNode(edge.otherId, "selected-evidence")}><ExternalLink size={13} aria-hidden="true" /></button> : null}
                           {/* P17-D.1: focus toggles, separate from navigation (the name button selects and moves). */}
                           {edgeFocusAvailable && onToggleFocusNode ? (
                             <button
@@ -1286,7 +1330,6 @@ export function Inspector({
                           ) : null}
                         </div>
                       </div>
-                      <div className="mutedText">{edge.reason}</div>
                       {getEvidenceLabelText(edge.kind, edge.label) ? (
                         <div className="mono" style={{ fontSize: 11, opacity: 0.72 }}>
                           {getEvidenceLabelText(edge.kind, edge.label)}
@@ -1297,7 +1340,9 @@ export function Inspector({
                   ))}
                 </div>
               )}
-            </div>
+              {selectedNodeEvidence.length > 0 && matchingEvidence.length === 0 ? <div className="mutedText">No matching relations.</div> : null}
+              {matchingEvidence.length > relationLimit ? <button type="button" className="smallBtn" onClick={() => setRelationLimit((limit) => limit + 20)}>Show more</button> : null}
+            </div> : null}
           </div>
         )}
       </InspectorPanel>
@@ -1438,7 +1483,8 @@ export function Inspector({
         )}
       </InspectorPanel>
     ),
-    analysis: (
+    analysis: (<>
+      <div className="inspectorAnalysisContext">{fmtAnalyzerMode(analysis?.meta?.mode)} · {analysis?.languageId ?? "unknown language"}{analysis?.meta?.mode === "workspace" ? ` · ${analysis.meta.rootFiles} root files · ${analysis.meta.usedTsconfig ? "tsconfig" : "fallback"}` : ""}</div>
       <AnalysisPanel
         analysis={analysis}
         graph={graph}
@@ -1453,9 +1499,14 @@ export function Inspector({
         onToggleCollapsed={() => toggleSection("analysis")}
         collapseDirection={collapseDirection}
       />
-    ),
+    </>),
   };
-  const visibleOrderedSections = sectionOrder.filter((key) => sectionVisible[key]);
+  const areaSections: Record<typeof inspectorArea, SectionKey[]> = {
+    inspect: selectedAggregate ? [] : ["selected", "flow", ...(runtimeDebug && runtimeDebug.state !== "inactive" ? ["runtime" as const] : [])],
+    context: ["root", "snapshot", ...(selection?.selectionText ? ["selection" as const] : [])],
+    analysis: ["analysis"],
+  };
+  const visibleOrderedSections = sectionOrder.filter((key) => sectionVisible[key] && areaSections[inspectorArea].includes(key));
 
   if (collapsed) {
     return (
@@ -1493,7 +1544,7 @@ export function Inspector({
       <div className="inspectorHeader">
         <div>
           <h1>{settingsMode ? "Settings" : "Inspector"}</h1>
-          <p>{settingsMode ? "LAYOUT, SECTIONS, AND ANALYSIS" : "COMPONENT ANALYSIS"}</p>
+          <p>{settingsMode ? "LAYOUT, SECTIONS, AND ANALYSIS" : "GRAPH EXPLORER"}</p>
         </div>
 
         <div className="inspectorHeaderActions">
@@ -1537,6 +1588,13 @@ export function Inspector({
       ) : null}
 
       {!settingsMode ? (
+        <nav className="inspectorAreas" aria-label="Inspector views">
+          {([['inspect', 'Inspect'], ['context', 'Context'], ['analysis', 'Analysis']] as const).map(([key, label]) => (
+            <button key={key} type="button" className="inspectorAreaBtn" aria-pressed={inspectorArea === key} onClick={() => setInspectorArea(key)}>{label}</button>
+          ))}
+        </nav>
+      ) : null}
+      {!settingsMode && inspectorArea === "context" ? (
         <div className="inspectorActions">
           <button className="smallBtn" type="button" onClick={onRefreshActive}>
             Refresh Active
@@ -1559,7 +1617,7 @@ export function Inspector({
 
       <div className="inspectorBody">
         <div className="inspectorPad">
-          {selectedAggregate && !settingsMode ? (
+          {selectedAggregate && !settingsMode && inspectorArea === "inspect" ? (
             <AggregatePanel
               key={selectedAggregate.id}
               selection={selectedAggregate}
@@ -1815,7 +1873,7 @@ export function Inspector({
                 </button>
               </section>
             </div>
-          ) : visibleOrderedSections.length > 0 ? (
+          ) : selectedAggregate && inspectorArea === "inspect" ? null : visibleOrderedSections.length > 0 ? (
             visibleOrderedSections.map((key) => (
               <Fragment key={key}>{sectionNodes[key]}</Fragment>
             ))
