@@ -2411,12 +2411,18 @@ export default function App() {
     });
   };
 
+  const toggleArchitectureMode = useCallback(() => {
+    const next = toggleArchitectureInspector(architectureMode, inspectorOpen);
+    setArchitectureMode(next.active);
+    setInspectorOpen(next.inspectorOpen);
+  }, [architectureMode, inspectorOpen]);
+
   return (
     <div className="appRoot" ref={appRootRef}>
       <Topbar
         architectureMode={architectureMode}
         architectureBlocked={architectureBlocked}
-        onToggleArchitecture={() => { const next = toggleArchitectureInspector(architectureMode, inspectorOpen); setArchitectureMode(next.active); setInspectorOpen(next.inspectorOpen); }}
+        onToggleArchitecture={toggleArchitectureMode}
         projectName={projectName}
         workspaceRootName={workspaceFiles?.rootName ?? null}
         workspaceFiles={workspaceFiles?.files ?? []}
@@ -2630,6 +2636,7 @@ export default function App() {
 
         <Inspector
           architectureMode={architectureMode}
+          onExitArchitecture={toggleArchitectureMode}
           architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetric} level={architectureLevel} onLevel={(level) => { setArchitectureLevel(level); if (level === "symbol" && architectureMetric === "instability") setArchitectureMetric("fanIn"); }} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} />}
           collapsed={!inspectorOpen}
           hostMode={hostState.currentHost}

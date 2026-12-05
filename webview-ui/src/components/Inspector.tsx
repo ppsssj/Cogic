@@ -15,6 +15,7 @@ import {
   Box,
   Braces,
   Link2,
+  X,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -72,6 +73,7 @@ type SectionKey =
 type Props = {
   architectureMode?: boolean;
   architectureContent?: ReactNode;
+  onExitArchitecture?: () => void;
   /** P17-D.1 Edge Focus: relation cards can add their other node or the relation itself to the focus. */
   edgeFocus?: { nodes: readonly string[]; edges: readonly string[] };
   /** False while Edge Focus is unavailable (React Flow); the buttons are then hidden. */
@@ -591,6 +593,7 @@ function InspectorNodeIcon({ kind }: { kind: GraphNode["kind"] }) {
 export function Inspector({
   architectureMode = false,
   architectureContent,
+  onExitArchitecture,
   edgeFocus,
   edgeFocusAvailable = false,
   onToggleFocusNode,
@@ -1540,6 +1543,7 @@ export function Inspector({
       <div className="inspectorHeader"><div><h1>{architectureSettings ? "Settings" : "Architecture Health"}</h1><p>{architectureSettings ? "INSPECTOR LAYOUT" : "CURRENT GRAPH"}</p></div><div className="inspectorHeaderActions">
         <button className="iconBtn subtle" type="button" title="Hide Inspector (I)" aria-label="Hide Inspector" onClick={onToggleCollapsed}>{collapseIcon}</button>
         <button className="iconBtn subtle" type="button" title={architectureSettings ? "Back to Architecture Health" : "Inspector layout settings"} aria-label={architectureSettings ? "Back to Architecture Health" : "Inspector layout settings"} onClick={() => setArchitectureSettings((value) => !value)}>{architectureSettings ? <InspectionPanel className="icon" /> : <Settings className="icon" />}</button>
+        <button className="iconBtn subtle architectureExitButton" type="button" title="Exit Architecture Health" aria-label="Exit Architecture Health" onClick={onExitArchitecture}><X className="icon" aria-hidden="true" /></button>
       </div></div>
       <div className="inspectorBody"><div className="inspectorPad">{architectureSettings ? <div className="inspectorSettingsView">
         <section className="inspectorSettingsCard"><div className="inspectorSettingsCardHeader"><h2>Display Mode</h2></div><div className="inspectorSettingsOptions">{hostModeOptions.map(([value, label, description]) => <button key={value} className="inspectorMenuOption" type="button" onClick={() => value === "panel" ? onHostModeChange("panel") : onHostModeChange("sidebar", value === "sidebar-right" ? "right" : "left")}><span className="inspectorMenuOptionText"><strong>{label}</strong><small>{description}</small></span></button>)}</div></section>
