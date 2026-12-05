@@ -1,6 +1,7 @@
 import * as assert from "assert";
 import {
   createSemanticZoom,
+  adaptiveSemanticZoom,
   nextSemanticLod,
   parseSemanticViewMode,
   DEFAULT_SEMANTIC_ZOOM_ENABLED,
@@ -121,6 +122,53 @@ suite("P17-A/D semantic zoom policy", () => {
     assert.strictEqual(parseSemanticZoomEnabled(false), false);
     for (const m of ["auto", "folder", "file", "symbol", "detail"]) {assert.strictEqual(parseSemanticViewMode(m), m);}
     for (const v of [undefined, "overview", "structure", 1, null]) {assert.strictEqual(parseSemanticViewMode(v), "auto");}
+  });
+});
+
+suite("P18-H adaptive candidate", () => {
+  const small = { width: 500, height: 400, viewportWidth: 1200, viewportHeight: 800 };
+  const large = { width: 6000, height: 6000, viewportWidth: 1200, viewportHeight: 800 };
+  test("bounds and viewport give stable fit and ordered accessible bands", () => {
+    assert.strictEqual(adaptiveSemanticZoom(small)?.fitZoom, 1.6);
+    assert.deepStrictEqual(adaptiveSemanticZoom(small)?.thresholds, T);
+    const candidate = adaptiveSemanticZoom(large)!;
+    assert.ok(validThresholds(candidate.thresholds));
+    assert.ok(candidate.thresholds.folderEnter > T.folderEnter);
+    assert.ok(candidate.thresholds.fileEnter > T.fileEnter);
+    assert.strictEqual(candidate.thresholds.detailEnter, T.detailEnter);
+    assert.ok(candidate.thresholds.folderEnter > 0.1 && candidate.thresholds.detailEnter < 2.2);
+    for (const size of [1, 20, 100, 1000, 10000, 1e8]) {
+      const result = adaptiveSemanticZoom({ ...large, width: size, height: size })!;
+      assert.ok(validThresholds(result.thresholds));
+      assert.ok(result.thresholds.folderEnter >= T.folderEnter && result.thresholds.detailEnter <= 2.2);
+      let lod: SemanticLod | null = null;
+      const visited = new Set<SemanticLod>();
+      for (const z of [0.1, 0.35, 0.8, 2.2]) { lod = nextSemanticLod(lod, z, result.thresholds); visited.add(lod); }
+      assert.deepStrictEqual([...visited], ["folder", "file", "symbol", "detail"]);
+    }
+    for (const value of [0, -1, Infinity, NaN]) {assert.strictEqual(adaptiveSemanticZoom({ ...small, width: value }), null);}
+  });
+  test("switch, reference update and renderer recovery retain history and manual/suspension contracts", () => {
+    const zoom = createSemanticZoom();
+    zoom.setEnabled(true);
+    zoom.setReference(large);
+    zoom.setPolicy("adaptive");
+    zoom.attach("webgl", 0.23);
+    assert.strictEqual(zoom.applied, "folder");
+    zoom.updateZoom("webgl", 0.3);
+    assert.strictEqual(zoom.applied, "folder");
+    zoom.attach("reactflow", 0.3);
+    assert.strictEqual(zoom.applied, "folder");
+    zoom.setMode("detail");
+    zoom.setReference(small);
+    assert.strictEqual(zoom.applied, "detail");
+    zoom.updateZoom("reactflow", 0.3);
+    zoom.setSuspended("trace");
+    assert.strictEqual(zoom.applied, null);
+    zoom.setSuspended(null);
+    assert.strictEqual(zoom.applied, "detail");
+    zoom.setMode("auto");
+    assert.strictEqual(zoom.applied, "file");
   });
 });
 
