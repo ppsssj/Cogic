@@ -28,7 +28,7 @@ import type {
   RuntimeDebugPayload,
   UINotice,
 } from "../lib/vscode";
-import { FlowGroups, MultiSelectionInspector } from "./MultiSelectionInspector";
+import { FlowGroups, MultiSelectionInspector, type RelationDirection } from "./MultiSelectionInspector";
 import { ActiveFileSnapshot } from "./ActiveFileSnapshot";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
@@ -638,6 +638,8 @@ export function Inspector({
   onAnalysisCacheEnabledChange,
   onToggleCollapsed,
 }: Props) {
+  const multiDirectionRef = useRef<RelationDirection | null>(null);
+  useEffect(() => { if (selectedNodeIds.length < 2) multiDirectionRef.current = null; }, [selectedNodeIds.length]);
   const [settingsMode, setSettingsMode] = useState(false);
   const [inspectorArea, setInspectorArea] = useState<"inspect" | "context" | "analysis">("inspect");
   const [inlineSelection, setInlineSelection] = useState<{ id: string; nodeId: string | null; folder: string | null; graph: GraphPayload | undefined } | null>(null);
@@ -1867,7 +1869,7 @@ export function Inspector({
               </section>
             </div>
           ) : (selectedAggregate || inlineRelation) && inspectorArea === "inspect" ? null : selectedNodeIds.length > 1 && inspectorArea === "inspect" ? (<>
-            <MultiSelectionInspector graph={graph} onLensSelectionChange={onLensSelectionChange} onRegisterLensClose={onRegisterLensClose} selectedIds={selectedNodeIds} onRemove={onRemoveSelectedNode} onClear={onClearSelectedNodes} onOpenMember={onOpenAggregateMember} onOpenSite={onOpenRelationSite} edgeFocus={edgeFocus} edgeFocusAvailable={edgeFocusAvailable} onToggleFocusEdge={onToggleFocusEdge} onPreview={onPreviewRelation} onFocus={onFocusParamFlow} />
+            <MultiSelectionInspector graph={graph} getInitialDirection={() => multiDirectionRef.current} onDirectionChange={(direction) => { multiDirectionRef.current = direction; }} onLensSelectionChange={onLensSelectionChange} onRegisterLensClose={onRegisterLensClose} selectedIds={selectedNodeIds} onRemove={onRemoveSelectedNode} onClear={onClearSelectedNodes} onOpenMember={onOpenAggregateMember} onOpenSite={onOpenRelationSite} edgeFocus={edgeFocus} edgeFocusAvailable={edgeFocusAvailable} onToggleFocusEdge={onToggleFocusEdge} onPreview={onPreviewRelation} onFocus={onFocusParamFlow} />
             {runtimeDebug && runtimeDebug.state !== "inactive" && sectionVisible.runtime ? sectionNodes.runtime : null}
           </>) : visibleOrderedSections.length > 0 ? (
             visibleOrderedSections.map((key) => (

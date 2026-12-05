@@ -38,12 +38,13 @@ export function FlowGroups({ edges, graph, onFocus, onPreview }: FlowProps) {
   </details>)}</div>;
 }
 
-type Props = Omit<FlowProps, "edges"> & { selectedIds: string[]; onRemove: (id: string) => void; onClear: () => void; onLensSelectionChange?: (id: string | null) => void; onRegisterLensClose?: (close: (() => void) | null) => void; onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void; onOpenSite?: (site: JsxSite) => void; edgeFocus?: { nodes: readonly string[]; edges: readonly string[] }; edgeFocusAvailable?: boolean; onToggleFocusEdge?: (id: string) => void; };
-export function MultiSelectionInspector({ graph, selectedIds, onRemove, onClear, onLensSelectionChange, onRegisterLensClose, onOpenMember, onOpenSite, edgeFocus, edgeFocusAvailable, onToggleFocusEdge, onPreview, onFocus }: Props) {
+export type RelationDirection = "internal" | "incoming" | "outgoing";
+type Props = Omit<FlowProps, "edges"> & { getInitialDirection?: () => RelationDirection | null; onDirectionChange?: (direction: RelationDirection) => void; selectedIds: string[]; onRemove: (id: string) => void; onClear: () => void; onLensSelectionChange?: (id: string | null) => void; onRegisterLensClose?: (close: (() => void) | null) => void; onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void; onOpenSite?: (site: JsxSite) => void; edgeFocus?: { nodes: readonly string[]; edges: readonly string[] }; edgeFocusAvailable?: boolean; onToggleFocusEdge?: (id: string) => void; };
+export function MultiSelectionInspector({ graph, getInitialDirection, onDirectionChange, selectedIds, onRemove, onClear, onLensSelectionChange, onRegisterLensClose, onOpenMember, onOpenSite, edgeFocus, edgeFocusAvailable, onToggleFocusEdge, onPreview, onFocus }: Props) {
   const [detail, setDetail] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const grouped = useMemo(() => classifySelectionRelations(graph, selectedIds), [graph, selectedIds]);
-  const [direction, setDirection] = useState<"internal" | "incoming" | "outgoing">(() => initialRelationDirection(grouped));
+  const [direction, setDirection] = useState<RelationDirection>(() => getInitialDirection?.() ?? initialRelationDirection(grouped));
   const [kind, setKind] = useState("all");
   const [nodeLimit, setNodeLimit] = useState(20);
   const [relationLimit, setRelationLimit] = useState(20);
@@ -71,7 +72,7 @@ export function MultiSelectionInspector({ graph, selectedIds, onRemove, onClear,
       {matches.length > nodeLimit ? <button className="smallBtn" type="button" onClick={() => setNodeLimit(nodeLimit + 20)}>Show more nodes</button> : null}
     </div></section>
     <section className="panel panel--selected"><div className="panelHeader"><span className="panelHeaderTitleText">RELATIONS</span></div><div className="panelBody">
-      <div className="inspectorNodeAreas multiRelationTabs" aria-label="Relation direction">{([['internal', 'Internal'], ['incoming', 'Incoming'], ['outgoing', 'Outgoing']] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={direction === key} onClick={() => { onPreview?.(null); setDirection(key); setKind("all"); setRelationLimit(20); }}>{label} <span>{grouped[key].length}</span></button>)}</div>
+      <div className="inspectorNodeAreas multiRelationTabs" aria-label="Relation direction">{([['internal', 'Internal'], ['incoming', 'Incoming'], ['outgoing', 'Outgoing']] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={direction === key} onClick={() => { onPreview?.(null); setDirection(key); onDirectionChange?.(key); setKind("all"); setRelationLimit(20); }}>{label} <span>{grouped[key].length}</span></button>)}</div>
       <p className="mutedText multiCountNote">Original graph relations</p>
       <label className="inspectorRelationSearch">Relation kind<select value={kind} onChange={(e) => { onPreview?.(null); setKind(e.target.value); setRelationLimit(20); }}><option value="all">All kinds</option>{kinds.map((k) => <option key={k} value={k}>{k} ({current.filter((edge) => edge.kind === k).length})</option>)}</select></label>
       <ul className="multiRelationList">{matching.slice(0, relationLimit).map((edge) => { const source = names.get(edge.source)?.name ?? edge.source; const target = names.get(edge.target)?.name ?? edge.target; return <li className="selectedNodeEvidenceCard" key={edge.id} onMouseEnter={() => onPreview?.(edge.id)} onMouseLeave={() => onPreview?.(null)} onFocus={() => onPreview?.(edge.id)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onPreview?.(null); }}><button type="button" className="multiRelation" onClick={() => { onPreview?.(null); setDetail(edge.id); }} title={`${source} → ${target}${edge.label ? `\n${edge.label}` : ""}`}><span className="inspectorRelationKind">{edge.kind}</span><span className="multiRelationPath"><span title={source}>{source}</span><span aria-label="to">→</span><span title={target}>{target}</span></span></button></li>; })}</ul>
