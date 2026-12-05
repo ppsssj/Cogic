@@ -1,6 +1,9 @@
-﻿name: Review VSIX
+name: Review VSIX
 
 on:
+  push:
+    branches: [feat/p18i-inspector]
+    paths: [.github/workflows/review-vsix.yml]
   workflow_dispatch:
     inputs:
       commit:
@@ -24,7 +27,7 @@ jobs:
         env:
           EXPECTED_COMMIT: ${{ inputs.commit }}
         run: |
-          test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then test "$EXPECTED_COMMIT" = "$GITHUB_SHA"; fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
