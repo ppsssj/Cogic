@@ -1438,21 +1438,34 @@ body.vscode-light .inspector {
 .inspectorRelationKind { color: var(--vscode-descriptionForeground); font-size: 11px; text-transform: uppercase; }
 .inspectorRelationPath { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
 .inspectorRelationPath > span:not([aria-label]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.multiInspector { display: grid; gap: 8px; padding: 8px; }
-.multiInspector h2, .multiInspector h3, .multiInspector p { margin: 0; }
-.multiInspector h2 { font-size: 13px; }
-.multiInspector h3 { font-size: 12px; }
-.multiHeading, .multiNodes li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.multiInspector label { display: flex; align-items: center; gap: 8px; font-size: 11px; }
-.multiInspector input, .multiInspector select { min-width: 0; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--border)); }
-.multiNodes, .multiRelationList { margin: 0; padding: 0; list-style: none; }
-.multiNodes li { padding: 3px 0; }
-.multiNodes li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.multiNodes small { opacity: .7; }
-.multiRelation, .multiFlowMapping { display: block; width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; background: transparent; border: 0; padding: 4px; cursor: pointer; }
-.multiRelation:hover, .multiFlowMapping:hover { background: var(--vscode-list-hoverBackground); }
-.multiRelation span { opacity: .7; }
-.multiFlows { display: grid; gap: 8px; min-width: 0; }
-.multiFlows strong, .multiFlowCaller > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.multiFlowCaller { margin-left: 12px; }
-.multiFlowMapping { margin-left: 8px; max-width: calc(100% - 8px); font-family: monospace; }
+ .multiInspector { display: grid; gap: 14px; min-width: 0; width: 100%; }
+.multiInspector > .panel, .multiInspector .panelBody, .multiFlows, .multiFlowGroup { min-width: 0; }
+.multiInspector .panelBody { display: grid; gap: 8px; }
+.multiInspector .panelHeader { gap: 8px; }
+.multiInspector .panelHeaderTitleWrap { min-width: 0; }
+.multiInspector .inspectorRelationSearch { margin: 0; min-width: 0; }
+.multiNodes, .multiRelationList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.multiNodes li { padding: 5px 0; }
+.multiNodes li > svg { flex: 0 0 auto; }
+.multiRemove { flex: 0 0 auto; min-width: 24px; min-height: 24px; }
+.multiRelationTabs { padding: 0; overflow: visible; flex-wrap: wrap; }
+.multiRelationTabs button { flex: 1 1 auto; min-width: 0; padding: 6px 4px; font-size: 11px; }
+.multiCountNote { margin: 0; font-size: 11px; }
+.multiRelationList .selectedNodeEvidenceCard { padding: 0; }
+.multiRelation { display: grid; gap: 5px; width: 100%; min-width: 0; text-align: left; color: inherit; background: transparent; border: 0; padding: 9px; cursor: pointer; }
+.multiRelation:hover, .multiFlowMapping:hover { background: var(--ins-hover); }
+.multiRelationPath { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.multiRelationPath > span:first-child, .multiRelationPath > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.multiRelationPath > span:nth-child(2) { flex: 0 0 auto; }
+.multiFlows { display: grid; gap: 8px; }
+.multiFlowGroup { border: 1px solid var(--ins-line); border-radius: 6px; background: var(--ins-row); padding: 8px; }
+.multiFlowGroup summary { cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.multiFlowGroup summary .mutedText { margin-left: 8px; font-size: 11px; }
+.multiFlowCallee { font-weight: 600; }
+.multiFlowCaller { margin: 8px 0 0 8px; min-width: 0; }
+.multiFlowCallerName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--vscode-descriptionForeground); }
+.multiFlowMapping { display: block; width: 100%; min-width: 0; box-sizing: border-box; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; background: transparent; border: 0; border-radius: 4px; padding: 5px; cursor: pointer; font-family: monospace; }
+.multiFlowSections { gap: 10px; }
+.multiFlowSections > details > summary { cursor: pointer; padding: 4px 0; }
+.multiFlowSections > details[open] > summary { margin-bottom: 8px; }
+.inspector--bottom .inspectorPad > .multiInspector { flex: 0 0 clamp(280px, 24vw, 360px); overflow-y: auto; }
