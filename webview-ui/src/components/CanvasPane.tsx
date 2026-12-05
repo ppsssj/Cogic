@@ -63,7 +63,7 @@ import type {
   UINotice,
 } from "../lib/vscode";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
-import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
+import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom, type SemanticZoomPolicy } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
   shouldShowFlowMarker,
@@ -2156,6 +2156,7 @@ export const CanvasPane = memo(function CanvasPane({
   dataflowMotion = DEFAULT_DATAFLOW_MOTION_POLICY,
   renderer = "reactflow",
   semanticZoomEnabled = false,
+  semanticZoomPolicy = "fixed",
   edgeRoutingMode = "canonical",
   semanticViewMode = "auto",
   onSemanticViewStatus,
@@ -2293,11 +2294,12 @@ export const CanvasPane = memo(function CanvasPane({
   const semanticSuspension = renderAllForExport ? "export" : traceVisible ? "trace" : runtimeSessionActive ? "runtime" : null;
   useLayoutEffect(() => {
     semanticZoom.setEnabled(semanticZoomEnabled);
+    semanticZoom.setPolicy(semanticZoomPolicy);
     semanticZoom.setSuspended(semanticSuspension);
     // P17-D: the mode is kept on React Flow too (setting or fallback): the projection is shared, so a fallback draws
     // the same level; only the View control is WebGL-only.
     semanticZoom.setMode(semanticViewMode);
-  }, [semanticZoom, semanticZoomEnabled, semanticSuspension, semanticViewMode]);
+  }, [semanticZoom, semanticZoomEnabled, semanticZoomPolicy, semanticSuspension, semanticViewMode]);
   // The applied level is a container attribute (CSS for React Flow cards; read by diagnostics), never React state.
   useLayoutEffect(() => {
     const apply = (lod: string | null) => {
@@ -3491,6 +3493,42 @@ export const CanvasPane = memo(function CanvasPane({
     if (p) setLayoutProfile(p);
   }, [layoutProfile]);
 
+  const filteredGraphSignature = useMemo(
+    () => filteredGraph
+      ? `${filteredGraph.nodes.length}:${filteredGraph.edges.length}:${filteredGraph.nodes.map((node) => node.id).sort().join("|")}`
+      : "empty",
+    [filteredGraph],
+  );
+  const semanticViewportRef = useRef<{ key: string; width: number; height: number } | null>(null);
+
+  // P18-H: reference the fully expanded filtered graph, independent of projection, focus and user collapse state.
+  // A viewport snapshot is taken when the graph/profile changes; resizing the Inspector alone cannot move a band.
+  // Trace/runtime/export retain the normal reference and renderer switches retain the controller itself.
+  const semanticReferenceBounds = useMemo(() => {
+    if ((!pipelineEnabled && semanticZoomPolicy !== "adaptive") || !filteredGraph || semanticSuspension) return null;
+    const layout = computeCanvasLayout(filteredGraph, EMPTY_PATHS, EMPTY_PATHS, workspaceRoot, layoutProfile);
+    const boxes = canvasLayoutBoxes(filteredGraph, layout);
+    return boxes.size ? boundingBox(boxes) : null;
+  }, [filteredGraph, workspaceRoot, layoutProfile, semanticSuspension, semanticZoomPolicy]);
+  useLayoutEffect(() => {
+    if (!semanticReferenceBounds) return;
+    const element = canvasFlowRef.current;
+    if (!element) return;
+    const key = JSON.stringify([filteredGraphSignature, workspaceRoot, layoutProfile]);
+    const capture = () => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      let viewport = semanticViewportRef.current;
+      if (!viewport || viewport.key !== key) viewport = semanticViewportRef.current = { key, width: rect.width, height: rect.height };
+      semanticZoom.setReference({ width: semanticReferenceBounds.w, height: semanticReferenceBounds.h, viewportWidth: viewport.width, viewportHeight: viewport.height });
+      return true;
+    };
+    if (capture()) return;
+    const observer = new ResizeObserver(() => { if (capture()) observer.disconnect(); });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [semanticReferenceBounds, semanticZoom, filteredGraphSignature, workspaceRoot, layoutProfile]);
+
   // ---------- P17-E focus-preserving layout ----------
   // Every graph state has one canonical layout (canvasLayout.ts), so a layout change never accumulates moves. The
   // user's place is kept by the camera: after a layout change the anchor's world point is put back where it was on
@@ -3665,16 +3703,6 @@ export const CanvasPane = memo(function CanvasPane({
     [edges],
   );
   const visibleHasData = nodes.length > 0;
-  const filteredGraphSignature = useMemo(
-    () =>
-      filteredGraph
-        ? `${filteredGraph.nodes.length}:${filteredGraph.edges.length}:${filteredGraph.nodes
-            .map((node) => node.id)
-            .sort()
-            .join("|")}`
-        : "empty",
-    [filteredGraph],
-  );
   // Profile-only: when a level change is committed and when the frame after it has been drawn.
   useLayoutEffect(() => {
     if (!pipelineEnabled) return;
@@ -3694,7 +3722,7 @@ export const CanvasPane = memo(function CanvasPane({
     if (!store) return;
     const snapshot = () => ({
       renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
-      semanticZoom: { ...semanticZoom.state, attribute: canvasFlowRef.current?.dataset.semanticLod ?? null },
+      semanticZoom: { ...semanticZoom.state, policy: semanticZoom.policy, reference: semanticZoom.reference, adaptive: semanticZoom.adaptive, attribute: canvasFlowRef.current?.dataset.semanticLod ?? null },
       projection: (() => {
         const projected = projectNodes(filteredGraph, displayCollapsedFilePathSet, displayCollapsedFolderPathSet, workspaceRoot);
         const hidden = semanticallyHidden(userProjection, projected);
@@ -3833,6 +3861,7 @@ export const CanvasPane = memo(function CanvasPane({
         .map((n) => ({ id: n.id, collapsed: Boolean((n.data as FileGroupData | FolderGroupData).collapsed) })).sort((a, b) => a.id.localeCompare(b.id)),
     });
     store.canvasSnapshot = snapshot;
+    (store as unknown as Record<string, unknown>).setSemanticZoomPolicy = (policy: "fixed" | "adaptive") => { if (policy === "fixed" || policy === "adaptive") semanticZoom.setPolicy(policy); };
     (store as unknown as Record<string, unknown>).setLayoutProfile = (p: LayoutProfile | null) => { layoutBaselineRef.current = p === null; setLayoutProfile(p); };
     (store as unknown as Record<string, unknown>).layoutCompare = (opts: { aspects?: number[]; toggleFile?: string; canvas?: { w: number; h: number } } = {}) => {
       if (!filteredGraph) return null;
@@ -5056,6 +5085,7 @@ type Props = {
   renderer?: CanvasRenderer;
   /** Setting cogic.experimental.semanticZoom (P17-A); on unless explicitly false (0.1.0). */
   semanticZoomEnabled?: boolean;
+  semanticZoomPolicy?: SemanticZoomPolicy;
   /** P18-C3A / C3A2 hidden setting cogic.experimental.edgeRouting: "canonical" (P18-C1 routes), "hybrid" (C3A) or "refined" (C3A2). */
   edgeRoutingMode?: EdgeRoutingMode;
   /** P17-D View control: Auto follows the camera, a level is kept whatever the zoom. */

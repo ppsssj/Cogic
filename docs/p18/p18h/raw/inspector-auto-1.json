@@ -1,0 +1,163 @@
+{
+  "mode": "motion",
+  "renderer": "webgl",
+  "depth": "3",
+  "workspace": "fixture-650",
+  "runs": [],
+  "checks": {
+    "setup": {
+      "ok": true,
+      "detail": {
+        "selected": "function:c:/dev/p13/p18h-live-inspector-auto-1/workspace/src/main.ts:264",
+        "worstPx": 0,
+        "checked": 11,
+        "nodes": 11,
+        "layoutBoxes": 11
+      }
+    },
+    "31. Inspector: right and bottom, settings, section visibility, evidence and focus, resize": {
+      "ok": true,
+      "detail": {
+        "selected": {
+          "view": true,
+          "evidence": 8,
+          "focusButtons": 16,
+          "sections": 7
+        },
+        "focus": {
+          "explicit": 0,
+          "nodes": 2
+        },
+        "visibility": {
+          "before": 7,
+          "hidden": 6,
+          "restored": 7
+        },
+        "reorder": {
+          "changed": true,
+          "restored": true
+        },
+        "bottom": {
+          "placement": "inspector inspector--bottom",
+          "scrollX": true
+        },
+        "stable": {
+          "sameLayout": true,
+          "revision": 1,
+          "zoom": 0.7285169306370282
+        },
+        "shots": [
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    "48. Auto levels, hysteresis, search and result selection (real wheel, typing and clicks), projection intact": {
+      "ok": false,
+      "error": "Error: no clickable card in view for the search step",
+      "fallback": [
+        [
+          "canvas.webgl.init",
+          "{\"renderedNodes\":11,\"renderedEdges\":130,\"visibleHasData\":true}"
+        ]
+      ]
+    }
+  },
+  "motion": {
+    "perf": {},
+    "shots": [],
+    "anchors": [],
+    "pageErrors": [],
+    "g2aAuto": {
+      "levels": [
+        {
+          "level": "folder",
+          "applied": "folder",
+          "zoom": 0.179,
+          "drawn": 128,
+          "aggregated": 112,
+          "internal": 98,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 1419
+        },
+        {
+          "level": "file",
+          "applied": "file",
+          "zoom": 0.294,
+          "drawn": 128,
+          "aggregated": 112,
+          "internal": 98,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 2207
+        },
+        {
+          "level": "symbol",
+          "applied": "symbol",
+          "zoom": 0.573,
+          "drawn": 130,
+          "aggregated": 112,
+          "internal": 96,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 3227
+        },
+        {
+          "level": "detail",
+          "applied": "detail",
+          "zoom": 1.835,
+          "drawn": 130,
+          "aggregated": 112,
+          "internal": 96,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 3218
+        },
+        {
+          "level": "symbol",
+          "applied": "symbol",
+          "zoom": 1.315,
+          "drawn": 130,
+          "aggregated": 112,
+          "internal": 96,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 1908
+        },
+        {
+          "level": "folder",
+          "applied": "folder",
+          "zoom": 0.179,
+          "drawn": 128,
+          "aggregated": 112,
+          "internal": 98,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 4505
+        }
+      ],
+      "hysteresis": [
+        {
+          "band": "folder/file",
+          "steps": 24,
+          "changes": 2
+        },
+        {
+          "band": "file/symbol",
+          "steps": 22,
+          "changes": 2
+        }
+      ]
+    }
+  },
+  "ok": false,
+  "minFreeMiB": 516
+}

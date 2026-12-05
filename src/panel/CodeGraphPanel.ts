@@ -32,7 +32,7 @@ import { activationFingerprint, shouldAutoAnalyzeEditorChange, shouldRetainPendi
 import { pipelineProfile, pipelineProfileEnabled } from "./pipelineProfile";
 import { SelectionOrder } from "./selectionOrder";
 import { DATAFLOW_MOTION_SETTING, parseDataflowMotionPolicy } from "../shared/dataflowMotion";
-import { parseSemanticZoomEnabled, SEMANTIC_ZOOM_SETTING } from "../shared/semanticZoom";
+import { parseSemanticZoomEnabled, parseSemanticZoomPolicy, SEMANTIC_ZOOM_SETTING, SEMANTIC_ZOOM_POLICY_SETTING } from "../shared/semanticZoom";
 import { EDGE_FOCUS_SETTING, parseEdgeFocusEnabled } from "../shared/edgeFocus";
 import { parseCanvasRenderer } from "../shared/canvasRenderer";
 import { EDGE_ROUTING_SETTING, parseEdgeRoutingMode } from "../shared/routeRefiner";
@@ -701,7 +701,7 @@ export class CodeGraphPanel {
       if (e.affectsConfiguration(`${CONFIG_SECTION}.${CANVAS_RENDERER_SETTING}`)) {
         this.postCanvasRenderer();
       }
-      if (e.affectsConfiguration(`${CONFIG_SECTION}.${SEMANTIC_ZOOM_SETTING}`)) {
+      if (e.affectsConfiguration(`${CONFIG_SECTION}.${SEMANTIC_ZOOM_SETTING}`) || e.affectsConfiguration(`${CONFIG_SECTION}.${SEMANTIC_ZOOM_POLICY_SETTING}`)) {
         this.postSemanticZoom();
       }
       if (e.affectsConfiguration(`${CONFIG_SECTION}.${EDGE_FOCUS_SETTING}`)) {
@@ -831,7 +831,7 @@ export class CodeGraphPanel {
   private postSemanticZoom() {
     this.panel.webview.postMessage({
       type: "semanticZoom",
-      payload: { enabled: getSemanticZoomEnabled() },
+      payload: { enabled: getSemanticZoomEnabled(), policy: parseSemanticZoomPolicy(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SEMANTIC_ZOOM_POLICY_SETTING)) },
     } satisfies ExtToWebviewMessage);
   }
 

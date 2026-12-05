@@ -1,0 +1,220 @@
+{
+  "mode": "motion",
+  "renderer": "webgl",
+  "depth": "3",
+  "workspace": "fixture-650",
+  "runs": [],
+  "checks": {
+    "setup": {
+      "ok": true,
+      "detail": {
+        "selected": "function:c:/dev/p13/p18h-final-base-48/workspace/src/main.ts:264",
+        "worstPx": 0,
+        "checked": 11,
+        "nodes": 11,
+        "layoutBoxes": 11
+      }
+    },
+    "48. Auto levels, hysteresis, search and result selection (real wheel, typing and clicks), projection intact": {
+      "ok": true,
+      "detail": {
+        "levels": [
+          {
+            "level": "folder",
+            "applied": "folder",
+            "zoom": 0.179,
+            "drawn": 128,
+            "aggregated": 112,
+            "internal": 98,
+            "partition": 0,
+            "kind": 0,
+            "worstPx": 0,
+            "ms": 2735
+          },
+          {
+            "level": "file",
+            "applied": "file",
+            "zoom": 0.295,
+            "drawn": 128,
+            "aggregated": 112,
+            "internal": 98,
+            "partition": 0,
+            "kind": 0,
+            "worstPx": 0,
+            "ms": 2180
+          },
+          {
+            "level": "symbol",
+            "applied": "symbol",
+            "zoom": 0.574,
+            "drawn": 130,
+            "aggregated": 112,
+            "internal": 96,
+            "partition": 0,
+            "kind": 0,
+            "worstPx": 0,
+            "ms": 3172
+          },
+          {
+            "level": "detail",
+            "applied": "detail",
+            "zoom": 1.841,
+            "drawn": 130,
+            "aggregated": 112,
+            "internal": 96,
+            "partition": 0,
+            "kind": 0,
+            "worstPx": 0,
+            "ms": 3139
+          },
+          {
+            "level": "symbol",
+            "applied": "symbol",
+            "zoom": 1.32,
+            "drawn": 130,
+            "aggregated": 112,
+            "internal": 96,
+            "partition": 0,
+            "kind": 0,
+            "worstPx": 0,
+            "ms": 1895
+          },
+          {
+            "level": "folder",
+            "applied": "folder",
+            "zoom": 0.179,
+            "drawn": 128,
+            "aggregated": 112,
+            "internal": 98,
+            "partition": 0,
+            "kind": 0,
+            "worstPx": 0,
+            "ms": 4399
+          }
+        ],
+        "hysteresis": [
+          {
+            "band": "folder/file",
+            "steps": 26,
+            "changes": 2
+          },
+          {
+            "band": "file/symbol",
+            "steps": 22,
+            "changes": 2
+          }
+        ],
+        "search": {
+          "term": "main",
+          "hits": 1,
+          "searchMs": 1693,
+          "selected": true,
+          "hitsCleared": 0
+        }
+      }
+    }
+  },
+  "motion": {
+    "perf": {},
+    "shots": [],
+    "anchors": [],
+    "pageErrors": [],
+    "g2aAuto": {
+      "levels": [
+        {
+          "level": "folder",
+          "applied": "folder",
+          "zoom": 0.179,
+          "drawn": 128,
+          "aggregated": 112,
+          "internal": 98,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 2735
+        },
+        {
+          "level": "file",
+          "applied": "file",
+          "zoom": 0.295,
+          "drawn": 128,
+          "aggregated": 112,
+          "internal": 98,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 2180
+        },
+        {
+          "level": "symbol",
+          "applied": "symbol",
+          "zoom": 0.574,
+          "drawn": 130,
+          "aggregated": 112,
+          "internal": 96,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 3172
+        },
+        {
+          "level": "detail",
+          "applied": "detail",
+          "zoom": 1.841,
+          "drawn": 130,
+          "aggregated": 112,
+          "internal": 96,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 3139
+        },
+        {
+          "level": "symbol",
+          "applied": "symbol",
+          "zoom": 1.32,
+          "drawn": 130,
+          "aggregated": 112,
+          "internal": 96,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 1895
+        },
+        {
+          "level": "folder",
+          "applied": "folder",
+          "zoom": 0.179,
+          "drawn": 128,
+          "aggregated": 112,
+          "internal": 98,
+          "partition": 0,
+          "kind": 0,
+          "worstPx": 0,
+          "ms": 4399
+        }
+      ],
+      "hysteresis": [
+        {
+          "band": "folder/file",
+          "steps": 26,
+          "changes": 2
+        },
+        {
+          "band": "file/symbol",
+          "steps": 22,
+          "changes": 2
+        }
+      ],
+      "search": {
+        "term": "main",
+        "hits": 1,
+        "searchMs": 1693,
+        "selected": true,
+        "hitsCleared": 0
+      }
+    }
+  },
+  "ok": true,
+  "minFreeMiB": 532
+}

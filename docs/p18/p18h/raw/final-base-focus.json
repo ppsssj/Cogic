@@ -1,0 +1,281 @@
+{
+  "mode": "focus",
+  "renderer": "webgl",
+  "depth": "3",
+  "workspace": "fixture-650",
+  "runs": [],
+  "checks": {
+    "setup: Symbol level and all edges drawn": {
+      "ok": true,
+      "detail": {
+        "A": "function:c:/dev/p13/p18h-final-base-focus2/workspace/src/main.ts:264",
+        "camera": {
+          "x": 67.92639061108534,
+          "y": 189.47229328290618,
+          "zoom": 0.7285169306370282
+        },
+        "drawnEdges": 130,
+        "webglEdges": 130,
+        "drawCalls": 12,
+        "badges": 112,
+        "meshVertexBytes": 540800
+      }
+    },
+    "1. node click: only its direct incoming and outgoing relations": {
+      "ok": true,
+      "detail": {
+        "visibleEdges": 18,
+        "drawnEdges": 130,
+        "drawCalls": 10,
+        "badges": 0,
+        "meshVertexBytes": 74672,
+        "setData": 1,
+        "nodeRebuilds": 1,
+        "routesBuilt": 148
+      }
+    },
+    "2. another node: the focus is replaced": {
+      "ok": false,
+      "error": "Error: no second card"
+    },
+    "3. Ctrl/Cmd click: multi-focus union; multi-selection kept": {
+      "ok": false,
+      "error": "TypeError: Cannot read properties of null (reading 'id')"
+    },
+    "11. clear: Clear button, empty-canvas click and Esc restore every relation": {
+      "ok": false,
+      "error": "Error: empty canvas click: 130/130; Esc: 130/130"
+    }
+  },
+  "focus": {
+    "changes": [
+      {
+        "toStableMs": 17,
+        "toCommitMs": 8.6,
+        "scopeMs": 0.3,
+        "visibleEdges": 18
+      }
+    ],
+    "shots": [],
+    "memory": null,
+    "all": {
+      "drawnEdges": 130,
+      "webglEdges": 130,
+      "drawCalls": 12,
+      "badges": 112,
+      "meshVertexBytes": 540800
+    },
+    "single": {
+      "visibleEdges": 18,
+      "drawnEdges": 130,
+      "drawCalls": 10,
+      "badges": 0,
+      "meshVertexBytes": 74672,
+      "setData": 1,
+      "nodeRebuilds": 1,
+      "routesBuilt": 148
+    },
+    "noSecondCard": {
+      "first": "function:c:/dev/p13/p18h-final-base-focus2/workspace/src/main.ts:264",
+      "geometry": [
+        {
+          "id": "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src",
+          "kind": "folder",
+          "title": "src",
+          "rect": {
+            "x": 39.553571428571445,
+            "y": 378.0542041619798,
+            "w": 325.89285714285717,
+            "h": 257.8915916760405
+          },
+          "children": 0
+        },
+        {
+          "id": "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src/f0",
+          "kind": "folder",
+          "title": "f0",
+          "rect": {
+            "x": 167.85784589426325,
+            "y": 404.1427399700038,
+            "w": 76.98256467941508,
+            "h": 37.20823959505062
+          },
+          "children": 0
+        },
+        {
+          "id": "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src/f1",
+          "kind": "folder",
+          "title": "f1",
+          "rect": {
+            "x": 281.19328833895764,
+            "y": 404.1427399700038,
+            "w": 76.98256467941508,
+            "h": 37.20823959505062
+          },
+          "children": 0
+        },
+        {
+          "id": "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src/f2",
+          "kind": "folder",
+          "title": "f2",
+          "rect": {
+            "x": 46.824146981627315,
+            "y": 515.7674587551556,
+            "w": 76.98256467941508,
+            "h": 37.20823959505062
+          },
+          "children": 0
+        },
+        {
+          "id": "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src/f3",
+          "kind": "folder",
+          "title": "f3",
+          "rect": {
+            "x": 160.15958942632173,
+            "y": 515.7674587551556,
+            "w": 76.98256467941508,
+            "h": 37.20823959505062
+          },
+          "children": 0
+        },
+        {
+          "id": "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src/f4",
+          "kind": "folder",
+          "title": "f4",
+          "rect": {
+            "x": 273.4950318710162,
+            "y": 515.7674587551556,
+            "w": 76.98256467941508,
+            "h": 37.20823959505062
+          },
+          "children": 0
+        },
+        {
+          "id": "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src/f5",
+          "kind": "folder",
+          "title": "f5",
+          "rect": {
+            "x": 46.824146981627315,
+            "y": 591.4669806899138,
+            "w": 76.98256467941508,
+            "h": 37.20823959505062
+          },
+          "children": 0
+        },
+        {
+          "id": "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src/f6",
+          "kind": "folder",
+          "title": "f6",
+          "rect": {
+            "x": 160.15958942632173,
+            "y": 591.4669806899138,
+            "w": 76.98256467941508,
+            "h": 37.20823959505062
+          },
+          "children": 0
+        },
+        {
+          "id": "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src/f7",
+          "kind": "folder",
+          "title": "f7",
+          "rect": {
+            "x": 273.4950318710162,
+            "y": 591.4669806899138,
+            "w": 76.98256467941508,
+            "h": 37.20823959505062
+          },
+          "children": 0
+        },
+        {
+          "id": "file:c:/dev/p13/p18h-final-base-focus2/workspace/src/main.ts:0",
+          "kind": "file",
+          "title": "main.ts",
+          "rect": {
+            "x": 46.824146981627315,
+            "y": 404.1427399700038,
+            "w": 84.68082114735658,
+            "h": 73.13343644544432
+          },
+          "children": 0
+        },
+        {
+          "id": "function:c:/dev/p13/p18h-final-base-focus2/workspace/src/main.ts:264",
+          "kind": "code",
+          "title": "main()",
+          "rect": {
+            "x": 52.81167979002626,
+            "y": 430.6589566929134,
+            "w": 40.62968691413573,
+            "h": 13.685789276340458
+          },
+          "children": 0
+        }
+      ],
+      "pane": {
+        "x": 20,
+        "y": 115,
+        "width": 365,
+        "height": 784,
+        "top": 115,
+        "right": 385,
+        "bottom": 899,
+        "left": 20
+      }
+    },
+    "clearDiagnostic": [
+      {
+        "how": "Clear",
+        "applied": false,
+        "visibleEdges": 130,
+        "drawnEdges": 130,
+        "bar": null,
+        "focus": {
+          "nodes": [],
+          "edges": []
+        }
+      },
+      {
+        "how": "empty canvas click",
+        "applied": true,
+        "visibleEdges": 130,
+        "drawnEdges": 130,
+        "bar": {
+          "nodes": 1,
+          "edges": 0,
+          "chips": [
+            "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src"
+          ],
+          "paused": false
+        },
+        "focus": {
+          "nodes": [
+            "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src"
+          ],
+          "edges": []
+        }
+      },
+      {
+        "how": "Esc",
+        "applied": true,
+        "visibleEdges": 130,
+        "drawnEdges": 130,
+        "bar": {
+          "nodes": 1,
+          "edges": 0,
+          "chips": [
+            "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src"
+          ],
+          "paused": false
+        },
+        "focus": {
+          "nodes": [
+            "folder:c:/dev/p13/p18h-final-base-focus2/workspace/src"
+          ],
+          "edges": []
+        }
+      }
+    ]
+  },
+  "ok": false,
+  "minFreeMiB": 508
+}

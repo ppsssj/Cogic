@@ -55,6 +55,29 @@ export const SEMANTIC_ZOOM_THRESHOLDS: SemanticZoomThresholds = {
   detailExit: 1.4,
 };
 
+export type SemanticZoomReference = { width: number; height: number; viewportWidth: number; viewportHeight: number };
+export type SemanticZoomPolicy = "fixed" | "adaptive";
+export const SEMANTIC_ZOOM_POLICY_SETTING = "experimental.semanticZoomPolicy";
+export function parseSemanticZoomPolicy(value: unknown): SemanticZoomPolicy {
+  return value === "adaptive" ? "adaptive" : "fixed";
+}
+
+/** A frozen, fully expanded graph and viewport determine the policy, never the current projection. */
+export function adaptiveSemanticZoom(reference: SemanticZoomReference): { fitZoom: number; thresholds: SemanticZoomThresholds } | null {
+  const { width, height, viewportWidth, viewportHeight } = reference;
+  if (![width, height, viewportWidth, viewportHeight].every(usableZoom)) {return null;}
+  const fitZoom = Math.max(0.1, Math.min(2.2, 0.8 * viewportWidth / width, 0.8 * viewportHeight / height));
+  // A small fit indicates an extensive layout. Increase the coarse bands by at most 20%, never reducing the
+  // fixed policy's screen-pixel floors. Detail remains governed by its absolute signature size.
+  const pressure = Math.max(0, Math.min(1, (0.5 - fitZoom) / 0.4));
+  const scale = 1 + 0.2 * pressure;
+  return { fitZoom, thresholds: {
+    folderEnter: 0.2 * scale, folderExit: 0.26 * scale,
+    fileEnter: 0.4 * scale, fileExit: 0.5 * scale,
+    detailExit: 1.4, detailEnter: 1.6,
+  } };
+}
+
 /** The setting cogic.experimental.semanticZoom. From 0.1.0 Semantic Zoom is on unless the setting is explicitly
  * `false`. */
 export const SEMANTIC_ZOOM_SETTING = "experimental.semanticZoom";
@@ -137,6 +160,9 @@ export type SemanticZoomState = {
  */
 export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC_ZOOM_THRESHOLDS) {
   if (!validThresholds(thresholds)) {throw new Error("invalid semantic zoom thresholds");}
+  let policy: SemanticZoomPolicy = "fixed";
+  let reference: SemanticZoomReference | null = null;
+  let adaptive: ReturnType<typeof adaptiveSemanticZoom> = null;
   const state: SemanticZoomState = {
     enabled: false, suspended: null, mode: "auto", lod: null, applied: null, source: null, zoom: null, transitions: 0,
     appliedChanges: 0, ignoredZooms: 0, lastPublishMs: null, lastChangeAt: null, recent: [],
@@ -162,7 +188,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       return;
     }
     state.zoom = zoom;
-    const next = nextSemanticLod(state.lod, zoom, thresholds);
+    const next = nextSemanticLod(state.lod, zoom, policy === "adaptive" ? adaptive?.thresholds ?? thresholds : thresholds);
     if (next !== state.lod) {
       if (state.lod !== null) {state.transitions++;}
       state.lod = next;
@@ -173,6 +199,18 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
   };
   return {
     thresholds,
+    get policy() { return policy; },
+    get reference() { return reference; },
+    get adaptive() { return adaptive; },
+    /** Changing the reference never moves the camera or immediately changes a level. */
+    setReference(next: SemanticZoomReference) {
+      const calculated = adaptiveSemanticZoom(next);
+      if (!calculated) {return;}
+      reference = { ...next };
+      adaptive = calculated;
+    },
+    /** Internal comparison switch; the next camera report uses the selected policy. */
+    setPolicy(next: SemanticZoomPolicy) { policy = next; },
     get state(): Readonly<SemanticZoomState> {
       return state;
     },

@@ -730,6 +730,103 @@ async function shot(name) {
   return file;
 }
 
+// P18-H: record real settings, camera, projection and screenshots for an identical sequence of wheel inputs.
+// Fit is measured separately per policy; the resulting cameras are reported rather than assumed equal.
+async function verifyP18H(depthChange) {
+  result.p18h = { runs: {}, screenshots: [] };
+  await generate(depthChange);
+  await waitRenderer(RENDERER);
+  const settings = (policy) => {
+    const value = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    value['cogic.experimental.semanticZoomPolicy'] = policy;
+    fs.writeFileSync(settingsFile, JSON.stringify(value, null, 2));
+  };
+  const snapshot = () => exp(() => {
+    const s = window.__CODEGRAPH_WEBVIEW_DEBUG__.canvasSnapshot();
+    const r = document.querySelector('.canvasFlow').getBoundingClientRect();
+    return { semantic: s.semanticZoom, projection: { analyzed: s.projection.analyzed, display: s.projection.display }, pane: { w: r.width, h: r.height } };
+  });
+  for (const policy of (process.env.P18H_INTERACTIONS_ONLY === '1' ? ['adaptive'] : ['fixed', 'adaptive'])) {
+    if (aborted) throw new Error('memory guard fired');
+    settings(policy);
+    await frame.waitForFunction((p) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.policy === p, policy, { timeout: 20000 });
+    await clickFit();
+    await sleep(1000);
+    const run = result.p18h.runs[policy] = { samples: [] };
+    const capture = async (label, image) => {
+      const state = await canvasState();
+      const detail = await snapshot();
+      const sample = { label, viewport: state.viewport, renderer: state.renderer, ...detail };
+      run.samples.push(sample);
+      if (image) result.p18h.screenshots.push(await shot(`${policy}-${label}`));
+      save();
+    };
+    await capture('fit', true);
+    const b = await paneBox();
+    await page.mouse.move(b.x + b.width * .65, b.y + b.height * .45);
+    if (process.env.P18H_INTERACTIONS_ONLY === '1') {
+      const initial = await snapshot();
+      const t = initial.semantic.adaptive?.thresholds;
+      if (!t) throw new Error('adaptive thresholds unavailable');
+      const target = (t.fileEnter + t.fileExit) / 2;
+      const current = (await canvasState()).viewport.zoom;
+      await page.mouse.wheel(0, Math.round(-Math.log2(target / current) / .002));
+      await sleep(500);
+      await capture('band-start', true);
+      for (let i = 0; i < 12; i++) {
+        await page.mouse.wheel(0, i % 2 ? 8 : -8);
+        await sleep(120);
+        await capture(`jitter${i + 1}`, false);
+      }
+      continue;
+    }
+    for (let i = 1; i <= 12; i++) {
+      await page.mouse.wheel(0, -120);
+      await sleep(180);
+      await capture(`in${i}`, i === 6 || i === 12);
+    }
+    for (let i = 1; i <= 12; i++) {
+      await page.mouse.wheel(0, 120);
+      await sleep(180);
+      await capture(`out${i}`, i === 10);
+    }
+  }
+  // Additional live observations, recorded individually even when a control is unavailable.
+  result.p18h.interactions = {};
+  const observe = async (name, action) => {
+    try {
+      const before = await snapshot();
+      await action();
+      await sleep(700);
+      result.p18h.interactions[name] = { before, after: await snapshot(), canvas: await canvasState() };
+    } catch (error) { result.p18h.interactions[name] = { error: String(error) }; }
+    save();
+  };
+  await observe('inspector', async () => {
+    const button = frame.locator('button[title="Show Inspector (I)"]');
+    if (!await button.count()) throw new Error('show Inspector control unavailable');
+    await button.first().click();
+  });
+  await observe('filter', async () => {
+    const buttons = frame.locator('.filtersGroup button');
+    if (await buttons.count() < 2) throw new Error('filter controls unavailable');
+    await buttons.nth(1).click();
+  });
+  await observe('reactflow', async () => {
+    const value = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    value['cogic.experimental.renderer'] = 'reactflow';
+    fs.writeFileSync(settingsFile, JSON.stringify(value, null, 2));
+    await waitRenderer('reactflow');
+  });
+  await observe('webgl-return', async () => {
+    const value = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    value['cogic.experimental.renderer'] = 'webgl';
+    fs.writeFileSync(settingsFile, JSON.stringify(value, null, 2));
+    await waitRenderer('webgl');
+  });
+  result.ok = true; // capture completed, not a UX or equality assertion
+}
+
 async function verifyInteractions(depthChange) {
   result.checks = {};
   const check = async (name, action) => {
@@ -3845,6 +3942,7 @@ async function verifyFocus(depthChange) {
   result.focus = { changes: [], shots: [], memory: null };
   const check = async (name, fn) => {
     if (aborted) return;
+    if (process.env.FOCUS_ONLY && !name.startsWith('setup:') && !process.env.FOCUS_ONLY.split(',').some((n) => name.startsWith(`${n}.`))) return;
     try { result.checks[name] = { ok: true, detail: await fn() }; }
     catch (e) { result.checks[name] = { ok: false, error: String(e) }; }
     log(name, JSON.stringify(result.checks[name]).slice(0, 400)); save();
@@ -4024,7 +4122,10 @@ async function verifyFocus(depthChange) {
   await check("2. another node: the focus is replaced", async () => {
     const s0 = await snap();
     B = await pickNode(s0, [A.id]);
-    if (!B) throw new Error("no second card");
+    if (!B) {
+      result.focus.noSecondCard = { first: A?.id, geometry: (await geometry()).nodes.map((n) => ({ id: n.id, kind: n.kind, title: n.title, rect: n.rect, children: n.children?.length ?? 0 })), pane: await exp(() => document.querySelector('.canvasFlow').getBoundingClientRect().toJSON()) };
+      throw new Error("no second card");
+    }
     await clickCard(B);
     const s = await snap();
     const p = [...scoped(s, expected(s, [B.id]))];
@@ -4206,7 +4307,8 @@ async function verifyFocus(depthChange) {
   await check("11. clear: Clear button, empty-canvas click and Esc restore every relation", async () => {
     await choose("symbol");
     const p = [];
-    const restoreAll = (s, how) => { if (s.f.applied || s.f.visibleEdges !== s.f.drawnEdges || s.bar) p.push(`${how}: ${s.f.visibleEdges}/${s.f.drawnEdges}`); };
+    const evidence = [];
+    const restoreAll = (s, how) => { evidence.push({ how, applied: Boolean(s.f.applied), visibleEdges: s.f.visibleEdges, drawnEdges: s.f.drawnEdges, bar: s.bar, focus: s.f.focus }); if (s.f.applied || s.f.visibleEdges !== s.f.drawnEdges || s.bar) p.push(`${how}: ${s.f.visibleEdges}/${s.f.drawnEdges}`); };
     await frame.locator(".cgFocusClear").click(); await sleep(300); await settle();
     restoreAll(await snap(), "Clear");
     await shoot("7-after-clear", "After Clear: every relation again");
@@ -4219,6 +4321,7 @@ async function verifyFocus(depthChange) {
     await frame.locator("body").press("Escape").catch(() => page.keyboard.press("Escape"));
     await sleep(400); await settle();
     restoreAll(await snap(), "Esc");
+    result.focus.clearDiagnostic = evidence;
     if (p.length) throw new Error(p.join("; "));
     return { ok: true };
   });
@@ -6504,7 +6607,11 @@ async function verifyMotion(depthChange) {
       for (const n of g.nodes.filter((x) => x.kind === "code" && !x.children?.length && x.rect.w > 60 && x.rect.x > pane.left + 10 && x.rect.x + x.rect.w < pane.right - 10 && x.rect.y > pane.top + 60 && x.rect.y + x.rect.h < pane.bottom - 60 && /[A-Za-z_]\w{2,}/.test(x.title))) { if (await onCanvas(n)) { target = n; break; } }
       if (!target) { const codes = g.nodes.filter((x) => x.kind === "code"); await tick(codes.length && codes.every((x) => x.rect.w <= 60) ? -120 : 120, 150); await idle().catch(() => {}); await settle(); }
     }
-    if (!target) throw new Error("no clickable card in view for the search step");
+    if (!target) {
+      const g = await geometry();
+      result.motion.g2aSearchDiagnostic = { pane, viewport: g.viewport, nodes: g.nodes.filter((n) => n.kind === 'code').map((n) => ({ id: n.id, title: n.title, rect: n.rect, children: n.children?.length ?? 0 })) };
+      throw new Error("no clickable card in view for the search step");
+    }
     const term = target.title.replace(/\(.*$/, "");
     const search = frame.locator('input[placeholder="Search nodes, files, symbols..."]');
     const tS = Date.now(); await search.click(); await search.fill(term); await sleep(900); await settle();
@@ -6962,7 +7069,9 @@ try {
   const depthSelect = frame.locator('select[aria-label="Graph depth"]');
   const depthChange = await depthSelect.inputValue() === DEPTH ? null : { prior: sentRequests(), at: Date.now() };
   if (depthChange) await depthSelect.selectOption(DEPTH);
-  if (MODE === "runtime") {
+  if (MODE === "p18h") {
+    await verifyP18H(depthChange);
+  } else if (MODE === "runtime") {
     await verifyRuntime(depthChange);
   } else if (MODE === "product") {
     await verifyProduct(depthChange);
