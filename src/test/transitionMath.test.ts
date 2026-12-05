@@ -127,6 +127,22 @@ suite("P17-F cursor anchor across layouts", () => {
     assert.deepStrictEqual([m.via, m.point], ["same", { x: 410, y: 510 }]);
   });
 
+  test("a resized persistent group keeps the cursor's local offset instead of stretching it with the group", () => {
+    const previous = new Map<string, LayoutBox>([["file:a", { id: "file:a", parent: null, x: 100, y: 80, w: 320, h: 176, kind: "fileGroup" }]]);
+    const next = new Map<string, LayoutBox>([["file:a", { id: "file:a", parent: null, x: 140, y: 120, w: 900, h: 640, kind: "fileGroup" }]]);
+    const cursor = { x: 160, y: 122 };
+    const mapped = mapPointAcrossLayouts(cursor, previous, next);
+    assert.strictEqual(mapped.via, "same");
+    assert.deepStrictEqual(mapped.point, { x: 200, y: 162 }, "20px/42px local offset should survive group expansion");
+  });
+
+  test("when a group shrinks past the old local point, the cursor anchor clamps inside the new box", () => {
+    const previous = new Map<string, LayoutBox>([["folder:/w/src", { id: "folder:/w/src", parent: null, x: 0, y: 0, w: 900, h: 640, kind: "folderGroup" }]]);
+    const next = new Map<string, LayoutBox>([["folder:/w/src", { id: "folder:/w/src", parent: null, x: 40, y: 50, w: 360, h: 176, kind: "folderGroup" }]]);
+    const mapped = mapPointAcrossLayouts({ x: 850, y: 600 }, previous, next);
+    assert.deepStrictEqual(mapped.point, { x: 399, y: 225 });
+  });
+
   test("an aggregated symbol: its representative group (approximate, recorded as such)", () => {
     const next = new Map<string, LayoutBox>([["folder:/w/src", lb("folder:/w/src", 0, 0, 1000, 500)], ["file:a", lb("file:a", 34, 122, 320, 176, "folder:/w/src")]]);
     const m = mapPointAcrossLayouts({ x: 72, y: 256 }, prev, next, (id) => (id === "fa1" ? "file:a" : null));

@@ -3634,7 +3634,15 @@ export const CanvasPane = memo(function CanvasPane({
     const webglInst = inst as unknown as { getPointer?: () => { x: number; y: number } | null; getDisplayedBefore?: () => ReadonlyMap<string, { x: number; y: number; w: number; h: number; parent: string | null }> } | null;
     const shown = webglInst?.getDisplayedBefore?.();
     const before = shown && shown.size
-      ? new Map([...shown].map(([id, b]): [string, LayoutBox] => [id, { id, parent: b.parent, x: b.x, y: b.y, w: b.w, h: b.h, kind: "" }]))
+      ? new Map([...shown].map(([id, b]): [string, LayoutBox] => [id, {
+        id,
+        parent: b.parent,
+        x: b.x,
+        y: b.y,
+        w: b.w,
+        h: b.h,
+        kind: prev.boxes.get(id)?.kind ?? (id.startsWith("folder:") ? "folderGroup" : id.startsWith("file:") ? "fileGroup" : ""),
+      }]))
       : prev.boxes;
     // P17-F anchor policy: a toggled group keeps its place; a level change by wheel in Auto keeps the point under the
     // cursor (mapped through the same element, its representative, or an enclosing group); a level change by a View

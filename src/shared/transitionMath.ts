@@ -132,7 +132,21 @@ export function mapPointAcrossLayouts(
   const v = under.h ? (point.y - under.y) / under.h : 0;
   const at = (b: LayoutBox, exact: boolean) => (exact ? { x: b.x + (point.x - under!.x), y: b.y + (point.y - under!.y) } : { x: b.x + u * b.w, y: b.y + v * b.h });
   const same = next.get(under.id);
-  if (same) {return { point: at(same, same.w === under.w && same.h === under.h), via: "same", fromId: under.id, toId: same.id };}
+  if (same) {
+    if (same.w === under.w && same.h === under.h) {return { point: at(same, true), via: "same", fromId: under.id, toId: same.id };}
+    if (same.kind === under.kind && (under.kind === "fileGroup" || under.kind === "folderGroup")) {
+      // A persistent group keeps its local screen/world offset as it opens or closes. Scaling that offset by the
+      // new group size can move a cursor from the header deep into the body (or the reverse) during a LOD change.
+      const offset = (value: number, size: number) => Math.min(Math.max(0, value), Math.max(0, size - 1));
+      return {
+        point: { x: same.x + offset(point.x - under.x, same.w), y: same.y + offset(point.y - under.y, same.h) },
+        via: "same",
+        fromId: under.id,
+        toId: same.id,
+      };
+    }
+    return { point: at(same, false), via: "same", fromId: under.id, toId: same.id };
+  }
   const rep = representativeOf?.(under.id);
   if (rep && next.has(rep)) {return { point: at(next.get(rep)!, false), via: "representative", fromId: under.id, toId: rep };}
   for (let p = under.parent, g = 0; p && g < 64; p = previous.get(p)?.parent ?? null, g++) {
