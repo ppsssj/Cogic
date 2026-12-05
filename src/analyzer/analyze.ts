@@ -1272,6 +1272,7 @@ function buildActiveFileGraph(
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
   const trace: GraphTraceEvent[] = [];
+  const fileValueUses = new Map<string, { source: string; target: string }>();
   const nodeNameById = new Map<string, string>();
 
   // declStartPos -> nodeId (only for active file decls)
@@ -1972,6 +1973,16 @@ function buildActiveFileGraph(
     return edge;
   };
 
+  const addReference = (source: string, target: string, context: "type" | "value" | "unknown", label?: string) => {
+    const edge = addEdge("references", source, target, label);
+    const contexts = edge.referenceContexts ?? (edge.referenceContexts = []);
+    if (!contexts.includes(context)) { contexts.push(context); contexts.sort(); }
+  };
+  const referenceContext = (node: ts.Identifier): "type" | "value" | "unknown" => {
+    if (ts.isPartOfTypeNode(node)) {return "type";}
+    return ts.isExpression(node) ? "value" : "unknown";
+  };
+
   const isDeclarationName = (n: ts.Identifier): boolean => {
     const p = n.parent;
     if (!p) {return false;}
@@ -2061,7 +2072,7 @@ function buildActiveFileGraph(
     return null;
   };
   /** References to nodes in other files, resolved after calls/constructs so external nodes keep their names. */
-  const pendingExternalReferences: Array<{ ownerId: string; decl: ts.Declaration; target: ts.Declaration }> = [];
+  const pendingExternalReferences: Array<{ ownerId: string; decl: ts.Declaration; target: ts.Declaration; context: "type" | "value" | "unknown" }> = [];
 
   const resolveLocalNodeIdForDeclaration = (decl: ts.Declaration | undefined) => {
     if (!decl) {return null;}
@@ -2115,7 +2126,7 @@ function buildActiveFileGraph(
           { parentId },
         );
         if (targetId !== hookId) {
-          addEdge("references", hookId, targetId, label);
+          addReference(hookId, targetId, "value", label);
         }
         return;
       }
@@ -2129,7 +2140,7 @@ function buildActiveFileGraph(
       const localId = resolveLocalNodeIdForDeclaration(decl);
       if (localId) {
         if (localId !== hookId) {
-          addEdge("references", hookId, localId, label);
+          addReference(hookId, localId, "value", label);
         }
         return;
       }
@@ -2142,7 +2153,7 @@ function buildActiveFileGraph(
       if (loc.fileName === sf.fileName) {
         const targetId = idByDeclPos.get(loc.pos);
         if (targetId && targetId !== hookId) {
-          addEdge("references", hookId, targetId, label);
+          addReference(hookId, targetId, "value", label);
         }
         return;
       }
@@ -2165,7 +2176,7 @@ function buildActiveFileGraph(
         signature,
       );
       if (targetId !== hookId) {
-        addEdge("references", hookId, targetId, label);
+        addReference(hookId, targetId, "value", label);
       }
     } catch {
       // ignore reducer/init lookup failures
@@ -2316,7 +2327,11 @@ function buildActiveFileGraph(
           if (loc.fileName !== sf.fileName) {
             // A node declared in another file (import resolved to the real symbol above).
             const target = externalNodeDeclaration(decl);
-            if (target) {pendingExternalReferences.push({ ownerId, decl, target });}
+            if (target) {pendingExternalReferences.push({ ownerId, decl, target, context: referenceContext(node) });}
+            else if (referenceContext(node) === "value" && (ts.isVariableDeclaration(decl) || ts.isBindingElement(decl))) {
+              const use = { source: sf.fileName, target: loc.fileName };
+              fileValueUses.set(JSON.stringify([use.source, use.target]), use);
+            }
             ts.forEachChild(node, visit);
             return;
           }
@@ -2327,7 +2342,7 @@ function buildActiveFileGraph(
             return;
           }
 
-          addEdge("references", ownerId, targetId);
+          addReference(ownerId, targetId, referenceContext(node));
         } catch {
           // ignore lookup failures
         }
@@ -3073,7 +3088,7 @@ function buildActiveFileGraph(
 
   // References to nodes declared in other files. Resolved after calls/constructs so that an external
   // node already created by a call keeps its name; otherwise it is named after its declaration.
-  for (const { ownerId, decl, target } of pendingExternalReferences) {
+  for (const { ownerId, decl, target, context } of pendingExternalReferences) {
     try {
       const declName = ts.getNameOfDeclaration(decl)?.getText() ?? "(anonymous)";
       const owner = ts.isMethodDeclaration(decl) && ts.isClassLike(decl.parent) && decl.parent.name
@@ -3085,13 +3100,13 @@ function buildActiveFileGraph(
         signature = sig ? checker.signatureToString(sig) : undefined;
       }
       const targetId = ensureExternalNode(`${owner}${declName}`, declLocation(target), signature);
-      if (targetId !== ownerId) {addEdge("references", ownerId, targetId);}
+      if (targetId !== ownerId) {addReference(ownerId, targetId, context);}
     } catch {
       // ignore lookup failures
     }
   }
 
-  return { graph: { nodes, edges }, trace };
+  return { graph: { nodes, edges, ...(fileValueUses.size ? { fileValueUses: [...fileValueUses.values()] } : {}) }, trace };
 }
 
 /** calls: normalize + resolve declaration location (cross-file enabled by Program) */
