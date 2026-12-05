@@ -33,7 +33,7 @@ import {
 } from "./lib/debugLog";
 import { configurePipelineProfile, newProfileRequestId, pipelineEnabled, profileWebview } from "./lib/pipelineProfile";
 import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../../src/shared/canvasRenderer";
-import { DEFAULT_SEMANTIC_ZOOM_ENABLED, type SemanticViewMode } from "../../src/shared/semanticZoom";
+import { DEFAULT_SEMANTIC_ZOOM_ENABLED, parseSemanticZoomPolicy, type SemanticViewMode, type SemanticZoomPolicy } from "../../src/shared/semanticZoom";
 import { parseEdgeRoutingMode, type EdgeRoutingMode } from "../../src/shared/routeRefiner";
 import { DEFAULT_EDGE_FOCUS_ENABLED, EMPTY_EDGE_FOCUS, focusOnly, isFocusEmpty, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
 
@@ -606,6 +606,7 @@ export default function App() {
   const [canvasRenderer, setCanvasRenderer] = useState<"reactflow" | "webgl">(DEFAULT_CANVAS_RENDERER);
   // Setting cogic.experimental.semanticZoom (P17-A); on unless the host says the setting is explicitly false.
   const [semanticZoomEnabled, setSemanticZoomEnabled] = useState(DEFAULT_SEMANTIC_ZOOM_ENABLED);
+  const [semanticZoomPolicy, setSemanticZoomPolicy] = useState<SemanticZoomPolicy>("fixed");
   // P17-D View control: the mode the user chose and what the canvas applies (reported only on level changes).
   const [semanticViewMode, setSemanticViewMode] = useState<SemanticViewMode>("auto");
   const [semanticViewStatus, setSemanticViewStatus] = useState<SemanticViewStatus | null>(null);
@@ -991,6 +992,7 @@ export default function App() {
 
       if (msg.type === "semanticZoom") {
         setSemanticZoomEnabled(msg.payload.enabled === true);
+        setSemanticZoomPolicy(parseSemanticZoomPolicy(msg.payload.policy));
         return;
       }
 
@@ -2564,6 +2566,7 @@ export default function App() {
           dataflowMotion={dataflowMotion}
           renderer={canvasRenderer}
           semanticZoomEnabled={semanticZoomEnabled}
+          semanticZoomPolicy={semanticZoomPolicy}
           edgeRoutingMode={edgeRoutingMode}
           semanticViewMode={semanticViewMode}
           onSemanticViewStatus={setSemanticViewStatus}

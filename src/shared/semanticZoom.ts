@@ -57,6 +57,10 @@ export const SEMANTIC_ZOOM_THRESHOLDS: SemanticZoomThresholds = {
 
 export type SemanticZoomReference = { width: number; height: number; viewportWidth: number; viewportHeight: number };
 export type SemanticZoomPolicy = "fixed" | "adaptive";
+export const SEMANTIC_ZOOM_POLICY_SETTING = "experimental.semanticZoomPolicy";
+export function parseSemanticZoomPolicy(value: unknown): SemanticZoomPolicy {
+  return value === "adaptive" ? "adaptive" : "fixed";
+}
 
 /** A frozen, fully expanded graph and viewport determine the policy, never the current projection. */
 export function adaptiveSemanticZoom(reference: SemanticZoomReference): { fitZoom: number; thresholds: SemanticZoomThresholds } | null {

@@ -86,6 +86,13 @@
           "default": true,
           "description": "Semantic Zoom: the graph changes its level of detail with the zoom (Folder, File, Symbol, Detail). Set to false to turn it off."
         },
+        "cogic.experimental.semanticZoomPolicy": {
+          "type": "string",
+          "enum": ["fixed", "adaptive"],
+          "default": "fixed",
+          "enumDescriptions": ["Existing fixed zoom thresholds.", "Experimental graph-aware thresholds for comparison; not yet validated."],
+          "description": "Choose the Auto Semantic Zoom policy for comparison. Adaptive is experimental."
+        },
         "cogic.experimental.edgeFocus": {
           "type": "boolean",
           "default": true,

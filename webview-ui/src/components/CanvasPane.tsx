@@ -63,7 +63,7 @@ import type {
   UINotice,
 } from "../lib/vscode";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
-import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
+import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom, type SemanticZoomPolicy } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
   shouldShowFlowMarker,
@@ -2156,6 +2156,7 @@ export const CanvasPane = memo(function CanvasPane({
   dataflowMotion = DEFAULT_DATAFLOW_MOTION_POLICY,
   renderer = "reactflow",
   semanticZoomEnabled = false,
+  semanticZoomPolicy = "fixed",
   edgeRoutingMode = "canonical",
   semanticViewMode = "auto",
   onSemanticViewStatus,
@@ -2293,11 +2294,12 @@ export const CanvasPane = memo(function CanvasPane({
   const semanticSuspension = renderAllForExport ? "export" : traceVisible ? "trace" : runtimeSessionActive ? "runtime" : null;
   useLayoutEffect(() => {
     semanticZoom.setEnabled(semanticZoomEnabled);
+    semanticZoom.setPolicy(semanticZoomPolicy);
     semanticZoom.setSuspended(semanticSuspension);
     // P17-D: the mode is kept on React Flow too (setting or fallback): the projection is shared, so a fallback draws
     // the same level; only the View control is WebGL-only.
     semanticZoom.setMode(semanticViewMode);
-  }, [semanticZoom, semanticZoomEnabled, semanticSuspension, semanticViewMode]);
+  }, [semanticZoom, semanticZoomEnabled, semanticZoomPolicy, semanticSuspension, semanticViewMode]);
   // The applied level is a container attribute (CSS for React Flow cards; read by diagnostics), never React state.
   useLayoutEffect(() => {
     const apply = (lod: string | null) => {
@@ -3503,11 +3505,11 @@ export const CanvasPane = memo(function CanvasPane({
   // A viewport snapshot is taken when the graph/profile changes; resizing the Inspector alone cannot move a band.
   // Trace/runtime/export retain the normal reference and renderer switches retain the controller itself.
   const semanticReferenceBounds = useMemo(() => {
-    if (!pipelineEnabled || !filteredGraph || semanticSuspension) return null;
+    if ((!pipelineEnabled && semanticZoomPolicy !== "adaptive") || !filteredGraph || semanticSuspension) return null;
     const layout = computeCanvasLayout(filteredGraph, EMPTY_PATHS, EMPTY_PATHS, workspaceRoot, layoutProfile);
     const boxes = canvasLayoutBoxes(filteredGraph, layout);
     return boxes.size ? boundingBox(boxes) : null;
-  }, [filteredGraph, workspaceRoot, layoutProfile, semanticSuspension]);
+  }, [filteredGraph, workspaceRoot, layoutProfile, semanticSuspension, semanticZoomPolicy]);
   useLayoutEffect(() => {
     if (!semanticReferenceBounds) return;
     const element = canvasFlowRef.current;
@@ -5083,6 +5085,7 @@ type Props = {
   renderer?: CanvasRenderer;
   /** Setting cogic.experimental.semanticZoom (P17-A); on unless explicitly false (0.1.0). */
   semanticZoomEnabled?: boolean;
+  semanticZoomPolicy?: SemanticZoomPolicy;
   /** P18-C3A / C3A2 hidden setting cogic.experimental.edgeRouting: "canonical" (P18-C1 routes), "hybrid" (C3A) or "refined" (C3A2). */
   edgeRoutingMode?: EdgeRoutingMode;
   /** P17-D View control: Auto follows the camera, a level is kept whatever the zoom. */

@@ -2,6 +2,7 @@ import * as assert from "assert";
 import {
   createSemanticZoom,
   adaptiveSemanticZoom,
+  parseSemanticZoomPolicy,
   nextSemanticLod,
   parseSemanticViewMode,
   DEFAULT_SEMANTIC_ZOOM_ENABLED,
@@ -128,6 +129,10 @@ suite("P17-A/D semantic zoom policy", () => {
 suite("P18-H adaptive candidate", () => {
   const small = { width: 500, height: 400, viewportWidth: 1200, viewportHeight: 800 };
   const large = { width: 6000, height: 6000, viewportWidth: 1200, viewportHeight: 800 };
+  test("the review setting opts in explicitly and otherwise keeps fixed", () => {
+    assert.strictEqual(parseSemanticZoomPolicy("adaptive"), "adaptive");
+    for (const value of [undefined, null, "fixed", "Adaptive", false]) {assert.strictEqual(parseSemanticZoomPolicy(value), "fixed");}
+  });
   test("bounds and viewport give stable fit and ordered accessible bands", () => {
     assert.strictEqual(adaptiveSemanticZoom(small)?.fitZoom, 1.6);
     assert.deepStrictEqual(adaptiveSemanticZoom(small)?.thresholds, T);

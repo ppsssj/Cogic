@@ -300,7 +300,7 @@ export type ExtToWebviewMessage =
   /** The hidden setting cogic.experimental.dataflowMotion (P15-R1); safe when unset (P15-RC). */
   | { type: "dataflowMotion"; payload: { policy: DataflowMotionPolicy } }
   /** The setting cogic.experimental.semanticZoom (P17-A), already parsed: on unless explicitly false (0.1.0). */
-  | { type: "semanticZoom"; payload: { enabled: boolean } }
+  | { type: "semanticZoom"; payload: { enabled: boolean; policy: "fixed" | "adaptive" } }
   /** The setting cogic.experimental.edgeFocus (P17-E), already parsed: on unless explicitly false (0.1.0). */
   | { type: "edgeFocus"; payload: { enabled: boolean } }
   /** P18-C3A: hidden setting cogic.experimental.edgeRouting (canonical | hybrid) */
