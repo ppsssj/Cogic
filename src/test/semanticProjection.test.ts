@@ -5,6 +5,8 @@ import {
   anchorToLayout,
   checkDrawnEdgeKinds,
   checkEdgePartition,
+  explicitCollapsedPaths,
+  recordExplicitGroupState,
   formatSignature,
   groupCountText,
   fileLevelCollapsedFiles,
@@ -240,6 +242,54 @@ suite("P17-D Folder level projection", () => {
     const s = folderLevel({ files: set(C), folders: set() });
     projectEdges(graph2, new Set(s.files), new Set(s.folders), R);
     assert.deepStrictEqual(projectEdges(graph2, set(C), set(), R), before);
+  });
+});
+
+suite("Semantic projection separates default and explicit group state", () => {
+  test("Symbol and Detail ignore active-file defaults but preserve explicit file and folder collapses", () => {
+    const defaultFiles = set(B, C, D);
+    const defaultFolders = set(`${R}/src/util`, `${R}/lib`);
+    const noExplicitFiles = explicitCollapsedPaths([]);
+    const noExplicitFolders = explicitCollapsedPaths([]);
+    for (const level of ["symbol", "detail"] as const) {
+      const state = levelGroupState(level, allFiles, { files: noExplicitFiles, folders: noExplicitFolders }, none, R);
+      const projected = projectNodes(graph, new Set(state.files), new Set(state.folders), R);
+      assert.deepStrictEqual([...state.files], [], "default folded files are not mistaken for user intent");
+      assert.deepStrictEqual([...state.folders], []);
+      assert.strictEqual(projected.get("fc")?.reason, "visible", "inactive file symbol is visible");
+      assert.strictEqual(projected.get("fd")?.reason, "visible", "symbol from another inactive folder is visible");
+      assert.strictEqual(projected.get("K.m1")?.visibleId, "K", "existing class-member representation is preserved");
+      assert.ok(defaultFiles.has(B) && defaultFolders.has(`${R}/lib`), "legacy default state remains distinct");
+
+      const fileStates = recordExplicitGroupState([], C, true);
+      const folderStates = recordExplicitGroupState([], `${R}/lib`, true);
+      const explicit = levelGroupState(level, allFiles, {
+        files: explicitCollapsedPaths(fileStates),
+        folders: explicitCollapsedPaths(folderStates),
+      }, none, R);
+      const explicitProjection = projectNodes(graph, new Set(explicit.files), new Set(explicit.folders), R);
+      assert.strictEqual(explicitProjection.get("fc")?.reason, "file-collapsed");
+      assert.strictEqual(explicitProjection.get("fd")?.visibleId, `folder:${R}/lib`);
+    }
+  });
+
+  test("File and Folder LODs use their whole-graph projection instead of default layout folds", () => {
+    const emptyUserState = { files: explicitCollapsedPaths([]), folders: explicitCollapsedPaths([]) };
+    const file = levelGroupState("file", allFiles, emptyUserState, none, R);
+    assert.deepStrictEqual([...file.files].sort(), [...allFiles].sort());
+    assert.deepStrictEqual([...file.folders], [], "inactive-folder defaults do not hide file groups");
+    const folder = levelGroupState("folder", allFiles, emptyUserState, none, R);
+    assert.deepStrictEqual([...folder.folders].sort(), [`${R}/lib`, `${R}/src/util`].sort());
+    assert.deepStrictEqual([...folder.files].sort(), [...allFiles].sort());
+  });
+
+  test("explicit expand overrides a default fold while explicit collapse survives its default value", () => {
+    const openedDefaultFile = recordExplicitGroupState([], B, false);
+    const collapsedDefaultFile = recordExplicitGroupState([], B, true);
+    assert.deepStrictEqual([...explicitCollapsedPaths(openedDefaultFile)], []);
+    assert.deepStrictEqual([...explicitCollapsedPaths(collapsedDefaultFile)], [B]);
+    const reopened = recordExplicitGroupState(collapsedDefaultFile, B, false);
+    assert.deepStrictEqual([...explicitCollapsedPaths(reopened)], []);
   });
 });
 

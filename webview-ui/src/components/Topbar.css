@@ -344,6 +344,23 @@ body.vscode-high-contrast .logoDark {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+.iconBtn--architectureActive,
+.iconBtn--architectureActive:hover {
+  color: var(--accentStrong, var(--accent));
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 68%, var(--border));
+}
+
+.iconBtn--architectureActive:hover {
+  background: color-mix(in srgb, var(--accent) 30%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.iconBtn--architectureActive:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .topbar--traceOn {
   border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--border));
 }
