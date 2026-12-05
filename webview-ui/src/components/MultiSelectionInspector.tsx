@@ -38,8 +38,8 @@ export function FlowGroups({ edges, graph, onFocus, onPreview }: FlowProps) {
   </details>)}</div>;
 }
 
-type Props = Omit<FlowProps, "edges"> & { selectedIds: string[]; onRemove: (id: string) => void; onClear: () => void; onLensSelectionChange?: (id: string | null) => void; onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void; onOpenSite?: (site: JsxSite) => void; edgeFocus?: { nodes: readonly string[]; edges: readonly string[] }; edgeFocusAvailable?: boolean; onToggleFocusEdge?: (id: string) => void; };
-export function MultiSelectionInspector({ graph, selectedIds, onRemove, onClear, onLensSelectionChange, onOpenMember, onOpenSite, edgeFocus, edgeFocusAvailable, onToggleFocusEdge, onPreview, onFocus }: Props) {
+type Props = Omit<FlowProps, "edges"> & { selectedIds: string[]; onRemove: (id: string) => void; onClear: () => void; onLensSelectionChange?: (id: string | null) => void; onRegisterLensClose?: (close: (() => void) | null) => void; onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void; onOpenSite?: (site: JsxSite) => void; edgeFocus?: { nodes: readonly string[]; edges: readonly string[] }; edgeFocusAvailable?: boolean; onToggleFocusEdge?: (id: string) => void; };
+export function MultiSelectionInspector({ graph, selectedIds, onRemove, onClear, onLensSelectionChange, onRegisterLensClose, onOpenMember, onOpenSite, edgeFocus, edgeFocusAvailable, onToggleFocusEdge, onPreview, onFocus }: Props) {
   const [detail, setDetail] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [direction, setDirection] = useState<"internal" | "incoming" | "outgoing">("internal");
@@ -55,6 +55,11 @@ export function MultiSelectionInspector({ graph, selectedIds, onRemove, onClear,
     onLensSelectionChange?.(selectedEdge?.id ?? null);
     return () => onLensSelectionChange?.(null);
   }, [onLensSelectionChange, selectedEdge?.id]);
+  useEffect(() => {
+    if (!selectedEdge) return;
+    onRegisterLensClose?.(() => { onPreview?.(null); setDetail(null); });
+    return () => onRegisterLensClose?.(null);
+  }, [selectedEdge, onRegisterLensClose, onPreview]);
   const current = grouped[direction];
   const kinds = [...new Set(current.map((edge) => edge.kind))].sort();
   const matching = current.filter((edge) => kind === "all" || edge.kind === kind);

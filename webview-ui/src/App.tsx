@@ -1,3 +1,4 @@
+import { clearSelectionFocus, escapeAction } from "../../src/shared/selectionEscape";
 import { relationHighlightId } from "../../src/shared/relationPreview";
 import {
   useCallback,
@@ -36,7 +37,7 @@ import { configurePipelineProfile, newProfileRequestId, pipelineEnabled, profile
 import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../../src/shared/canvasRenderer";
 import { DEFAULT_SEMANTIC_ZOOM_ENABLED, type SemanticViewMode } from "../../src/shared/semanticZoom";
 import { parseEdgeRoutingMode, type EdgeRoutingMode } from "../../src/shared/routeRefiner";
-import { DEFAULT_EDGE_FOCUS_ENABLED, EMPTY_EDGE_FOCUS, focusOnly, isFocusEmpty, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
+import { DEFAULT_EDGE_FOCUS_ENABLED, EMPTY_EDGE_FOCUS, focusOnly, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
 
 import type { SemanticViewStatus } from "./components/CanvasPane";
 import { ownsLoading } from "../../src/shared/requestOwnership";
@@ -612,6 +613,9 @@ export default function App() {
   const [semanticViewStatus, setSemanticViewStatus] = useState<SemanticViewStatus | null>(null);
   // P17-D.1 Edge Focus: which nodes and relations the canvas draws relations for; separate from the selection.
   const [edgeFocus, setEdgeFocus] = useState<EdgeFocus>(EMPTY_EDGE_FOCUS);
+  const edgeFocusRef = useRef(edgeFocus);
+  edgeFocusRef.current = edgeFocus;
+  const selectionFocusRef = useRef(new Set<string>());
   // P17-E: setting cogic.experimental.edgeFocus; on unless the host says the setting is explicitly false.
   const [edgeFocusEnabled, setEdgeFocusEnabled] = useState(DEFAULT_EDGE_FOCUS_ENABLED);
   // P18-C3A: hidden setting cogic.experimental.edgeRouting (canonical P18-C1 routes unless it says otherwise)
@@ -657,6 +661,8 @@ export default function App() {
     useState<InspectorSelectionOrigin>("graph");
   const [inspectorPreviewEdgeId, setInspectorPreviewEdgeId] = useState<string | null>(null);
   const [inspectorLensEdgeId, setInspectorLensEdgeId] = useState<string | null>(null);
+  const inspectorLensCloseRef = useRef<(() => void) | null>(null);
+  const registerInspectorLensClose = useCallback((close: (() => void) | null) => { inspectorLensCloseRef.current = close; }, []);
   useEffect(() => { setInspectorPreviewEdgeId(null); }, [activeChip, graphState]);
   const [focusedFlow, setFocusedFlow] = useState<FocusedFlowState | null>(null);
   const [aggregateState, setAggregateState] = useState<AggregateState | null>(null);
@@ -1820,10 +1826,15 @@ export default function App() {
       // removes the node from the focus; a plain click replaces both.
       if (options?.toggle) {
         toggleSelectedNode(nodeId);
+        if (edgeFocusEnabledRef.current) {
+          if (edgeFocusRef.current.nodes.includes(nodeId)) selectionFocusRef.current.delete(nodeId);
+          else selectionFocusRef.current.add(nodeId);
+        }
         requestEdgeFocus((current) => toggleFocusNode(current, nodeId));
         return;
       }
       replaceSelectedNodes(nodeId);
+      selectionFocusRef.current = new Set(edgeFocusEnabledRef.current ? [nodeId] : []);
       requestEdgeFocus(focusOnly(nodeId));
     },
     [replaceSelectedNodes, requestEdgeFocus, toggleSelectedNode],
@@ -1831,6 +1842,7 @@ export default function App() {
 
   // P17-D.1: Inspector focus toggles change only the focus: not the selection, the Inspector or the camera.
   const toggleInspectorFocusNode = useCallback((nodeId: string) => {
+    selectionFocusRef.current.delete(nodeId);
     requestEdgeFocus((current) => toggleFocusNode(current, nodeId));
   }, [requestEdgeFocus]);
   const toggleInspectorFocusEdge = useCallback((edgeId: string) => {
@@ -1842,19 +1854,30 @@ export default function App() {
     if (traceMode) return;
     setEdgeFocus((current) => pruneFocus(current, graph, workspaceRoot));
   }, [graph, traceMode, workspaceRoot]);
-  // Esc clears the focus (not while typing, and not when Esc already closed something).
+  // Lens closes first; a second Escape clears selection-owned focus without touching explicit focus.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-      // P18-E: a selected relation is cleared first; the next Esc clears the focus, as before
-      if (aggregateStateRef.current) { setAggregateState(null); return; }
-      requestEdgeFocus((current) => (isFocusEmpty(current) ? current : EMPTY_EDGE_FOCUS));
+      const action = escapeAction(Boolean(aggregateStateRef.current || inspectorLensCloseRef.current), selectedNodeIds.length);
+      if (action === "close-lens") {
+        setInspectorPreviewEdgeId(null);
+        if (aggregateStateRef.current) setAggregateState(null);
+        else inspectorLensCloseRef.current?.();
+        return;
+      }
+      if (action === "clear-selection") {
+        clearSelectedNodes();
+        setInspectorPreviewEdgeId(null);
+        const owned = new Set(selectionFocusRef.current);
+        selectionFocusRef.current.clear();
+        requestEdgeFocus((current) => clearSelectionFocus(current, owned));
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [requestEdgeFocus]);
+  }, [clearSelectedNodes, requestEdgeFocus, selectedNodeIds.length]);
 
   const handleCanvasClearSelection = useCallback(() => {
     pushWebviewDebugEvent("canvas.selection.clear", {});
@@ -1862,6 +1885,7 @@ export default function App() {
     setInspectorSelectionOrigin("graph");
     setFocusedFlow(null);
     // P17-D.1: a click on empty canvas (not a pan) clears the Edge Focus.
+    selectionFocusRef.current.clear();
     requestEdgeFocus(EMPTY_EDGE_FOCUS);
   }, [clearSelectedNodes, requestEdgeFocus]);
 
@@ -2067,12 +2091,12 @@ export default function App() {
         aggregateId: selection.id,
         members: selection.members.length,
       });
-      setFocusedFlow(null);
-      clearSelectedNodes();
+      inspectorLensCloseRef.current?.();
+      setInspectorPreviewEdgeId(null);
       setAggregateState({ selection, graph, filter: activeChip, rootTarget, traceMode });
       setInspectorOpen(true);
     },
-    [activeChip, clearSelectedNodes, graph, rootTarget, traceMode],
+    [activeChip, graph, rootTarget, traceMode],
   );
   const clearAggregate = useCallback(() => setAggregateState(null), []);
   // P18-E: a new analysis (Generate, a depth change, a refresh) keeps the selected relation when every member relation
@@ -2632,8 +2656,8 @@ export default function App() {
           graph={graph}
           selectedNode={selectedNode}
           selectedNodeIds={selectedNodeIds}
-          onRemoveSelectedNode={toggleSelectedNode}
-          onClearSelectedNodes={() => replaceSelectedNodes(null)}
+          onRemoveSelectedNode={(id) => { selectionFocusRef.current.delete(id); toggleSelectedNode(id); }}
+          onClearSelectedNodes={() => { selectionFocusRef.current.clear(); replaceSelectedNodes(null); }}
           selectedFolderPath={selectedNodeId?.startsWith("folder:") ? selectedNodeId.slice("folder:".length) : null}
           runtimeDebug={runtimeDebug}
           runtimeActiveNode={runtimeActiveNode}
@@ -2655,6 +2679,7 @@ export default function App() {
           onToggleFocusEdge={toggleInspectorFocusEdge}
           onPreviewRelation={setInspectorPreviewEdgeId}
           onLensSelectionChange={setInspectorLensEdgeId}
+          onRegisterLensClose={registerInspectorLensClose}
           onActivateGraphNode={activateGraphNode}
           inspectorSelectionOrigin={inspectorSelectionOrigin}
           onFocusParamFlow={focusParamFlow}
