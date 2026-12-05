@@ -655,6 +655,7 @@ export default function App() {
   const [inspectorSelectionOrigin, setInspectorSelectionOrigin] =
     useState<InspectorSelectionOrigin>("graph");
   const [inspectorPreviewEdgeId, setInspectorPreviewEdgeId] = useState<string | null>(null);
+  useEffect(() => { setInspectorPreviewEdgeId(null); }, [activeChip, graphState]);
   const [focusedFlow, setFocusedFlow] = useState<FocusedFlowState | null>(null);
   const [aggregateState, setAggregateState] = useState<AggregateState | null>(null);
   // P18-E: CanvasPane selects a drawn edge by id (the Inspector switches to a sibling or an overlapping relation)

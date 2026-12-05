@@ -1,4 +1,5 @@
 // import "./../App.css";
+import { isPreviewedRelation, RELATION_PREVIEW_STYLE } from "../../../src/shared/relationPreview";
 import "reactflow/dist/style.css";
 import "./CanvasPane.css";
 // P17-G.1c: the graph design (.cgDesign) is shared with React Flow, the compatibility renderer, so it loads with the
@@ -1330,6 +1331,7 @@ function toReactFlowEdges(
   visibleEdges: DrawnEdge[],
   selectedNodeIds?: string[],
   highlightedEdgeId?: string | null,
+  previewEdgeId?: string | null,
   selectedAggregateId?: string | null,
   nodeNameById?: Map<string, string>,
   onSelectAggregate?: (selection: AggregateSelection) => void,
@@ -1436,6 +1438,7 @@ function toReactFlowEdges(
         ),
     );
     const isFocusedFlow = Boolean(focusedMember);
+    const isPreviewed = isPreviewedRelation(e.members, previewEdgeId, e.id);
     const isCollapsedBridge = Boolean(e.collapsedBridge);
     const showDataflowLabel = Boolean(
       isFocusedFlow || (selectedNodeIdSet.size > 0 && isSelectedFlow),
@@ -1507,7 +1510,7 @@ function toReactFlowEdges(
       id: e.id,
       source: e.source,
       target: e.target,
-      className: explicitFocus || (!isDataflow && isFocusedFlow)
+      className: explicitFocus || isPreviewed || (!isDataflow && isFocusedFlow)
         ? "cgFocus--related cgFocus--explicit"
         : focusState
           ? focusState.related
@@ -1523,10 +1526,10 @@ function toReactFlowEdges(
             type: MarkerType.ArrowClosed,
             width: 18,
             height: 18,
-            color: isFocusedFlow || isSelectedFlow || explicitFocus ? "#38bdf8" : "#60a5fa",
+            color: isPreviewed ? RELATION_PREVIEW_STYLE.stroke : isFocusedFlow || isSelectedFlow || explicitFocus ? "#38bdf8" : "#60a5fa",
           }
-        : { type: MarkerType.ArrowClosed, width: 18, height: 18 },
-      style: isDataflow
+        : { type: MarkerType.ArrowClosed, width: 18, height: 18, ...(isPreviewed ? { color: RELATION_PREVIEW_STYLE.stroke } : {}) },
+      style: isPreviewed ? { ...RELATION_PREVIEW_STYLE, ...(isDataflow ? { strokeDasharray: "8 6" } : isCollapsedBridge ? { strokeDasharray: "6 6" } : {}) } : isDataflow
         ? {
             stroke: isFocusedFlow || isSelectedFlow || explicitFocus ? "#38bdf8" : "#60a5fa",
             strokeWidth: explicitFocus ? 3.4 : isFocusedFlow || isSelectedFlow || isSelectedAggregate ? 2.8 : 1.8,
@@ -3441,6 +3444,7 @@ export const CanvasPane = memo(function CanvasPane({
             visibleEdges,
             selectedNodeIds,
             previewEdgeId ?? highlightedEdgeId,
+            previewEdgeId,
             selectedAggregate?.id,
             nodeNameById,
             selectAggregateWithContext,

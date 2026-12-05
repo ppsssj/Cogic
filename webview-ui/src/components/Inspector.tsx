@@ -866,7 +866,7 @@ export function Inspector({
 
   const selectedNodeId = selectedNode?.id ?? selectedFolderPath;
   const selectedAggregateId = selectedAggregate?.id ?? null;
-  useEffect(() => () => onPreviewRelation?.(null), [onPreviewRelation, selectedNodeId, selectedAggregateId, inspectorArea, nodeArea, collapsed, selectedNodeIds, settingsMode]);
+  useEffect(() => () => onPreviewRelation?.(null), [onPreviewRelation, selectedNodeId, selectedAggregateId, inspectorArea, nodeArea, collapsed, selectedNodeIds, settingsMode, sectionOpen]);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       setStructurePath([]);
@@ -1274,8 +1274,8 @@ export function Inspector({
               >
                 {selectedNodeEvidence.filter((edge) => edge.direction === "incoming").length} incoming · {selectedNodeEvidence.filter((edge) => edge.direction === "outgoing").length} outgoing
               </div>
-              <label className="inspectorRelationSearch">Search relations<input value={relationQuery} onChange={(event) => { setRelationQuery(event.target.value); setRelationLimit(20); }} /></label>
-              <label className="inspectorRelationSearch">Direction<select value={relationDirection} onChange={(event) => { setRelationDirection(event.target.value as "all" | "incoming" | "outgoing"); setRelationLimit(20); }}><option value="all">All</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option></select></label>
+              <label className="inspectorRelationSearch">Search relations<input value={relationQuery} onChange={(event) => { onPreviewRelation?.(null); setRelationQuery(event.target.value); setRelationLimit(20); }} /></label>
+              <label className="inspectorRelationSearch">Direction<select value={relationDirection} onChange={(event) => { onPreviewRelation?.(null); setRelationDirection(event.target.value as "all" | "incoming" | "outgoing"); setRelationLimit(20); }}><option value="all">All</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option></select></label>
               {selectedNodeEvidence.length === 0 ? (
                 <div className="mutedText">
                   No graph connections are attached to this node yet.
@@ -1447,7 +1447,7 @@ export function Inspector({
               : "No parameter flow detected."}
           </div>
         ) : (
-          <FlowGroups graph={graph} edges={visibleParamFlows.map((flow) => graph?.edges.find((edge) => edge.id === flow.id)).filter((edge): edge is GraphEdge => Boolean(edge))} onFocus={onFocusParamFlow} />
+          <FlowGroups graph={graph} edges={visibleParamFlows.map((flow) => graph?.edges.find((edge) => edge.id === flow.id)).filter((edge): edge is GraphEdge => Boolean(edge))} onFocus={onFocusParamFlow} onPreview={onPreviewRelation} />
         )}
       </InspectorPanel>
     ),
@@ -1595,6 +1595,7 @@ export function Inspector({
               onOpenMember={onOpenAggregateMember}
               onClose={onCloseAggregate}
               onOpenSite={onOpenRelationSite}
+              onPreview={onPreviewRelation}
               onSelectRelation={onSelectRelation}
               edgeFocus={edgeFocus}
               edgeFocusAvailable={edgeFocusAvailable}
