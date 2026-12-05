@@ -1,6 +1,6 @@
 // import "./../App.css";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Check } from "lucide-react";
+import { Check, LockKeyhole } from "lucide-react";
 import "./FiltersBar.css";
 import type { SemanticLod, SemanticViewMode } from "../../../src/shared/semanticZoom";
 import type { SemanticViewStatus } from "./CanvasPane";
@@ -52,11 +52,16 @@ function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
   const suspended = status?.suspended ?? null;
   const disabled = !webgl || Boolean(suspended);
   const applied = status?.applied ?? null;
+  const lockReasons = [status?.geometricLodHeld ? "Alt + Scroll" : "", status?.selectionLodHeld ? "Selection Lock" : ""].filter(Boolean);
   const reason = !webgl
     ? "View levels are available with the WebGL renderer"
     : suspended
       ? `View levels are paused during ${suspended === "runtime" ? "runtime debugging" : suspended}`
-      : undefined;
+      : status?.geometricZoomActive
+        ? `${lockReasons.length ? `${lockReasons.join(" + ")} + ` : "Alt + Scroll: "}Zoom without changing View`
+        : lockReasons.length
+          ? `${lockReasons.join(" + ")}: Auto View is held until the lock condition ends`
+          : undefined;
   const select = (next: SemanticViewMode) => {
     if (!disabled && next !== mode) onChange(next);
   };
@@ -94,10 +99,10 @@ function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
               disabled={disabled}
               className={["viewOption", checked ? "viewOption--active" : ""].join(" ").trim()}
               data-view={o.key}
-              title={reason ?? o.hint}
+              title={disabled ? reason : o.key === "auto" && checked ? reason ?? o.hint : o.hint}
               onClick={() => select(o.key)}
             >
-              {label}
+              {label}{o.key === "auto" && checked && lockReasons.length ? <LockKeyhole className="viewOptionLock" size={12} aria-hidden="true" /> : null}
             </button>
           );
         })}

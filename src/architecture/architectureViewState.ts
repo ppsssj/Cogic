@@ -23,14 +23,17 @@ export function resolveArchitectureLevel(input: {
   previousLevel: Level;
 }): Level {
   const { renderer, semanticZoomEnabled, viewMode, status, previousLevel } = input;
-  if (!semanticZoomEnabled || renderer !== "webgl" || status?.webgl !== true) {
+  // Renderer choice affects capabilities, not the semantic projection. React Flow fallback draws the same applied
+  // Semantic LOD, so Architecture must use it rather than forcing Symbol solely because WebGL is unavailable.
+  void renderer;
+  if (!semanticZoomEnabled) {
     return "symbol";
   }
   if (viewMode === "auto") {
-    if (status.suspended === "export") {
+    if (status?.suspended === "export") {
       return previousLevel;
     }
-    return levelForSemanticLod(status.applied);
+    return levelForSemanticLod(status?.applied ?? null);
   }
   return levelForSemanticLod(viewMode);
 }

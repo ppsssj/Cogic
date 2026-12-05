@@ -120,6 +120,12 @@ export type SemanticZoomState = {
   transitions: number;
   /** Changes of the applied level (what listeners heard), any cause. */
   appliedChanges: number;
+  /** Auto's camera-derived LOD is held until an ordinary wheel zoom after geometric zoom ends. */
+  geometricLodHeld: boolean;
+  /** Auto's LOD is held while at least one graph node remains selected. */
+  selectionLodHeld: boolean;
+  /** True only while the user is actively holding Alt/Option after a geometric zoom input. */
+  geometricZoomActive: boolean;
   ignoredZooms: number;
   /** Time spent in listeners for the last applied-level change (ms): the synchronous cost of a transition. */
   lastPublishMs: number | null;
@@ -139,9 +145,14 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
   if (!validThresholds(thresholds)) {throw new Error("invalid semantic zoom thresholds");}
   const state: SemanticZoomState = {
     enabled: false, suspended: null, mode: "auto", lod: null, applied: null, source: null, zoom: null, transitions: 0,
-    appliedChanges: 0, ignoredZooms: 0, lastPublishMs: null, lastChangeAt: null, recent: [],
+    appliedChanges: 0, geometricLodHeld: false, selectionLodHeld: false, geometricZoomActive: false,
+    ignoredZooms: 0, lastPublishMs: null, lastChangeAt: null, recent: [],
   };
   const listeners = new Set<(applied: SemanticLod | null) => void>();
+  const stateListeners = new Set<() => void>();
+  let pendingWheel: { source: SemanticZoomSource; geometric: boolean; token: number } | null = null;
+  let wheelToken = 0;
+  let selectionLod: SemanticLod | null = null;
   const effective = () => {
     if (!state.enabled || state.suspended) {return null;}
     return state.mode === "auto" ? state.lod : state.mode;
@@ -161,8 +172,16 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       state.ignoredZooms++;
       return;
     }
+    const previousZoom = state.zoom;
     state.zoom = zoom;
-    const next = nextSemanticLod(state.lod, zoom, thresholds);
+    const intent = pendingWheel?.source === state.source ? pendingWheel : null;
+    if (intent && previousZoom !== zoom) {
+      pendingWheel = null;
+      if (intent.geometric && state.enabled && state.mode === "auto") {state.geometricLodHeld = true;}
+      else if (!intent.geometric) {state.geometricLodHeld = false;}
+    }
+    const locked = state.mode === "auto" && (state.geometricLodHeld || state.selectionLodHeld);
+    const next = locked ? (state.selectionLodHeld ? selectionLod ?? state.lod ?? "symbol" : state.lod ?? "symbol") : nextSemanticLod(state.lod, zoom, thresholds);
     if (next !== state.lod) {
       if (state.lod !== null) {state.transitions++;}
       state.lod = next;
@@ -170,6 +189,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     state.recent.push({ via, source: state.source, zoom, lod: next });
     if (state.recent.length > 24) {state.recent.shift();}
     publish();
+    for (const listener of [...stateListeners]) {listener();}
   };
   return {
     thresholds,
@@ -192,6 +212,68 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       }
       track(zoom, "zoom");
     },
+    /** Wheel capture on React Flow marks the next synchronous camera report; WebGL uses the same path. */
+    noteWheelInput(source: SemanticZoomSource, geometric: boolean) {
+      const token = ++wheelToken;
+      pendingWheel = { source, geometric, token };
+      if (geometric && state.enabled && state.mode === "auto") {
+        state.geometricZoomActive = true;
+        for (const listener of [...stateListeners]) {listener();}
+      } else if (!geometric && state.geometricZoomActive) {
+        state.geometricZoomActive = false;
+        for (const listener of [...stateListeners]) {listener();}
+      }
+      return token;
+    },
+    clearPendingWheel(token: number) {
+      if (pendingWheel?.token === token) {
+        const geometric = pendingWheel.geometric;
+        pendingWheel = null;
+        if (geometric) {
+          state.geometricZoomActive = false;
+          for (const listener of [...stateListeners]) {listener();}
+        }
+      }
+    },
+    setGeometricZoomActive(active: boolean) {
+      if (state.geometricZoomActive === active) {return;}
+      state.geometricZoomActive = active;
+      for (const listener of [...stateListeners]) {listener();}
+    },
+    setSelectionLocked(locked: boolean) {
+      if (state.selectionLodHeld === locked) {return;}
+      if (locked) {selectionLod = state.mode === "auto" ? state.lod ?? "symbol" : state.mode;}
+      state.selectionLodHeld = locked;
+      if (!locked) {selectionLod = null;}
+      if (state.mode === "auto" && !state.geometricLodHeld && !locked && state.zoom !== null) {
+        const next = nextSemanticLod(state.lod, state.zoom, thresholds);
+        if (next !== state.lod) {
+          if (state.lod !== null) {state.transitions++;}
+          state.lod = next;
+        }
+        publish();
+      }
+      for (const listener of [...stateListeners]) {listener();}
+    },
+    resetLodHolds() {
+      const changed = state.geometricLodHeld || state.geometricZoomActive;
+      state.geometricLodHeld = false;
+      state.geometricZoomActive = false;
+      pendingWheel = null;
+      if (state.mode === "auto" && !state.selectionLodHeld && state.zoom !== null) {
+        const next = nextSemanticLod(state.lod, state.zoom, thresholds);
+        if (next !== state.lod) {
+          if (state.lod !== null) {state.transitions++;}
+          state.lod = next;
+        }
+        publish();
+      }
+      if (changed) {for (const listener of [...stateListeners]) {listener();}}
+    },
+    subscribeState(listener: () => void) {
+      stateListeners.add(listener);
+      return () => { stateListeners.delete(listener); };
+    },
     setEnabled(enabled: boolean) {
       state.enabled = enabled;
       publish();
@@ -202,8 +284,26 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     },
     /** Auto applies the tracked level of the current zoom; a level is kept until the mode changes again. */
     setMode(mode: SemanticViewMode) {
+      if (state.mode !== mode) {
+        state.geometricLodHeld = false;
+        state.geometricZoomActive = false;
+        pendingWheel = null;
+        if (mode !== "auto" && state.selectionLodHeld) {selectionLod = mode;}
+        if (mode === "auto") {
+          if (state.selectionLodHeld && selectionLod) {
+            state.lod = selectionLod;
+          } else if (state.zoom !== null) {
+            const next = nextSemanticLod(state.lod, state.zoom, thresholds);
+            if (next !== state.lod) {
+              if (state.lod !== null) {state.transitions++;}
+              state.lod = next;
+            }
+          }
+        }
+      }
       state.mode = mode;
       publish();
+      for (const listener of [...stateListeners]) {listener();}
     },
     subscribe(listener: (applied: SemanticLod | null) => void) {
       listeners.add(listener);

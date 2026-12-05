@@ -21,10 +21,10 @@ suite("Architecture level follows the applied Semantic View", () => {
     assert.strictEqual(resolve("auto", "detail"), "symbol");
   });
 
-  test("uses Symbol for disabled, unavailable, or uninitialized Semantic View and holds level during export", () => {
+  test("uses Symbol when Semantic View is off or uninitialized and holds level during export", () => {
     assert.strictEqual(resolve("folder", "folder", { enabled: false }), "symbol");
-    assert.strictEqual(resolve("folder", "folder", { renderer: "reactflow" }), "symbol");
-    assert.strictEqual(resolve("folder", "folder", { webgl: false }), "symbol");
+    assert.strictEqual(resolve("auto", "folder", { renderer: "reactflow", webgl: false }), "folder");
+    assert.strictEqual(resolve("folder", "folder", { renderer: "reactflow", webgl: false }), "folder");
     assert.strictEqual(resolve("auto", null), "symbol");
     assert.strictEqual(resolveArchitectureLevel({ renderer: "webgl", semanticZoomEnabled: true, viewMode: "auto", status: null, previousLevel: "folder" }), "symbol");
     assert.strictEqual(resolve("auto", null, { suspended: "export", previous: "file" }), "file");

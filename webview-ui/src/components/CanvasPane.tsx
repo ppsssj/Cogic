@@ -2307,6 +2307,27 @@ export const CanvasPane = memo(function CanvasPane({
     // the same level; only the View control is WebGL-only.
     semanticZoom.setMode(semanticViewMode);
   }, [semanticZoom, semanticZoomEnabled, semanticSuspension, semanticViewMode]);
+  const hasSelectedNodes = Boolean(selectedNodeId || selectedNodeIds?.length);
+  useLayoutEffect(() => {
+    semanticZoom.setSelectionLocked(hasSelectedNodes);
+  }, [hasSelectedNodes, semanticZoom]);
+  useEffect(() => {
+    const onKeyUp = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Alt" || event.key === "AltGraph") semanticZoom.setGeometricZoomActive(false);
+    };
+    const onBlur = () => semanticZoom.setGeometricZoomActive(false);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [semanticZoom]);
+  useEffect(() => {
+    semanticZoom.resetLodHolds();
+  }, [graph, graphDepth, rootTarget?.kind, rootTarget?.path, semanticZoom]);
+  const [semanticInputRevision, setSemanticInputRevision] = useState(0);
+  useEffect(() => semanticZoom.subscribeState(() => setSemanticInputRevision((v) => v + 1)), [semanticZoom]);
   // The applied level is a container attribute (CSS for React Flow cards; read by diagnostics), never React state.
   useLayoutEffect(() => {
     const apply = (lod: string | null) => {
@@ -2598,8 +2619,10 @@ export const CanvasPane = memo(function CanvasPane({
   }, [semanticZoom]);
   // P17-D: the View control shows the applied level (Auto's current level) and is enabled only while WebGL draws.
   useEffect(() => {
-    onSemanticViewStatus?.({ applied: semanticLod, webgl: activeWebgl, suspended: semanticSuspension });
-  }, [activeWebgl, onSemanticViewStatus, semanticLod, semanticSuspension]);
+    onSemanticViewStatus?.({ applied: semanticLod, webgl: activeWebgl, suspended: semanticSuspension,
+      geometricZoomActive: semanticZoom.state.geometricZoomActive, geometricLodHeld: semanticZoom.state.geometricLodHeld,
+      selectionLodHeld: semanticZoom.state.selectionLodHeld });
+  }, [activeWebgl, onSemanticViewStatus, semanticInputRevision, semanticLod, semanticSuspension, semanticZoom]);
   // P17-D: File and Folder levels draw aggregated groups (P17-B's Overview is the File level).
   const levelProjected = semanticLod === "file" || semanticLod === "folder";
   const manualView = semanticViewMode !== "auto";
@@ -4884,7 +4907,13 @@ export const CanvasPane = memo(function CanvasPane({
       {!hasData ? (
         loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
       ) : (
-        <div className="canvasFlow" ref={canvasFlowRef}>
+        <div className="canvasFlow" ref={canvasFlowRef} onWheelCapture={(event) => {
+          if (activeWebgl) return;
+          const target = event.target;
+          if (!(target instanceof Element) || !target.closest(".react-flow__renderer, .react-flow__pane")) return;
+          const token = semanticZoom.noteWheelInput("reactflow", event.altKey);
+          requestAnimationFrame(() => semanticZoom.clearPendingWheel(token));
+        }}>
           {loadingState?.active ? renderLoadingState("inline") : null}
           {activeWebgl && !PixiGraphCanvas ? (
             <div className="cgWebgl" data-renderer="webgl" data-loading="true">
@@ -5200,4 +5229,7 @@ export type SemanticViewStatus = {
   /** The View control is a WebGL feature: false while React Flow draws (setting or fallback). */
   webgl: boolean;
   suspended: "export" | "trace" | "runtime" | null;
+  geometricZoomActive?: boolean;
+  geometricLodHeld?: boolean;
+  selectionLodHeld?: boolean;
 };
