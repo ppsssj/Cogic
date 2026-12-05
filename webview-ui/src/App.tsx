@@ -2592,6 +2592,7 @@ export default function App() {
           activeFilter={activeChip}
           searchQuery={searchQuery}
           rootTarget={rootTarget}
+          graphDepth={graphDepth}
           selectedNodeId={selectedNodeId}
           selectedNodeIds={selectedNodeIds}
           onSelectNode={handleCanvasSelectNode}
