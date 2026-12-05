@@ -3,7 +3,9 @@
 .architectureButtons { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .architectureButtons .smallBtn { min-height: 28px; white-space: normal; }
 .architectureButtons .smallBtn[aria-pressed="true"] { border-color: var(--vscode-focusBorder); background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
-.architectureSegments .smallBtn { flex: 1 1 auto; }
+.architectureUnitSummary { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.architectureUnitSummary strong { color: var(--vscode-foreground); }
+.architectureUnitSummary span { color: var(--vscode-descriptionForeground); text-align: right; overflow-wrap: anywhere; }
 .architectureScope p { margin: 0 0 7px; color: var(--vscode-descriptionForeground); overflow-wrap: anywhere; }
 .architectureScope p:last-child { margin-bottom: 0; }
 .architectureScope strong { color: var(--vscode-foreground); }

@@ -3,6 +3,7 @@ import { findExternalDuplicates } from "../shared/semanticProjection";
 import type { GraphPayload } from "../shared/protocol";
 
 export type ArchitecturePolicy = "default" | "value" | "type";
+/** nodeUnits covers source GraphPayload node identities; it does not map projected folder/file group representatives. */
 export type ArchitectureView = { report: LevelReport; nodeUnits: Map<string, string>; analyzedFiles: number; referencedOnlyFiles: number };
 
 /** The input is the whole current graph, before renderer filters, Focus or projection. */

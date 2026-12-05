@@ -1,7 +1,8 @@
 import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
 import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
-import type { Level } from "../../src/architecture/architectureMetrics";
-import { ArchitectureControls, type ArchitectureMetric } from "./components/ArchitectureControls";
+import type { ArchitectureView } from "../../src/architecture/architectureView";
+import { ArchitectureViewCache, effectiveArchitectureMetric, resolveArchitectureLevel, type ArchitectureMetric } from "../../src/architecture/architectureViewState";
+import { ArchitectureControls } from "./components/ArchitectureControls";
 import { mergeGraphPayload } from "../../src/shared/graphMerge";
 import { clearSelectionFocus, escapeAction } from "../../src/shared/selectionEscape";
 import { relationHighlightId } from "../../src/shared/relationPreview";
@@ -1477,13 +1478,39 @@ export default function App() {
     activeFilePath;
   const workspaceRoot = workspaceFiles?.rootPath ?? null;
   const [architectureMode, setArchitectureMode] = useState(false);
-  const [architectureMetric, setArchitectureMetric] = useState<ArchitectureMetric>("fanIn");
-  const [architectureLevel, setArchitectureLevel] = useState<Level>("symbol");
+  const [architectureMetricPreference, setArchitectureMetricPreference] = useState<ArchitectureMetric>("fanIn");
   const [architecturePolicy, setArchitecturePolicy] = useState<ArchitecturePolicy>("default");
   const architectureBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
+  const architectureViewCache = useState(() => new ArchitectureViewCache<GraphPayload, ArchitectureView>())[0];
+  const lastArchitectureLevel = useRef<"symbol" | "file" | "folder">("symbol");
+  const architectureLevel = useMemo(() => resolveArchitectureLevel({
+    renderer: canvasRenderer,
+    semanticZoomEnabled,
+    viewMode: semanticViewMode,
+    status: semanticViewStatus,
+    previousLevel: lastArchitectureLevel.current,
+  }), [canvasRenderer, semanticZoomEnabled, semanticViewMode, semanticViewStatus]);
+  useEffect(() => {
+    if (semanticViewStatus?.suspended !== "export") lastArchitectureLevel.current = architectureLevel;
+  }, [architectureLevel, semanticViewStatus?.suspended]);
+  const architectureMetric = effectiveArchitectureMetric(architectureMetricPreference, architectureLevel);
+  const architectureViewName = semanticViewMode === "auto" ? "Auto" : semanticViewMode[0].toUpperCase() + semanticViewMode.slice(1);
+  const architectureViewDescription = !semanticZoomEnabled
+    ? `${architectureViewName} · ${architectureLevel[0].toUpperCase() + architectureLevel.slice(1)} (Semantic View off)`
+    : canvasRenderer !== "webgl" || semanticViewStatus?.webgl === false
+      ? `${architectureViewName} · ${architectureLevel[0].toUpperCase() + architectureLevel.slice(1)} (React Flow)`
+      : semanticViewStatus?.webgl !== true
+        ? `${architectureViewName} · Symbol (initializing)`
+        : semanticViewMode === "auto" && semanticViewStatus.suspended === "export"
+          ? `Auto · ${architectureLevel[0].toUpperCase() + architectureLevel.slice(1)} (export)`
+          : semanticViewMode === "auto" && semanticViewStatus.applied == null
+            ? `Auto · Symbol (initializing)`
+        : `${architectureViewName} · ${architectureLevel[0].toUpperCase() + architectureLevel.slice(1)}`;
   const architectureView = useMemo(() => architectureMode && !architectureBlocked && !analysisLoading?.active && graph && workspaceRoot
-    ? buildArchitectureView(graph, workspaceRoot, architectureLevel, architecturePolicy) : null,
-  [architectureMode, architectureBlocked, analysisLoading?.active, graph, workspaceRoot, architectureLevel, architecturePolicy]);
+    ? architectureViewCache.get(graph, workspaceRoot, architectureLevel, architecturePolicy,
+      () => buildArchitectureView(graph, workspaceRoot, architectureLevel, architecturePolicy))
+    : null,
+  [architectureMode, architectureBlocked, analysisLoading?.active, graph, workspaceRoot, architectureLevel, architecturePolicy, architectureViewCache]);
   const projectName = graphFilePath ? shortBaseName(graphFilePath) : "Select file";
   const exportBaseName =
     shortBaseName(graphFilePath ?? activeFile?.fileName ?? "cogic")
@@ -2637,7 +2664,7 @@ export default function App() {
         <Inspector
           architectureMode={architectureMode}
           onExitArchitecture={toggleArchitectureMode}
-          architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetric} level={architectureLevel} onLevel={(level) => { setArchitectureLevel(level); if (level === "symbol" && architectureMetric === "instability") setArchitectureMetric("fanIn"); }} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} />}
+          architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetricPreference} level={architectureLevel} viewMode={semanticViewMode} viewDescription={architectureViewDescription} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} />}
           collapsed={!inspectorOpen}
           hostMode={hostState.currentHost}
           sidebarLocation={hostState.sidebarLocation}
