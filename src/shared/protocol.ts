@@ -187,6 +187,8 @@ export type GraphEdge = {
   source: string;
   target: string;
   label?: string;
+  /** Reference contexts actually observed; absence means unknown (legacy payload). */
+  referenceContexts?: Array<"type" | "value" | "unknown">;
   /** JSX component use (calls with label "jsx"): the props passed at each use site. Analysis metadata only. */
   jsx?: { sites: JsxSite[] };
 };
@@ -194,6 +196,8 @@ export type GraphEdge = {
 export type GraphPayload = {
   nodes: GraphNode[];
   edges: GraphEdge[];
+  /** Resolved cross-file uses of values without graph nodes; distinct file pairs, not imports. */
+  fileValueUses?: Array<{ source: string; target: string }>;
 };
 
 export type GraphTraceEvent =

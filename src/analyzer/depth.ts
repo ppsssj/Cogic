@@ -59,12 +59,16 @@ export function mergeGraphPayload(
     prev.edges.map((edge) => [String((edge as { id: string }).id), edge]),
   );
   for (const edge of next.edges) {
-    edgeById.set(String((edge as { id: string }).id), edge);
+    const previous = edgeById.get(edge.id);
+    const contexts = new Set([...(previous?.referenceContexts ?? []), ...(edge.referenceContexts ?? [])]);
+    edgeById.set(edge.id, contexts.size ? { ...edge, referenceContexts: [...contexts].sort() } : edge);
   }
 
+  const uses = new Map([...(prev.fileValueUses ?? []), ...(next.fileValueUses ?? [])].map((use) => [JSON.stringify([use.source, use.target]), use]));
   return {
     nodes: [...nodeById.values()],
     edges: [...edgeById.values()],
+    ...(uses.size ? { fileValueUses: [...uses.values()] } : {}),
   };
 }
 

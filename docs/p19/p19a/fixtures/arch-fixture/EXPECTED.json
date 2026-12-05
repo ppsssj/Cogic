@@ -1,0 +1,44 @@
+{
+  "_note": "Hand-written from the source before the module was run (P19-A EXPERIMENT-PROTOCOL F1). Default policy: calls, constructs, references, updates. Paths relative to this folder. Units: files / folders that hold at least one declaration (the barrel src/lib/index.ts only re-exports, so it is not a unit). fan = [fanIn, fanOut]; edges = [from, to, relations].",
+  "file": {
+    "edges": [
+      ["src/a/alpha.ts", "src/a/beta.ts", 1],
+      ["src/a/beta.ts", "src/a/alpha.ts", 1],
+      ["src/app/main.ts", "src/lib/helper.ts", 2],
+      ["src/b/c1.ts", "src/b/c2.ts", 1],
+      ["src/b/c2.ts", "src/b/c3.ts", 1],
+      ["src/b/c3.ts", "src/b/c1.ts", 1],
+      ["src/d/flow.ts", "src/d/sink.ts", 1],
+      ["src/f1/x.ts", "src/f2/y.ts", 1],
+      ["src/f2/z.ts", "src/f1/w.ts", 1],
+      ["src/t/use.ts", "src/t/types.ts", 1]
+    ],
+    "units": ["src/a/alpha.ts", "src/a/beta.ts", "src/app/ext.ts", "src/app/main.ts", "src/b/c1.ts", "src/b/c2.ts", "src/b/c3.ts", "src/d/flow.ts", "src/d/sink.ts", "src/f1/w.ts", "src/f1/x.ts", "src/f2/y.ts", "src/f2/z.ts", "src/iso/lonely.ts", "src/lib/helper.ts", "src/r/rec.ts", "src/t/types.ts", "src/t/use.ts"],
+    "fan": {
+      "src/a/alpha.ts": [1, 1], "src/a/beta.ts": [1, 1], "src/app/ext.ts": [0, 0], "src/app/main.ts": [0, 1],
+      "src/b/c1.ts": [1, 1], "src/b/c2.ts": [1, 1], "src/b/c3.ts": [1, 1], "src/d/flow.ts": [0, 1], "src/d/sink.ts": [1, 0],
+      "src/f1/w.ts": [1, 0], "src/f1/x.ts": [0, 1], "src/f2/y.ts": [1, 0], "src/f2/z.ts": [0, 1], "src/iso/lonely.ts": [0, 0],
+      "src/lib/helper.ts": [1, 0], "src/r/rec.ts": [0, 0], "src/t/types.ts": [1, 0], "src/t/use.ts": [0, 1]
+    },
+    "instability": {
+      "src/a/alpha.ts": 0.5, "src/a/beta.ts": 0.5, "src/app/ext.ts": null, "src/app/main.ts": 1, "src/b/c1.ts": 0.5, "src/b/c2.ts": 0.5,
+      "src/b/c3.ts": 0.5, "src/d/flow.ts": 1, "src/d/sink.ts": 0, "src/f1/w.ts": 0, "src/f1/x.ts": 1, "src/f2/y.ts": 0, "src/f2/z.ts": 1,
+      "src/iso/lonely.ts": null, "src/lib/helper.ts": 0, "src/r/rec.ts": null, "src/t/types.ts": 0, "src/t/use.ts": 1
+    },
+    "relIn": { "src/lib/helper.ts": 2 },
+    "internal": { "src/r/rec.ts": 3 },
+    "externalOut": { "src/app/ext.ts": 1 },
+    "sccs": [["src/a/alpha.ts", "src/a/beta.ts"], ["src/b/c1.ts", "src/b/c2.ts", "src/b/c3.ts"]]
+  },
+  "folder": {
+    "units": ["src/a", "src/app", "src/b", "src/d", "src/f1", "src/f2", "src/iso", "src/lib", "src/r", "src/t"],
+    "edges": [["src/app", "src/lib", 2], ["src/f1", "src/f2", 1], ["src/f2", "src/f1", 1]],
+    "instability": { "src/app": 1, "src/lib": 0, "src/f1": 0.5, "src/f2": 0.5, "src/a": null, "src/b": null, "src/d": null, "src/iso": null, "src/r": null, "src/t": null },
+    "sccs": [["src/f1", "src/f2"]]
+  },
+  "symbol": {
+    "selfLoops": ["fact"],
+    "sccNames": [["alpha", "beta"], ["c1", "c2", "c3"], ["even", "odd"]]
+  },
+  "withDataflow": { "fileEdge": ["src/d/flow.ts", "src/d/sink.ts"], "relationsMoreThanDefault": true }
+}
