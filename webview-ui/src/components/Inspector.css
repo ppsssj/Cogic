@@ -1438,3 +1438,21 @@ body.vscode-light .inspector {
 .inspectorRelationKind { color: var(--vscode-descriptionForeground); font-size: 11px; text-transform: uppercase; }
 .inspectorRelationPath { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
 .inspectorRelationPath > span:not([aria-label]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.multiInspector { display: grid; gap: 8px; padding: 8px; }
+.multiInspector h2, .multiInspector h3, .multiInspector p { margin: 0; }
+.multiInspector h2 { font-size: 13px; }
+.multiInspector h3 { font-size: 12px; }
+.multiHeading, .multiNodes li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.multiInspector label { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.multiInspector input, .multiInspector select { min-width: 0; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--border)); }
+.multiNodes, .multiRelationList { margin: 0; padding: 0; list-style: none; }
+.multiNodes li { padding: 3px 0; }
+.multiNodes li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.multiNodes small { opacity: .7; }
+.multiRelation, .multiFlowMapping { display: block; width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; background: transparent; border: 0; padding: 4px; cursor: pointer; }
+.multiRelation:hover, .multiFlowMapping:hover { background: var(--vscode-list-hoverBackground); }
+.multiRelation span { opacity: .7; }
+.multiFlows { display: grid; gap: 8px; min-width: 0; }
+.multiFlows strong, .multiFlowCaller > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.multiFlowCaller { margin-left: 12px; }
+.multiFlowMapping { margin-left: 8px; max-width: calc(100% - 8px); font-family: monospace; }

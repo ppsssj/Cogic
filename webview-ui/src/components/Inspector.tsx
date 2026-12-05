@@ -28,6 +28,7 @@ import type {
   RuntimeDebugPayload,
   UINotice,
 } from "../lib/vscode";
+import { FlowGroups, MultiSelectionInspector } from "./MultiSelectionInspector";
 import { ActiveFileSnapshot } from "./ActiveFileSnapshot";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
@@ -81,6 +82,9 @@ type Props = {
   analysis: AnalysisPayload;
   graph?: GraphPayload;
   selectedNode: GraphNode | null;
+  selectedNodeIds: string[];
+  onRemoveSelectedNode: (id: string) => void;
+  onClearSelectedNodes: () => void;
   selectedFolderPath?: string | null;
   runtimeDebug?: RuntimeDebugState | null;
   runtimeActiveNode?: GraphNode | null;
@@ -591,6 +595,9 @@ export function Inspector({
   analysis,
   graph,
   selectedNode,
+  selectedNodeIds,
+  onRemoveSelectedNode,
+  onClearSelectedNodes,
   selectedFolderPath = null,
   runtimeDebug = null,
   runtimeActiveNode = null,
@@ -859,7 +866,7 @@ export function Inspector({
 
   const selectedNodeId = selectedNode?.id ?? selectedFolderPath;
   const selectedAggregateId = selectedAggregate?.id ?? null;
-  useEffect(() => () => onPreviewRelation?.(null), [onPreviewRelation, selectedNodeId, selectedAggregateId, inspectorArea, nodeArea, collapsed]);
+  useEffect(() => () => onPreviewRelation?.(null), [onPreviewRelation, selectedNodeId, selectedAggregateId, inspectorArea, nodeArea, collapsed, selectedNodeIds]);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       setStructurePath([]);
@@ -1440,46 +1447,7 @@ export function Inspector({
               : "No parameter flow detected."}
           </div>
         ) : (
-          <div className="kvList">
-            {visibleParamFlows.map((f) => (
-              <div
-                className={[
-                  "kvRow",
-                  "inspectorFlowRow",
-                  activeFlowCard?.id === f.id ? "inspectorFlowRow--active" : "",
-                ].join(" ")}
-                key={f.id}
-                style={{ display: "block" }}
-                onClick={() =>
-                  onFocusParamFlow({
-                    edgeId: f.id,
-                    sourceId: f.sourceId,
-                    targetId: f.targetId,
-                  })
-                }
-                role="button"
-                tabIndex={0}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" && event.key !== " ") return;
-                  event.preventDefault();
-                  onFocusParamFlow({
-                    edgeId: f.id,
-                    sourceId: f.sourceId,
-                    targetId: f.targetId,
-                  });
-                }}
-              >
-                <div className="mono" style={{ fontSize: 12 }}>
-                  {f.from}
-                  {" -> "}
-                  {f.to}
-                </div>
-                <div className="mutedText mono" title={f.label}>
-                  {f.label}
-                </div>
-              </div>
-            ))}
-          </div>
+          <FlowGroups graph={graph} edges={visibleParamFlows.map((flow) => graph?.edges.find((edge) => edge.id === flow.id)).filter((edge): edge is GraphEdge => Boolean(edge))} onFocus={onFocusParamFlow} />
         )}
       </InspectorPanel>
     ),
@@ -1548,6 +1516,7 @@ export function Inspector({
         </div>
 
         <div className="inspectorHeaderActions">
+          {!settingsMode ? <button className="iconBtn subtle" type="button" title="Context" aria-label="Context" aria-pressed={inspectorArea === "context"} onClick={() => setInspectorArea(inspectorArea === "context" ? "inspect" : "context")}><FolderTree className="icon" /></button> : null}
           <button
             className="iconBtn subtle"
             type="button"
@@ -1589,7 +1558,7 @@ export function Inspector({
 
       {!settingsMode ? (
         <nav className="inspectorAreas" aria-label="Inspector views">
-          {([['inspect', 'Inspect'], ['context', 'Context'], ['analysis', 'Analysis']] as const).map(([key, label]) => (
+          {([['inspect', 'Inspect'], ['analysis', 'Analysis']] as const).map(([key, label]) => (
             <button key={key} type="button" className="inspectorAreaBtn" aria-pressed={inspectorArea === key} onClick={() => setInspectorArea(key)}>{label}</button>
           ))}
         </nav>
@@ -1873,7 +1842,10 @@ export function Inspector({
                 </button>
               </section>
             </div>
-          ) : selectedAggregate && inspectorArea === "inspect" ? null : visibleOrderedSections.length > 0 ? (
+          ) : selectedAggregate && inspectorArea === "inspect" ? null : selectedNodeIds.length > 1 && inspectorArea === "inspect" ? (<>
+            <MultiSelectionInspector graph={graph} selectedIds={selectedNodeIds} onRemove={onRemoveSelectedNode} onClear={onClearSelectedNodes} onOpenMember={onOpenAggregateMember} onOpenSite={onOpenRelationSite} edgeFocus={edgeFocus} edgeFocusAvailable={edgeFocusAvailable} onToggleFocusEdge={onToggleFocusEdge} onPreview={onPreviewRelation} onFocus={onFocusParamFlow} />
+            {runtimeDebug && runtimeDebug.state !== "inactive" && sectionVisible.runtime ? sectionNodes.runtime : null}
+          </>) : visibleOrderedSections.length > 0 ? (
             visibleOrderedSections.map((key) => (
               <Fragment key={key}>{sectionNodes[key]}</Fragment>
             ))

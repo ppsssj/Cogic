@@ -2628,6 +2628,9 @@ export default function App() {
           analysis={analysis}
           graph={graph}
           selectedNode={selectedNode}
+          selectedNodeIds={selectedNodeIds}
+          onRemoveSelectedNode={toggleSelectedNode}
+          onClearSelectedNodes={() => replaceSelectedNodes(null)}
           selectedFolderPath={selectedNodeId?.startsWith("folder:") ? selectedNodeId.slice("folder:".length) : null}
           runtimeDebug={runtimeDebug}
           runtimeActiveNode={runtimeActiveNode}
