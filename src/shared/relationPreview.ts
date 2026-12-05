@@ -7,3 +7,8 @@ export function isPreviewedRelation(members: readonly Pick<EdgeMember, "id">[], 
 
 /** Shared edge style consumed by both React Flow and WebGL. */
 export const RELATION_PREVIEW_STYLE = { stroke: "#fbbf24", strokeWidth: 3.4, opacity: 1 } as const;
+
+/** Hover takes precedence; leaving restores the open lens selection. */
+export function relationHighlightId(hover: string | null | undefined, inspectorSelection: string | null | undefined, canvasSelection: string | null | undefined): string | null {
+  return hover ?? inspectorSelection ?? canvasSelection ?? null;
+}

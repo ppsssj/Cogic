@@ -77,6 +77,7 @@ type Props = {
   onToggleFocusNode?: (nodeId: string) => void;
   onToggleFocusEdge?: (edgeId: string) => void;
   onPreviewRelation?: (edgeId: string | null) => void;
+  onLensSelectionChange?: (edgeId: string | null) => void;
   activeFile: ActiveFilePayload;
   selection: SelectionPayload;
   analysis: AnalysisPayload;
@@ -590,6 +591,7 @@ export function Inspector({
   onToggleFocusNode,
   onToggleFocusEdge,
   onPreviewRelation,
+  onLensSelectionChange,
   activeFile,
   selection,
   analysis,
@@ -636,6 +638,7 @@ export function Inspector({
 }: Props) {
   const [settingsMode, setSettingsMode] = useState(false);
   const [inspectorArea, setInspectorArea] = useState<"inspect" | "context" | "analysis">("inspect");
+  const [inlineSelection, setInlineSelection] = useState<{ id: string; nodeId: string | null; folder: string | null; graph: GraphPayload | undefined } | null>(null);
   const [nodeArea, setNodeArea] = useState<"structure" | "relations">("structure");
   const [structurePath, setStructurePath] = useState<string[]>([]);
   const [relationQuery, setRelationQuery] = useState("");
@@ -864,6 +867,14 @@ export function Inspector({
     };
   }, [diagnosticsRequest]);
 
+  const inlineRelation = inlineSelection?.nodeId === (selectedNode?.id ?? null) && inlineSelection?.folder === selectedFolderPath && inlineSelection?.graph === graph
+    ? graph?.edges.find((edge) => edge.id === inlineSelection.id) ?? null : null;
+  const activeInlineRelationId = inlineRelation?.id ?? null;
+  useEffect(() => {
+    if (!activeInlineRelationId) return;
+    onLensSelectionChange?.(!collapsed && !settingsMode && inspectorArea === "inspect" ? activeInlineRelationId : null);
+    return () => onLensSelectionChange?.(null);
+  }, [activeInlineRelationId, onLensSelectionChange, collapsed, settingsMode, inspectorArea]);
   const selectedNodeId = selectedNode?.id ?? selectedFolderPath;
   const selectedAggregateId = selectedAggregate?.id ?? null;
   useEffect(() => () => onPreviewRelation?.(null), [onPreviewRelation, selectedNodeId, selectedAggregateId, inspectorArea, nodeArea, collapsed, selectedNodeIds, settingsMode, sectionOpen]);
@@ -1299,6 +1310,7 @@ export function Inspector({
                           {getEvidenceHeading(edge.kind, edge.direction)}
                         </div>
                         <div className="evidenceActions">
+                          <button className="smallBtn" type="button" onClick={() => { onPreviewRelation?.(null); setInlineSelection({ id: edge.id, nodeId: selectedNode?.id ?? null, folder: selectedFolderPath, graph }); }} aria-label={`Open ${edge.kind} relation`}>Relation</button>
                           <button
                             className="smallBtn"
                             type="button"
@@ -1586,6 +1598,10 @@ export function Inspector({
 
       <div className="inspectorBody">
         <div className="inspectorPad">
+          {inlineRelation && !selectedAggregate && !settingsMode && inspectorArea === "inspect" ? <AggregatePanel
+            selection={{ id: inlineRelation.id, kind: inlineRelation.kind, source: inlineRelation.source, target: inlineRelation.target, members: [{ id: inlineRelation.id, source: inlineRelation.source, target: inlineRelation.target, label: inlineRelation.label }] }}
+            graph={graph} activeEdgeId={activeFlowPreview?.edgeId ?? null} onOpenMember={onOpenAggregateMember} onOpenSite={onOpenRelationSite} onPreview={onPreviewRelation}
+            edgeFocus={edgeFocus} edgeFocusAvailable={edgeFocusAvailable} onToggleFocusEdge={onToggleFocusEdge} onClose={() => { onPreviewRelation?.(null); setInlineSelection(null); }} /> : null}
           {selectedAggregate && !settingsMode && inspectorArea === "inspect" ? (
             <AggregatePanel
               key={selectedAggregate.id}
@@ -1843,8 +1859,8 @@ export function Inspector({
                 </button>
               </section>
             </div>
-          ) : selectedAggregate && inspectorArea === "inspect" ? null : selectedNodeIds.length > 1 && inspectorArea === "inspect" ? (<>
-            <MultiSelectionInspector graph={graph} selectedIds={selectedNodeIds} onRemove={onRemoveSelectedNode} onClear={onClearSelectedNodes} onOpenMember={onOpenAggregateMember} onOpenSite={onOpenRelationSite} edgeFocus={edgeFocus} edgeFocusAvailable={edgeFocusAvailable} onToggleFocusEdge={onToggleFocusEdge} onPreview={onPreviewRelation} onFocus={onFocusParamFlow} />
+          ) : (selectedAggregate || inlineRelation) && inspectorArea === "inspect" ? null : selectedNodeIds.length > 1 && inspectorArea === "inspect" ? (<>
+            <MultiSelectionInspector graph={graph} onLensSelectionChange={onLensSelectionChange} selectedIds={selectedNodeIds} onRemove={onRemoveSelectedNode} onClear={onClearSelectedNodes} onOpenMember={onOpenAggregateMember} onOpenSite={onOpenRelationSite} edgeFocus={edgeFocus} edgeFocusAvailable={edgeFocusAvailable} onToggleFocusEdge={onToggleFocusEdge} onPreview={onPreviewRelation} onFocus={onFocusParamFlow} />
             {runtimeDebug && runtimeDebug.state !== "inactive" && sectionVisible.runtime ? sectionNodes.runtime : null}
           </>) : visibleOrderedSections.length > 0 ? (
             visibleOrderedSections.map((key) => (

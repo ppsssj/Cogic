@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { isPreviewedRelation, RELATION_PREVIEW_STYLE } from "../shared/relationPreview";
+import { isPreviewedRelation, relationHighlightId, RELATION_PREVIEW_STYLE } from "../shared/relationPreview";
 import { aggregateEdges, type VisualEdge } from "../shared/edgeAggregation";
 import type { GraphEdgeKind } from "../shared/protocol";
 
@@ -21,5 +21,14 @@ suite("Inspector relation preview", () => {
     assert.strictEqual(RELATION_PREVIEW_STYLE.opacity, 1);
     assert.ok(RELATION_PREVIEW_STYLE.strokeWidth > 2.6);
     assert.ok(RELATION_PREVIEW_STYLE.stroke);
+  });
+  test("hover overrides the selected lens and leave restores it until close", () => {
+    assert.strictEqual(relationHighlightId("hover", null, null), "hover");
+    assert.strictEqual(relationHighlightId("hover", "selected", null), "hover");
+    assert.strictEqual(relationHighlightId(null, "selected", null), "selected");
+    assert.strictEqual(relationHighlightId("other", "selected", null), "other");
+    assert.strictEqual(relationHighlightId(null, "selected", null), "selected");
+    assert.strictEqual(relationHighlightId(null, null, null), null);
+    assert.strictEqual(relationHighlightId(null, null, "canvas"), "canvas");
   });
 });

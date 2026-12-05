@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { Box, Braces, Code2, FileCode2, FolderTree, Link2 } from "lucide-react";
 import type { GraphEdge, GraphNode, GraphPayload, JsxSite } from "../lib/vscode";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
@@ -38,8 +38,8 @@ export function FlowGroups({ edges, graph, onFocus, onPreview }: FlowProps) {
   </details>)}</div>;
 }
 
-type Props = Omit<FlowProps, "edges"> & { selectedIds: string[]; onRemove: (id: string) => void; onClear: () => void; onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void; onOpenSite?: (site: JsxSite) => void; edgeFocus?: { nodes: readonly string[]; edges: readonly string[] }; edgeFocusAvailable?: boolean; onToggleFocusEdge?: (id: string) => void; };
-export function MultiSelectionInspector({ graph, selectedIds, onRemove, onClear, onOpenMember, onOpenSite, edgeFocus, edgeFocusAvailable, onToggleFocusEdge, onPreview, onFocus }: Props) {
+type Props = Omit<FlowProps, "edges"> & { selectedIds: string[]; onRemove: (id: string) => void; onClear: () => void; onLensSelectionChange?: (id: string | null) => void; onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void; onOpenSite?: (site: JsxSite) => void; edgeFocus?: { nodes: readonly string[]; edges: readonly string[] }; edgeFocusAvailable?: boolean; onToggleFocusEdge?: (id: string) => void; };
+export function MultiSelectionInspector({ graph, selectedIds, onRemove, onClear, onLensSelectionChange, onOpenMember, onOpenSite, edgeFocus, edgeFocusAvailable, onToggleFocusEdge, onPreview, onFocus }: Props) {
   const [detail, setDetail] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [direction, setDirection] = useState<"internal" | "incoming" | "outgoing">("internal");
@@ -51,6 +51,10 @@ export function MultiSelectionInspector({ graph, selectedIds, onRemove, onClear,
   const matches = selectedIds.filter((id) => { const n = names.get(id); return `${n?.name ?? id} ${n?.file ?? ""} ${n?.kind ?? "folder"}`.toLowerCase().includes(query.toLowerCase()); });
   const all = [...grouped.internal, ...grouped.incoming, ...grouped.outgoing];
   const selectedEdge = all.find((edge) => edge.id === detail);
+  useEffect(() => {
+    onLensSelectionChange?.(selectedEdge?.id ?? null);
+    return () => onLensSelectionChange?.(null);
+  }, [onLensSelectionChange, selectedEdge?.id]);
   const current = grouped[direction];
   const kinds = [...new Set(current.map((edge) => edge.kind))].sort();
   const matching = current.filter((edge) => kind === "all" || edge.kind === kind);

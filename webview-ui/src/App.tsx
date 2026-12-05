@@ -1,3 +1,4 @@
+import { relationHighlightId } from "../../src/shared/relationPreview";
 import {
   useCallback,
   useEffect,
@@ -655,6 +656,7 @@ export default function App() {
   const [inspectorSelectionOrigin, setInspectorSelectionOrigin] =
     useState<InspectorSelectionOrigin>("graph");
   const [inspectorPreviewEdgeId, setInspectorPreviewEdgeId] = useState<string | null>(null);
+  const [inspectorLensEdgeId, setInspectorLensEdgeId] = useState<string | null>(null);
   useEffect(() => { setInspectorPreviewEdgeId(null); }, [activeChip, graphState]);
   const [focusedFlow, setFocusedFlow] = useState<FocusedFlowState | null>(null);
   const [aggregateState, setAggregateState] = useState<AggregateState | null>(null);
@@ -2543,7 +2545,7 @@ export default function App() {
           analysisDiagnostics={analysis?.diagnostics ?? []}
           highlightedNodeIds={highlightedNodeIds}
           highlightedEdgeId={effectiveFocusedFlow?.edgeId ?? null}
-          previewEdgeId={inspectorPreviewEdgeId}
+          previewEdgeId={relationHighlightId(inspectorPreviewEdgeId, inspectorLensEdgeId, selectedAggregate?.id)}
           traceActiveNodeId={traceActiveNodeId}
           runtimeActiveNodeId={runtimeActiveNodeId}
           runtimeFocusRequest={runtimeFocusRequest}
@@ -2652,6 +2654,7 @@ export default function App() {
           onToggleFocusNode={toggleInspectorFocusNode}
           onToggleFocusEdge={toggleInspectorFocusEdge}
           onPreviewRelation={setInspectorPreviewEdgeId}
+          onLensSelectionChange={setInspectorLensEdgeId}
           onActivateGraphNode={activateGraphNode}
           inspectorSelectionOrigin={inspectorSelectionOrigin}
           onFocusParamFlow={focusParamFlow}
