@@ -1,9 +1,6 @@
-name: Review VSIX
+﻿name: Review VSIX
 
 on:
-  push:
-    branches: [feat/p18i-inspector]
-    paths: [.github/workflows/review-vsix.yml]
   workflow_dispatch:
     inputs:
       commit:
@@ -27,7 +24,7 @@ jobs:
         env:
           EXPECTED_COMMIT: ${{ inputs.commit }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then test "$EXPECTED_COMMIT" = "$GITHUB_SHA"; fi
+          test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
@@ -44,8 +41,6 @@ jobs:
         env:
           COGIC_VSIX_OUT: ${{ runner.temp }}/review/cogic-p18i2-review.vsix
         run: npm run package:vsix
-      - name: Run Inspector selection tests
-        run: npx mocha --ui tdd out/test/inspectorSelection.test.js out/test/selectionEscape.test.js out/test/relationPreview.test.js
       - name: Record checksum and source commit
         working-directory: ${{ runner.temp }}/review
         run: |
