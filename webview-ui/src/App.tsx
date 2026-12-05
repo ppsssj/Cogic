@@ -1,3 +1,4 @@
+import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
 import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
 import type { Level } from "../../src/architecture/architectureMetrics";
 import { ArchitectureControls, type ArchitectureMetric } from "./components/ArchitectureControls";
@@ -2415,7 +2416,7 @@ export default function App() {
       <Topbar
         architectureMode={architectureMode}
         architectureBlocked={architectureBlocked}
-        onToggleArchitecture={() => setArchitectureMode((current) => !current)}
+        onToggleArchitecture={() => { const next = toggleArchitectureInspector(architectureMode, inspectorOpen); setArchitectureMode(next.active); setInspectorOpen(next.inspectorOpen); }}
         projectName={projectName}
         workspaceRootName={workspaceFiles?.rootName ?? null}
         workspaceFiles={workspaceFiles?.files ?? []}
@@ -2535,7 +2536,7 @@ export default function App() {
         onSearchQueryChange={setSearchQuery}
       />
 
-      {architectureMode ? <ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetric} level={architectureLevel} onLevel={(level) => { setArchitectureLevel(level); if (level === "symbol" && architectureMetric === "instability") setArchitectureMetric("fanIn"); }} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} /> : null}
+
       <FiltersBar
         active={activeChip}
         onChange={setActiveChip}
@@ -2628,6 +2629,8 @@ export default function App() {
         ) : null}
 
         <Inspector
+          architectureMode={architectureMode}
+          architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetric} level={architectureLevel} onLevel={(level) => { setArchitectureLevel(level); if (level === "symbol" && architectureMetric === "instability") setArchitectureMetric("fanIn"); }} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} />}
           collapsed={!inspectorOpen}
           hostMode={hostState.currentHost}
           sidebarLocation={hostState.sidebarLocation}
