@@ -1,0 +1,3451 @@
+{
+  "mode": "p18h",
+  "renderer": "webgl",
+  "depth": "1",
+  "file": "src/app/checkout.ts",
+  "workspace": "C:\\dev\\p13\\p17-semantic-zoom\\docs\\demo-workspace",
+  "runs": [],
+  "p18h": {
+    "runs": {
+      "adaptive": {
+        "samples": [
+          {
+            "label": "fit",
+            "viewport": {
+              "x": 37.660714285714334,
+              "y": 88.28456221198161,
+              "zoom": 0.42182699692780334
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.42182699692780334,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "band-start",
+            "viewport": {
+              "x": -51.9454206557636,
+              "y": 31.798064501787792,
+              "zoom": 0.512180181769464
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.512180181769464,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter1",
+            "viewport": {
+              "x": -57.6100690549664,
+              "y": 28.22714662836762,
+              "zoom": 0.5178920565669928
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.5178920565669928,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter2",
+            "viewport": {
+              "x": -51.94542065576354,
+              "y": 31.798064501787792,
+              "zoom": 0.512180181769464
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.512180181769464,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter3",
+            "viewport": {
+              "x": -57.6100690549664,
+              "y": 28.22714662836762,
+              "zoom": 0.5178920565669928
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.5178920565669928,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter4",
+            "viewport": {
+              "x": -51.94542065576354,
+              "y": 31.798064501787792,
+              "zoom": 0.512180181769464
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.512180181769464,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter5",
+            "viewport": {
+              "x": -57.6100690549664,
+              "y": 28.22714662836762,
+              "zoom": 0.5178920565669928
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.5178920565669928,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter6",
+            "viewport": {
+              "x": -51.94542065576354,
+              "y": 31.798064501787792,
+              "zoom": 0.512180181769464
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.512180181769464,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter7",
+            "viewport": {
+              "x": -57.6100690549664,
+              "y": 28.22714662836762,
+              "zoom": 0.5178920565669928
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.5178920565669928,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter8",
+            "viewport": {
+              "x": -51.94542065576354,
+              "y": 31.798064501787792,
+              "zoom": 0.512180181769464
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.512180181769464,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter9",
+            "viewport": {
+              "x": -57.6100690549664,
+              "y": 28.22714662836762,
+              "zoom": 0.5178920565669928
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.5178920565669928,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter10",
+            "viewport": {
+              "x": -51.94542065576354,
+              "y": 31.798064501787792,
+              "zoom": 0.512180181769464
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.512180181769464,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter11",
+            "viewport": {
+              "x": -57.6100690549664,
+              "y": 28.22714662836762,
+              "zoom": 0.5178920565669928
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.5178920565669928,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          },
+          {
+            "label": "jitter12",
+            "viewport": {
+              "x": -51.94542065576354,
+              "y": 31.798064501787792,
+              "zoom": 0.512180181769464
+            },
+            "renderer": "webgl",
+            "semantic": {
+              "enabled": true,
+              "suspended": null,
+              "mode": "auto",
+              "lod": "symbol",
+              "applied": "symbol",
+              "source": "webgl",
+              "zoom": 0.512180181769464,
+              "transitions": 0,
+              "appliedChanges": 1,
+              "ignoredZooms": 1,
+              "lastPublishMs": 0,
+              "lastChangeAt": 6060.800000190735,
+              "recent": [
+                {
+                  "via": "attach",
+                  "source": "webgl",
+                  "zoom": 0.42182699692780334,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.5178920565669928,
+                  "lod": "symbol"
+                },
+                {
+                  "via": "zoom",
+                  "source": "webgl",
+                  "zoom": 0.512180181769464,
+                  "lod": "symbol"
+                }
+              ],
+              "policy": "adaptive",
+              "reference": {
+                "width": 2366,
+                "height": 2800,
+                "viewportWidth": 703,
+                "viewportHeight": 784
+              },
+              "adaptive": {
+                "fitZoom": 0.224,
+                "thresholds": {
+                  "folderEnter": 0.2276,
+                  "folderExit": 0.29588,
+                  "fileEnter": 0.4552,
+                  "fileExit": 0.569,
+                  "detailExit": 1.4,
+                  "detailEnter": 1.6
+                }
+              },
+              "attribute": "symbol"
+            },
+            "projection": {
+              "analyzed": {
+                "nodes": 18,
+                "edges": 42,
+                "distinctEdges": 42,
+                "resolvedDuplicates": 0
+              },
+              "display": {
+                "nodes": 12,
+                "edges": 30,
+                "codeNodes": 2
+              }
+            },
+            "pane": {
+              "w": 703,
+              "h": 784
+            }
+          }
+        ]
+      }
+    },
+    "screenshots": [
+      "C:\\dev\\p13\\p18h-live-interactions-1\\adaptive-fit.png",
+      "C:\\dev\\p13\\p18h-live-interactions-1\\adaptive-band-start.png"
+    ],
+    "interactions": {
+      "inspector": {
+        "before": {
+          "semantic": {
+            "enabled": true,
+            "suspended": null,
+            "mode": "auto",
+            "lod": "symbol",
+            "applied": "symbol",
+            "source": "webgl",
+            "zoom": 0.512180181769464,
+            "transitions": 0,
+            "appliedChanges": 1,
+            "ignoredZooms": 1,
+            "lastPublishMs": 0,
+            "lastChangeAt": 6060.800000190735,
+            "recent": [
+              {
+                "via": "attach",
+                "source": "webgl",
+                "zoom": 0.42182699692780334,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              }
+            ],
+            "policy": "adaptive",
+            "reference": {
+              "width": 2366,
+              "height": 2800,
+              "viewportWidth": 703,
+              "viewportHeight": 784
+            },
+            "adaptive": {
+              "fitZoom": 0.224,
+              "thresholds": {
+                "folderEnter": 0.2276,
+                "folderExit": 0.29588,
+                "fileEnter": 0.4552,
+                "fileExit": 0.569,
+                "detailExit": 1.4,
+                "detailEnter": 1.6
+              }
+            },
+            "attribute": "symbol"
+          },
+          "projection": {
+            "analyzed": {
+              "nodes": 18,
+              "edges": 42,
+              "distinctEdges": 42,
+              "resolvedDuplicates": 0
+            },
+            "display": {
+              "nodes": 12,
+              "edges": 30,
+              "codeNodes": 2
+            }
+          },
+          "pane": {
+            "w": 703,
+            "h": 784
+          }
+        },
+        "after": {
+          "semantic": {
+            "enabled": true,
+            "suspended": null,
+            "mode": "auto",
+            "lod": "symbol",
+            "applied": "symbol",
+            "source": "webgl",
+            "zoom": 0.512180181769464,
+            "transitions": 0,
+            "appliedChanges": 1,
+            "ignoredZooms": 1,
+            "lastPublishMs": 0,
+            "lastChangeAt": 6060.800000190735,
+            "recent": [
+              {
+                "via": "attach",
+                "source": "webgl",
+                "zoom": 0.42182699692780334,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              }
+            ],
+            "policy": "adaptive",
+            "reference": {
+              "width": 2366,
+              "height": 2800,
+              "viewportWidth": 703,
+              "viewportHeight": 784
+            },
+            "adaptive": {
+              "fitZoom": 0.224,
+              "thresholds": {
+                "folderEnter": 0.2276,
+                "folderExit": 0.29588,
+                "fileEnter": 0.4552,
+                "fileExit": 0.569,
+                "detailExit": 1.4,
+                "detailEnter": 1.6
+              }
+            },
+            "attribute": "symbol"
+          },
+          "projection": {
+            "analyzed": {
+              "nodes": 18,
+              "edges": 42,
+              "distinctEdges": 42,
+              "resolvedDuplicates": 0
+            },
+            "display": {
+              "nodes": 12,
+              "edges": 30,
+              "codeNodes": 2
+            }
+          },
+          "pane": {
+            "w": 365,
+            "h": 784
+          }
+        },
+        "canvas": {
+          "renderer": "webgl",
+          "ready": true,
+          "nodes": 12,
+          "collapsed": 7,
+          "badges": 6,
+          "viewport": {
+            "x": -51.94542065576354,
+            "y": 31.798064501787792,
+            "zoom": 0.512180181769464
+          },
+          "frames": 73,
+          "visibleNodes": 9,
+          "drawCalls": 17,
+          "stats": {
+            "renderer": "webgl",
+            "rendererType": 1,
+            "webglVersion": 2,
+            "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "frames": 73,
+            "lastFrameMs": 0.7999999523162842,
+            "lastDrawCalls": 17,
+            "buildMs": {
+              "vnodes": 33.200000047683716,
+              "nodes": 6.199999809265137,
+              "edges": 17.300000190734863,
+              "labels": 0,
+              "total": 57.200000047683716
+            },
+            "firstFrameAt": 6120.800000190735,
+            "setDataAt": 6003.100000143051,
+            "init": {
+              "createdAt": 5981.200000047684,
+              "rendererMs": 11.300000190734863,
+              "warmRenderer": true,
+              "setupMs": 0.7999999523162842,
+              "readyAt": 5993.600000143051,
+              "firstSetData": {
+                "at": 6003.100000143051,
+                "vnodesMs": 33.200000047683716,
+                "nodesMs": 6.199999809265137,
+                "edgesMs": 17.300000190734863,
+                "totalMs": 57.200000047683716
+              },
+              "firstFrame": {
+                "at": 6120.800000190735,
+                "prepMs": 11.399999856948853,
+                "renderMs": 48.10000014305115,
+                "totalMs": 59.5,
+                "atlasPaints": 17,
+                "atlasPaintMs": 10,
+                "atlasUploads": 2,
+                "atlasResolution": 1
+              },
+              "firstFramePresentedAt": 6125.200000047684
+            },
+            "nodes": 12,
+            "edges": 30,
+            "visibleNodes": 9,
+            "atlas": {
+              "resolution": 1,
+              "pages": 1,
+              "bytes": 4194304,
+              "entries": 12,
+              "paints": 12,
+              "paintMs": 10,
+              "uploads": 1
+            },
+            "uiAtlas": {
+              "resolution": 1,
+              "pages": 1,
+              "bytes": 4194304,
+              "entries": 5
+            },
+            "edgeVertices": 138,
+            "edgeWork": {
+              "setData": 1,
+              "rebuilds": 1,
+              "graphics": 0,
+              "contexts": 0,
+              "dashSegments": 0,
+              "created": 0,
+              "removedWithoutDestroy": 0,
+              "disposed": 0,
+              "routesBuilt": 30,
+              "routesReused": 0,
+              "labelRefreshes": 2,
+              "mesh": {
+                "meshes": 3,
+                "vertexBytes": 126984,
+                "indexBytes": 27864,
+                "vertices": 2442,
+                "indices": 6966,
+                "created": 3,
+                "disposed": 0,
+                "chunkUpdates": 3,
+                "chunkInPlace": 0,
+                "visible": 30
+              },
+              "labelsReused": 6
+            },
+            "motion": {
+              "dash": false,
+              "markers": 0
+            },
+            "contextLost": 0,
+            "lowDetail": false,
+            "viewport": {
+              "x": -51.94542065576354,
+              "y": 31.798064501787792,
+              "zoom": 0.512180181769464
+            },
+            "collapsed": 7,
+            "semantic": {
+              "applied": "symbol",
+              "changes": 1,
+              "nodeRebuilds": 1
+            },
+            "transitions": {
+              "started": 0,
+              "interrupted": 0,
+              "completed": 0,
+              "frames": 0,
+              "active": null,
+              "last": null,
+              "rebuildMs": 0,
+              "rebuildMaxMs": 0,
+              "stepMs": 0,
+              "breakdown": {
+                "rebuilds": 0,
+                "edges": 0,
+                "routesBuilt": 0,
+                "routesReused": 0,
+                "anchorMs": 0,
+                "routeMs": 0,
+                "tessellateMs": 0,
+                "meshMs": 0,
+                "otherMs": 0,
+                "chunkInPlace": 0,
+                "chunkRebuilt": 0
+              },
+              "refines": 0,
+              "refineMs": 0,
+              "refineMaxMs": 0
+            },
+            "swap": {
+              "count": 0,
+              "last": null,
+              "maxRebuildMs": 0,
+              "maxRenderMs": 0,
+              "maxFrameMs": 0
+            },
+            "edgeHit": {
+              "syncs": 1,
+              "setCalls": 30,
+              "lastSyncMs": 1,
+              "maxSyncMs": 1,
+              "totalSyncMs": 1,
+              "edges": 30,
+              "segments": 966,
+              "queries": 1,
+              "maxSliceMs": 0.9000000953674316,
+              "lastSlices": 1
+            },
+            "labelPlacement": {
+              "count": 6,
+              "ms": 0.2999999523162842,
+              "passes": 2
+            }
+          }
+        }
+      },
+      "filter": {
+        "before": {
+          "semantic": {
+            "enabled": true,
+            "suspended": null,
+            "mode": "auto",
+            "lod": "symbol",
+            "applied": "symbol",
+            "source": "webgl",
+            "zoom": 0.512180181769464,
+            "transitions": 0,
+            "appliedChanges": 1,
+            "ignoredZooms": 1,
+            "lastPublishMs": 0,
+            "lastChangeAt": 6060.800000190735,
+            "recent": [
+              {
+                "via": "attach",
+                "source": "webgl",
+                "zoom": 0.42182699692780334,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              }
+            ],
+            "policy": "adaptive",
+            "reference": {
+              "width": 2366,
+              "height": 2800,
+              "viewportWidth": 703,
+              "viewportHeight": 784
+            },
+            "adaptive": {
+              "fitZoom": 0.224,
+              "thresholds": {
+                "folderEnter": 0.2276,
+                "folderExit": 0.29588,
+                "fileEnter": 0.4552,
+                "fileExit": 0.569,
+                "detailExit": 1.4,
+                "detailEnter": 1.6
+              }
+            },
+            "attribute": "symbol"
+          },
+          "projection": {
+            "analyzed": {
+              "nodes": 18,
+              "edges": 42,
+              "distinctEdges": 42,
+              "resolvedDuplicates": 0
+            },
+            "display": {
+              "nodes": 12,
+              "edges": 30,
+              "codeNodes": 2
+            }
+          },
+          "pane": {
+            "w": 365,
+            "h": 784
+          }
+        },
+        "after": {
+          "semantic": {
+            "enabled": true,
+            "suspended": null,
+            "mode": "auto",
+            "lod": "file",
+            "applied": "file",
+            "source": "webgl",
+            "zoom": 0.4252539792546638,
+            "transitions": 1,
+            "appliedChanges": 2,
+            "ignoredZooms": 1,
+            "lastPublishMs": 0,
+            "lastChangeAt": 13507.700000047684,
+            "recent": [
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512190198831789,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5121708633109755,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5119223968186197,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5109634845666744,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5088484389402899,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5051071222719831,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.49919078631842934,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.490652842053557,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.47917116739918786,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4641966425688679,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4452654170592264,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              }
+            ],
+            "policy": "adaptive",
+            "reference": {
+              "width": 872,
+              "height": 732,
+              "viewportWidth": 365,
+              "viewportHeight": 784
+            },
+            "adaptive": {
+              "fitZoom": 0.3348623853211009,
+              "thresholds": {
+                "folderEnter": 0.21651376146788992,
+                "folderExit": 0.2814678899082569,
+                "fileEnter": 0.43302752293577984,
+                "fileExit": 0.5412844036697247,
+                "detailExit": 1.4,
+                "detailEnter": 1.6
+              }
+            },
+            "attribute": "file"
+          },
+          "projection": {
+            "analyzed": {
+              "nodes": 5,
+              "edges": 9,
+              "distinctEdges": 9,
+              "resolvedDuplicates": 0
+            },
+            "display": {
+              "nodes": 3,
+              "edges": 0,
+              "codeNodes": 0
+            }
+          },
+          "pane": {
+            "w": 365,
+            "h": 784
+          }
+        },
+        "canvas": {
+          "renderer": "webgl",
+          "ready": true,
+          "nodes": 3,
+          "collapsed": 1,
+          "badges": 0,
+          "viewport": {
+            "x": -7.0545358398740845,
+            "y": 172.0709543135621,
+            "zoom": 0.4252539792546638
+          },
+          "frames": 119,
+          "visibleNodes": 3,
+          "drawCalls": 6,
+          "stats": {
+            "renderer": "webgl",
+            "rendererType": 1,
+            "webglVersion": 2,
+            "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "frames": 119,
+            "lastFrameMs": 0.2999999523162842,
+            "lastDrawCalls": 6,
+            "buildMs": {
+              "vnodes": 2.4000000953674316,
+              "nodes": 0.6999998092651367,
+              "edges": 0.09999990463256836,
+              "labels": 0,
+              "total": 5.5
+            },
+            "firstFrameAt": 6120.800000190735,
+            "setDataAt": 13511.200000047684,
+            "init": {
+              "createdAt": 5981.200000047684,
+              "rendererMs": 11.300000190734863,
+              "warmRenderer": true,
+              "setupMs": 0.7999999523162842,
+              "readyAt": 5993.600000143051,
+              "firstSetData": {
+                "at": 6003.100000143051,
+                "vnodesMs": 33.200000047683716,
+                "nodesMs": 6.199999809265137,
+                "edgesMs": 17.300000190734863,
+                "totalMs": 57.200000047683716
+              },
+              "firstFrame": {
+                "at": 6120.800000190735,
+                "prepMs": 11.399999856948853,
+                "renderMs": 48.10000014305115,
+                "totalMs": 59.5,
+                "atlasPaints": 17,
+                "atlasPaintMs": 10,
+                "atlasUploads": 2,
+                "atlasResolution": 1
+              },
+              "firstFramePresentedAt": 6125.200000047684
+            },
+            "nodes": 3,
+            "edges": 0,
+            "visibleNodes": 3,
+            "atlas": {
+              "resolution": 1,
+              "pages": 1,
+              "bytes": 4194304,
+              "entries": 18,
+              "paints": 18,
+              "paintMs": 11,
+              "uploads": 4
+            },
+            "uiAtlas": {
+              "resolution": 1,
+              "pages": 1,
+              "bytes": 4194304,
+              "entries": 5
+            },
+            "edgeVertices": 0,
+            "edgeWork": {
+              "setData": 3,
+              "rebuilds": 34,
+              "graphics": 0,
+              "contexts": 0,
+              "dashSegments": 0,
+              "created": 0,
+              "removedWithoutDestroy": 0,
+              "disposed": 0,
+              "routesBuilt": 44,
+              "routesReused": 265,
+              "labelRefreshes": 4,
+              "mesh": {
+                "meshes": 0,
+                "vertexBytes": 0,
+                "indexBytes": 0,
+                "vertices": 0,
+                "indices": 0,
+                "created": 3,
+                "disposed": 3,
+                "chunkUpdates": 7,
+                "chunkInPlace": 0,
+                "visible": 0
+              },
+              "labelsReused": 6
+            },
+            "motion": {
+              "dash": false,
+              "markers": 0
+            },
+            "contextLost": 0,
+            "lowDetail": false,
+            "viewport": {
+              "x": -7.0545358398740845,
+              "y": 172.0709543135621,
+              "zoom": 0.4252539792546638
+            },
+            "collapsed": 1,
+            "semantic": {
+              "applied": "file",
+              "changes": 2,
+              "nodeRebuilds": 3
+            },
+            "transitions": {
+              "started": 1,
+              "interrupted": 0,
+              "completed": 1,
+              "frames": 30,
+              "active": null,
+              "last": {
+                "startedAt": 13514.900000095367,
+                "kind": "level",
+                "duration": 240,
+                "plans": 5,
+                "entering": 0,
+                "exiting": 2,
+                "edgesEntering": 0,
+                "edgesExiting": 9
+              },
+              "rebuildMs": 6.799999713897705,
+              "rebuildMaxMs": 0.40000009536743164,
+              "stepMs": 14.90000033378601,
+              "breakdown": {
+                "rebuilds": 30,
+                "edges": 270,
+                "routesBuilt": 9,
+                "routesReused": 261,
+                "anchorMs": 1.3000001907348633,
+                "routeMs": 0,
+                "tessellateMs": 0.7000000476837158,
+                "meshMs": 2.1999990940093994,
+                "otherMs": 3.8000001907348633,
+                "chunkInPlace": 0,
+                "chunkRebuilt": 2
+              },
+              "refines": 1,
+              "refineMs": 0.09999990463256836,
+              "refineMaxMs": 0.09999990463256836
+            },
+            "swap": {
+              "count": 0,
+              "last": null,
+              "maxRebuildMs": 0,
+              "maxRenderMs": 0,
+              "maxFrameMs": 0
+            },
+            "edgeHit": {
+              "syncs": 4,
+              "setCalls": 35,
+              "lastSyncMs": 0,
+              "maxSyncMs": 1,
+              "totalSyncMs": 1.6999998092651367,
+              "edges": 0,
+              "segments": 0,
+              "queries": 1,
+              "maxSliceMs": 0.9000000953674316,
+              "lastSlices": 1
+            },
+            "labelPlacement": {
+              "count": 6,
+              "ms": 0.2999999523162842,
+              "passes": 2
+            }
+          }
+        }
+      },
+      "reactflow": {
+        "before": {
+          "semantic": {
+            "enabled": true,
+            "suspended": null,
+            "mode": "auto",
+            "lod": "file",
+            "applied": "file",
+            "source": "webgl",
+            "zoom": 0.4252539792546638,
+            "transitions": 1,
+            "appliedChanges": 2,
+            "ignoredZooms": 1,
+            "lastPublishMs": 0,
+            "lastChangeAt": 13507.700000047684,
+            "recent": [
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512190198831789,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5121708633109755,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5119223968186197,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5109634845666744,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5088484389402899,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5051071222719831,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.49919078631842934,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.490652842053557,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.47917116739918786,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4641966425688679,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4452654170592264,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              }
+            ],
+            "policy": "adaptive",
+            "reference": {
+              "width": 872,
+              "height": 732,
+              "viewportWidth": 365,
+              "viewportHeight": 784
+            },
+            "adaptive": {
+              "fitZoom": 0.3348623853211009,
+              "thresholds": {
+                "folderEnter": 0.21651376146788992,
+                "folderExit": 0.2814678899082569,
+                "fileEnter": 0.43302752293577984,
+                "fileExit": 0.5412844036697247,
+                "detailExit": 1.4,
+                "detailEnter": 1.6
+              }
+            },
+            "attribute": "file"
+          },
+          "projection": {
+            "analyzed": {
+              "nodes": 5,
+              "edges": 9,
+              "distinctEdges": 9,
+              "resolvedDuplicates": 0
+            },
+            "display": {
+              "nodes": 3,
+              "edges": 0,
+              "codeNodes": 0
+            }
+          },
+          "pane": {
+            "w": 365,
+            "h": 784
+          }
+        },
+        "after": {
+          "semantic": {
+            "enabled": true,
+            "suspended": null,
+            "mode": "auto",
+            "lod": "file",
+            "applied": "file",
+            "source": "reactflow",
+            "zoom": 0.4252539792546638,
+            "transitions": 1,
+            "appliedChanges": 2,
+            "ignoredZooms": 2,
+            "lastPublishMs": 0,
+            "lastChangeAt": 13507.700000047684,
+            "recent": [
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512190198831789,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5121708633109755,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5119223968186197,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5109634845666744,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5088484389402899,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5051071222719831,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.49919078631842934,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.490652842053557,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.47917116739918786,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4641966425688679,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4452654170592264,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              },
+              {
+                "via": "attach",
+                "source": "reactflow",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              },
+              {
+                "via": "zoom",
+                "source": "reactflow",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              }
+            ],
+            "policy": "adaptive",
+            "reference": {
+              "width": 872,
+              "height": 732,
+              "viewportWidth": 365,
+              "viewportHeight": 784
+            },
+            "adaptive": {
+              "fitZoom": 0.3348623853211009,
+              "thresholds": {
+                "folderEnter": 0.21651376146788992,
+                "folderExit": 0.2814678899082569,
+                "fileEnter": 0.43302752293577984,
+                "fileExit": 0.5412844036697247,
+                "detailExit": 1.4,
+                "detailEnter": 1.6
+              }
+            },
+            "attribute": "file"
+          },
+          "projection": {
+            "analyzed": {
+              "nodes": 5,
+              "edges": 9,
+              "distinctEdges": 9,
+              "resolvedDuplicates": 0
+            },
+            "display": {
+              "nodes": 3,
+              "edges": 0,
+              "codeNodes": 0
+            }
+          },
+          "pane": {
+            "w": 365,
+            "h": 784
+          }
+        },
+        "canvas": {
+          "renderer": "reactflow",
+          "ready": true,
+          "nodes": 3,
+          "collapsed": 1,
+          "badges": 0,
+          "domEdges": 0,
+          "domElements": 90,
+          "viewport": {
+            "x": -7.05454,
+            "y": 172.071,
+            "zoom": 0.425254
+          }
+        }
+      },
+      "webgl-return": {
+        "before": {
+          "semantic": {
+            "enabled": true,
+            "suspended": null,
+            "mode": "auto",
+            "lod": "file",
+            "applied": "file",
+            "source": "reactflow",
+            "zoom": 0.4252539792546638,
+            "transitions": 1,
+            "appliedChanges": 2,
+            "ignoredZooms": 2,
+            "lastPublishMs": 0,
+            "lastChangeAt": 13507.700000047684,
+            "recent": [
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512190198831789,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5121708633109755,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5119223968186197,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5109634845666744,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5088484389402899,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5051071222719831,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.49919078631842934,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.490652842053557,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.47917116739918786,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4641966425688679,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4452654170592264,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              },
+              {
+                "via": "attach",
+                "source": "reactflow",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              },
+              {
+                "via": "zoom",
+                "source": "reactflow",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              }
+            ],
+            "policy": "adaptive",
+            "reference": {
+              "width": 872,
+              "height": 732,
+              "viewportWidth": 365,
+              "viewportHeight": 784
+            },
+            "adaptive": {
+              "fitZoom": 0.3348623853211009,
+              "thresholds": {
+                "folderEnter": 0.21651376146788992,
+                "folderExit": 0.2814678899082569,
+                "fileEnter": 0.43302752293577984,
+                "fileExit": 0.5412844036697247,
+                "detailExit": 1.4,
+                "detailEnter": 1.6
+              }
+            },
+            "attribute": "file"
+          },
+          "projection": {
+            "analyzed": {
+              "nodes": 5,
+              "edges": 9,
+              "distinctEdges": 9,
+              "resolvedDuplicates": 0
+            },
+            "display": {
+              "nodes": 3,
+              "edges": 0,
+              "codeNodes": 0
+            }
+          },
+          "pane": {
+            "w": 365,
+            "h": 784
+          }
+        },
+        "after": {
+          "semantic": {
+            "enabled": true,
+            "suspended": null,
+            "mode": "auto",
+            "lod": "file",
+            "applied": "file",
+            "source": "webgl",
+            "zoom": 0.4252539792546638,
+            "transitions": 1,
+            "appliedChanges": 2,
+            "ignoredZooms": 3,
+            "lastPublishMs": 0,
+            "lastChangeAt": 13507.700000047684,
+            "recent": [
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5178920565669928,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512180181769464,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.512190198831789,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5121708633109755,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5119223968186197,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5109634845666744,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5088484389402899,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.5051071222719831,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.49919078631842934,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.490652842053557,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.47917116739918786,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4641966425688679,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4452654170592264,
+                "lod": "symbol"
+              },
+              {
+                "via": "zoom",
+                "source": "webgl",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              },
+              {
+                "via": "attach",
+                "source": "reactflow",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              },
+              {
+                "via": "zoom",
+                "source": "reactflow",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              },
+              {
+                "via": "attach",
+                "source": "webgl",
+                "zoom": 0.4252539792546638,
+                "lod": "file"
+              }
+            ],
+            "policy": "adaptive",
+            "reference": {
+              "width": 872,
+              "height": 732,
+              "viewportWidth": 365,
+              "viewportHeight": 784
+            },
+            "adaptive": {
+              "fitZoom": 0.3348623853211009,
+              "thresholds": {
+                "folderEnter": 0.21651376146788992,
+                "folderExit": 0.2814678899082569,
+                "fileEnter": 0.43302752293577984,
+                "fileExit": 0.5412844036697247,
+                "detailExit": 1.4,
+                "detailEnter": 1.6
+              }
+            },
+            "attribute": "file"
+          },
+          "projection": {
+            "analyzed": {
+              "nodes": 5,
+              "edges": 9,
+              "distinctEdges": 9,
+              "resolvedDuplicates": 0
+            },
+            "display": {
+              "nodes": 3,
+              "edges": 0,
+              "codeNodes": 0
+            }
+          },
+          "pane": {
+            "w": 365,
+            "h": 784
+          }
+        },
+        "canvas": {
+          "renderer": "webgl",
+          "ready": true,
+          "nodes": 3,
+          "collapsed": 1,
+          "badges": 0,
+          "viewport": {
+            "x": -7.0545358398740845,
+            "y": 172.0709543135621,
+            "zoom": 0.4252539792546638
+          },
+          "frames": 6,
+          "visibleNodes": 3,
+          "drawCalls": 6,
+          "stats": {
+            "renderer": "webgl",
+            "rendererType": 1,
+            "webglVersion": 2,
+            "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "frames": 6,
+            "lastFrameMs": 0.20000004768371582,
+            "lastDrawCalls": 6,
+            "buildMs": {
+              "vnodes": 3.1000001430511475,
+              "nodes": 1.5999999046325684,
+              "edges": 0.40000009536743164,
+              "labels": 0,
+              "total": 5.1000001430511475
+            },
+            "firstFrameAt": 15881,
+            "setDataAt": 15811.5,
+            "init": {
+              "createdAt": 15676.300000190735,
+              "rendererMs": 132,
+              "warmRenderer": false,
+              "setupMs": 0.40000009536743164,
+              "readyAt": 15808.800000190735,
+              "firstSetData": {
+                "at": 15811.5,
+                "vnodesMs": 3.1000001430511475,
+                "nodesMs": 1.5999999046325684,
+                "edgesMs": 0.40000009536743164,
+                "totalMs": 5.1000001430511475
+              },
+              "firstFrame": {
+                "at": 15881,
+                "prepMs": 0.6999998092651367,
+                "renderMs": 63,
+                "totalMs": 63.69999980926514,
+                "atlasPaints": 3,
+                "atlasPaintMs": 1,
+                "atlasUploads": 1,
+                "atlasResolution": 1
+              },
+              "firstFramePresentedAt": 15883.800000190735
+            },
+            "nodes": 3,
+            "edges": 0,
+            "visibleNodes": 3,
+            "atlas": {
+              "resolution": 1,
+              "pages": 1,
+              "bytes": 4194304,
+              "entries": 3,
+              "paints": 3,
+              "paintMs": 1,
+              "uploads": 1
+            },
+            "uiAtlas": {
+              "resolution": 1,
+              "pages": 0,
+              "bytes": 0,
+              "entries": 0
+            },
+            "edgeVertices": 0,
+            "edgeWork": {
+              "setData": 1,
+              "rebuilds": 1,
+              "graphics": 0,
+              "contexts": 0,
+              "dashSegments": 0,
+              "created": 0,
+              "removedWithoutDestroy": 0,
+              "disposed": 0,
+              "routesBuilt": 0,
+              "routesReused": 0,
+              "labelRefreshes": 1,
+              "mesh": {
+                "meshes": 0,
+                "vertexBytes": 0,
+                "indexBytes": 0,
+                "vertices": 0,
+                "indices": 0,
+                "created": 0,
+                "disposed": 0,
+                "chunkUpdates": 0,
+                "chunkInPlace": 0,
+                "visible": 0
+              },
+              "labelsReused": 0
+            },
+            "motion": {
+              "dash": false,
+              "markers": 0
+            },
+            "contextLost": 0,
+            "lowDetail": false,
+            "viewport": {
+              "x": -7.0545358398740845,
+              "y": 172.0709543135621,
+              "zoom": 0.4252539792546638
+            },
+            "collapsed": 1,
+            "semantic": {
+              "applied": "file",
+              "changes": 1,
+              "nodeRebuilds": 1
+            },
+            "transitions": {
+              "started": 0,
+              "interrupted": 0,
+              "completed": 0,
+              "frames": 0,
+              "active": null,
+              "last": null,
+              "rebuildMs": 0,
+              "rebuildMaxMs": 0,
+              "stepMs": 0,
+              "breakdown": {
+                "rebuilds": 0,
+                "edges": 0,
+                "routesBuilt": 0,
+                "routesReused": 0,
+                "anchorMs": 0,
+                "routeMs": 0,
+                "tessellateMs": 0,
+                "meshMs": 0,
+                "otherMs": 0,
+                "chunkInPlace": 0,
+                "chunkRebuilt": 0
+              },
+              "refines": 0,
+              "refineMs": 0,
+              "refineMaxMs": 0
+            },
+            "swap": {
+              "count": 0,
+              "last": null,
+              "maxRebuildMs": 0,
+              "maxRenderMs": 0,
+              "maxFrameMs": 0
+            },
+            "edgeHit": {
+              "syncs": 1,
+              "setCalls": 0,
+              "lastSyncMs": 0.20000004768371582,
+              "maxSyncMs": 0.20000004768371582,
+              "totalSyncMs": 0.20000004768371582,
+              "edges": 0,
+              "segments": 0,
+              "queries": 0,
+              "maxSliceMs": 0,
+              "lastSlices": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "ok": true,
+  "minFreeMiB": 515
+}

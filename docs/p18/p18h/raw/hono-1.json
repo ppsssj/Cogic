@@ -1,0 +1,18 @@
+{
+  "mode": "p18h",
+  "renderer": "webgl",
+  "depth": "2",
+  "file": "src/context.ts",
+  "workspace": "C:\\dev\\p11\\projects\\hono",
+  "runs": [],
+  "p18h": {
+    "runs": {},
+    "screenshots": []
+  },
+  "memoryGuard": {
+    "freeMiB": 493,
+    "thresholdMiB": 500
+  },
+  "error": "Error: memory guard fired\n    at generate (file:///C:/dev/p13/p17-semantic-zoom/e2e/webgl-compare/run.mjs:672:24)\n    at async verifyP18H (file:///C:/dev/p13/p17-semantic-zoom/e2e/webgl-compare/run.mjs:737:3)\n    at async file:///C:/dev/p13/p17-semantic-zoom/e2e/webgl-compare/run.mjs:7014:5",
+  "minFreeMiB": 493
+}

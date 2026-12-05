@@ -1,0 +1,438 @@
+{
+  "mode": "focus",
+  "renderer": "webgl",
+  "depth": "3",
+  "workspace": "fixture-650",
+  "runs": [],
+  "checks": {
+    "setup: Symbol level and all edges drawn": {
+      "ok": true,
+      "detail": {
+        "A": "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264",
+        "camera": {
+          "x": 67.92639061108534,
+          "y": 189.47229328290618,
+          "zoom": 0.7285169306370282
+        },
+        "drawnEdges": 130,
+        "webglEdges": 130,
+        "drawCalls": 12,
+        "badges": 112,
+        "meshVertexBytes": 540800
+      }
+    },
+    "1. node click: only its direct incoming and outgoing relations": {
+      "ok": true,
+      "detail": {
+        "visibleEdges": 18,
+        "drawnEdges": 130,
+        "drawCalls": 10,
+        "badges": 0,
+        "meshVertexBytes": 74672,
+        "setData": 1,
+        "nodeRebuilds": 1,
+        "routesBuilt": 148
+      }
+    },
+    "2. another node: the focus is replaced": {
+      "ok": false,
+      "error": "Error: no second card"
+    },
+    "3. Ctrl/Cmd click: multi-focus union; multi-selection kept": {
+      "ok": false,
+      "error": "TypeError: Cannot read properties of null (reading 'id')"
+    },
+    "4. Inspector: add a related node; selection, Inspector and camera kept": {
+      "ok": true,
+      "detail": {
+        "added": "external:c:/dev/p13/p18h-live-focus-1/workspace/src/f0/hub.ts:192",
+        "focus": [
+          "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264",
+          "external:c:/dev/p13/p18h-live-focus-1/workspace/src/f0/hub.ts:192"
+        ],
+        "visibleEdges": 18
+      }
+    },
+    "5. Inspector: focus one relation; ends emphasised, drawn distinctly": {
+      "ok": true,
+      "detail": {
+        "edge": "calls:function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264->external:c:/dev/p13/p18h-live-focus-1/workspace/src/f0/hub.ts:192@@@@",
+        "explicitDrawn": [
+          "calls:function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264->external:c:/dev/p13/p18h-live-focus-1/workspace/src/f0/hub.ts:192@@@@"
+        ],
+        "emphasised": [
+          "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264"
+        ]
+      }
+    },
+    "6. individual removal: the explicit relation and the Inspector node, from the focus bar": {
+      "ok": true,
+      "detail": {
+        "relationStillDrawn": true,
+        "focus": {
+          "nodes": [
+            "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264"
+          ],
+          "edges": []
+        }
+      }
+    },
+    "7. pan keeps the focus": {
+      "ok": true,
+      "detail": {
+        "focus": 1,
+        "setData": 0
+      }
+    },
+    "8. focus across Folder / File / Symbol / Detail": {
+      "ok": true,
+      "detail": {
+        "folder": {
+          "visibleEdges": 16,
+          "drawnEdges": 128,
+          "focusedMembers": 16,
+          "visibleMembers": 16,
+          "representatives": [
+            [
+              "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264",
+              "file:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:0"
+            ]
+          ]
+        },
+        "file": {
+          "visibleEdges": 16,
+          "drawnEdges": 128,
+          "focusedMembers": 16,
+          "visibleMembers": 16,
+          "representatives": [
+            [
+              "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264",
+              "file:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:0"
+            ]
+          ]
+        },
+        "detail": {
+          "visibleEdges": 18,
+          "drawnEdges": 130,
+          "focusedMembers": 18,
+          "visibleMembers": 18,
+          "representatives": [
+            [
+              "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264",
+              "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264"
+            ]
+          ]
+        },
+        "symbol": {
+          "visibleEdges": 18,
+          "drawnEdges": 130,
+          "focusedMembers": 18,
+          "visibleMembers": 18,
+          "representatives": [
+            [
+              "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264",
+              "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264"
+            ]
+          ]
+        }
+      }
+    },
+    "9. search and Inspector keep working; focus independent of search": {
+      "ok": true,
+      "detail": {
+        "focus": 1
+      }
+    },
+    "10. trace pauses the focus and restores it": {
+      "ok": true,
+      "detail": {
+        "during": {
+          "paused": true,
+          "bar": {
+            "nodes": 1,
+            "edges": 0,
+            "chips": [
+              "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264"
+            ],
+            "paused": true
+          }
+        },
+        "after": {
+          "nodes": [
+            "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264"
+          ],
+          "edges": []
+        }
+      }
+    },
+    "11. clear: Clear button, empty-canvas click and Esc restore every relation": {
+      "ok": false,
+      "error": "Error: empty canvas click: 130/130; Esc: 2/2"
+    },
+    "performance: 20 focus changes": {
+      "ok": true,
+      "detail": {
+        "changes": 21,
+        "toStableMs": {
+          "p50": 15,
+          "max": 21.2
+        },
+        "toCommitMs": {
+          "p50": 2.4,
+          "max": 6.2
+        },
+        "scopeMs": {
+          "p50": 0,
+          "max": 0.1
+        },
+        "setData": 21,
+        "nodeRebuilds": 21,
+        "routesBuilt": 0,
+        "routesReused": 42,
+        "atlas": {
+          "before": {
+            "resolution": 1,
+            "pages": 1,
+            "bytes": 4194304,
+            "entries": 3,
+            "paints": 3,
+            "paintMs": 3,
+            "uploads": 1
+          },
+          "after": {
+            "resolution": 2,
+            "pages": 1,
+            "bytes": 4194304,
+            "entries": 7,
+            "paints": 7,
+            "paintMs": 2,
+            "uploads": 3
+          }
+        },
+        "memory": {
+          "before": {
+            "heapMB": 20,
+            "renderersMB": 573,
+            "gpuMB": 134
+          },
+          "after": {
+            "heapMB": 18,
+            "renderersMB": 512,
+            "gpuMB": 126
+          },
+          "note": "no forced GC"
+        }
+      }
+    }
+  },
+  "focus": {
+    "changes": [
+      {
+        "toStableMs": 21.5,
+        "toCommitMs": 9.6,
+        "scopeMs": 0.3,
+        "visibleEdges": 18
+      },
+      {
+        "toStableMs": 13.9,
+        "toCommitMs": 6.7,
+        "scopeMs": 0.3,
+        "visibleEdges": 18
+      }
+    ],
+    "shots": [
+      {
+        "key": "1-all-edges",
+        "note": "No focus: every relation that passes the filters",
+        "file": "P17D1-1-all-edges.png",
+        "level": "symbol",
+        "mode": "symbol",
+        "viewport": {
+          "x": 67.92639061108534,
+          "y": 189.47229328290618,
+          "zoom": 0.7285169306370282
+        },
+        "focus": {
+          "nodes": [],
+          "edges": []
+        },
+        "visibleEdges": 130,
+        "drawnEdges": 130
+      },
+      {
+        "key": "2-single-focus",
+        "note": "Single focus: function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264",
+        "file": "P17D1-2-single-focus.png",
+        "level": "symbol",
+        "mode": "symbol",
+        "viewport": {
+          "x": -5.900000000000006,
+          "y": 58.400000000000034,
+          "zoom": 1.2
+        },
+        "focus": {
+          "nodes": [
+            "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264"
+          ],
+          "edges": []
+        },
+        "visibleEdges": 18,
+        "drawnEdges": 130
+      },
+      {
+        "key": "4-inspector-node-focus",
+        "note": "Inspector: external:c:/dev/p13/p18h-live-focus-1/workspace/src/f0/hub.ts:192 added to the focus",
+        "file": "P17D1-4-inspector-node-focus.png",
+        "level": "symbol",
+        "mode": "symbol",
+        "viewport": {
+          "x": 19.553571428571445,
+          "y": 263.0542041619798,
+          "zoom": 0.21384045744281965
+        },
+        "focus": {
+          "nodes": [
+            "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264",
+            "external:c:/dev/p13/p18h-live-focus-1/workspace/src/f0/hub.ts:192"
+          ],
+          "edges": []
+        },
+        "visibleEdges": 18,
+        "drawnEdges": 130
+      },
+      {
+        "key": "5-inspector-edge-focus",
+        "note": "Inspector: relation calls:function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264->external:c:/dev/p13/p18h-live-focus-1/workspace/src/f0/hub.ts:192@@@@ focused (its ends emphasised)",
+        "file": "P17D1-5-inspector-edge-focus.png",
+        "level": "symbol",
+        "mode": "symbol",
+        "viewport": {
+          "x": 19.553571428571445,
+          "y": 263.0542041619798,
+          "zoom": 0.21384045744281965
+        },
+        "focus": {
+          "nodes": [
+            "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264",
+            "external:c:/dev/p13/p18h-live-focus-1/workspace/src/f0/hub.ts:192"
+          ],
+          "edges": [
+            "calls:function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264->external:c:/dev/p13/p18h-live-focus-1/workspace/src/f0/hub.ts:192@@@@"
+          ]
+        },
+        "visibleEdges": 18,
+        "drawnEdges": 130
+      },
+      {
+        "key": "6-folder-level-focus",
+        "note": "Folder level with the focus (1 nodes)",
+        "file": "P17D1-6-folder-level-focus.png",
+        "level": "folder",
+        "mode": "folder",
+        "viewport": {
+          "x": -174.4588957630296,
+          "y": 169.57042088488942,
+          "zoom": 0.21384045744281965
+        },
+        "focus": {
+          "nodes": [
+            "function:c:/dev/p13/p18h-live-focus-1/workspace/src/main.ts:264"
+          ],
+          "edges": []
+        },
+        "visibleEdges": 16,
+        "drawnEdges": 128
+      },
+      {
+        "key": "7-after-clear",
+        "note": "After Clear: every relation again",
+        "file": "P17D1-7-after-clear.png",
+        "level": "symbol",
+        "mode": "symbol",
+        "viewport": {
+          "x": -180.44642857142856,
+          "y": 143.05420416197978,
+          "zoom": 0.21384045744281965
+        },
+        "focus": {
+          "nodes": [],
+          "edges": []
+        },
+        "visibleEdges": 130,
+        "drawnEdges": 130
+      }
+    ],
+    "memory": null,
+    "all": {
+      "drawnEdges": 130,
+      "webglEdges": 130,
+      "drawCalls": 12,
+      "badges": 112,
+      "meshVertexBytes": 540800
+    },
+    "single": {
+      "visibleEdges": 18,
+      "drawnEdges": 130,
+      "drawCalls": 10,
+      "badges": 0,
+      "meshVertexBytes": 74672,
+      "setData": 1,
+      "nodeRebuilds": 1,
+      "routesBuilt": 148
+    },
+    "perf": {
+      "changes": 21,
+      "toStableMs": {
+        "p50": 15,
+        "max": 21.2
+      },
+      "toCommitMs": {
+        "p50": 2.4,
+        "max": 6.2
+      },
+      "scopeMs": {
+        "p50": 0,
+        "max": 0.1
+      },
+      "setData": 21,
+      "nodeRebuilds": 21,
+      "routesBuilt": 0,
+      "routesReused": 42,
+      "atlas": {
+        "before": {
+          "resolution": 1,
+          "pages": 1,
+          "bytes": 4194304,
+          "entries": 3,
+          "paints": 3,
+          "paintMs": 3,
+          "uploads": 1
+        },
+        "after": {
+          "resolution": 2,
+          "pages": 1,
+          "bytes": 4194304,
+          "entries": 7,
+          "paints": 7,
+          "paintMs": 2,
+          "uploads": 3
+        }
+      },
+      "memory": {
+        "before": {
+          "heapMB": 20,
+          "renderersMB": 573,
+          "gpuMB": 134
+        },
+        "after": {
+          "heapMB": 18,
+          "renderersMB": 512,
+          "gpuMB": 126
+        },
+        "note": "no forced GC"
+      }
+    }
+  },
+  "ok": false,
+  "minFreeMiB": 729
+}
