@@ -44,6 +44,7 @@ export function AggregatePanel({
   onClose,
   onOpenSite,
   onSelectRelation,
+  onPreview,
   edgeFocus,
   edgeFocusAvailable = false,
   onToggleFocusEdge,
@@ -57,6 +58,7 @@ export function AggregatePanel({
   onOpenSite?: (site: JsxSite) => void;
   /** P18-E: select another drawn edge (a sibling between the same ends, or one under the pointer just as close) */
   onSelectRelation?: (id: string) => void;
+  onPreview?: (id: string | null) => void;
   edgeFocus?: { nodes: readonly string[]; edges: readonly string[] };
   edgeFocusAvailable?: boolean;
   onToggleFocusEdge?: (edgeId: string) => void;
@@ -80,6 +82,8 @@ export function AggregatePanel({
   const pairTotal = selection.members.length + siblings.reduce((n, r) => n + r.count, 0);
   const sitesKnown = selection.members.some((m) => (edgeById.get(m.id)?.jsx?.sites.length ?? 0) > 0);
 
+  useEffect(() => () => onPreview?.(null), [onPreview, selection.id]);
+
   // Bring the panel into view without scrolling any other ancestor.
   useEffect(() => {
     rootRef.current?.closest(".inspectorBody")?.scrollTo({ left: 0, top: 0 });
@@ -94,34 +98,20 @@ export function AggregatePanel({
         </button>
       </div>
       <div className="panelBody">
-        <div className="kvList">
-          <div className="kvRow">
-            <div className="kvKey mono">relation</div>
-            <div className="kvVal mono">{single ? selection.kind : `${selection.kind} ×${selection.members.length}`}</div>
-          </div>
-          <div className="kvRow">
-            <div className="kvKey mono">direction</div>
-            <div className="kvVal mono" data-direction>{`${from.name} ${KIND_MEANING[selection.kind] ?? selection.kind} ${to.name}`}</div>
-          </div>
-          <div className="kvRow">
-            <div className="kvKey mono">from {from.kind}</div>
-            <div className="kvVal mono">{from.name}</div>
-          </div>
-          <div className="kvRow">
-            <div className="kvKey mono">to {to.kind}</div>
-            <div className="kvVal mono">{to.name}</div>
-          </div>
+        <div className="inspectorRelationIdentity" data-direction={`${from.name} ${KIND_MEANING[selection.kind] ?? selection.kind} ${to.name}`}>
+          <span className="inspectorRelationKind">{selection.kind}{single ? "" : ` ×${selection.members.length}`}</span>
+          <div className="inspectorRelationPath"><span title={`${from.kind}: ${from.name}`}>{from.name}</span><span aria-label="to">→</span><span title={`${to.kind}: ${to.name}`}>{to.name}</span></div>
         </div>
         {overlapping.length ? (
           <div className="relationSection" data-overlapping>
             <div className="mutedText">{`Also under the pointer (${overlapping.length})`}</div>
-            {overlapping.map((r) => <RelationButton key={r.id} rel={r} onSelect={onSelectRelation} nodeById={nodeById} />)}
+            {overlapping.map((r) => <RelationButton key={r.id} rel={r} onSelect={onSelectRelation} onPreview={onPreview} nodeById={nodeById} />)}
           </div>
         ) : null}
         {siblings.length ? (
           <div className="relationSection" data-siblings>
             <div className="mutedText">{`Between these ends: ${pairTotal} relations in ${siblings.length + 1} kinds`}</div>
-            {siblings.map((r) => <RelationButton key={r.id} rel={r} onSelect={onSelectRelation} nodeById={nodeById} />)}
+            {siblings.map((r) => <RelationButton key={r.id} rel={r} onSelect={onSelectRelation} onPreview={onPreview} nodeById={nodeById} />)}
           </div>
         ) : null}
         <div className="mutedText relationSiteNote" data-site-note>
@@ -134,6 +124,10 @@ export function AggregatePanel({
             <li
               key={member.id}
               data-edge-id={member.id}
+              onMouseEnter={() => onPreview?.(member.id)}
+              onMouseLeave={() => onPreview?.(null)}
+              onFocus={() => onPreview?.(member.id)}
+              onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onPreview?.(null); }}
               className={[
                 "aggregateItem",
                 member.id === activeEdgeId ? "aggregateItem--active" : "",
@@ -215,10 +209,10 @@ function EndButton({
   );
 }
 
-function RelationButton({ rel, onSelect, nodeById }: { rel: RelationRef; onSelect?: (id: string) => void; nodeById: Map<string, GraphNode> }) {
+function RelationButton({ rel, onSelect, onPreview, nodeById }: { rel: RelationRef; onSelect?: (id: string) => void; onPreview?: (id: string | null) => void; nodeById: Map<string, GraphNode> }) {
   const a = endpointText(rel.source, nodeById.get(rel.source)).name, b = endpointText(rel.target, nodeById.get(rel.target)).name;
   return (
-    <button className="smallBtn relationRefBtn mono" type="button" disabled={!onSelect} data-relation-id={rel.id} onClick={() => onSelect?.(rel.id)} title={`${a} → ${b}`}>
+    <button className="smallBtn relationRefBtn mono" type="button" disabled={!onSelect} data-relation-id={rel.id} onMouseEnter={() => onPreview?.(rel.id)} onMouseLeave={() => onPreview?.(null)} onFocus={() => onPreview?.(rel.id)} onBlur={() => onPreview?.(null)} onClick={() => onSelect?.(rel.id)} title={`${a} → ${b}`}>
       {`${rel.kind} ×${rel.count} · ${a} → ${b}`}
     </button>
   );

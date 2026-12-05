@@ -1403,3 +1403,69 @@ body.vscode-light .inspector {
   gap: 4px;
   margin-top: 4px;
 }
+.inspectorAreas, .inspectorNodeAreas {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.inspectorAreaBtn, .inspectorNodeAreas button {
+  flex: 1 0 auto;
+  padding: 7px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--vscode-foreground);
+  background: transparent;
+  cursor: pointer;
+}
+.inspectorAreaBtn[aria-pressed="true"], .inspectorNodeAreas button[aria-pressed="true"] {
+  border-bottom-color: var(--vscode-focusBorder);
+  color: var(--vscode-foreground);
+  font-weight: 600;
+}
+.inspectorIdentity, .inspectorStructureRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.inspectorIdentityText { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.inspectorIdentityText strong, .inspectorIdentityText span, .inspectorStructureName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inspectorIdentityText span, .inspectorAnalysisContext { color: var(--vscode-descriptionForeground); font-size: 11px; }
+.inspectorStructure { display: grid; gap: 8px; padding: 8px 0; }
+.inspectorStructureRow { border-bottom: 1px solid var(--border); padding: 3px 0; }
+.inspectorStructureName { flex: 1; min-width: 0; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+.inspectorSignature { overflow-wrap: anywhere; color: var(--vscode-descriptionForeground); font-size: 11px; }
+.inspectorRelationSearch { display: grid; gap: 4px; margin-bottom: 8px; font-size: 11px; }
+.inspectorRelationSearch input, .inspectorRelationSearch select { width: 100%; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, var(--border)); padding: 5px; }
+.inspectorRelationIdentity { display: grid; gap: 6px; margin-bottom: 10px; }
+.inspectorRelationKind { color: var(--vscode-descriptionForeground); font-size: 11px; text-transform: uppercase; }
+.inspectorRelationPath { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
+.inspectorRelationPath > span:not([aria-label]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ .multiInspector { display: grid; gap: 14px; min-width: 0; width: 100%; }
+.multiInspector > .panel, .multiInspector .panelBody, .multiFlows, .multiFlowGroup { min-width: 0; }
+.multiInspector .panelBody { display: grid; gap: 8px; }
+.multiInspector .panelHeader { gap: 8px; }
+.multiInspector .panelHeaderTitleWrap { min-width: 0; }
+.multiInspector .inspectorRelationSearch { margin: 0; min-width: 0; }
+.multiNodes, .multiRelationList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.multiNodes li { padding: 5px 0; }
+.multiNodes li > svg { flex: 0 0 auto; }
+.multiRemove { flex: 0 0 auto; min-width: 24px; min-height: 24px; }
+.multiRelationTabs { padding: 0; overflow: visible; flex-wrap: wrap; }
+.multiRelationTabs button { flex: 1 1 auto; min-width: 0; padding: 6px 4px; font-size: 11px; }
+.multiCountNote { margin: 0; font-size: 11px; }
+.multiRelationList .selectedNodeEvidenceCard { padding: 0; }
+.multiRelation { display: grid; gap: 5px; width: 100%; min-width: 0; text-align: left; color: inherit; background: transparent; border: 0; padding: 9px; cursor: pointer; }
+.multiRelation:hover, .multiFlowMapping:hover { background: var(--ins-hover); }
+.multiRelationPath { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.multiRelationPath > span:first-child, .multiRelationPath > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.multiRelationPath > span:nth-child(2) { flex: 0 0 auto; }
+.multiFlows { display: grid; gap: 8px; }
+.multiFlowGroup { border: 1px solid var(--ins-line); border-radius: 6px; background: var(--ins-row); padding: 8px; }
+.multiFlowGroup summary { cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.multiFlowGroup summary .mutedText { margin-left: 8px; font-size: 11px; }
+.multiFlowCallee { font-weight: 600; }
+.multiFlowCaller { margin: 8px 0 0 8px; min-width: 0; }
+.multiFlowCallerName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--vscode-descriptionForeground); }
+.multiFlowMapping { display: block; width: 100%; min-width: 0; box-sizing: border-box; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; background: transparent; border: 0; border-radius: 4px; padding: 5px; cursor: pointer; font-family: monospace; }
+.multiFlowSections { gap: 10px; }
+.multiFlowSections > details > summary { cursor: pointer; padding: 4px 0; }
+.multiFlowSections > details[open] > summary { margin-bottom: 8px; }
+.inspector--bottom .inspectorPad > .multiInspector { flex: 0 0 clamp(280px, 24vw, 360px); overflow-y: auto; }

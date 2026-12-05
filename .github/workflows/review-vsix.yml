@@ -1,0 +1,54 @@
+﻿name: Review VSIX
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA to build (must be the selected ref HEAD)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify requested commit
+        env:
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+        run: |
+          test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+      - name: Package and verify VSIX
+        env:
+          COGIC_VSIX_OUT: ${{ runner.temp }}/review/cogic-p18i2-review.vsix
+        run: npm run package:vsix
+      - name: Record checksum and source commit
+        working-directory: ${{ runner.temp }}/review
+        run: |
+          sha256sum cogic-p18i2-review.vsix > SHA256SUMS
+          printf '%s\n' "$GITHUB_SHA" > COMMIT.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cogic-inspector-review-${{ github.sha }}
+          path: ${{ runner.temp }}/review/
+          retention-days: 7
+          if-no-files-found: error
