@@ -75,6 +75,12 @@ function placeOf(node: GraphNode, root: string) {
   return { file: rel, folder: i < 0 ? "." : rel.slice(0, i) };
 }
 
+/** Stable metric unit for a graph node, independent of its current visual representative. */
+export function architectureUnitForNode(node: GraphNode, root: string, level: Level): string | null {
+  const place = placeOf(node, root);
+  return !place ? null : level === "symbol" ? node.id : level === "file" ? place.file : place.folder;
+}
+
 /** External dependency key at file / folder level: the package (scoped name kept), or "lib" for other outside files. */
 function externalKey(node: GraphNode) {
   const f = norm(node.file);
@@ -142,9 +148,7 @@ export function analyzeLevel(input: ArchitectureInput, level: Level): LevelRepor
   const graph = resolveExternalDuplicates(input.graph).graph ?? input.graph;
   const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
   const unitOf = (n: GraphNode): string | null => {
-    const p = placeOf(n, rootPath);
-    if (!p) {return null;}
-    return level === "symbol" ? n.id : level === "file" ? p.file : p.folder;
+    return architectureUnitForNode(n, rootPath, level);
   };
   // units: every node inside the workspace (also those without relations)
   const unitIds = new Map<string, number>();
@@ -152,26 +156,27 @@ export function analyzeLevel(input: ArchitectureInput, level: Level): LevelRepor
   const addUnit = (u: string) => { let i = unitIds.get(u); if (i === undefined) { i = names.length; unitIds.set(u, i); names.push(u); } return i; };
   for (const n of [...graph.nodes].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) { const u = unitOf(n); if (u !== null) {addUnit(u);} }
   const analyzedFiles = new Set(graph.nodes.filter((node) => node.kind === "file").map((node) => comparable(node.file)));
-  const fileUses = level !== "symbol" && policy.includeFileValueUses ? graph.fileValueUses ?? [] : [];
+  const allFileUses = level !== "symbol" ? graph.fileValueUses ?? [] : [];
+  const fileUses = policy.includeFileValueUses ? allFileUses : [];
   const fileUnit = (file: string) => {
     const p = placeOf({ file } as GraphNode, rootPath);
     return p ? (level === "file" ? p.file : p.folder) : null;
   };
-  for (const use of fileUses) { const a = fileUnit(use.source), b = fileUnit(use.target); if (a) {addUnit(a);} if (b) {addUnit(b);} }
+  for (const use of allFileUses) { const a = fileUnit(use.source), b = fileUnit(use.target); if (a) {addUnit(a);} if (b) {addUnit(b);} }
   const N = names.length;
   const out = Array.from({ length: N }, () => new Map<number, number>());
   const relIn = new Array<number>(N).fill(0), relOut = new Array<number>(N).fill(0), internal = new Array<number>(N).fill(0), selfLoops = new Array<number>(N).fill(0);
   const ext = Array.from({ length: N }, () => new Set<string>());
   const seen = new Set<string>();
   const seenSemantic = new Set<string>();
-  const callPairs = new Set(graph.edges.filter((edge) => edge.kind === "calls").map((edge) => JSON.stringify([edge.source, edge.target])));
+  const invocationPairs = new Set(graph.edges.filter((edge) => (edge.kind === "calls" || edge.kind === "constructs") && kinds.has(edge.kind)).map((edge) => JSON.stringify([edge.source, edge.target])));
   let relations = 0, externalRelations = 0;
   for (const e of graph.edges) {
     if (!kinds.has(e.kind) || seen.has(e.id)) {continue;}
     if (e.kind === "references" && policy.referenceContexts && !policy.referenceContexts.some((context) => (e.referenceContexts ?? ["unknown"]).includes(context))) {continue;}
     seen.add(e.id);
-    // A dataflow parallel to a call is parameter evidence for that dependency, not another dependency.
-    if (e.kind === "dataflow" && kinds.has("calls") && callPairs.has(JSON.stringify([e.source, e.target]))) {continue;}
+    // A dataflow parallel to a call or construction is parameter evidence for that dependency, not another dependency.
+    if (e.kind === "dataflow" && invocationPairs.has(JSON.stringify([e.source, e.target]))) {continue;}
     // Resolving an external stand-in can expose the same analyzer relation under different original IDs.
     const semanticKey = e.kind === "dataflow" ? e.id : JSON.stringify([e.kind, e.source, e.target, e.label ?? ""]);
     if (seenSemantic.has(semanticKey)) {continue;}

@@ -1,3 +1,7 @@
+import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
+import type { Level } from "../../src/architecture/architectureMetrics";
+import { ArchitectureControls, type ArchitectureMetric } from "./components/ArchitectureControls";
+import { mergeGraphPayload } from "../../src/shared/graphMerge";
 import { clearSelectionFocus, escapeAction } from "../../src/shared/selectionEscape";
 import { relationHighlightId } from "../../src/shared/relationPreview";
 import {
@@ -198,21 +202,6 @@ function isNodeModulesPath(filePath: string | null | undefined) {
   return filePath.replace(/\\/g, "/").includes("/node_modules/");
 }
 
-function mergeGraph(
-  prev: GraphPayload | undefined,
-  next: GraphPayload | undefined,
-): GraphPayload | undefined {
-  if (!next) return prev;
-  if (!prev) return next;
-
-  const nodeById = new Map(prev.nodes.map((n) => [n.id, n]));
-  for (const n of next.nodes) nodeById.set(n.id, n);
-
-  const edgeById = new Map(prev.edges.map((e) => [e.id, e]));
-  for (const e of next.edges) edgeById.set(e.id, e);
-
-  return { nodes: [...nodeById.values()], edges: [...edgeById.values()] };
-}
 
 type Pos = { line: number; character: number };
 function cmpPos(a: Pos, b: Pos) {
@@ -1237,7 +1226,7 @@ export default function App() {
         if (payload?.graph) {
           if (pipelineEnabled) setProfileRequestId(request.requestId);
           setGraphState((prev) => {
-            const merged = mergeGraph(prev, payload.graph);
+            const merged = mergeGraphPayload(prev, payload.graph);
             pushWebviewDebugEvent("analysisResult.applied.expand.merge", {
               requestId: request.requestId,
               generation: request.generation,
@@ -1486,6 +1475,14 @@ export default function App() {
     (graph && analysis?.uri ? uriToFsPath(analysis.uri) : null) ??
     activeFilePath;
   const workspaceRoot = workspaceFiles?.rootPath ?? null;
+  const [architectureMode, setArchitectureMode] = useState(false);
+  const [architectureMetric, setArchitectureMetric] = useState<ArchitectureMetric>("fanIn");
+  const [architectureLevel, setArchitectureLevel] = useState<Level>("symbol");
+  const [architecturePolicy, setArchitecturePolicy] = useState<ArchitecturePolicy>("default");
+  const architectureBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
+  const architectureView = useMemo(() => architectureMode && !architectureBlocked && !analysisLoading?.active && graph && workspaceRoot
+    ? buildArchitectureView(graph, workspaceRoot, architectureLevel, architecturePolicy) : null,
+  [architectureMode, architectureBlocked, analysisLoading?.active, graph, workspaceRoot, architectureLevel, architecturePolicy]);
   const projectName = graphFilePath ? shortBaseName(graphFilePath) : "Select file";
   const exportBaseName =
     shortBaseName(graphFilePath ?? activeFile?.fileName ?? "cogic")
@@ -2416,6 +2413,9 @@ export default function App() {
   return (
     <div className="appRoot" ref={appRootRef}>
       <Topbar
+        architectureMode={architectureMode}
+        architectureBlocked={architectureBlocked}
+        onToggleArchitecture={() => setArchitectureMode((current) => !current)}
         projectName={projectName}
         workspaceRootName={workspaceFiles?.rootName ?? null}
         workspaceFiles={workspaceFiles?.files ?? []}
@@ -2535,6 +2535,7 @@ export default function App() {
         onSearchQueryChange={setSearchQuery}
       />
 
+      {architectureMode ? <ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetric} level={architectureLevel} onLevel={(level) => { setArchitectureLevel(level); if (level === "symbol" && architectureMetric === "instability") setArchitectureMetric("fanIn"); }} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} /> : null}
       <FiltersBar
         active={activeChip}
         onChange={setActiveChip}
