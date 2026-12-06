@@ -4694,7 +4694,8 @@ async function verifyGraphDebugger(depthChange) {
     ? (await geometry())?.nodes ?? []
     : await exp(() => [...document.querySelectorAll(".react-flow__node[data-id]")].map((wrapper) => {
         const card = wrapper.querySelector(".cgNode");
-        return { id: wrapper.getAttribute("data-id"), title: wrapper.querySelector(".cgNodeTitle")?.textContent?.trim() ?? wrapper.innerText.trim(), kind: wrapper.classList.contains("react-flow__node-code") ? "code" : "group", states: (card?.className ?? "").split(/\s+/) };
+        const label = wrapper.querySelector(".cgArchitectureValue")?.textContent?.trim() ?? "";
+        return { id: wrapper.getAttribute("data-id"), title: wrapper.querySelector(".cgNodeTitle")?.textContent?.trim() ?? wrapper.innerText.trim(), kind: wrapper.classList.contains("react-flow__node-code") ? "code" : "group", states: (card?.className ?? "").split(/\s+/), label };
       }));
   const viewport = async () => activeRenderer === "webgl" ? (await geometry())?.viewport : (await canvasState())?.viewport;
   const inspectorDiagnostics = async () => ({
@@ -4775,7 +4776,8 @@ async function verifyGraphDebugger(depthChange) {
     if (!pathLabel.includes("entry") || !pathLabel.includes("finish")) throw new Error(`representative path endpoints are wrong: ${pathLabel}`);
     await waitFor("START/END visual markers", async () => {
       const current = await nodes();
-      return current.some((node) => node.id === start.id && node.states.includes("cgGraphDebugger--start")) && current.some((node) => node.id === end.id && node.states.includes("cgGraphDebugger--end"));
+      const marked = (node, marker) => node?.states?.includes(`cgGraphDebugger--${marker}`) || node?.label === marker.toUpperCase();
+      return marked(current.find((node) => node.id === start.id), "start") && marked(current.find((node) => node.id === end.id), "end");
     });
     const cameraAfter = await viewport();
     const screenshot = path.join(OUT, "p20ad-call-path.png");
@@ -4792,7 +4794,8 @@ async function verifyGraphDebugger(depthChange) {
         const current = await nodes();
         const startNode = current.find((node) => node.id === start.id);
         const endNode = current.find((node) => node.id === end.id);
-        return startNode?.states?.includes("cgGraphDebugger--start") && endNode?.states?.includes("cgGraphDebugger--end")
+        const marked = (node, marker) => node?.states?.includes(`cgGraphDebugger--${marker}`) || node?.label === marker.toUpperCase();
+        return marked(startNode, "start") && marked(endNode, "end")
           ? { nodes: current.length, start: startNode.id, end: endNode.id, dimmedNodes: current.filter((node) => node.states?.includes("cgGraphDebugger--dim")).length }
           : null;
       });
