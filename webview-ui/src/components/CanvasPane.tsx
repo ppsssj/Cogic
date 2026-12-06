@@ -68,6 +68,7 @@ import type { ArchitectureMetric } from "../../../src/architecture/architectureV
 import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureLegendSummary, architectureNodeUnit, architectureNodeVisuals, architectureOverviewEdgeRoles, architecturePairKey, architectureSelectionUnits, type ArchitectureLegendSummary, type ArchitectureNodeVisual, type ArchitecturePairRole } from "../../../src/architecture/architectureVisualization";
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
+import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -3723,7 +3724,7 @@ export const CanvasPane = memo(function CanvasPane({
     if (node.type !== "fileGroup" && node.type !== "folderGroup") return false;
     if ((node.data as { collapsed?: boolean } | undefined)?.collapsed) return false;
     const t = event.target as Element | null;
-    return !t?.closest(".cgGroupHeader, .cgFolderHeader, button");
+    return !t?.closest(".cgGroupHeader, .cgFolderHeader, button, [role=\"button\"], .react-flow__handle");
   }, []);
   const rfHoverRef = useRef<{ id: string | null; frame: number }>({ id: null, frame: 0 });
   const rfEdgeHover = useCallback((clientX: number | null, clientY: number | null) => {
@@ -5349,8 +5350,11 @@ export const CanvasPane = memo(function CanvasPane({
               zoomOnDoubleClick={false}
               onNodeClick={(event, node) => {
                 // P18-E: inside an expanded group's empty body an edge comes first (as in WebGL); a header never
-                const id = rfGroupBody(event, node) ? rfEdgeAt(event.clientX, event.clientY) : null;
-                if (id) selectEdge(id);
+                const groupBody = rfGroupBody(event, node);
+                const id = groupBody ? rfEdgeAt(event.clientX, event.clientY) : null;
+                const hit = resolveGroupBodyHit(groupBody, id);
+                if (hit.type === "edge") selectEdge(hit.edgeId);
+                else if (hit.type === "background") onClearSelection();
                 else handleNodeClick(event, node);
               }}
               onNodeMouseMove={(event, node) => rfEdgeHover(rfGroupBody(event, node) ? event.clientX : null, rfGroupBody(event, node) ? event.clientY : null)}
