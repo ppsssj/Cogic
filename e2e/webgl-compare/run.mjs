@@ -4941,7 +4941,18 @@ async function verifyGraphDebugger(depthChange) {
     const outsideOffset = fixtureSource.indexOf("export function outside");
     if (outsideOffset < 0) throw new Error("fixture source has no outside() declaration");
     const outsideId = RENDERER === "reactflow"
-      ? `function:${path.resolve(workspace, "src/index.ts")}:${outsideOffset}`
+      ? await exp((offset) => {
+        const filePath = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.nodes?.find((node) => node.id.startsWith("function:") && node.id.includes("/src/index.ts:"))?.id;
+        const pathPart = filePath?.slice("function:".length, filePath.lastIndexOf(":"));
+        if (!pathPart) return null;
+        const candidates = (window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.nodes ?? [])
+          .map((node) => node.id)
+          .filter((id) => id.startsWith(`function:${pathPart}:`))
+          .map((id) => ({ id, offset: Number(id.slice(id.lastIndexOf(":") + 1)) }))
+          .filter((candidate) => Number.isFinite(candidate.offset))
+          .sort((a, b) => Math.abs(a.offset - offset) - Math.abs(b.offset - offset) || a.offset - b.offset);
+        return candidates.length && Math.abs(candidates[0].offset - offset) <= 4 ? candidates[0].id : null;
+      }, outsideOffset)
       : (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code")?.id;
     if (!outsideId) throw new Error(`fixture outside() node is missing from the current layout`);
     if (RENDERER === "reactflow") await panNodeIntoView(outsideId);
