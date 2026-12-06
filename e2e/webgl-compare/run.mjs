@@ -4715,10 +4715,14 @@ async function verifyGraphDebugger(depthChange) {
   await check("Static call path exploration and inspector/canvas synchronization", async () => {
     await generate(depthChange);
     await waitRenderer(RENDERER);
-    // Keep all fixture symbols in a stable visible projection while testing
-    // explicit Start/End selection and renderer parity.
-    await frame.locator('.viewOption[data-view="symbol"]').click();
-    await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", { timeout: 10_000 });
+    // Reveal fixture symbols through the existing group headers. React Flow disables
+    // manual semantic View controls, while WebGL can additionally pin Symbol view.
+    await expandAll(RENDERER);
+    const symbolView = frame.locator('.viewOption[data-view="symbol"]');
+    if (await symbolView.isEnabled()) {
+      await symbolView.click();
+      await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", { timeout: 10_000 });
+    }
     await settle();
     const before = await nodes();
     const memoryBefore = await memory();
