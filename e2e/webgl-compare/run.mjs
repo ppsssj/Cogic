@@ -4783,8 +4783,7 @@ async function verifyGraphDebugger(depthChange) {
     // Check the unreachable case while the graph is fitted, so an unrelated endpoint
     // is still materialized by React Flow's viewport virtualization.
     const emptyCanvas = await paneBox();
-    const offset = await frameOffset();
-    await page.mouse.click(emptyCanvas.x + 18 + offset.dx, emptyCanvas.y + 72 + offset.dy);
+    await page.mouse.click(emptyCanvas.x + 18, emptyCanvas.y + 72);
     await frame.waitForFunction(() => !window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId, { timeout: 8_000 });
     await clickFit();
     await settle();
