@@ -4697,6 +4697,19 @@ async function verifyGraphDebugger(depthChange) {
         const label = wrapper.querySelector(".cgArchitectureValue")?.textContent?.trim() ?? "";
         return { id: wrapper.getAttribute("data-id"), title: wrapper.querySelector(".cgNodeTitle")?.textContent?.trim() ?? wrapper.innerText.trim(), kind: wrapper.classList.contains("react-flow__node-code") ? "code" : "group", states: (card?.className ?? "").split(/\s+/), label };
       }));
+  const semanticZoomSnapshot = async () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom ?? null);
+  const refreshSnapshot = async () => {
+    const [camera, state] = await Promise.all([canvasState(), exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null)]);
+    return {
+      renderer: state?.renderer ?? camera.renderer,
+      requestedRenderer: state?.requestedRenderer ?? null,
+      viewport: camera.viewport,
+      semanticZoom: state?.semanticZoom ? { mode: state.semanticZoom.mode, lod: state.semanticZoom.lod, applied: state.semanticZoom.applied, zoom: state.semanticZoom.zoom, selectionLodHeld: state.semanticZoom.selectionLodHeld } : null,
+      projection: state?.projection ? { level: state.projection.level, analyzedNodes: state.projection.analyzed?.nodes ?? null, analyzedEdges: state.projection.analyzed?.edges ?? null, displayNodes: state.projection.display?.nodes ?? null, displayEdges: state.projection.display?.edges ?? null, hiddenBySemanticLevel: state.projection.hiddenBySemanticLevel ?? null } : null,
+      endpoints: await inspector.locator(".graphDebuggerEndpointName").allInnerTexts().catch(() => []),
+      pathCount: await inspector.locator(".graphDebuggerPath").count().catch(() => 0),
+    };
+  };
   const viewport = async () => activeRenderer === "webgl" ? (await geometry())?.viewport : (await canvasState())?.viewport;
   const inspectorDiagnostics = async () => ({
     text: await frame.locator(".graphDebuggerControls").innerText().catch(() => "<no Graph Debugger inspector>"),
@@ -4836,38 +4849,45 @@ async function verifyGraphDebugger(depthChange) {
     if (!/calls|constructs/.test(detail)) throw new Error("relation detail did not preserve original relation kind");
     await inspector.getByRole("button", { name: /Back to path/ }).click();
     // A fresh payload invalidates the completed path and any selected relation, but valid endpoints survive.
+    // Auto LOD follows the camera: Generate may refit the new payload and legitimately change Symbol to File.
+    const graphRefreshBefore = await refreshSnapshot();
+    result.graphDebugger.graphRefresh = { before: graphRefreshBefore };
+    save();
     await generate(null);
     await waitRenderer(RENDERER);
     await waitFor("stale path cleared after graph refresh", async () => (await inspector.locator(".graphDebuggerPath").count()) === 0);
     const endpointsAfterRefresh = await inspector.locator(".graphDebuggerEndpoint").allInnerTexts();
     if (!endpointsAfterRefresh[0]?.includes("entry") || !endpointsAfterRefresh[1]?.includes("finish")) throw new Error(`valid endpoints were not retained after refresh: ${JSON.stringify(endpointsAfterRefresh)}`);
+    const graphRefreshAfter = await refreshSnapshot();
+    result.graphDebugger.graphRefresh.after = graphRefreshAfter;
+    save();
     await inspector.getByRole("button", { name: "Explore paths" }).click();
     await waitFor("paths recomputed for refreshed payload", async () => (await inspector.locator(".graphDebuggerPath").count()) > 0);
-    // Pin WebGL to Symbol where available; React Flow keeps the previously expanded
-    // projection because it disables the manual Semantic View controls.
+    // Pin WebGL to Symbol where available. React Flow has no manual View control, so
+    // use its visible Zoom In control and read the actual SemanticZoomReporter status.
     const refreshedSymbolView = frame.locator('.viewOption[data-view="symbol"]');
     if (await refreshedSymbolView.isEnabled()) {
       await refreshedSymbolView.click();
-      await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", { timeout: 10_000 });
+      await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.applied === "symbol", { timeout: 10_000 });
     } else {
-      // React Flow keeps Auto but does not expose manual View buttons. Restore the fixture's
-      // symbol projection through the user's normal wheel zoom before choosing an unrelated
-      // function as End; at File LOD that function is correctly absent from the canvas.
-      const box = await paneBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      const order = ["folder", "file", "symbol", "detail"];
-      for (let i = 0; i < 70; i++) {
-        const applied = (await canvasState()).semanticZoom?.applied ?? "symbol";
-        if (applied === "symbol") break;
-        // Follow the existing harness's measured Auto-LOD reach policy and correct
-        // direction after each published LOD transition.
-        const zoomIn = order.indexOf("symbol") > order.indexOf(applied);
-        await page.mouse.wheel(0, zoomIn ? -120 : 120);
-        await sleep(250);
+      const zoomIn = frame.locator('button[title="Zoom in"]');
+      for (let i = 0; i < 12; i++) {
+        const before = await canvasState();
+        const semantic = await semanticZoomSnapshot();
+        if (semantic?.applied === "symbol") break;
+        if (!before.viewport) throw new Error(`React Flow viewport unavailable while restoring Symbol LOD: ${JSON.stringify(semantic)}`);
+        await zoomIn.click();
+        await waitFor("React Flow Zoom In camera update", async () => {
+          const after = await canvasState();
+          return after.viewport && after.viewport.zoom > before.viewport.zoom + 0.001 ? after.viewport : null;
+        }, 5_000);
+        await sleep(180);
       }
       await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.applied === "symbol", { timeout: 10_000 });
     }
     await settle();
+    result.graphDebugger.graphRefresh.afterSymbolRestore = await refreshSnapshot();
+    save();
     const outside = (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code");
     if (!outside) throw new Error("fixture has no unreachable endpoint");
     // Keep the current rendered projection. A fit operation can cross the Auto LOD
@@ -4925,7 +4945,7 @@ async function verifyGraphDebugger(depthChange) {
     }
     const repeatedModeTransitionsMs = Date.now() - modeCycleStartedAt;
     const memoryAfter = await memory();
-    return { renderer: RENDERER, rendererParity, start: start.title, end: end.title, pathCount, pathLabel, analysisResponseMs, repeatedModeTransitionsMs, nodeCount: before.length, renderedEdgeCount: activeRenderer === "webgl" ? (await geometry())?.edges?.length ?? null : await frame.locator(".react-flow__edge").count(), memoryBefore, memoryAfter, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, graphRefreshRetainedValidEndpoints: endpointsAfterRefresh, recomputedAfterRefresh: true, unreachableEndpoint: outside.title, invalidatedEndpoints, traceTookOwnership: debuggerDisabledDuringTrace, runtimeLifecycle, repeatedModeEntryExit: true, screenshot: path.basename(screenshot), exitedToInspector: true };
+    return { renderer: RENDERER, rendererParity, start: start.title, end: end.title, pathCount, pathLabel, analysisResponseMs, repeatedModeTransitionsMs, nodeCount: before.length, renderedEdgeCount: activeRenderer === "webgl" ? (await geometry())?.edges?.length ?? null : await frame.locator(".react-flow__edge").count(), memoryBefore, memoryAfter, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, graphRefreshBefore, graphRefreshAfter, graphRefreshRetainedValidEndpoints: endpointsAfterRefresh, recomputedAfterRefresh: true, unreachableEndpoint: outside.title, invalidatedEndpoints, traceTookOwnership: debuggerDisabledDuringTrace, runtimeLifecycle, repeatedModeEntryExit: true, screenshot: path.basename(screenshot), exitedToInspector: true };
   });
   result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
 }

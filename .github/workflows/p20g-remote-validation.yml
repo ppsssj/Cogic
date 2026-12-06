@@ -20,6 +20,15 @@ on:
         description: Full commit SHA to validate (must match the selected ref HEAD)
         required: true
         type: string
+      renderer:
+        description: Renderer selection for focused diagnosis or full validation
+        required: false
+        type: choice
+        default: all
+        options:
+          - all
+          - webgl
+          - reactflow
 
 permissions:
   contents: read
@@ -62,6 +71,7 @@ jobs:
           npm run lint:all
           npm run build:all
       - name: Run the complete VS Code Extension Host suite
+        if: inputs.renderer != 'reactflow'
         run: xvfb-run -a node scripts/run-vscode-tests.mjs
       - name: Install pinned Playwright Core for the existing Electron harness
         run: |
@@ -79,6 +89,7 @@ jobs:
           console.log(`VS Code executable: ${executable}`);
           NODE
       - name: Run WebGL Graph Debugger lifecycle and parity scenario
+        if: inputs.renderer != 'reactflow'
         env:
           MODE: graphDebugger
           RENDERER: webgl
