@@ -4794,9 +4794,13 @@ async function verifyGraphDebugger(depthChange) {
     await inspector.getByRole("button", { name: "Explore paths" }).click();
     await waitFor("unreachable endpoint status", async () => inspector.locator(".graphDebuggerStatus--unknown").filter({ hasText: "No path found" }).isVisible());
     if (await inspector.locator(".graphDebuggerPath").count()) throw new Error("unreachable endpoint retained stale representative paths");
-    await select(end.id);
+    const clearAfterUnreachable = await paneBox();
+    await page.mouse.click(clearAfterUnreachable.x + 18, clearAfterUnreachable.y + 72);
+    await frame.waitForFunction(() => !window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId, { timeout: 8_000 });
+    await clickFit();
+    await settle();
+    await select(end.id, false);
     await inspector.getByRole("button", { name: "Use selected as End" }).click();
-    await inspector.getByRole("button", { name: "Explore paths" }).click();
     const cameraBefore = await viewport();
     const analysisStartedAt = Date.now();
     await inspector.getByRole("button", { name: "Explore paths" }).click();
