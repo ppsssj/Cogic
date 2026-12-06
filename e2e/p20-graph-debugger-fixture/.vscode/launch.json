@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "P20-G isolated runtime lifecycle",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/runtime.cjs",
+      "stopOnEntry": true,
+      "console": "internalConsole",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}

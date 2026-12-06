@@ -1,0 +1,120 @@
+name: P20-G Remote Validation
+
+on:
+  push:
+    branches:
+      - feat/p20-graph-debugger
+    paths:
+      - .github/workflows/p20g-remote-validation.yml
+      - e2e/webgl-compare/run.mjs
+      - e2e/p20-graph-debugger-fixture/**
+      - scripts/run-vscode-tests.mjs
+      - src/**
+      - webview-ui/**
+      - package.json
+      - package-lock.json
+      - tsconfig.json
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA to validate (must match the selected ref HEAD)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    # Cogic is public: standard hosted runners are free. Do not change to larger/GPU runners.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify requested commit
+        env:
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
+          fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install display server
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb
+      - name: Install locked dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+      - name: Lint and compile builds
+        run: |
+          npm run lint:all
+          npm run build:all
+      - name: Run the complete VS Code Extension Host suite
+        run: xvfb-run -a node scripts/run-vscode-tests.mjs
+      - name: Install pinned Playwright Core for the existing Electron harness
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+          PLAYWRIGHT_CORE="$(node -p 'require.resolve("playwright-core")')"
+          printf 'PLAYWRIGHT_CORE=%s\n' "$PLAYWRIGHT_CORE" >> "$GITHUB_ENV"
+        shell: bash
+      - name: Download the same stable VS Code used by the Extension Host suite
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+          const executable = await downloadAndUnzipVSCode('stable');
+          appendFileSync(process.env.GITHUB_ENV, `VSCODE_EXE=${executable}\n`);
+          console.log(`VS Code executable: ${executable}`);
+          NODE
+      - name: Run WebGL Graph Debugger lifecycle and parity scenario
+        env:
+          MODE: graphDebugger
+          RENDERER: webgl
+          WORKSPACE: e2e/p20-graph-debugger-fixture
+          FILE: src/index.ts
+          DEPTH: '3'
+          MAXIMIZE_EDITOR_GROUP: '0'
+          MIN_FREE_START: '1500'
+          MIN_FREE_ABORT: '500'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]'
+        run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p20g-webgl"
+      - name: Run React Flow Graph Debugger lifecycle and parity scenario
+        env:
+          MODE: graphDebugger
+          RENDERER: reactflow
+          WORKSPACE: e2e/p20-graph-debugger-fixture
+          FILE: src/index.ts
+          DEPTH: '3'
+          MAXIMIZE_EDITOR_GROUP: '0'
+          MIN_FREE_START: '1500'
+          MIN_FREE_ABORT: '500'
+        run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p20g-reactflow"
+      - name: Record commit and verification metadata
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/p20g-meta"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/p20g-meta/COMMIT.txt"
+          printf 'runner=ubuntu-24.04\nwebgl=swiftshader-software-rendering\nreactflow=electron-dom-renderer\n' > "$RUNNER_TEMP/p20g-meta/ENVIRONMENT.txt"
+          free -h > "$RUNNER_TEMP/p20g-meta/MEMORY.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p20g-remote-validation-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/p20g-webgl/
+            ${{ runner.temp }}/p20g-reactflow/
+            ${{ runner.temp }}/p20g-meta/
+          retention-days: 7
+          if-no-files-found: warn
