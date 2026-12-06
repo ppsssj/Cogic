@@ -1486,6 +1486,8 @@ export default function App() {
   const [architectureMetricPreference, setArchitectureMetricPreference] = useState<ArchitectureMetric>("fanIn");
   const [architecturePolicy, setArchitecturePolicy] = useState<ArchitecturePolicy>("default");
   const [architectureCycleSelection, setArchitectureCycleSelection] = useState<{ sccId: number; path: CyclePath | null; sccUnits: string[] } | null>(null);
+  const [architectureFocusRequest, setArchitectureFocusRequest] = useState<{ token: number; units: string[]; metric: ArchitectureMetric; level: "symbol" | "file" | "folder"; policy: ArchitecturePolicy; graph: GraphPayload } | null>(null);
+  const architectureFocusTokenRef = useRef(0);
   const architectureBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
   const architectureViewCache = useState(() => new ArchitectureViewCache<GraphPayload, ArchitectureView>())[0];
   const lastArchitectureLevel = useRef<"symbol" | "file" | "folder">("symbol");
@@ -1530,20 +1532,26 @@ export default function App() {
     const pathUnits = path ? [...new Set(path)] : null;
     return { units: pathUnits ?? scc.units, sccUnits: scc.units, pathUnits, pathStartUnit: path?.[0] ?? null, pathPairs };
   }, [architectureCycleSelection, architectureView]);
+  const requestArchitectureFocus = useCallback((units: string[], metric: ArchitectureMetric) => {
+    if (!architectureMode || !graph) return;
+    architectureFocusTokenRef.current++;
+    setArchitectureFocusRequest({ token: architectureFocusTokenRef.current, units: [...new Set(units)], metric, level: architectureLevel, policy: architecturePolicy, graph });
+  }, [architectureLevel, architectureMode, architecturePolicy, graph]);
   const selectArchitectureCycle = useCallback((selection: { sccId: number; path: CyclePath | null } | null) => {
-    if (!selection || !architectureView) { setArchitectureCycleSelection(null); return; }
+    if (!selection || !architectureView) { setArchitectureCycleSelection(null); setArchitectureFocusRequest(null); return; }
     const scc = architectureView.report.sccs.find((candidate) => candidate.id === selection.sccId);
-    if (!scc) { setArchitectureCycleSelection(null); return; }
+    if (!scc) { setArchitectureCycleSelection(null); setArchitectureFocusRequest(null); return; }
     setArchitectureCycleSelection({ ...selection, sccUnits: [...scc.units].sort() });
-  }, [architectureView]);
+    requestArchitectureFocus(selection.path?.units ?? scc.units, "cycles");
+  }, [architectureView, requestArchitectureFocus]);
   useEffect(() => {
     if (!architectureCycleSelection) return;
-    if (architectureMetric !== "cycles") { setArchitectureCycleSelection(null); return; }
+    if (architectureMetric !== "cycles") { setArchitectureCycleSelection(null); setArchitectureFocusRequest(null); return; }
     const scc = architectureView?.report.sccs.find((candidate) => candidate.id === architectureCycleSelection.sccId);
     const sameScc = scc && JSON.stringify([...scc.units].sort()) === JSON.stringify(architectureCycleSelection.sccUnits);
     const pathValid = !architectureCycleSelection.path || architectureCycleSelection.path.units.slice(0, -1).every((source, index) =>
       Boolean(scc?.units.includes(source) && scc.units.includes(architectureCycleSelection.path!.units[index + 1]) && architectureView?.report.edgeList.some(([from, to]) => from === source && to === architectureCycleSelection.path?.units[index + 1])));
-    if (!sameScc || !pathValid) setArchitectureCycleSelection(null);
+    if (!sameScc || !pathValid) { setArchitectureCycleSelection(null); setArchitectureFocusRequest(null); }
   }, [architectureCycleSelection, architectureMetric, architectureView]);
   const projectName = graphFilePath ? shortBaseName(graphFilePath) : "Select file";
   const exportBaseName =
@@ -1984,8 +1992,11 @@ export default function App() {
       if (architectureLevel === "file") nodeId = graph.nodes.find((node) => node.kind === "file" && architectureView.nodeUnits.get(node.id) === unit)?.id ?? `file:${absolute}`;
       else nodeId = `folder:${absolute}`;
     }
-    if (nodeId) handleCanvasSelectNode(nodeId);
-  }, [graph, workspaceRoot, architectureView, architectureLevel, handleCanvasSelectNode]);
+    if (nodeId) {
+      handleCanvasSelectNode(nodeId);
+      requestArchitectureFocus([unit], architectureMetric);
+    }
+  }, [graph, workspaceRoot, architectureView, architectureLevel, architectureMetric, handleCanvasSelectNode, requestArchitectureFocus]);
   const openArchitectureSource = useCallback((edge: GraphEdge) => {
     const node = graph?.nodes.find((item) => item.id === edge.source);
     if (node) handleCanvasOpenNode(node);
@@ -2498,6 +2509,7 @@ export default function App() {
     const next = toggleArchitectureInspector(architectureMode, inspectorOpen);
     setArchitectureMode(next.active);
     setArchitectureCycleSelection(null);
+    setArchitectureFocusRequest(null);
     setInspectorOpen(next.inspectorOpen);
   }, [architectureMode, inspectorOpen]);
 
@@ -2646,6 +2658,7 @@ export default function App() {
           architecturePolicy={architecturePolicy}
           architectureView={architectureView}
           architectureExplorerSelection={architectureExplorerSelection}
+          architectureFocusRequest={architectureFocusRequest}
           onArchitectureSummary={setArchitectureSummary}
           edgeSelectorRef={edgeSelectorRef}
           profileRequestId={profileRequestId}
