@@ -4729,8 +4729,9 @@ async function verifyGraphDebugger(depthChange) {
     const start = before.find((node) => /entry\(/i.test(node.title));
     const end = before.find((node) => /finish/i.test(node.title) && node.kind === "code");
     if (!start || !end) throw new Error(`fixture endpoints missing: ${before.map((node) => node.title).join(", ")}`);
-    const select = async (id) => {
-      await clickFit(); await settle();
+    const select = async (id, fit = true) => {
+      if (fit) await clickFit();
+      await settle();
       const current = (await nodes()).find((node) => node.id === id);
       if (!current) throw new Error(`node ${id} is not in the current rendered projection`);
       let rect;
@@ -4828,7 +4829,9 @@ async function verifyGraphDebugger(depthChange) {
     await waitFor("paths recomputed for refreshed payload", async () => (await inspector.locator(".graphDebuggerPath").count()) > 0);
     const outside = (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code");
     if (!outside) throw new Error("fixture has no unreachable endpoint");
-    await select(outside.id);
+    // Keep the current rendered projection. A fit operation can cross the Auto LOD
+    // threshold and hide this unrelated file before it can be selected as End.
+    await select(outside.id, false);
     await inspector.getByRole("button", { name: "Use selected as End" }).click();
     await inspector.getByRole("button", { name: "Explore paths" }).click();
     await waitFor("unreachable endpoint status", async () => inspector.locator(".graphDebuggerStatus--unknown").filter({ hasText: "No path found" }).isVisible());
