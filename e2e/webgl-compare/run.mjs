@@ -6,7 +6,7 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|semantic|hsz|design|architecture|csp|fault (FAULT=<point>)  VSIX=<file>
+//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|semantic|hsz|design|architecture|graphDebugger|csp|fault (FAULT=<point>)  VSIX=<file>
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
@@ -4669,7 +4669,7 @@ async function verifyArchitecture(depthChange) {
   result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
 }
 
-// P20-A~D: one compact static-call-path UI flow using the existing Electron harness.
+// P20-A~F: compact static-call-path, refresh, Trace ownership and renderer-parity flow using the existing Electron harness.
 async function verifyGraphDebugger(depthChange) {
   result.checks = {};
   const check = async (name, action) => {
@@ -4683,6 +4683,13 @@ async function verifyGraphDebugger(depthChange) {
     save(); log(name, JSON.stringify(result.checks[name]).slice(0, 700));
   };
   const geometry = () => exp(() => window.__cogicWebglDebug?.geometry?.() ?? null);
+  const nodes = async () => RENDERER === "webgl"
+    ? (await geometry())?.nodes ?? []
+    : await exp(() => [...document.querySelectorAll(".react-flow__node[data-id]")].map((wrapper) => {
+        const card = wrapper.querySelector(".cgNode");
+        return { id: wrapper.getAttribute("data-id"), title: wrapper.querySelector(".cgNodeTitle")?.textContent?.trim() ?? wrapper.innerText.trim(), kind: wrapper.classList.contains("react-flow__node-code") ? "code" : "group", states: (card?.className ?? "").split(/\s+/) };
+      }));
+  const viewport = async () => RENDERER === "webgl" ? (await geometry())?.viewport : (await canvasState())?.viewport;
   const inspectorDiagnostics = async () => ({ text: await frame.locator(".graphDebuggerControls").innerText().catch(() => "<no Graph Debugger inspector>"), canvas: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null).catch(() => null) });
   const waitFor = async (name, fn, timeout = 20_000) => {
     const until = Date.now() + timeout;
@@ -4692,18 +4699,27 @@ async function verifyGraphDebugger(depthChange) {
   result.graphDebugger = { renderer: RENDERER, screenshots: [] };
   await check("Static call path exploration and inspector/canvas synchronization", async () => {
     await generate(depthChange);
-    await waitRenderer("webgl");
-    const before = await geometry();
-    if (!before?.nodes?.length) throw new Error("WebGL graph geometry is empty");
-    const start = before.nodes.find((node) => /entry\(/i.test(node.title));
-    const end = before.nodes.find((node) => /finish/i.test(node.title) && node.kind === "code");
-    if (!start || !end) throw new Error(`fixture endpoints missing: ${before.nodes.map((node) => node.title).join(", ")}`);
+    await waitRenderer(RENDERER);
+    const before = await nodes();
+    if (!before?.length) throw new Error(`${RENDERER} graph has no rendered nodes`);
+    const start = before.find((node) => /entry\(/i.test(node.title));
+    const end = before.find((node) => /finish/i.test(node.title) && node.kind === "code");
+    if (!start || !end) throw new Error(`fixture endpoints missing: ${before.map((node) => node.title).join(", ")}`);
     const select = async (id) => {
       await clickFit(); await settle();
-      const current = (await geometry()).nodes.find((node) => node.id === id);
+      const current = (await nodes()).find((node) => node.id === id);
       if (!current) throw new Error(`node ${id} is not in the current rendered projection`);
+      let rect;
+      if (RENDERER === "webgl") rect = current.rect;
+      else rect = await exp((nodeId) => {
+        const wrapper = [...document.querySelectorAll(".react-flow__node[data-id]")].find((element) => element.getAttribute("data-id") === nodeId);
+        const target = wrapper?.querySelector(".cgNodeTitle") ?? wrapper;
+        const box = target?.getBoundingClientRect();
+        return box ? { x: box.x, y: box.y, w: box.width, h: box.height } : null;
+      }, id);
+      if (!rect) throw new Error(`node ${id} has no current screen rectangle`);
       const offset = await frameOffset();
-      await page.mouse.click(current.rect.x + current.rect.w / 2 + offset.dx, current.rect.y + current.rect.h / 2 + offset.dy, { delay: 40 });
+      await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 40 });
       await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8_000 });
     };
     await select(start.id);
@@ -4712,24 +4728,24 @@ async function verifyGraphDebugger(depthChange) {
     await inspector.getByRole("button", { name: "Use selected as Start" }).click();
     await select(end.id);
     await inspector.getByRole("button", { name: "Use selected as End" }).click();
-    const cameraBefore = (await geometry()).viewport;
+    const cameraBefore = await viewport();
     await inspector.getByRole("button", { name: "Explore paths" }).click();
     await waitFor("representative paths", async () => (await inspector.locator(".graphDebuggerPath").count()) > 0);
     const pathCount = await inspector.locator(".graphDebuggerPath").count();
     const pathLabel = (await inspector.locator(".graphDebuggerPathText").first().innerText()).replace(/\s+/g, " ");
     if (!pathLabel.includes("entry") || !pathLabel.includes("finish")) throw new Error(`representative path endpoints are wrong: ${pathLabel}`);
     await waitFor("START/END visual markers", async () => {
-      const nodes = (await geometry()).nodes;
-      return nodes.some((node) => node.id === start.id && node.states.includes("cgGraphDebugger--start")) && nodes.some((node) => node.id === end.id && node.states.includes("cgGraphDebugger--end"));
+      const current = await nodes();
+      return current.some((node) => node.id === start.id && node.states.includes("cgGraphDebugger--start")) && current.some((node) => node.id === end.id && node.states.includes("cgGraphDebugger--end"));
     });
-    const cameraAfter = (await geometry()).viewport;
+    const cameraAfter = await viewport();
     const screenshot = path.join(OUT, "p20ad-call-path.png");
     await frame.locator("#root").screenshot({ path: screenshot });
     result.graphDebugger.screenshots.push(screenshot);
-    const pathCameraBefore = (await geometry()).viewport;
+    const pathCameraBefore = await viewport();
     await inspector.locator(".graphDebuggerPathSelect").first().click();
     await sleep(600);
-    const pathCameraAfter = (await geometry()).viewport;
+    const pathCameraAfter = await viewport();
     const cameraFocusApplied = Math.abs(pathCameraAfter.x - pathCameraBefore.x) > 0.1 || Math.abs(pathCameraAfter.y - pathCameraBefore.y) > 0.1 || Math.abs(pathCameraAfter.zoom - pathCameraBefore.zoom) > 0.001;
     if (!cameraFocusApplied) throw new Error("selecting a representative path did not issue a camera focus update");
     const relationCount = await inspector.locator(".graphDebuggerRelation").count();
@@ -4739,16 +4755,32 @@ async function verifyGraphDebugger(depthChange) {
     const detail = await inspector.locator(".graphDebuggerRelationDetail").innerText();
     if (!/calls|constructs/.test(detail)) throw new Error("relation detail did not preserve original relation kind");
     await inspector.getByRole("button", { name: /Back to path/ }).click();
-    const outside = (await geometry()).nodes.find((node) => /outside\(/i.test(node.title) && node.kind === "code");
+    // A fresh payload invalidates the completed path and any selected relation, but valid endpoints survive.
+    await generate(null);
+    await waitRenderer(RENDERER);
+    await waitFor("stale path cleared after graph refresh", async () => (await inspector.locator(".graphDebuggerPath").count()) === 0);
+    const endpointsAfterRefresh = await inspector.locator(".graphDebuggerEndpoint").allInnerTexts();
+    if (!endpointsAfterRefresh[0]?.includes("entry") || !endpointsAfterRefresh[1]?.includes("finish")) throw new Error(`valid endpoints were not retained after refresh: ${JSON.stringify(endpointsAfterRefresh)}`);
+    await inspector.getByRole("button", { name: "Explore paths" }).click();
+    await waitFor("paths recomputed for refreshed payload", async () => (await inspector.locator(".graphDebuggerPath").count()) > 0);
+    const outside = (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code");
     if (!outside) throw new Error("fixture has no unreachable endpoint");
     await select(outside.id);
     await inspector.getByRole("button", { name: "Use selected as End" }).click();
     await inspector.getByRole("button", { name: "Explore paths" }).click();
     await waitFor("unreachable endpoint status", async () => inspector.locator(".graphDebuggerStatus--unknown").filter({ hasText: "No path found" }).isVisible());
     if (await inspector.locator(".graphDebuggerPath").count()) throw new Error("unreachable endpoint retained stale representative paths");
+    // Trace is entered while Graph Debugger owns the Inspector; no Runtime Debug session is started.
+    await frame.getByRole("button", { name: "Trace mode" }).click();
+    const debuggerDisabledDuringTrace = await waitFor("Trace takes Inspector ownership", async () =>
+      await frame.getByRole("button", { name: "Graph Debugger" }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()));
+    await frame.getByRole("button", { name: "Trace mode" }).click();
+    await waitFor("Graph Debugger available after Trace exit", async () => !(await frame.getByRole("button", { name: "Graph Debugger" }).isDisabled()));
+    await frame.getByRole("button", { name: "Graph Debugger" }).click();
+    await frame.locator(".graphDebuggerControls").waitFor({ state: "visible" });
     await frame.getByRole("button", { name: "Exit Graph Debugger" }).click();
     await frame.getByRole("heading", { name: "Inspector" }).waitFor({ state: "visible" });
-    return { start: start.title, end: end.title, pathCount, pathLabel, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, unreachableEndpoint: outside.title, screenshot: path.basename(screenshot), exitedToInspector: true };
+    return { renderer: RENDERER, start: start.title, end: end.title, pathCount, pathLabel, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, graphRefreshRetainedValidEndpoints: endpointsAfterRefresh, recomputedAfterRefresh: true, unreachableEndpoint: outside.title, traceTookOwnership: debuggerDisabledDuringTrace, repeatedModeEntryExit: true, screenshot: path.basename(screenshot), exitedToInspector: true };
   });
   result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
 }
