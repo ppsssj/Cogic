@@ -640,3 +640,69 @@ body.vscode-light .cgDesign {
 .cgDesign.cgDesign .cgNode.cgNode--hasWarning:not(.cgNode--selected):not(.cgNode--searchHit) {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--warning) 52%, transparent), var(--cg-lift);
 }
+
+/* P19-C: architecture is a display-only layer. Values remain labeled in the canvas title/legend; selected and
+   hovered cards keep their established focus surfaces above the heatmap. Colors use VS Code chart tokens. */
+.canvasFlow--architecture {
+  --cg-architecture-incoming: var(--vscode-charts-blue, #0072b2);
+  --cg-architecture-outgoing: var(--vscode-charts-purple, #8a50c2);
+  --cg-architecture-internal: var(--vscode-charts-orange, #c5862b);
+  --cg-architecture-cycle: var(--vscode-charts-green, #2e8b57);
+  --cg-architecture-overview: color-mix(in srgb, var(--fg) 40%, transparent);
+  --cg-architecture-heat: var(--vscode-charts-blue, #0072b2);
+}
+
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-0:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-0:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 7%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-1:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-1:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 15%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-2:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-2:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 24%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-3:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-3:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 34%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-4:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-4:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 46%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-5:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-5:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 60%, var(--cg-row-surface)); }
+
+.cgDesign.cgDesign .cgGroup.cgGroup--collapsed.cgArchitecture--heat-0:not(.cgGroup--selected), .cgDesign.cgDesign .cgFolder.cgFolder--collapsed.cgArchitecture--heat-0:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 7%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup.cgGroup--collapsed.cgArchitecture--heat-1:not(.cgGroup--selected), .cgDesign.cgDesign .cgFolder.cgFolder--collapsed.cgArchitecture--heat-1:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 15%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup.cgGroup--collapsed.cgArchitecture--heat-2:not(.cgGroup--selected), .cgDesign.cgDesign .cgFolder.cgFolder--collapsed.cgArchitecture--heat-2:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 24%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup.cgGroup--collapsed.cgArchitecture--heat-3:not(.cgGroup--selected), .cgDesign.cgDesign .cgFolder.cgFolder--collapsed.cgArchitecture--heat-3:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 34%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup.cgGroup--collapsed.cgArchitecture--heat-4:not(.cgGroup--selected), .cgDesign.cgDesign .cgFolder.cgFolder--collapsed.cgArchitecture--heat-4:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 46%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup.cgGroup--collapsed.cgArchitecture--heat-5:not(.cgGroup--selected), .cgDesign.cgDesign .cgFolder.cgFolder--collapsed.cgArchitecture--heat-5:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 60%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup:not(.cgGroup--collapsed).cgArchitecture--heat-0 > .cgGroupHeader, .cgDesign.cgDesign .cgFolder:not(.cgFolder--collapsed).cgArchitecture--heat-0 > .cgFolderHeader { background-color: color-mix(in srgb, var(--cg-architecture-heat) 8%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup:not(.cgGroup--collapsed).cgArchitecture--heat-1 > .cgGroupHeader, .cgDesign.cgDesign .cgFolder:not(.cgFolder--collapsed).cgArchitecture--heat-1 > .cgFolderHeader { background-color: color-mix(in srgb, var(--cg-architecture-heat) 12%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup:not(.cgGroup--collapsed).cgArchitecture--heat-2 > .cgGroupHeader, .cgDesign.cgDesign .cgFolder:not(.cgFolder--collapsed).cgArchitecture--heat-2 > .cgFolderHeader { background-color: color-mix(in srgb, var(--cg-architecture-heat) 17%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup:not(.cgGroup--collapsed).cgArchitecture--heat-3 > .cgGroupHeader, .cgDesign.cgDesign .cgFolder:not(.cgFolder--collapsed).cgArchitecture--heat-3 > .cgFolderHeader { background-color: color-mix(in srgb, var(--cg-architecture-heat) 23%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup:not(.cgGroup--collapsed).cgArchitecture--heat-4 > .cgGroupHeader, .cgDesign.cgDesign .cgFolder:not(.cgFolder--collapsed).cgArchitecture--heat-4 > .cgFolderHeader { background-color: color-mix(in srgb, var(--cg-architecture-heat) 29%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup:not(.cgGroup--collapsed).cgArchitecture--heat-5 > .cgGroupHeader, .cgDesign.cgDesign .cgFolder:not(.cgFolder--collapsed).cgArchitecture--heat-5 > .cgFolderHeader { background-color: color-mix(in srgb, var(--cg-architecture-heat) 36%, var(--cg-card-surface)); }
+
+.cgDesign.cgDesign .cgNode[class*="cgArchitecture--cycle-"]:not(.cgNode--selected):not(.cgNode--hover) { background-color: color-mix(in srgb, var(--cg-architecture-cycle) 24%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup.cgGroup--collapsed[class*="cgArchitecture--cycle-"]:not(.cgGroup--selected), .cgDesign.cgDesign .cgFolder.cgFolder--collapsed[class*="cgArchitecture--cycle-"]:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-cycle) 24%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgGroup:not(.cgGroup--collapsed)[class*="cgArchitecture--cycle-"] > .cgGroupHeader, .cgDesign.cgDesign .cgFolder:not(.cgFolder--collapsed)[class*="cgArchitecture--cycle-"] > .cgFolderHeader { background-color: color-mix(in srgb, var(--cg-architecture-cycle) 18%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--self-loop:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--self-loop:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--self-loop:not(.cgFolder--selected) { border-style: dotted; border-color: var(--cg-architecture-internal); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--self-loop:not(.cgChildNode--selected) { border-style: dotted; border-color: var(--cg-architecture-internal); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--null:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--null:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--null:not(.cgFolder--selected) { border-style: dashed; }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--null:not(.cgChildNode--selected) { border-style: dashed; }
+.cgDesign.cgDesign .cgNode.cgArchitecture--unmapped:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--unmapped:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--unmapped:not(.cgFolder--selected) { border-style: dashed; border-color: color-mix(in srgb, var(--fg) 38%, transparent); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--unmapped:not(.cgChildNode--selected) { border-style: dashed; border-color: color-mix(in srgb, var(--fg) 38%, transparent); }
+.cgDesign.cgDesign .cgArchitecture--referenced-only { border-style: dashed !important; }
+.cgDesign.cgDesign .cgArchitecture--coverage-unknown { outline: 1px dotted color-mix(in srgb, var(--fg) 55%, transparent); outline-offset: -3px; }
+.cgDesign.cgDesign .cgArchitecture--emphasis-selected { box-shadow: 0 0 0 2px var(--accent), 0 0 11px color-mix(in srgb, var(--accent) 35%, transparent) !important; }
+.cgDesign.cgDesign .cgArchitecture--emphasis-related { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cg-architecture-incoming) 78%, transparent) !important; }
+.cgDesign.cgDesign .cgArchitecture--emphasis-dim { opacity: 0.24; }
+
+.cgDesign.cgDesign .cgArchitectureValue { display: inline-flex; align-items: center; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); font: 600 9px/14px var(--vscode-font-family, sans-serif); white-space: nowrap; }
+.cgDesign.cgDesign .cgArchitectureEdge--incoming .react-flow__edge-path { stroke: var(--cg-architecture-incoming) !important; stroke-width: 2.2px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--outgoing .react-flow__edge-path { stroke: var(--cg-architecture-outgoing) !important; stroke-width: 2.2px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--internal .react-flow__edge-path { stroke: var(--cg-architecture-internal) !important; stroke-width: 2.2px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--cycle .react-flow__edge-path { stroke: var(--cg-architecture-cycle) !important; stroke-width: 2.2px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--overview .react-flow__edge-path { stroke: var(--cg-architecture-overview) !important; stroke-width: 1.4px !important; opacity: 0.5 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--overviewCycle .react-flow__edge-path { stroke: var(--cg-architecture-cycle) !important; stroke-width: 1.4px !important; opacity: 0.5 !important; }\n

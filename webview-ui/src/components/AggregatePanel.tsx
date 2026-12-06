@@ -75,6 +75,7 @@ export function AggregatePanel({
   );
   const from = endpointText(selection.source, nodeById.get(selection.source));
   const to = endpointText(selection.target, nodeById.get(selection.target));
+  const displayKind = selection.kindLabel ?? selection.kind;
   const remaining = selection.members.length - limit;
   const single = selection.members.length === 1 ? selection.members[0] : null;
   const siblings = selection.siblings ?? [];
@@ -92,14 +93,14 @@ export function AggregatePanel({
   return (
     <div className="panel panel--aggregate" ref={rootRef} role="region" aria-label={single ? "Relation" : "Aggregated relations"} data-relation-count={selection.members.length}>
       <div className="panelHeader">
-        <span className="panelHeaderTitleText">{single ? "RELATION" : "AGGREGATED RELATIONS"}</span>
+        <span className="panelHeaderTitleText">{selection.architecture ? "ARCHITECTURE DEPENDENCY" : single ? "RELATION" : "AGGREGATED RELATIONS"}</span>
         <button className="smallBtn" type="button" onClick={onClose}>
           Close
         </button>
       </div>
       <div className="panelBody">
-        <div className="inspectorRelationIdentity" data-direction={`${from.name} ${KIND_MEANING[selection.kind] ?? selection.kind} ${to.name}`}>
-          <span className="inspectorRelationKind">{selection.kind}{single ? "" : ` ×${selection.members.length}`}</span>
+        <div className="inspectorRelationIdentity" data-direction={`${from.name} ${selection.architecture ? "depends on" : KIND_MEANING[selection.kind] ?? selection.kind} ${to.name}`}>
+          <span className="inspectorRelationKind">{displayKind}{single ? "" : ` ×${selection.members.length}`}</span>
           <div className="inspectorRelationPath"><span title={`${from.kind}: ${from.name}`}>{from.name}</span><span aria-label="to">→</span><span title={`${to.kind}: ${to.name}`}>{to.name}</span></div>
         </div>
         {overlapping.length ? (
@@ -148,6 +149,7 @@ export function AggregatePanel({
                   onOpen={() => onOpenMember(member, "target")}
                 />
               </div>
+              {selection.architecture ? <span className="inspectorRelationKind aggregateMemberKind">{edgeById.get(member.id)?.kind ?? "relation"}</span> : null}
               {member.label ? <div className="mono aggregateLabel" data-mapping={selection.kind === "dataflow" ? "" : undefined}>{selection.kind === "dataflow" ? `parameter ← argument: ${member.label}` : member.label}</div> : null}
               <MemberSites sites={sitesOf(edgeById.get(member.id))} onOpenSite={onOpenSite} />
               {edgeFocusAvailable && onToggleFocusEdge ? (

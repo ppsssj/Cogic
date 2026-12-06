@@ -79,6 +79,12 @@ function boundaries(t: SemanticZoomThresholds) {
   ];
 }
 
+/** An explicit group drill advances one visible level at most, even when camera follow crosses several bands. */
+function nextDrillLod(current: SemanticLod | null, zoom: number, t: SemanticZoomThresholds): SemanticLod {
+  const index = SEMANTIC_LODS.indexOf(current ?? "symbol");
+  return index < boundaries(t).length && zoom >= boundaries(t)[index].up ? SEMANTIC_LODS[index + 1] : (current ?? "symbol");
+}
+
 /**
  * The level for `zoom` given the current level. Without a current level (first camera) the decision starts from
  * Symbol, the default representation, and applies the enter rules. An unusable zoom (NaN, Infinity, zero or
@@ -124,6 +130,8 @@ export type SemanticZoomState = {
   geometricLodHeld: boolean;
   /** Auto's LOD is held while at least one graph node remains selected. */
   selectionLodHeld: boolean;
+  /** A short-lived explicit group drill may advance Auto once despite Selection Lock. */
+  selectionDrillPending: boolean;
   /** True only while the user is actively holding Alt/Option after a geometric zoom input. */
   geometricZoomActive: boolean;
   ignoredZooms: number;
@@ -145,13 +153,14 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
   if (!validThresholds(thresholds)) {throw new Error("invalid semantic zoom thresholds");}
   const state: SemanticZoomState = {
     enabled: false, suspended: null, mode: "auto", lod: null, applied: null, source: null, zoom: null, transitions: 0,
-    appliedChanges: 0, geometricLodHeld: false, selectionLodHeld: false, geometricZoomActive: false,
+    appliedChanges: 0, geometricLodHeld: false, selectionLodHeld: false, selectionDrillPending: false, geometricZoomActive: false,
     ignoredZooms: 0, lastPublishMs: null, lastChangeAt: null, recent: [],
   };
   const listeners = new Set<(applied: SemanticLod | null) => void>();
   const stateListeners = new Set<() => void>();
   let pendingWheel: { source: SemanticZoomSource; geometric: boolean; token: number } | null = null;
   let wheelToken = 0;
+  let selectionDrillToken = 0;
   let selectionLod: SemanticLod | null = null;
   const effective = () => {
     if (!state.enabled || state.suspended) {return null;}
@@ -180,11 +189,19 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       if (intent.geometric && state.enabled && state.mode === "auto") {state.geometricLodHeld = true;}
       else if (!intent.geometric) {state.geometricLodHeld = false;}
     }
-    const locked = state.mode === "auto" && (state.geometricLodHeld || state.selectionLodHeld);
-    const next = locked ? (state.selectionLodHeld ? selectionLod ?? state.lod ?? "symbol" : state.lod ?? "symbol") : nextSemanticLod(state.lod, zoom, thresholds);
+    const drillThroughSelectionLock = state.mode === "auto" && state.selectionLodHeld && state.selectionDrillPending && !state.geometricLodHeld;
+    const locked = state.mode === "auto" && (state.geometricLodHeld || (state.selectionLodHeld && !drillThroughSelectionLock));
+    const next = locked
+      ? (state.selectionLodHeld ? selectionLod ?? state.lod ?? "symbol" : state.lod ?? "symbol")
+      : drillThroughSelectionLock ? nextDrillLod(state.lod, zoom, thresholds) : nextSemanticLod(state.lod, zoom, thresholds);
     if (next !== state.lod) {
       if (state.lod !== null) {state.transitions++;}
       state.lod = next;
+      if (drillThroughSelectionLock) {
+        selectionLod = next;
+        state.selectionDrillPending = false;
+        selectionDrillToken++;
+      }
     }
     state.recent.push({ via, source: state.source, zoom, lod: next });
     if (state.recent.length > 24) {state.recent.shift();}
@@ -244,7 +261,11 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       if (state.selectionLodHeld === locked) {return;}
       if (locked) {selectionLod = state.mode === "auto" ? state.lod ?? "symbol" : state.mode;}
       state.selectionLodHeld = locked;
-      if (!locked) {selectionLod = null;}
+      if (!locked) {
+        selectionLod = null;
+        state.selectionDrillPending = false;
+        selectionDrillToken++;
+      }
       if (state.mode === "auto" && !state.geometricLodHeld && !locked && state.zoom !== null) {
         const next = nextSemanticLod(state.lod, state.zoom, thresholds);
         if (next !== state.lod) {
@@ -255,10 +276,26 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       }
       for (const listener of [...stateListeners]) {listener();}
     },
+    /** Permit an explicit Auto group-follow camera intent to cross one LOD boundary while nodes stay selected. */
+    requestSelectionDrill() {
+      const token = ++selectionDrillToken;
+      state.selectionDrillPending = state.mode === "auto";
+      for (const listener of [...stateListeners]) {listener();}
+      return token;
+    },
+    /** Cancels an unconsumed drill request so later unrelated camera input remains Selection-Locked. */
+    cancelSelectionDrill(token: number) {
+      if (token !== selectionDrillToken || !state.selectionDrillPending) {return;}
+      state.selectionDrillPending = false;
+      selectionDrillToken++;
+      for (const listener of [...stateListeners]) {listener();}
+    },
     resetLodHolds() {
-      const changed = state.geometricLodHeld || state.geometricZoomActive;
+      const changed = state.geometricLodHeld || state.geometricZoomActive || state.selectionDrillPending;
       state.geometricLodHeld = false;
       state.geometricZoomActive = false;
+      state.selectionDrillPending = false;
+      selectionDrillToken++;
       pendingWheel = null;
       if (state.mode === "auto" && !state.selectionLodHeld && state.zoom !== null) {
         const next = nextSemanticLod(state.lod, state.zoom, thresholds);
@@ -278,6 +315,8 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       if (!enabled) {
         state.geometricLodHeld = false;
         state.geometricZoomActive = false;
+        state.selectionDrillPending = false;
+        selectionDrillToken++;
         pendingWheel = null;
       }
       state.enabled = enabled;
@@ -292,6 +331,10 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       for (const listener of [...stateListeners]) {listener();}
     },
     setSuspended(reason: SemanticZoomSuspension) {
+      if (reason && state.selectionDrillPending) {
+        state.selectionDrillPending = false;
+        selectionDrillToken++;
+      }
       state.suspended = reason;
       publish();
     },
@@ -301,6 +344,8 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
         state.geometricLodHeld = false;
         state.geometricZoomActive = false;
         pendingWheel = null;
+        state.selectionDrillPending = false;
+        selectionDrillToken++;
         if (mode !== "auto" && state.selectionLodHeld) {selectionLod = mode;}
         if (mode === "auto") {
           if (state.selectionLodHeld && selectionLod) {

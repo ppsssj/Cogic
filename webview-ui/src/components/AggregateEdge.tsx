@@ -22,6 +22,8 @@ export type AggregateSelection = {
   siblings?: RelationRef[];
   /** P18-E: edges that were under the pointer just as close as this one when it was clicked */
   overlapping?: RelationRef[];
+  architecture?: boolean;
+  kindLabel?: string;
 };
 
 /** P18-E: a drawn edge as the Inspector lists it (select it with its id). */
@@ -62,6 +64,7 @@ export function AggregateBadge({
 }) {
   const { setCenter, getZoom } = useReactFlow();
   const { id, kind, source, target, members, onSelect } = data;
+  const displayKind = data.kindLabel ?? kind;
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const focusRelated = data.focusRelatedIds?.length;
   const focusText =
@@ -126,9 +129,9 @@ export function AggregateBadge({
         data-count={members.length}
         data-focus-related={focusRelated}
         aria-pressed={data.selected}
-        aria-label={`${kind}: ${members.length} distinct analyzed relations (not runtime call counts) from ${data.sourceName} to ${data.targetName}.${focusText} Show in Inspector.`}
+        aria-label={`${displayKind}: ${members.length} distinct analyzed relations (not runtime call counts) from ${data.sourceName} to ${data.targetName}.${focusText} Show in Inspector.`}
         title={`${data.sourceName} -> ${data.targetName}
-${members.length} distinct analyzed ${kind} relations (not runtime call counts)${focusText ? `
+${members.length} distinct analyzed ${displayKind} relations (not runtime call counts)${focusText ? `
 ${focusText.trim()}` : ""}`}
         onFocus={handleFocus}
         onClick={(event) => {
@@ -140,7 +143,7 @@ ${focusText.trim()}` : ""}`}
       >
         <span className="cgAggregateBadgeKind">
           {data.focusedLabel ? `${data.focusedLabel} · ` : ""}
-          {kind}{" "}
+          {displayKind}{" "}
         </span>
         ×{members.length}
         {focusRelated ? (

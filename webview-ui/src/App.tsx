@@ -1,6 +1,7 @@
 import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
 import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
 import type { ArchitectureView } from "../../src/architecture/architectureView";
+import type { ArchitectureLegendSummary } from "../../src/architecture/architectureVisualization";
 import { ArchitectureViewCache, effectiveArchitectureMetric, resolveArchitectureLevel, type ArchitectureMetric } from "../../src/architecture/architectureViewState";
 import { ArchitectureControls } from "./components/ArchitectureControls";
 import { mergeGraphPayload } from "../../src/shared/graphMerge";
@@ -1478,6 +1479,7 @@ export default function App() {
     activeFilePath;
   const workspaceRoot = workspaceFiles?.rootPath ?? null;
   const [architectureMode, setArchitectureMode] = useState(false);
+  const [architectureSummary, setArchitectureSummary] = useState<ArchitectureLegendSummary | null>(null);
   const [architectureMetricPreference, setArchitectureMetricPreference] = useState<ArchitectureMetric>("fanIn");
   const [architecturePolicy, setArchitecturePolicy] = useState<ArchitecturePolicy>("default");
   const architectureBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
@@ -2584,6 +2586,11 @@ export default function App() {
         ].join(" ")}
       >
         <CanvasPane
+          architectureMode={architectureMode}
+          architectureMetric={architectureMetric}
+          architecturePolicy={architecturePolicy}
+          architectureView={architectureView}
+          onArchitectureSummary={setArchitectureSummary}
           edgeSelectorRef={edgeSelectorRef}
           profileRequestId={profileRequestId}
           graph={graph}
@@ -2665,7 +2672,7 @@ export default function App() {
         <Inspector
           architectureMode={architectureMode}
           onExitArchitecture={toggleArchitectureMode}
-          architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetricPreference} level={architectureLevel} viewMode={semanticViewMode} viewDescription={architectureViewDescription} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} />}
+          architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetricPreference} level={architectureLevel} viewMode={semanticViewMode} viewDescription={architectureViewDescription} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} summary={architectureSummary} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} />}
           collapsed={!inspectorOpen}
           hostMode={hostState.currentHost}
           sidebarLocation={hostState.sidebarLocation}

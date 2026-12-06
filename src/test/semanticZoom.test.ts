@@ -260,6 +260,38 @@ suite("P17-A/D semantic zoom controller", () => {
     assert.strictEqual(sz.applied, "file");
   });
 
+  test("an explicit Auto group drill advances Selection Lock once and re-locks the new LOD", () => {
+    const sz = createSemanticZoom();
+    sz.setEnabled(true);
+    sz.attach("reactflow", 0.15);
+    assert.strictEqual(sz.applied, "folder");
+    sz.setSelectionLocked(true);
+    const request = sz.requestSelectionDrill();
+    sz.updateZoom("reactflow", 1.02);
+    assert.strictEqual(sz.applied, "file", "one group drill advances only one semantic level, despite the large zoom jump");
+    assert.strictEqual(sz.state.selectionLodHeld, true);
+    assert.strictEqual(sz.state.selectionDrillPending, false);
+    sz.updateZoom("reactflow", 0.15);
+    assert.strictEqual(sz.applied, "file", "selection remains locked to the drilled level");
+    sz.cancelSelectionDrill(request);
+    assert.strictEqual(sz.applied, "file");
+  });
+
+  test("a geometric LOD hold still blocks an explicit Selection Lock drill request", () => {
+    const sz = createSemanticZoom();
+    sz.setEnabled(true);
+    sz.attach("webgl", 0.15);
+    sz.setSelectionLocked(true);
+    sz.noteWheelInput("webgl", true);
+    sz.updateZoom("webgl", 0.16);
+    const request = sz.requestSelectionDrill();
+    sz.updateZoom("webgl", 1.02);
+    assert.strictEqual(sz.state.geometricLodHeld, true);
+    assert.strictEqual(sz.applied, "folder");
+    sz.cancelSelectionDrill(request);
+    assert.strictEqual(sz.state.selectionDrillPending, false);
+  });
+
   test("manual View and explicit graph reset do not leave stale geometric locks", () => {
     const sz = createSemanticZoom();
     sz.setEnabled(true);

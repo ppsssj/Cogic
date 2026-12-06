@@ -108,6 +108,8 @@ type CodeData = {
   transitionState?: string;
   diagnosticCount?: number;
   warningCount?: number;
+  architectureClass?: string;
+  architectureLabel?: string;
   childItems?: ChildItem[];
 };
 
@@ -128,6 +130,7 @@ function codeStates(n: FlowNode, d: CodeData): string {
     d.highlighted ? "cgNode--connected" : "",
     d.searchHit ? "cgNode--searchHit" : "",
     selected ? "cgNode--selected" : "",
+    d.architectureClass ?? "",
     // P17-G.1d: a quiet severity ring (webgl.css); selection and search states take precedence there.
     (d.diagnosticCount ?? 0) > 0 ? "cgNode--hasError" : (d.warningCount ?? 0) > 0 ? "cgNode--hasWarning" : "",
   ].filter(Boolean).join(" ");
@@ -160,16 +163,16 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     const z = num(n.style?.zIndex) ?? n.zIndex ?? 0;
     if (n.type === "fileGroup" || n.type === "folderGroup") {
       const kind = n.type === "fileGroup" ? "file" : "folder";
-      const d = n.data as { collapsed?: boolean; transitionState?: string; title?: string; subtitle?: string; count?: number; summary?: string };
+      const d = n.data as { collapsed?: boolean; transitionState?: string; title?: string; subtitle?: string; count?: number; summary?: string; architectureClass?: string; architectureLabel?: string };
       const w = num(n.style?.width) ?? 320;
       const h = num(n.style?.height) ?? 160;
       const p = kind === "file" ? "cgGroup" : "cgFolder";
-      const groupStates = [n.selected ? `${p}--selected` : "", d.collapsed ? `${p}--collapsed` : "", d.transitionState ? `${p}--${d.transitionState}` : ""].filter(Boolean).join(" ");
+      const groupStates = [n.selected ? `${p}--selected` : "", d.collapsed ? `${p}--collapsed` : "", d.transitionState ? `${p}--${d.transitionState}` : "", d.architectureClass ?? ""].filter(Boolean).join(" ");
       const gs = probe.groupStyle(kind, groupStates);
       const header = headerBox(gs, w, d.title ?? "", d.subtitle ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary));
       out.set(n.id, {
         id: n.id, kind, flow: n, order, z, x, y, w, h, alpha: focusAlpha,
-        key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}|${d.summary ?? ""}`,
+        key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}|${d.summary ?? ""}|${d.architectureLabel ?? ""}`,
         margin: Math.max(16, boxOverflow(gs.header.box)),
         header, collapsed: Boolean(d.collapsed), groupStates,
       });
@@ -204,11 +207,11 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
         box: { x: cg.childLeft, y: cg.firstTop + i * cg.pitch, w: cg.cardWidth - cg.childLeft - cg.childRight, h: cg.childH },
       }));
     }
-    const childKey = children.map((c) => `${c.id}:${c.title}:${c.subtitle}:${c.kind}:${c.selected ? 1 : 0}${c.focusContext ? 1 : 0}:${c.diagnosticCount ?? 0}/${c.warningCount ?? 0}`).join(",");
+    const childKey = children.map((c) => `${c.id}:${c.title}:${c.subtitle}:${c.kind}:${c.selected ? 1 : 0}${c.focusContext ? 1 : 0}:${c.diagnosticCount ?? 0}/${c.warningCount ?? 0}:${(c as ChildItem & { architectureClass?: string; architectureLabel?: string }).architectureClass ?? ""}/${(c as ChildItem & { architectureLabel?: string }).architectureLabel ?? ""}`).join(",");
     out.set(n.id, {
       id: n.id, kind: "code", flow: n, order, z, x, y, w, h,
       alpha: d.transitionState === "collapsing" ? 0 : focusAlpha,
-      key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${childKey}`,
+      key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${d.architectureLabel ?? ""}|${childKey}`,
       margin: Math.max(24, boxOverflow(style.box)),
       tone, states, badgeSig, children: childBoxes, card,
     });
@@ -355,7 +358,11 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   });
   const titleMax = innerRight - innerLeft - (badges.length ? total + geo.topGap : 0);
   drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, geo.title.top, geo.title.height);
-  if (!hideSecondary) paintCaption(ctx, d.subtitle ?? "", st.caption, innerLeft, geo.sub.top, geo.sub.height, innerRight - innerLeft);
+  const architectureLabel = (d as CodeData & { architectureLabel?: string }).architectureLabel;
+  if (!hideSecondary) {
+    paintCaption(ctx, d.subtitle ?? "", st.caption, innerLeft, geo.sub.top, geo.sub.height, innerRight - innerLeft - (architectureLabel ? 44 : 0));
+    if (architectureLabel) drawText(ctx, architectureLabel, st.sub, innerRight - 4, geo.sub.top, geo.sub.height, "right");
+  }
   if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId, hideSecondary);
 }
 
@@ -377,6 +384,7 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
   for (const { item, box } of v.children ?? []) {
     const interactive = Boolean(item.onClick || item.onDoubleClick);
     const states = [
+      (item as ChildItem & { architectureClass?: string }).architectureClass ?? "",
       item.selected ? "cgChildNode--selected" : "",
       item.focusContext ? "cgChildNode--focusContext" : "",
       interactive ? "cgChildNode--interactive" : "",
@@ -405,7 +413,11 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
     });
     const left = box.x + cg.title.left;
     drawText(ctx, ellipsize(item.title, cs.title, right - left - total - 8), cs.title, left, y + cg.title.top, cg.title.height);
-    if (!hideSecondary) paintCaption(ctx, item.subtitle, cs.caption, box.x + cg.sub.left, y + cg.sub.top, cg.sub.height, right - left);
+    if (!hideSecondary) {
+      const architectureLabel = (item as ChildItem & { architectureLabel?: string }).architectureLabel;
+      paintCaption(ctx, item.subtitle, cs.caption, box.x + cg.sub.left, y + cg.sub.top, cg.sub.height, right - left - (architectureLabel ? 40 : 0));
+      if (architectureLabel) drawText(ctx, architectureLabel, cs.sub, right - 3, y + cg.sub.top, cg.sub.height, "right");
+    }
     ctx.restore();
   }
 }
@@ -414,12 +426,12 @@ export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: Styl
   const kind = v.kind as "file" | "folder";
   const gs = probe.groupStyle(kind, v.groupStates ?? "");
   const h = gs.header;
-  const d = v.flow.data as { title?: string; subtitle?: string; count?: number; collapsed?: boolean };
+  const d = v.flow.data as { title?: string; subtitle?: string; count?: number; collapsed?: boolean; summary?: string; architectureLabel?: string };
   const box = v.header!;
   const bs: BoxStyle = hover ? gs.headerHover : h.box;
   paintBox(ctx, 0, 0, box.w, box.h, bs);
   const inner = box.w - 2 * h.padX - 2 * h.borderX;
-  const count = countText(kind, d.count ?? 0, Boolean(d.collapsed), (d as { summary?: string }).summary);
+  const count = countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary) + (d.architectureLabel ? ` · ${d.architectureLabel}` : "");
   const countW = measureText(count, h.count);
   const path = ellipsize(d.subtitle ?? "", h.path, Math.max(0, inner - h.meta.gap - countW));
   const pathW = measureText(path, h.path);

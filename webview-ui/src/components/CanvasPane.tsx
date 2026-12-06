@@ -63,6 +63,10 @@ import type {
   GraphTraceEvent,
   UINotice,
 } from "../lib/vscode";
+import type { ArchitectureView } from "../../../src/architecture/architectureView";
+import type { ArchitectureMetric } from "../../../src/architecture/architectureViewState";
+import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureLegendSummary, architectureNodeUnit, architectureNodeVisuals, architectureOverviewEdgeRoles, architecturePairKey, architectureSelectionUnits, type ArchitectureLegendSummary, type ArchitectureNodeVisual, type ArchitecturePairRole } from "../../../src/architecture/architectureVisualization";
+import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
@@ -99,7 +103,7 @@ import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
-import type { DrawnEdge } from "../../../src/shared/edgeAggregation";
+import type { DrawnEdge, VisualEdge } from "../../../src/shared/edgeAggregation";
 import {
   absolutePosition,
   formatSignature,
@@ -168,7 +172,7 @@ function startExportTrace(detail: Record<string, unknown>) {
   mark("start", detail);
   return mark;
 }
-import { applyGroupToggle, toggleExpands, type GroupToggleView } from "../../../src/shared/groupToggle";
+import { applyGroupToggle, toggleExpandsDisplayed, type GroupToggleView } from "../../../src/shared/groupToggle";
 
 /** The view a toggle leaves behind until React commits it: the key is collapsing, or neither collapsed nor collapsing. */
 function nextToggleView(view: GroupToggleView, key: string, expand: boolean): GroupToggleView {
@@ -212,6 +216,9 @@ type CodeNodeData = {
   diagnosticSeverity?: "error" | "warning";
   diagnosticCount?: number;
   warningCount?: number;
+  architectureClass?: string;
+  architectureTitle?: string;
+  architectureLabel?: string;
   onDoubleClick?: () => void;
   childItems?: Array<{
     id: string;
@@ -225,6 +232,9 @@ type CodeNodeData = {
     diagnosticSeverity?: "error" | "warning";
     diagnosticCount?: number;
     warningCount?: number;
+    architectureClass?: string;
+    architectureTitle?: string;
+    architectureLabel?: string;
     onClick?: (event: ReactDomMouseEvent<HTMLDivElement>) => void;
     onDoubleClick?: () => void;
   }>;
@@ -251,6 +261,9 @@ type FileGroupData = {
   transitionState?: "collapsing" | "expanding";
   onSelect?: () => void;
   onToggleCollapsed?: () => void;
+  architectureClass?: string;
+  architectureTitle?: string;
+  architectureLabel?: string;
 };
 
 type FolderGroupData = {
@@ -266,6 +279,9 @@ type FolderGroupData = {
   transitionState?: "collapsing" | "expanding";
   onSelect?: () => void;
   onToggleCollapsed?: () => void;
+  architectureClass?: string;
+  architectureTitle?: string;
+  architectureLabel?: string;
 };
 
 type CanvasNodeData = CodeNodeData | FileGroupData | FolderGroupData;
@@ -819,12 +835,14 @@ function CodeNode({
       className={[
         "cgNode",
         getNodeToneClass(data),
+        data.architectureClass ?? "",
         data.highlighted ? "cgNode--connected" : "",
         data.searchHit ? "cgNode--searchHit" : "",
         isSelected ? "cgNode--selected" : "",
         (data.diagnosticCount ?? 0) > 0 ? "cgNode--hasError" : (data.warningCount ?? 0) > 0 ? "cgNode--hasWarning" : "",
         data.transitionState ? `cgNode--${data.transitionState}` : "",
       ].join(" ")}
+      title={data.architectureTitle}
       onDoubleClick={handleChildDoubleClick(data.onDoubleClick)}
     >
       {data.focusPulseToken ? (
@@ -867,6 +885,7 @@ function CodeNode({
           {(data.diagnosticCount ?? 0) > 0 ? <DiagBadge kind="error" count={data.diagnosticCount ?? 0} className="cgDiagBadge" /> : null}
           {(data.warningCount ?? 0) > 0 ? <DiagBadge kind="warning" count={data.warningCount ?? 0} className="cgDiagBadge" /> : null}
           {badge ? <div className="cgBadge">{badge.toUpperCase()}</div> : null}
+          {data.architectureLabel ? <span className="cgArchitectureValue" title={data.architectureTitle}>{data.architectureLabel}</span> : null}
         </div>
       </div>
       <div className="cgNodeSub" title={data.subtitle}><Caption text={data.subtitle} prefix="cgNode" /></div>
@@ -885,10 +904,12 @@ function CodeNode({
               data-node-id={pipelineEnabled ? child.id : undefined}
               className={[
                 "cgChildNode",
+                child.architectureClass ?? "",
                 child.selected ? "cgChildNode--selected" : "",
                 child.focusContext ? "cgChildNode--focusContext" : "",
                 child.onClick || child.onDoubleClick ? "cgChildNode--interactive" : "",
               ].join(" ")}
+              title={child.architectureTitle}
               onClick={handleChildClick(child.onClick)}
               onDoubleClick={handleChildDoubleClick(child.onDoubleClick)}
             >
@@ -924,6 +945,7 @@ function CodeNode({
                   {(child.diagnosticCount ?? 0) > 0 ? <DiagBadge kind="error" count={child.diagnosticCount ?? 0} className="cgChildDiagBadge" /> : null}
                   {(child.warningCount ?? 0) > 0 ? <DiagBadge kind="warning" count={child.warningCount ?? 0} className="cgChildDiagBadge" /> : null}
                   <div className="cgChildBadge">{child.kind.toUpperCase()}</div>
+                  {child.architectureLabel ? <span className="cgArchitectureValue" title={child.architectureTitle}>{child.architectureLabel}</span> : null}
                 </div>
               </div>
               <div className="cgChildSub"><Caption text={child.subtitle} prefix="cgChild" /></div>
@@ -972,10 +994,12 @@ function FileGroupNode({
       ref={ref}
       className={[
         "cgGroup",
+        data.architectureClass ?? "",
         selected ? "cgGroup--selected" : "",
         data.collapsed ? "cgGroup--collapsed" : "",
         data.transitionState ? `cgGroup--${data.transitionState}` : "",
       ].join(" ")}
+      title={data.architectureTitle}
     >
       <Handle
         id="in-control"
@@ -1035,6 +1059,7 @@ function FileGroupNode({
           <span className="cgGroupCount">
             {groupCountText("file", data.count, Boolean(data.collapsed), data.summary)}
           </span>
+          {data.architectureLabel ? <span className="cgArchitectureValue" title={data.architectureTitle}>{data.architectureLabel}</span> : null}
         </div>
       </button>
     </div>
@@ -1056,10 +1081,12 @@ function FolderGroupNode({
       ref={ref}
       className={[
         "cgFolder",
+        data.architectureClass ?? "",
         selected ? "cgFolder--selected" : "",
         data.collapsed ? "cgFolder--collapsed" : "",
         data.transitionState ? `cgFolder--${data.transitionState}` : "",
       ].join(" ")}
+      title={data.architectureTitle}
     >
       <Handle
         id="in-control"
@@ -1103,6 +1130,7 @@ function FolderGroupNode({
           <span className="cgFolderCount">
             {groupCountText("folder", data.count, Boolean(data.collapsed), data.summary)}
           </span>
+          {data.architectureLabel ? <span className="cgArchitectureValue" title={data.architectureTitle}>{data.architectureLabel}</span> : null}
         </div>
       </button>
     </div>
@@ -1124,6 +1152,27 @@ type DataflowEdgeData = EdgePortData & {
   /** safe-marker (experimental): the highlighted relation carries one moving marker. */
   marker?: boolean;
 };
+
+function architectureVisualClass(visual: ArchitectureNodeVisual | null, emphasis: "selected" | "related" | "dim" | null): string {
+  if (!visual) return "";
+  const state = visual.state === "heat" ? `heat-${visual.bin ?? 0}` : visual.state === "cycle" ? `cycle-${visual.bin ?? 0}` : visual.state === "self-loop" ? "self-loop" : visual.state;
+  return [
+    `cgArchitecture--${state}`,
+    visual.coverage === "referenced-only" ? "cgArchitecture--referenced-only" : "",
+    visual.coverage === "unknown" ? "cgArchitecture--coverage-unknown" : "",
+    emphasis ? `cgArchitecture--emphasis-${emphasis}` : "",
+  ].filter(Boolean).join(" ");
+}
+
+function architectureValueLabel(metric: ArchitectureMetric, visual: ArchitectureNodeVisual | null): string | undefined {
+  if (!visual) return undefined;
+  const suffix = visual.coverage === "unknown" ? "?" : visual.coverage === "referenced-only" ? "*" : "";
+  if (metric === "cycles") return `${visual.state === "cycle" ? `SCC ${Number(visual.groupId ?? 0) + 1}` : visual.state === "self-loop" ? "loop" : visual.state === "null" ? "no cycle" : "n/a"}${suffix}`;
+  if (visual.state === "null" || visual.state === "unmapped" || visual.value === null) return `n/a${suffix}`;
+  if (metric === "fanIn") return `in ${visual.value}${suffix}`;
+  if (metric === "fanOut") return `out ${visual.value}${suffix}`;
+  return `${visual.value.toFixed(2)}${suffix}`;
+}
 
 /**
  * One small dot moving along a static dataflow path (safe-marker, P15-R3). It is an HTML element in
@@ -1468,6 +1517,8 @@ function toReactFlowEdges(
         ? {
             id: e.id,
             kind: e.kind,
+            architecture: e.architecture,
+            kindLabel: e.kindLabel,
             source: e.source,
             target: e.target,
             members: e.members,
@@ -2117,6 +2168,11 @@ function FocusBar({ targets, paused, raised, onRemove, onClear }: {
 }
 
 export const CanvasPane = memo(function CanvasPane({
+  architectureMode = false,
+  architectureMetric = "fanIn",
+  architecturePolicy = "default",
+  architectureView = null,
+  onArchitectureSummary,
   profileRequestId,
   hasData,
   graph,
@@ -2834,10 +2890,12 @@ export const CanvasPane = memo(function CanvasPane({
       // and followed by the camera, which leaves the level. It never collapses the user's state from a group that
       // only looks collapsed.
       const drill = lod === "file" || lod === "folder";
-      const expand = drill ? userCollapsed : toggleExpands(view, normalized);
+      const expand = drill ? userCollapsed : toggleExpandsDisplayed(view, normalized, userCollapsed, displayGroupsRef.current.files.has(normalized));
       if (!manualViewRef.current || !drill) traceGroupToggle({ kind: "file", path: normalized, sawCollapsed: view.collapsed.has(normalized), sawCollapsing: view.collapsing.has(normalized), branch: drill ? (expand ? "drill-expand" : "drill") : expand ? "expand" : "collapse" });
       if (drill && !expand) {
         suppressTopologyFit();
+        const drillToken = semanticZoom.requestSelectionDrill();
+        window.setTimeout(() => semanticZoom.cancelSelectionDrill(drillToken), 900);
         setGroupFollowRequest((current) => ({ nodeId: groupNodeId, token: (current?.token ?? 0) + 1 }));
         return;
       }
@@ -2873,7 +2931,7 @@ export const CanvasPane = memo(function CanvasPane({
         };
       });
     },
-    [anchorOrFollowGroup, fileGroupIdByFile, suppressTopologyFit, updateLayoutState],
+    [anchorOrFollowGroup, fileGroupIdByFile, semanticZoom, suppressTopologyFit, updateLayoutState],
   );
 
   const handleToggleFolderGroup = useCallback(
@@ -2903,10 +2961,12 @@ export const CanvasPane = memo(function CanvasPane({
         // which leaves the Folder level; the user's state is never collapsed from a group that only looks collapsed.
         traceGroupToggle({ kind: "folder", path: folderPath, sawCollapsed: false, sawCollapsing: false, branch: "drill" });
         suppressTopologyFit();
+        const drillToken = semanticZoom.requestSelectionDrill();
+        window.setTimeout(() => semanticZoom.cancelSelectionDrill(drillToken), 900);
         setGroupFollowRequest((current) => ({ nodeId: `folder:${folderPath}`, token: (current?.token ?? 0) + 1 }));
         return;
       }
-      const expand = toggleExpands(view, folderPath);
+      const expand = toggleExpandsDisplayed(view, folderPath, userCollapsed, displayGroupsRef.current.folders.has(folderPath));
       traceGroupToggle({ kind: "folder", path: folderPath, sawCollapsed: view.collapsed.has(folderPath), sawCollapsing: view.collapsing.has(folderPath), branch: expand ? "expand" : "collapse" });
       suppressTopologyFit();
       anchorOrFollowGroup(`folder:${folderPath}`, expand);
@@ -2932,7 +2992,7 @@ export const CanvasPane = memo(function CanvasPane({
         };
       });
     },
-    [anchorOrFollowGroup, suppressTopologyFit, updateLayoutState],
+    [anchorOrFollowGroup, semanticZoom, suppressTopologyFit, updateLayoutState],
   );
 
   const resolveVisibleNodeId = useCallback(
@@ -3272,7 +3332,7 @@ export const CanvasPane = memo(function CanvasPane({
   const nodes = levelNodes ?? detailNodes ?? structureNodes;
   // Sets a class on each drawn node. Collapsed groups and class cards stand for the members
   // they hide, and the groups around a kept node stay readable.
-  const displayNodes = useMemo(() => {
+  const focusedDisplayNodes = useMemo(() => {
     if (!activeFocus) return nodes;
     const parentById = new Map(nodes.map((node) => [node.id, node.parentNode]));
     // P17-D.1: Edge Focus has several centers (its focused nodes and groups, by their drawn representative); the
@@ -3324,6 +3384,93 @@ export const CanvasPane = memo(function CanvasPane({
       };
     });
   }, [activeFocus, edgeFocusScope, nodes, resolveVisibleNodeId]);
+  const architectureActive = Boolean(architectureMode && architectureView);
+  const architectureSelectedIds = useMemo(
+    () => [...new Set([...(selectedNodeId ? [selectedNodeId] : []), ...selectedNodeIds])],
+    [selectedNodeId, selectedNodeIds],
+  );
+  const validArchitectureSelectedIds = useMemo(() => {
+    const graphIds = new Set(graph?.nodes.map((node) => node.id) ?? []);
+    const visibleIds = new Set(nodes.map((node) => node.id));
+    return architectureSelectedIds.filter((id) => graphIds.has(id) || visibleIds.has(id));
+  }, [architectureSelectedIds, graph, nodes]);
+  const hasArchitectureSelection = validArchitectureSelectedIds.length > 0;
+  const architectureSelectedUnits = useMemo(
+    () => architectureActive && architectureView && workspaceRoot
+      ? architectureSelectionUnits(architectureView, workspaceRoot, validArchitectureSelectedIds)
+      : new Set<string>(),
+    [architectureActive, validArchitectureSelectedIds, architectureView, workspaceRoot],
+  );
+  const architectureVisuals = useMemo(
+    () => architectureActive && architectureView ? architectureNodeVisuals(architectureView.report, architectureMetric) : new Map<string, ArchitectureNodeVisual>(),
+    [architectureActive, architectureMetric, architectureView],
+  );
+  const architectureEmphasis = useMemo(
+    () => architectureActive && architectureView
+      ? architectureDependencyEmphasis(architectureView.report, architectureMetric, architectureSelectedUnits)
+      : { units: new Set<string>(), pairs: new Map<string, ArchitecturePairRole>(), selectedSccs: new Set<number>() },
+    [architectureActive, architectureMetric, architectureSelectedUnits, architectureView],
+  );
+  const displayNodes = useMemo(() => {
+    if (!architectureActive || !architectureView || !workspaceRoot) return focusedDisplayNodes;
+    const level = architectureView.report.level;
+    const decorate = (node: Node<CanvasNodeData>, data: CanvasNodeData): CanvasNodeData => {
+      let unit: string | null = null;
+      let isUnmappedRepresentative = false;
+      if (level === "symbol") {
+        if (node.type === "code") {
+          unit = architectureView.nodeUnits.get(node.id) ?? null;
+          isUnmappedRepresentative = !unit;
+        }
+      } else if (level === "file" && node.type === "fileGroup") {
+        unit = architectureFileUnit((data as FileGroupData).file, workspaceRoot);
+        isUnmappedRepresentative = !unit;
+      } else if (level === "folder" && node.type === "folderGroup") {
+        unit = architectureFolderUnit((data as FolderGroupData).path, workspaceRoot);
+        isUnmappedRepresentative = !unit;
+      }
+      const visual = unit ? architectureVisuals.get(unit) ?? null : null;
+      const unmapped: ArchitectureNodeVisual | null = !visual && isUnmappedRepresentative
+        ? { state: "unmapped", value: null, coverage: "unmapped", title: `${node.id}: no single ${level} Architecture unit maps to this visual representative.` }
+        : null;
+      const nodeVisual = visual ?? unmapped;
+      if (!nodeVisual) return data;
+      const codeRows = level === "symbol" && node.type === "code" ? (data as CodeNodeData).childItems ?? [] : [];
+      const selectedChild = codeRows.some((child) => validArchitectureSelectedIds.includes(child.id));
+      const relatedChild = codeRows.some((child) => {
+        const childUnit = architectureView.nodeUnits.get(child.id);
+        return Boolean(childUnit && architectureEmphasis.units.has(childUnit));
+      });
+      const selectedRepresentative = Boolean(validArchitectureSelectedIds.includes(node.id) || (!selectedChild && node.selected) || validArchitectureSelectedIds.some((id) => resolveVisibleNodeId(id) === node.id));
+      const emphasis = (unit && architectureSelectedUnits.has(unit)) || (!unit && selectedRepresentative)
+        ? "selected"
+        : (unit && architectureEmphasis.units.has(unit)) || selectedChild || relatedChild
+          ? "related"
+          : hasArchitectureSelection ? "dim" : null;
+      return {
+        ...data,
+        architectureClass: architectureVisualClass(nodeVisual, emphasis),
+        architectureTitle: nodeVisual.title,
+        architectureLabel: architectureValueLabel(architectureMetric, nodeVisual),
+      } as CanvasNodeData;
+    };
+    return focusedDisplayNodes.map((node) => {
+      const data = node.data as CanvasNodeData;
+      let nextData = decorate(node, data);
+      if (level === "symbol" && node.type === "code" && (data as CodeNodeData).childItems?.length) {
+        const childItems = (data as CodeNodeData).childItems!.map((child) => {
+          const unit = architectureView.nodeUnits.get(child.id) ?? null;
+          const visual = unit ? architectureVisuals.get(unit) ?? null : null;
+          if (!visual) return { ...child, architectureClass: "cgArchitecture--unmapped", architectureTitle: `${child.id}: no Architecture unit mapping.` };
+          const selectedRow = Boolean(child.selected || validArchitectureSelectedIds.includes(child.id));
+          const emphasis = (unit && architectureSelectedUnits.has(unit)) || (!unit && selectedRow) ? "selected" : unit && architectureEmphasis.units.has(unit) ? "related" : hasArchitectureSelection ? "dim" : null;
+          return { ...child, architectureClass: architectureVisualClass(visual, emphasis), architectureTitle: visual.title, architectureLabel: architectureValueLabel(architectureMetric, visual) };
+        });
+        nextData = { ...nextData, childItems } as CanvasNodeData;
+      }
+      return nextData === data ? node : { ...node, data: nextData };
+    });
+  }, [architectureActive, architectureEmphasis.units, architectureMetric, architectureSelectedUnits, architectureView, architectureVisuals, focusedDisplayNodes, hasArchitectureSelection, resolveVisibleNodeId, validArchitectureSelectedIds, workspaceRoot]);
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -3374,18 +3521,129 @@ export const CanvasPane = memo(function CanvasPane({
   // so a hidden edge has no geometry, arrowhead, label, badge, hit target or hover in the renderer. The projection
   // (members, counts, partition) is not changed; an aggregate's badge shows "N in focus" of its total.
   const visibleEdges = useMemo(() => visibleDrawnEdges(drawnEdges, edgeFocusScope), [drawnEdges, edgeFocusScope]);
+  const architectureEdgeModel = useMemo(() => {
+    const roles = new Map<string, ArchitecturePairRole>();
+    const selections = new Map<string, AggregateSelection>();
+    const result: DrawnEdge[] = [];
+    if (!architectureActive || !architectureView || !graph || !workspaceRoot) {
+      return { edges: result, roles, selections, unrepresented: 0 };
+    }
+    const targetRoles = hasArchitectureSelection
+      ? architectureEmphasis.pairs
+      : architectureOverviewEdgeRoles(architectureView.report, architectureMetric);
+    if (targetRoles.size === 0) return { edges: result, roles, selections, unrepresented: 0 };
+    const level = architectureView.report.level;
+    const eligibleIds = architectureRelationMemberIds(graph, workspaceRoot, level, POLICIES[architecturePolicy]);
+    const allDisplayNodes = new Map(displayNodes.map((node) => [node.id, node]));
+    const nodeIsVisible = (node: Node<CanvasNodeData>) => {
+      if (node.hidden) return false;
+      let parentId = node.parentNode;
+      for (let guard = 0; parentId && guard < 64; guard++) {
+        const parent = allDisplayNodes.get(parentId);
+        if (!parent || parent.hidden || (parent.data as { collapsed?: boolean } | undefined)?.collapsed) return false;
+        parentId = parent.parentNode;
+      }
+      return true;
+    };
+    const nodeById = new Map([...allDisplayNodes].filter(([, node]) => nodeIsVisible(node)));
+    const nodesByUnit = new Map<string, string[]>();
+    if (level !== "symbol") {
+      for (const node of nodeById.values()) {
+        const unit = architectureNodeUnit(architectureView, workspaceRoot, { id: node.id, type: node.type, data: node.data as Record<string, unknown> });
+        if (unit) nodesByUnit.set(unit, [...(nodesByUnit.get(unit) ?? []), node.id]);
+      }
+    }
+    const symbolEndpoint = (edge: DrawnEdge, memberId: string, unit: string, end: "source" | "target") => {
+      const nodeId = end === "source" ? edge.source : edge.target;
+      const handle = end === "source" ? edge.sourceHandleId : edge.targetHandleId;
+      const node = nodeById.get(nodeId);
+      if (!node) return null;
+      if (nodeId === memberId && node.type === "code" && architectureView.nodeUnits.get(memberId) === unit) {
+        return { nodeId, handle: handle ?? (end === "source" ? "out-control" : "in-control") };
+      }
+      const rows = (node.data as CodeNodeData).childItems ?? [];
+      const childHandle = end === "source"
+        ? handle === `out-child-${memberId}` || handle === `out-child-right-${memberId}`
+        : handle === `in-child-${memberId}` || handle === `in-child-right-${memberId}`;
+      return rows.some((row) => row.id === memberId) && childHandle
+        ? { nodeId, handle: handle! }
+        : null;
+    };
+    const endpoint = (edge: DrawnEdge, member: DrawnEdge["members"][number], unit: string, end: "source" | "target") => {
+      if (level === "symbol") return symbolEndpoint(edge, end === "source" ? member.source : member.target, unit, end);
+      const ids = nodesByUnit.get(unit);
+      if (!ids || ids.length !== 1) return null;
+      return { nodeId: ids[0], handle: end === "source" ? "out-control" : "in-control" };
+    };
+    const candidates = new Map<string, { role: ArchitecturePairRole; source: string; target: string; sourceHandle: string; targetHandle: string; members: VisualEdge[]; invalid: boolean }>();
+    const seenMemberIds = new Set<string>();
+    for (const visible of visibleEdges) {
+      for (const member of visible.members) {
+        if (seenMemberIds.has(member.id) || !eligibleIds.has(member.id) || (edgeFocusScope && !edgeFocusScope.edgeIds.has(member.id))) continue;
+        const sourceUnit = architectureView.nodeUnits.get(member.source), targetUnit = architectureView.nodeUnits.get(member.target);
+        if (!sourceUnit || !targetUnit) continue;
+        const pair = architecturePairKey(sourceUnit, targetUnit);
+        const role = targetRoles.get(pair);
+        if (!role) continue;
+        const source = endpoint(visible, member, sourceUnit, "source"), target = endpoint(visible, member, targetUnit, "target");
+        if (!source || !target) continue;
+        seenMemberIds.add(member.id);
+        const candidate: VisualEdge = {
+          id: member.id,
+          kind: "calls",
+          source: source.nodeId,
+          target: target.nodeId,
+          originalSource: member.source,
+          originalTarget: member.target,
+          sourceHandleId: source.handle,
+          targetHandleId: target.handle,
+          collapsedBridge: true,
+          architecture: true,
+          kindLabel: "dependency",
+        };
+        const current = candidates.get(pair);
+        if (!current) {
+          candidates.set(pair, { role, source: source.nodeId, target: target.nodeId, sourceHandle: source.handle, targetHandle: target.handle, members: [candidate], invalid: false });
+        } else if (current.role !== role || current.source !== source.nodeId || current.target !== target.nodeId || current.sourceHandle !== source.handle || current.targetHandle !== target.handle) {
+          current.invalid = true;
+        } else {
+          current.members.push(candidate);
+        }
+      }
+    }
+    const representedPairs = new Set<string>();
+    for (const [pair, candidate] of candidates) {
+      if (candidate.invalid) continue;
+      const aggregate = aggregateArchitectureVisualEdges(candidate.members);
+      if (aggregate.length !== 1) continue;
+      const id = `architecture:${pair}`;
+      const edge: DrawnEdge = { ...aggregate[0], id, kind: "calls", label: undefined, architecture: true, kindLabel: "dependency", aggregated: true, collapsedBridge: true };
+      result.push(edge);
+      roles.set(id, candidate.role);
+      selections.set(id, { id, kind: "calls", kindLabel: "dependency", architecture: true, source: edge.source, target: edge.target, members: edge.members });
+      representedPairs.add(pair);
+    }
+    return { edges: result, roles, selections, unrepresented: [...targetRoles.keys()].filter((pair) => !representedPairs.has(pair)).length };
+  }, [architectureActive, architectureEmphasis.pairs, architectureMetric, architecturePolicy, displayNodes, edgeFocusScope, graph, hasArchitectureSelection, visibleEdges, architectureView, workspaceRoot]);
+  const currentArchitectureSummary = useMemo(() => architectureActive && architectureView
+    ? architectureLegendSummary(architectureView, architectureMetric, hasArchitectureSelection, architectureSelectedUnits.size, architectureEdgeModel.unrepresented, architectureEmphasis.selectedSccs.size)
+    : null,
+  [architectureActive, architectureEdgeModel.unrepresented, architectureEmphasis.selectedSccs.size, architectureMetric, architectureSelectedUnits.size, architectureView, hasArchitectureSelection]);
+  useEffect(() => { onArchitectureSummary?.(currentArchitectureSummary); }, [currentArchitectureSummary, onArchitectureSummary]);
   // P18-E: a drawn edge as the Inspector's relation selection (its members are the original relations), with the other
   // drawn edges between the same two ends. One builder for a line click, a badge click and the keyboard.
   const drawnEdgeById = useMemo(() => new Map(drawnEdges.map((e) => [e.id, e])), [drawnEdges]);
   const edgeSelectionOf = useCallback((id: string, overlappingIds: readonly string[] = []): AggregateSelection | null => {
+    const architectureSelection = architectureEdgeModel.selections.get(id);
+    if (architectureSelection) return architectureSelection;
     const e = drawnEdgeById.get(id);
     if (!e) return null;
     const ref = (x: DrawnEdge) => ({ id: x.id, kind: x.kind, count: x.members.length, source: x.source, target: x.target });
     const pair = labelPairKey(e.source, e.target);
     const siblings = drawnEdges.filter((x) => x.id !== id && labelPairKey(x.source, x.target) === pair).map(ref);
     const overlapping = overlappingIds.map((o) => drawnEdgeById.get(o)).filter((x): x is DrawnEdge => Boolean(x)).map(ref);
-    return { id: e.id, kind: e.kind, source: e.source, target: e.target, members: e.members, siblings, overlapping };
-  }, [drawnEdgeById, drawnEdges]);
+    return { id: e.id, kind: e.kind, kindLabel: e.kindLabel, architecture: e.architecture, source: e.source, target: e.target, members: e.members, siblings, overlapping };
+  }, [architectureEdgeModel.selections, drawnEdgeById, drawnEdges]);
   const selectEdge = useCallback((id: string, overlappingIds: readonly string[] = []) => {
     const sel = edgeSelectionOf(id, overlappingIds);
     pushWebviewDebugEvent("canvas.edge.select", { edgeId: id, members: sel?.members.length ?? null, overlapping: overlappingIds.length });
@@ -3406,13 +3664,15 @@ export const CanvasPane = memo(function CanvasPane({
   }, [nodeNameById]);
   /** P18-E: the one-line hover text: kind (×count), the dataflow mapping of a single relation, ends, overlap */
   const edgeTipText = useCallback((id: string, others: readonly string[]) => {
+    const architecture = architectureEdgeModel.selections.get(id);
+    if (architecture) return `dependency ×${architecture.members.length} · ${endName(architecture.source)} → ${endName(architecture.target)}`;
     const e = drawnEdgeById.get(id);
     if (!e) return null;
     const count = e.members.length;
     const what = count > 1 ? `${e.kind} ×${count}` : e.kind === "dataflow" && e.members[0]?.label ? `dataflow ${e.members[0].label}` : e.kind;
     const more = others.length ? ` · +${others.length} more here` : "";
     return `${what} · ${endName(e.source)} → ${endName(e.target)}${more}`;
-  }, [drawnEdgeById, endName]);
+  }, [architectureEdgeModel.selections, drawnEdgeById, endName]);
   /**
    * P18-E, React Flow: the edge under a client point, from its rendered interaction paths (isPointInStroke works on
    * the pointer-transparent paths). Called only from pane events, so a node under the pointer always wins. The top-most
@@ -3429,10 +3689,10 @@ export const CanvasPane = memo(function CanvasPane({
       const pt = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
       if (!path.isPointInStroke(pt)) continue;
       const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, "");
-      if (id && drawnEdgeById.has(id)) return id;
+      if (id && (drawnEdgeById.has(id) || architectureEdgeModel.selections.has(id))) return id;
     }
     return null;
-  }, [drawnEdgeById]);
+  }, [architectureEdgeModel.selections, drawnEdgeById]);
   /** P18-E, React Flow: the pointer is on an expanded group's body (not its header, not a card inside it) */
   const rfGroupBody = useCallback((event: ReactMouseEvent, node: Node) => {
     if (node.type !== "fileGroup" && node.type !== "folderGroup") return false;
@@ -3508,25 +3768,43 @@ export const CanvasPane = memo(function CanvasPane({
   const edges = useMemo<Array<Edge<DataflowEdgeData>>>(
     () =>
       measureProfile(
-        () =>
-          toReactFlowEdges(
-            visibleEdges,
-            selectedNodeIds,
-            previewEdgeId ?? highlightedEdgeId,
-            previewEdgeId,
+        () => {
+          const baseEdges = toReactFlowEdges(
+            architectureActive ? architectureEdgeModel.edges : visibleEdges,
+            architectureActive ? [] : selectedNodeIds,
+            architectureActive ? null : previewEdgeId ?? highlightedEdgeId,
+            architectureActive ? null : previewEdgeId,
             selectedAggregate?.id,
             nodeNameById,
             selectAggregateWithContext,
-            activeFocus,
+            architectureActive ? null : activeFocus,
             dataflowMotion,
-            edgeFocusScope?.explicitEdgeIds,
+            architectureActive ? undefined : edgeFocusScope?.explicitEdgeIds,
             edgeEndY,
             cardHasRows,
-          ),
+          );
+          if (!architectureActive) return baseEdges;
+          return baseEdges.map((edge) => {
+            const role = architectureEdgeModel.roles.get(edge.id);
+            if (role) {
+              const overview = role === "overview" || role === "overviewCycle";
+              const stroke = role === "overviewCycle" ? "var(--cg-architecture-cycle)" : role === "overview" ? "var(--cg-architecture-overview)" : `var(--cg-architecture-${role})`;
+              return {
+                ...edge,
+                className: [edge.className, `cgArchitectureEdge--${role}`].filter(Boolean).join(" "),
+                style: { ...edge.style, stroke, strokeWidth: overview ? 1.4 : 2.2, opacity: overview ? 0.5 : 1 },
+                markerEnd: edge.markerEnd && typeof edge.markerEnd === "object" ? { ...edge.markerEnd, color: stroke } : edge.markerEnd,
+              };
+            }
+            return edge;
+          });
+        },
         (duration) => { profileTimes.current.edgesMs = duration; },
       ),
     [
       activeFocus,
+      architectureActive,
+      architectureEdgeModel.roles,
       dataflowMotion,
       edgeEndY,
       cardHasRows,
@@ -3538,6 +3816,7 @@ export const CanvasPane = memo(function CanvasPane({
       selectedAggregate?.id,
       selectedNodeIds,
       visibleEdges,
+      architectureEdgeModel.edges,
     ],
   );
   // ---------- P17-G.1b layout profile ----------
@@ -3728,6 +4007,19 @@ export const CanvasPane = memo(function CanvasPane({
   // selection moves to it; otherwise it is cleared, so the Inspector never shows a relation the canvas does not draw.
   useEffect(() => {
     if (!selectedAggregate) return;
+    if (architectureActive) {
+      const currentArchitecture = architectureEdgeModel.selections.get(selectedAggregate.id);
+      if (currentArchitecture) {
+        const sameMembers = currentArchitecture.members.length === selectedAggregate.members.length && currentArchitecture.members.every((member, index) => member.id === selectedAggregate.members[index].id);
+        if (!sameMembers) onSelectAggregate(currentArchitecture);
+        return;
+      }
+      const memberKey = JSON.stringify(selectedAggregate.members.map((member) => member.id).sort());
+      const exactArchitectureEdge = [...architectureEdgeModel.selections.values()].find((selection) => selection.members.length === selectedAggregate.members.length && JSON.stringify(selection.members.map((member) => member.id).sort()) === memberKey);
+      if (exactArchitectureEdge) onSelectAggregate(exactArchitectureEdge);
+      else onClearAggregate();
+      return;
+    }
     const current = drawnEdges.find((edge) => edge.id === selectedAggregate.id);
     const unchanged =
       current?.members.length === selectedAggregate.members.length &&
@@ -3738,7 +4030,7 @@ export const CanvasPane = memo(function CanvasPane({
     const next = moved ? edgeSelectionOf(moved.id) : null;
     if (next) onSelectAggregate(next);
     else onClearAggregate();
-  }, [drawnEdges, edgeSelectionOf, onClearAggregate, onSelectAggregate, selectedAggregate]);
+  }, [architectureActive, architectureEdgeModel.selections, drawnEdges, edgeSelectionOf, onClearAggregate, onSelectAggregate, selectedAggregate]);
   const edgeTopologyKey = useMemo(
     () =>
       edges
@@ -3783,6 +4075,7 @@ export const CanvasPane = memo(function CanvasPane({
         const hidden = semanticallyHidden(userProjection, projected);
         const excluded: Record<string, number> = {};
         for (const e of edgeProjection.excluded) excluded[e.reason] = (excluded[e.reason] ?? 0) + 1;
+        const relationById = new Map((filteredGraph?.edges ?? []).map((edge) => [edge.id, edge]));
         return {
           level: semanticLod,
           // The analyzer's graph (after the user's filter), as exported; the display graph may resolve external
@@ -3796,9 +4089,53 @@ export const CanvasPane = memo(function CanvasPane({
           partitionProblems: checkEdgePartition(filteredGraph, edgeProjection),
           kindProblems: checkDrawnEdgeKinds(filteredGraph, edgeProjection.drawn),
           aggregates: edgeProjection.drawn.filter((e) => e.aggregated).map((e) => ({ id: e.id, kind: e.kind, source: e.source, target: e.target, members: e.members.map((m) => m.id).sort() })).sort((a, b) => a.id.localeCompare(b.id)),
+          architecture: architectureActive && architectureView ? {
+            metric: architectureMetric,
+            policy: architecturePolicy,
+            level: architectureView.report.level,
+            hasSelection: hasArchitectureSelection,
+            selectedUnits: [...architectureSelectedUnits].sort(),
+            summary: currentArchitectureSummary,
+            edges: architectureEdgeModel.edges.map((edge) => ({
+              id: edge.id,
+              unitPair: JSON.parse(edge.id.slice("architecture:".length)) as [string, string],
+              source: edge.source,
+              target: edge.target,
+              sourceHandle: edge.sourceHandleId ?? null,
+              targetHandle: edge.targetHandleId ?? null,
+              role: architectureEdgeModel.roles.get(edge.id) ?? null,
+              members: edge.members.map((member) => ({
+                id: member.id,
+                sourceUnit: (() => {
+                  const relation = relationById.get(member.id);
+                  return relation ? architectureView.nodeUnits.get(relation.source) ?? null : null;
+                })(),
+                targetUnit: (() => {
+                  const relation = relationById.get(member.id);
+                  return relation ? architectureView.nodeUnits.get(relation.target) ?? null : null;
+                })(),
+              })).sort((a, b) => a.id.localeCompare(b.id)),
+            })).sort((a, b) => a.id.localeCompare(b.id)),
+            nodeVisuals: [...architectureVisuals].map(([unit, visual]) => ({ unit, ...visual })).sort((a, b) => a.unit.localeCompare(b.unit)),
+            displayNodes: displayNodes.map((node) => {
+              const data = node.data as CanvasNodeData;
+              return {
+                id: node.id,
+                type: node.type,
+                parent: node.parentNode ?? null,
+                unit: architectureNodeUnit(architectureView!, workspaceRoot!, { id: node.id, type: node.type, data: node.data as Record<string, unknown> }),
+                collapsed: "collapsed" in data ? Boolean(data.collapsed) : null,
+                architectureClass: data.architectureClass ?? null,
+                architectureLabel: data.architectureLabel ?? null,
+                children: (data as CodeNodeData).childItems?.map((child) => ({ id: child.id, unit: architectureView!.nodeUnits.get(child.id) ?? null, architectureClass: child.architectureClass ?? null, architectureLabel: child.architectureLabel ?? null })) ?? [],
+              };
+            }),
+          } : null,
           hiddenBySemanticLevel: hidden.size,
           selectedRepresentative: selectedNodeId ? { id: selectedNodeId, user: userProjection.get(selectedNodeId) ?? null, projected: projected.get(selectedNodeId) ?? null } : null,
           userCollapsedFiles: [...collapsedFilePathSet].sort(),
+          explicitCollapsedFiles: [...explicitCollapsedFilePathSet].sort(),
+          explicitCollapsedFolders: [...explicitCollapsedFolderPathSet].sort(),
           displayNodeIds: displayNodes.map((n) => n.id).sort(),
           drawnEdgeIds: edges.map((e) => e.id).sort(),
           rendererNodeIds: (rfRef.current?.getNodes() ?? []).map((n) => n.id).sort(),
@@ -3818,8 +4155,8 @@ export const CanvasPane = memo(function CanvasPane({
           displayCollapsedFolders: [...displayCollapsedFolderPathSet].sort(),
           userCollapsedFolders: [...collapsedFolderPathSet].sort(),
           // A level only adds collapsed groups: every group the user collapsed is drawn collapsed.
-          userCollapsedKept: [...collapsedFilePathSet].every((f) => displayCollapsedFilePathSet.has(f)) &&
-            [...collapsedFolderPathSet].every((f) => displayCollapsedFolderPathSet.has(f)),
+          userCollapsedKept: [...explicitCollapsedFilePathSet].every((f) => displayCollapsedFilePathSet.has(f)) &&
+            [...explicitCollapsedFolderPathSet].every((f) => displayCollapsedFolderPathSet.has(f)),
           viewMode: semanticViewMode,
           openedInLevel: { files: [...openedInLevel.files].sort(), folders: [...openedInLevel.folders].sort() },
           internalByGroup: (() => {
@@ -4907,7 +5244,7 @@ export const CanvasPane = memo(function CanvasPane({
       {!hasData ? (
         loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
       ) : (
-        <div className="canvasFlow" ref={canvasFlowRef} onWheelCapture={(event) => {
+        <div className={`canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`} ref={canvasFlowRef} onWheelCapture={(event) => {
           if (activeWebgl) return;
           const target = event.target;
           if (!(target instanceof Element) || !target.closest(".react-flow__renderer, .react-flow__pane")) return;
@@ -5080,6 +5417,11 @@ export const CanvasPane = memo(function CanvasPane({
 });
 
 type Props = {
+  architectureMode?: boolean;
+  architectureMetric?: ArchitectureMetric;
+  architecturePolicy?: "default" | "value" | "type";
+  architectureView?: ArchitectureView | null;
+  onArchitectureSummary?: (summary: ArchitectureLegendSummary | null) => void;
   profileRequestId: string | null;
   hasData: boolean;
   graph?: GraphPayload;

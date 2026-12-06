@@ -15,6 +15,9 @@ export type VisualEdge = {
   targetHandleId?: string;
   /** True when at least one endpoint is a collapsed file or folder. */
   collapsedBridge: boolean;
+  /** Optional presentation metadata for derived Architecture dependency edges. */
+  architecture?: boolean;
+  kindLabel?: string;
 };
 
 /** One relation of the analyzed graph, with its real endpoints. */
