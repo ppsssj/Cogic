@@ -101,6 +101,7 @@ jobs:
           MIN_FREE_START: '1500'
           MIN_FREE_ABORT: '500'
           RUNTIME_MODE_SMOKE: '0'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]'
         run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p20g-reactflow"
       - name: Record commit and verification metadata
         if: always()
