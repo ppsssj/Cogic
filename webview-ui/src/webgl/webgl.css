@@ -640,3 +640,78 @@ body.vscode-light .cgDesign {
 .cgDesign.cgDesign .cgNode.cgNode--hasWarning:not(.cgNode--selected):not(.cgNode--searchHit) {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--warning) 52%, transparent), var(--cg-lift);
 }
+
+/* P19-C: architecture is a display-only layer. Values remain labeled in the canvas title/legend; selected and
+   hovered cards keep their established focus surfaces above the heatmap. Colors use VS Code chart tokens. */
+.canvasFlow--architecture {
+  --cg-architecture-incoming: var(--vscode-charts-blue, #0072b2);
+  --cg-architecture-outgoing: var(--vscode-charts-purple, #8a50c2);
+  --cg-architecture-internal: var(--vscode-charts-orange, #c5862b);
+  --cg-architecture-cycle: var(--vscode-charts-green, #2e8b57);
+  --cg-architecture-heat: var(--vscode-charts-blue, #0072b2);
+}
+
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-0:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--heat-0:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--heat-0:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 7%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-1:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--heat-1:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--heat-1:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 15%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-2:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--heat-2:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--heat-2:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 24%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-3:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--heat-3:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--heat-3:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 34%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-4:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--heat-4:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--heat-4:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 46%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--heat-5:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--heat-5:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--heat-5:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 60%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-0:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 7%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-1:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 15%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-2:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 24%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-3:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 34%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-4:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 46%, var(--cg-row-surface)); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--heat-5:not(.cgChildNode--selected) { background-color: color-mix(in srgb, var(--cg-architecture-heat) 60%, var(--cg-row-surface)); }
+
+.cgDesign.cgDesign .cgNode[class*="cgArchitecture--cycle-"]:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup[class*="cgArchitecture--cycle-"]:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder[class*="cgArchitecture--cycle-"]:not(.cgFolder--selected) { background-color: color-mix(in srgb, var(--cg-architecture-cycle) 24%, var(--cg-card-surface)); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--self-loop:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--self-loop:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--self-loop:not(.cgFolder--selected) { border-style: dotted; border-color: var(--cg-architecture-internal); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--self-loop:not(.cgChildNode--selected) { border-style: dotted; border-color: var(--cg-architecture-internal); }
+.cgDesign.cgDesign .cgNode.cgArchitecture--null:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--null:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--null:not(.cgFolder--selected) { border-style: dashed; }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--null:not(.cgChildNode--selected) { border-style: dashed; }
+.cgDesign.cgDesign .cgNode.cgArchitecture--unmapped:not(.cgNode--selected):not(.cgNode--hover),
+.cgDesign.cgDesign .cgGroup.cgArchitecture--unmapped:not(.cgGroup--selected),
+.cgDesign.cgDesign .cgFolder.cgArchitecture--unmapped:not(.cgFolder--selected) { border-style: dashed; border-color: color-mix(in srgb, var(--fg) 38%, transparent); }
+.cgDesign.cgDesign .cgChildNode.cgArchitecture--unmapped:not(.cgChildNode--selected) { border-style: dashed; border-color: color-mix(in srgb, var(--fg) 38%, transparent); }
+.cgDesign.cgDesign .cgArchitecture--referenced-only { border-style: dashed !important; }
+.cgDesign.cgDesign .cgArchitecture--coverage-unknown { outline: 1px dotted color-mix(in srgb, var(--fg) 55%, transparent); outline-offset: -3px; }
+.cgDesign.cgDesign .cgArchitecture--emphasis-selected { box-shadow: 0 0 0 2px var(--accent), 0 0 11px color-mix(in srgb, var(--accent) 35%, transparent) !important; }
+.cgDesign.cgDesign .cgArchitecture--emphasis-related { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cg-architecture-incoming) 78%, transparent) !important; }
+.cgDesign.cgDesign .cgArchitecture--emphasis-dim { opacity: 0.24; }
+
+.cgDesign.cgDesign .cgArchitectureValue { display: inline-flex; align-items: center; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); font: 600 9px/14px var(--vscode-font-family, sans-serif); white-space: nowrap; }
+.cgDesign.cgDesign .cgArchitectureEdge--incoming .react-flow__edge-path { stroke: var(--cg-architecture-incoming) !important; stroke-width: 2.5px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--outgoing .react-flow__edge-path { stroke: var(--cg-architecture-outgoing) !important; stroke-width: 2.5px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--internal .react-flow__edge-path { stroke: var(--cg-architecture-internal) !important; stroke-width: 3px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--cycle .react-flow__edge-path { stroke: var(--cg-architecture-cycle) !important; stroke-width: 2.8px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--dim .react-flow__edge-path { opacity: 0.1 !important; }
+
+.architectureLegend { position: absolute; z-index: 8; left: 10px; bottom: 10px; max-width: min(320px, calc(100% - 24px)); padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--surfaceCanvas) 94%, transparent); color: var(--fg); font-size: 10px; line-height: 1.4; box-shadow: 0 2px 10px color-mix(in srgb, black 15%, transparent); pointer-events: none; }
+.architectureLegend strong { font-weight: 700; }
+.architectureLegendRow { display: flex; justify-content: space-between; gap: 8px; }
+.architectureLegendDirection { display: flex; align-items: center; gap: 6px; }
+.architectureLegendKey { display: inline-block; flex: 0 0 8px; height: 8px; border-radius: 2px; }
+.architectureLegendKey--incoming { background: var(--cg-architecture-incoming); }
+.architectureLegendKey--outgoing { background: var(--cg-architecture-outgoing); }
+.architectureLegendKey--internal { background: var(--cg-architecture-internal); }
+.architectureLegendKey--cycle { background: var(--cg-architecture-cycle); }
+.architectureLegendSwatch { width: 100%; height: 6px; margin: 5px 0 2px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--cg-architecture-heat) 7%, var(--cg-card-surface)), color-mix(in srgb, var(--cg-architecture-heat) 60%, var(--cg-card-surface))); }
+.architectureLegendNote { color: var(--muted); }

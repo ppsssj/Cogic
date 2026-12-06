@@ -2584,6 +2584,10 @@ export default function App() {
         ].join(" ")}
       >
         <CanvasPane
+          architectureMode={architectureMode}
+          architectureMetric={architectureMetric}
+          architecturePolicy={architecturePolicy}
+          architectureView={architectureView}
           edgeSelectorRef={edgeSelectorRef}
           profileRequestId={profileRequestId}
           graph={graph}

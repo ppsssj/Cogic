@@ -1012,14 +1012,18 @@ export class GraphScene {
       const geo = route?.geometry ?? routedEdgePath(e.type, se, te, lane, sameCardX);
       if (!labelsOnly && !ghost && (data.aggregate || data.label)) this.labelEdges.push(e);
       if (!labelsOnly) {
-        const stroke = edgeColor(e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
+        const architectureRole = ["incoming", "outgoing", "internal", "cycle"].find((name) => e.className?.includes(`cgArchitectureEdge--${name}`));
+        const architectureColor = architectureRole
+          ? getComputedStyle(this.host).getPropertyValue(`--cg-architecture-${architectureRole}`).trim() || null
+          : null;
+        const stroke = edgeColor(architectureColor ?? e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
         const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
         const focusContext = e.className?.includes("cgFocus--context");
         const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha * fade;
         const dash = edgeDash(e.style?.strokeDasharray);
         if (route) {
           const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
-          const markerStyle = edgeColor(marker?.color ?? css.color ?? DEFAULT_MARKER);
+          const markerStyle = edgeColor(architectureColor ?? marker?.color ?? css.color ?? DEFAULT_MARKER);
           const markerScale = ((marker?.width ?? 12.5) * width) / 20;
           if (marker && route.path.end && route.arrowScale !== markerScale) {
             const tW = performance.now();
@@ -1062,7 +1066,7 @@ export class GraphScene {
           if (marker) {
             const last = cmds[cmds.length - 1];
             const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
-            const mc = edgeColor(marker.color ?? css.color ?? DEFAULT_MARKER);
+            const mc = edgeColor(architectureColor ?? marker.color ?? css.color ?? DEFAULT_MARKER);
             const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha * fade;
             const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
             for (const g of target) {
