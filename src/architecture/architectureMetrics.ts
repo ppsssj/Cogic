@@ -7,7 +7,7 @@
  * strongly connected components (Tarjan, iterative) with one shortest example cycle each, and distributions. It gives
  * no score and no threshold: values are structural facts, not judgements of code quality.
  */
-import type { GraphEdgeKind, GraphNode, GraphPayload } from "../shared/protocol";
+import type { GraphEdge, GraphEdgeKind, GraphNode, GraphPayload } from "../shared/protocol";
 import { resolveExternalDuplicates } from "../shared/semanticProjection";
 
 export type Level = "symbol" | "file" | "folder";
@@ -58,19 +58,33 @@ export type ArchitectureInput = {
   scope?: { kind: "partial" | "project"; description: string };
 };
 
+/** Shared with Architecture visualization so analyzer and displayed relations use the same dependency policy. */
+export function architecturePolicyIncludesEdge(edge: GraphEdge, policy: DependencyPolicy): boolean {
+  if (!policy.kinds.includes(edge.kind)) {return false;}
+  if (edge.kind !== "references" || !policy.referenceContexts) {return true;}
+  return policy.referenceContexts.some((context) => (edge.referenceContexts ?? ["unknown"]).includes(context));
+}
+
 const norm = (p: string) => p.replace(/\\/g, "/");
 const comparable = (p: string) => {
   const value = norm(p);
   return /^[a-z]:\//i.test(value) || value.startsWith("//") ? value.toLowerCase() : value;
 };
 
-/** Paths are case-sensitive on POSIX; Windows drive and UNC paths are case-insensitive. */
-function placeOf(node: GraphNode, root: string) {
-  const file = comparable(node.file);
+/** Relative file or directory path under a root, using the exact case and separator rules used by metric units. */
+export function architectureRelativePath(path: string, root: string): string | null {
+  const file = comparable(path);
   const base = comparable(root).replace(/\/+$/, "");
+  if (file === base) {return ".";}
   const prefix = base ? `${base}/` : "/";
   if (!file.startsWith(prefix) || file.includes("/node_modules/")) {return null;}
-  const rel = file.slice(prefix.length);
+  return file.slice(prefix.length);
+}
+
+/** Paths are case-sensitive on POSIX; Windows drive and UNC paths are case-insensitive. */
+function placeOf(node: GraphNode, root: string) {
+  const rel = architectureRelativePath(node.file, root);
+  if (rel === null || rel === ".") {return null;}
   const i = rel.lastIndexOf("/");
   return { file: rel, folder: i < 0 ? "." : rel.slice(0, i) };
 }
@@ -79,6 +93,27 @@ function placeOf(node: GraphNode, root: string) {
 export function architectureUnitForNode(node: GraphNode, root: string, level: Level): string | null {
   const place = placeOf(node, root);
   return !place ? null : level === "symbol" ? node.id : level === "file" ? place.file : place.folder;
+}
+
+/** Relation IDs that contribute one distinct, internal-to-workspace unit pair under the analyzer's edge rules. */
+export function architectureRelationMemberIds(graph: GraphPayload, root: string, level: Level, policy: DependencyPolicy): Set<string> {
+  const normalized = resolveExternalDuplicates(graph).graph ?? graph;
+  const nodeById = new Map(normalized.nodes.map((node) => [node.id, node]));
+  const invocationPairs = new Set(normalized.edges.filter((edge) => (edge.kind === "calls" || edge.kind === "constructs") && architecturePolicyIncludesEdge(edge, policy)).map((edge) => JSON.stringify([edge.source, edge.target])));
+  const seenIds = new Set<string>(), seenSemantic = new Set<string>(), memberIds = new Set<string>();
+  for (const edge of normalized.edges) {
+    if (seenIds.has(edge.id) || !architecturePolicyIncludesEdge(edge, policy)) {continue;}
+    seenIds.add(edge.id);
+    if (edge.kind === "dataflow" && invocationPairs.has(JSON.stringify([edge.source, edge.target]))) {continue;}
+    const semanticKey = edge.kind === "dataflow" ? edge.id : JSON.stringify([edge.kind, edge.source, edge.target, edge.label ?? ""]);
+    if (seenSemantic.has(semanticKey)) {continue;}
+    seenSemantic.add(semanticKey);
+    const source = nodeById.get(edge.source), target = nodeById.get(edge.target);
+    if (!source || !target) {continue;}
+    const sourceUnit = architectureUnitForNode(source, root, level), targetUnit = architectureUnitForNode(target, root, level);
+    if (sourceUnit !== null && targetUnit !== null && sourceUnit !== targetUnit) {memberIds.add(edge.id);}
+  }
+  return memberIds;
 }
 
 /** External dependency key at file / folder level: the package (scoped name kept), or "lib" for other outside files. */
@@ -172,8 +207,7 @@ export function analyzeLevel(input: ArchitectureInput, level: Level): LevelRepor
   const invocationPairs = new Set(graph.edges.filter((edge) => (edge.kind === "calls" || edge.kind === "constructs") && kinds.has(edge.kind)).map((edge) => JSON.stringify([edge.source, edge.target])));
   let relations = 0, externalRelations = 0;
   for (const e of graph.edges) {
-    if (!kinds.has(e.kind) || seen.has(e.id)) {continue;}
-    if (e.kind === "references" && policy.referenceContexts && !policy.referenceContexts.some((context) => (e.referenceContexts ?? ["unknown"]).includes(context))) {continue;}
+    if (!kinds.has(e.kind) || seen.has(e.id) || !architecturePolicyIncludesEdge(e, policy)) {continue;}
     seen.add(e.id);
     // A dataflow parallel to a call or construction is parameter evidence for that dependency, not another dependency.
     if (e.kind === "dataflow" && invocationPairs.has(JSON.stringify([e.source, e.target]))) {continue;}

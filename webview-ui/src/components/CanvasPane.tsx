@@ -65,7 +65,8 @@ import type {
 } from "../lib/vscode";
 import type { ArchitectureView } from "../../../src/architecture/architectureView";
 import type { ArchitectureMetric } from "../../../src/architecture/architectureViewState";
-import { architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureNodeVisuals, architecturePairKey, architectureProjectedEdgeRole, architectureScale, architectureSelectionUnits, type ArchitectureNodeVisual, type ArchitecturePairRole } from "../../../src/architecture/architectureVisualization";
+import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureNodeUnit, architectureNodeVisuals, architecturePairKey, architectureScale, architectureSelectionUnits, type ArchitectureNodeVisual, type ArchitecturePairRole } from "../../../src/architecture/architectureVisualization";
+import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
@@ -102,7 +103,7 @@ import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor
 import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
-import type { DrawnEdge } from "../../../src/shared/edgeAggregation";
+import type { DrawnEdge, VisualEdge } from "../../../src/shared/edgeAggregation";
 import {
   absolutePosition,
   formatSignature,
@@ -1516,6 +1517,8 @@ function toReactFlowEdges(
         ? {
             id: e.id,
             kind: e.kind,
+            architecture: e.architecture,
+            kindLabel: e.kindLabel,
             source: e.source,
             target: e.target,
             members: e.members,
@@ -3509,18 +3512,120 @@ export const CanvasPane = memo(function CanvasPane({
   // so a hidden edge has no geometry, arrowhead, label, badge, hit target or hover in the renderer. The projection
   // (members, counts, partition) is not changed; an aggregate's badge shows "N in focus" of its total.
   const visibleEdges = useMemo(() => visibleDrawnEdges(drawnEdges, edgeFocusScope), [drawnEdges, edgeFocusScope]);
+  const architectureEdgeModel = useMemo(() => {
+    const roles = new Map<string, ArchitecturePairRole>();
+    const selections = new Map<string, AggregateSelection>();
+    const result: DrawnEdge[] = [];
+    if (!architectureActive || !hasArchitectureSelection || !architectureView || !graph || !workspaceRoot || architectureEmphasis.pairs.size === 0) {
+      return { edges: result, roles, selections, unrepresented: 0 };
+    }
+    const level = architectureView.report.level;
+    const eligibleIds = architectureRelationMemberIds(graph, workspaceRoot, level, POLICIES[architecturePolicy]);
+    const allDisplayNodes = new Map(displayNodes.map((node) => [node.id, node]));
+    const nodeIsVisible = (node: Node<CanvasNodeData>) => {
+      if (node.hidden) return false;
+      let parentId = node.parentNode;
+      for (let guard = 0; parentId && guard < 64; guard++) {
+        const parent = allDisplayNodes.get(parentId);
+        if (!parent || parent.hidden || (parent.data as { collapsed?: boolean } | undefined)?.collapsed) return false;
+        parentId = parent.parentNode;
+      }
+      return true;
+    };
+    const nodeById = new Map([...allDisplayNodes].filter(([, node]) => nodeIsVisible(node)));
+    const nodesByUnit = new Map<string, string[]>();
+    if (level !== "symbol") {
+      for (const node of nodeById.values()) {
+        const unit = architectureNodeUnit(architectureView, workspaceRoot, { id: node.id, type: node.type, data: node.data as Record<string, unknown> });
+        if (unit) nodesByUnit.set(unit, [...(nodesByUnit.get(unit) ?? []), node.id]);
+      }
+    }
+    const symbolEndpoint = (edge: DrawnEdge, memberId: string, unit: string, end: "source" | "target") => {
+      const nodeId = end === "source" ? edge.source : edge.target;
+      const handle = end === "source" ? edge.sourceHandleId : edge.targetHandleId;
+      const node = nodeById.get(nodeId);
+      if (!node) return null;
+      if (nodeId === memberId && node.type === "code" && architectureView.nodeUnits.get(memberId) === unit) {
+        return { nodeId, handle: handle ?? (end === "source" ? "out-control" : "in-control") };
+      }
+      const rows = (node.data as CodeNodeData).childItems ?? [];
+      const childHandle = end === "source"
+        ? handle === `out-child-${memberId}` || handle === `out-child-right-${memberId}`
+        : handle === `in-child-${memberId}` || handle === `in-child-right-${memberId}`;
+      return rows.some((row) => row.id === memberId) && childHandle
+        ? { nodeId, handle: handle! }
+        : null;
+    };
+    const endpoint = (edge: DrawnEdge, member: DrawnEdge["members"][number], unit: string, end: "source" | "target") => {
+      if (level === "symbol") return symbolEndpoint(edge, end === "source" ? member.source : member.target, unit, end);
+      const ids = nodesByUnit.get(unit);
+      if (!ids || ids.length !== 1) return null;
+      return { nodeId: ids[0], handle: end === "source" ? "out-control" : "in-control" };
+    };
+    const candidates = new Map<string, { role: ArchitecturePairRole; source: string; target: string; sourceHandle: string; targetHandle: string; members: VisualEdge[]; invalid: boolean }>();
+    const seenMemberIds = new Set<string>();
+    for (const visible of visibleEdges) {
+      for (const member of visible.members) {
+        if (seenMemberIds.has(member.id) || !eligibleIds.has(member.id) || (edgeFocusScope && !edgeFocusScope.edgeIds.has(member.id))) continue;
+        const sourceUnit = architectureView.nodeUnits.get(member.source), targetUnit = architectureView.nodeUnits.get(member.target);
+        if (!sourceUnit || !targetUnit) continue;
+        const pair = architecturePairKey(sourceUnit, targetUnit);
+        const role = architectureEmphasis.pairs.get(pair);
+        if (!role) continue;
+        const source = endpoint(visible, member, sourceUnit, "source"), target = endpoint(visible, member, targetUnit, "target");
+        if (!source || !target) continue;
+        seenMemberIds.add(member.id);
+        const candidate: VisualEdge = {
+          id: member.id,
+          kind: "calls",
+          source: source.nodeId,
+          target: target.nodeId,
+          originalSource: member.source,
+          originalTarget: member.target,
+          sourceHandleId: source.handle,
+          targetHandleId: target.handle,
+          collapsedBridge: true,
+          architecture: true,
+          kindLabel: "dependency",
+        };
+        const current = candidates.get(pair);
+        if (!current) {
+          candidates.set(pair, { role, source: source.nodeId, target: target.nodeId, sourceHandle: source.handle, targetHandle: target.handle, members: [candidate], invalid: false });
+        } else if (current.role !== role || current.source !== source.nodeId || current.target !== target.nodeId || current.sourceHandle !== source.handle || current.targetHandle !== target.handle) {
+          current.invalid = true;
+        } else {
+          current.members.push(candidate);
+        }
+      }
+    }
+    const representedPairs = new Set<string>();
+    for (const [pair, candidate] of candidates) {
+      if (candidate.invalid) continue;
+      const aggregate = aggregateArchitectureVisualEdges(candidate.members);
+      if (aggregate.length !== 1) continue;
+      const id = `architecture:${pair}`;
+      const edge: DrawnEdge = { ...aggregate[0], id, kind: "calls", label: undefined, architecture: true, kindLabel: "dependency", aggregated: true, collapsedBridge: true };
+      result.push(edge);
+      roles.set(id, candidate.role);
+      selections.set(id, { id, kind: "calls", kindLabel: "dependency", architecture: true, source: edge.source, target: edge.target, members: edge.members });
+      representedPairs.add(pair);
+    }
+    return { edges: result, roles, selections, unrepresented: [...architectureEmphasis.pairs.keys()].filter((pair) => !representedPairs.has(pair)).length };
+  }, [architectureActive, architectureEmphasis.pairs, architecturePolicy, displayNodes, edgeFocusScope, graph, hasArchitectureSelection, visibleEdges, architectureView, workspaceRoot]);
   // P18-E: a drawn edge as the Inspector's relation selection (its members are the original relations), with the other
   // drawn edges between the same two ends. One builder for a line click, a badge click and the keyboard.
   const drawnEdgeById = useMemo(() => new Map(drawnEdges.map((e) => [e.id, e])), [drawnEdges]);
   const edgeSelectionOf = useCallback((id: string, overlappingIds: readonly string[] = []): AggregateSelection | null => {
+    const architectureSelection = architectureEdgeModel.selections.get(id);
+    if (architectureSelection) return architectureSelection;
     const e = drawnEdgeById.get(id);
     if (!e) return null;
     const ref = (x: DrawnEdge) => ({ id: x.id, kind: x.kind, count: x.members.length, source: x.source, target: x.target });
     const pair = labelPairKey(e.source, e.target);
     const siblings = drawnEdges.filter((x) => x.id !== id && labelPairKey(x.source, x.target) === pair).map(ref);
     const overlapping = overlappingIds.map((o) => drawnEdgeById.get(o)).filter((x): x is DrawnEdge => Boolean(x)).map(ref);
-    return { id: e.id, kind: e.kind, source: e.source, target: e.target, members: e.members, siblings, overlapping };
-  }, [drawnEdgeById, drawnEdges]);
+    return { id: e.id, kind: e.kind, kindLabel: e.kindLabel, architecture: e.architecture, source: e.source, target: e.target, members: e.members, siblings, overlapping };
+  }, [architectureEdgeModel.selections, drawnEdgeById, drawnEdges]);
   const selectEdge = useCallback((id: string, overlappingIds: readonly string[] = []) => {
     const sel = edgeSelectionOf(id, overlappingIds);
     pushWebviewDebugEvent("canvas.edge.select", { edgeId: id, members: sel?.members.length ?? null, overlapping: overlappingIds.length });
@@ -3541,13 +3646,15 @@ export const CanvasPane = memo(function CanvasPane({
   }, [nodeNameById]);
   /** P18-E: the one-line hover text: kind (×count), the dataflow mapping of a single relation, ends, overlap */
   const edgeTipText = useCallback((id: string, others: readonly string[]) => {
+    const architecture = architectureEdgeModel.selections.get(id);
+    if (architecture) return `dependency ×${architecture.members.length} · ${endName(architecture.source)} → ${endName(architecture.target)}`;
     const e = drawnEdgeById.get(id);
     if (!e) return null;
     const count = e.members.length;
     const what = count > 1 ? `${e.kind} ×${count}` : e.kind === "dataflow" && e.members[0]?.label ? `dataflow ${e.members[0].label}` : e.kind;
     const more = others.length ? ` · +${others.length} more here` : "";
     return `${what} · ${endName(e.source)} → ${endName(e.target)}${more}`;
-  }, [drawnEdgeById, endName]);
+  }, [architectureEdgeModel.selections, drawnEdgeById, endName]);
   /**
    * P18-E, React Flow: the edge under a client point, from its rendered interaction paths (isPointInStroke works on
    * the pointer-transparent paths). Called only from pane events, so a node under the pointer always wins. The top-most
@@ -3564,10 +3671,10 @@ export const CanvasPane = memo(function CanvasPane({
       const pt = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
       if (!path.isPointInStroke(pt)) continue;
       const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, "");
-      if (id && drawnEdgeById.has(id)) return id;
+      if (id && (drawnEdgeById.has(id) || architectureEdgeModel.selections.has(id))) return id;
     }
     return null;
-  }, [drawnEdgeById]);
+  }, [architectureEdgeModel.selections, drawnEdgeById]);
   /** P18-E, React Flow: the pointer is on an expanded group's body (not its header, not a card inside it) */
   const rfGroupBody = useCallback((event: ReactMouseEvent, node: Node) => {
     if (node.type !== "fileGroup" && node.type !== "folderGroup") return false;
@@ -3640,55 +3747,34 @@ export const CanvasPane = memo(function CanvasPane({
     const withRows = new Set(displayNodes.filter((n) => ((n.data as { childItems?: unknown[] } | undefined)?.childItems?.length ?? 0) > 0).map((n) => n.id));
     return (id: string) => withRows.has(id);
   }, [displayNodes]);
-  const architectureEdgeModel = useMemo(() => {
-    const roles = new Map<string, ArchitecturePairRole>();
-    if (!architectureActive || !architectureView || !graph || architectureEmphasis.pairs.size === 0) return { roles, unrepresented: 0 };
-    const relationById = new Map(graph.edges.map((edge) => [edge.id, edge]));
-    const representedPairs = new Set<string>();
-    for (const edge of visibleEdges) {
-      const role = architectureProjectedEdgeRole(edge.members, relationById, architectureView.nodeUnits, architecturePolicy, architectureEmphasis.pairs);
-      if (role) {
-        roles.set(edge.id, role);
-        for (const member of edge.members) {
-          const source = architectureView.nodeUnits.get(member.source), target = architectureView.nodeUnits.get(member.target);
-          if (source && target) representedPairs.add(architecturePairKey(source, target));
-        }
-      }
-    }
-    return { roles, unrepresented: [...architectureEmphasis.pairs.keys()].filter((pair) => !representedPairs.has(pair)).length };
-  }, [architectureActive, architectureEmphasis.pairs, architecturePolicy, architectureView, graph, visibleEdges]);
   const edges = useMemo<Array<Edge<DataflowEdgeData>>>(
     () =>
       measureProfile(
         () => {
           const baseEdges = toReactFlowEdges(
-            visibleEdges,
-            selectedNodeIds,
-            previewEdgeId ?? highlightedEdgeId,
-            previewEdgeId,
+            architectureActive ? architectureEdgeModel.edges : visibleEdges,
+            architectureActive ? [] : selectedNodeIds,
+            architectureActive ? null : previewEdgeId ?? highlightedEdgeId,
+            architectureActive ? null : previewEdgeId,
             selectedAggregate?.id,
             nodeNameById,
             selectAggregateWithContext,
-            activeFocus,
+            architectureActive ? null : activeFocus,
             dataflowMotion,
-            edgeFocusScope?.explicitEdgeIds,
+            architectureActive ? undefined : edgeFocusScope?.explicitEdgeIds,
             edgeEndY,
             cardHasRows,
           );
           if (!architectureActive) return baseEdges;
           return baseEdges.map((edge) => {
             const role = architectureEdgeModel.roles.get(edge.id);
-            const preserveExisting = Boolean(edge.className?.includes("cgFocus--explicit") || edge.className?.includes("cgFocus--related") || edge.className?.includes("cgFocus--context") || edge.id === previewEdgeId || edge.id === selectedAggregate?.id);
-            if (role && !preserveExisting) {
+            if (role) {
               return {
                 ...edge,
                 className: [edge.className, `cgArchitectureEdge--${role}`].filter(Boolean).join(" "),
-                style: { ...edge.style, stroke: `var(--cg-architecture-${role})`, strokeWidth: role === "internal" ? 3.1 : 2.7, opacity: 1 },
+                style: { ...edge.style, stroke: `var(--cg-architecture-${role})`, strokeWidth: 2.2, opacity: 1 },
                 markerEnd: edge.markerEnd && typeof edge.markerEnd === "object" ? { ...edge.markerEnd, color: `var(--cg-architecture-${role})` } : edge.markerEnd,
               };
-            }
-            if (hasArchitectureSelection && !preserveExisting && !role) {
-              return { ...edge, className: [edge.className, "cgArchitectureEdge--dim"].filter(Boolean).join(" "), style: { ...edge.style, opacity: Math.min(Number(edge.style?.opacity ?? 1), 0.12) } };
             }
             return edge;
           });
@@ -3699,7 +3785,6 @@ export const CanvasPane = memo(function CanvasPane({
       activeFocus,
       architectureActive,
       architectureEdgeModel.roles,
-      hasArchitectureSelection,
       dataflowMotion,
       edgeEndY,
       cardHasRows,
@@ -3711,6 +3796,7 @@ export const CanvasPane = memo(function CanvasPane({
       selectedAggregate?.id,
       selectedNodeIds,
       visibleEdges,
+      architectureEdgeModel.edges,
     ],
   );
   // ---------- P17-G.1b layout profile ----------
@@ -3901,6 +3987,19 @@ export const CanvasPane = memo(function CanvasPane({
   // selection moves to it; otherwise it is cleared, so the Inspector never shows a relation the canvas does not draw.
   useEffect(() => {
     if (!selectedAggregate) return;
+    if (architectureActive) {
+      const currentArchitecture = architectureEdgeModel.selections.get(selectedAggregate.id);
+      if (currentArchitecture) {
+        const sameMembers = currentArchitecture.members.length === selectedAggregate.members.length && currentArchitecture.members.every((member, index) => member.id === selectedAggregate.members[index].id);
+        if (!sameMembers) onSelectAggregate(currentArchitecture);
+        return;
+      }
+      const memberKey = JSON.stringify(selectedAggregate.members.map((member) => member.id).sort());
+      const exactArchitectureEdge = [...architectureEdgeModel.selections.values()].find((selection) => selection.members.length === selectedAggregate.members.length && JSON.stringify(selection.members.map((member) => member.id).sort()) === memberKey);
+      if (exactArchitectureEdge) onSelectAggregate(exactArchitectureEdge);
+      else onClearAggregate();
+      return;
+    }
     const current = drawnEdges.find((edge) => edge.id === selectedAggregate.id);
     const unchanged =
       current?.members.length === selectedAggregate.members.length &&
@@ -3911,7 +4010,7 @@ export const CanvasPane = memo(function CanvasPane({
     const next = moved ? edgeSelectionOf(moved.id) : null;
     if (next) onSelectAggregate(next);
     else onClearAggregate();
-  }, [drawnEdges, edgeSelectionOf, onClearAggregate, onSelectAggregate, selectedAggregate]);
+  }, [architectureActive, architectureEdgeModel.selections, drawnEdges, edgeSelectionOf, onClearAggregate, onSelectAggregate, selectedAggregate]);
   const edgeTopologyKey = useMemo(
     () =>
       edges

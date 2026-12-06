@@ -1,7 +1,8 @@
-import type { LevelReport, UnitMetrics } from "./architectureMetrics";
+import { architecturePolicyIncludesEdge, architectureRelativePath, type DependencyPolicy, type LevelReport, type UnitMetrics } from "./architectureMetrics";
 import type { ArchitectureMetric } from "./architectureViewState";
 import type { ArchitectureView } from "./architectureView";
 import type { GraphEdge } from "../shared/protocol";
+import { aggregateEdges, type DrawnEdge, type VisualEdge } from "../shared/edgeAggregation";
 
 export type ArchitectureNodeVisual = {
   state: "heat" | "cycle" | "self-loop" | "null" | "unmapped";
@@ -15,24 +16,24 @@ export type ArchitectureNodeVisual = {
 export type ArchitecturePairRole = "incoming" | "outgoing" | "internal" | "cycle";
 export type ArchitectureScale = { min: number; max: number; fixed: boolean; note: string };
 
-function relativePath(path: string, root: string): string | null {
-  const normalize = (value: string) => value.replace(/\\/g, "/").replace(/\/+$/, "");
-  const file = normalize(path);
-  const base = normalize(root);
-  const windows = /^[a-z]:\//i.test(file) || file.startsWith("//") || /^[a-z]:\//i.test(base) || base.startsWith("//");
-  const left = windows ? file.toLowerCase() : file;
-  const right = windows ? base.toLowerCase() : base;
-  if (left === right) {return ".";}
-  if (!left.startsWith(`${right}/`)) {return null;}
-  return file.slice(base.length + 1);
+/** Uses the shared geometry grouping contract after candidates have been policy- and unit-filtered. */
+export function aggregateArchitectureVisualEdges(candidates: readonly VisualEdge[]): DrawnEdge[] {
+  return aggregateEdges(candidates.map((edge) => ({
+    ...edge,
+    kind: "calls",
+    label: undefined,
+    collapsedBridge: true,
+    architecture: true,
+    kindLabel: "dependency",
+  })));
 }
 
 export function architectureFileUnit(path: string, root: string): string | null {
-  return relativePath(path, root);
+  return architectureRelativePath(path, root);
 }
 
 export function architectureFolderUnit(path: string, root: string): string | null {
-  return relativePath(path, root);
+  return architectureRelativePath(path, root);
 }
 
 export function architectureSelectionUnits(view: ArchitectureView, root: string, ids: readonly string[]): Set<string> {
@@ -73,7 +74,12 @@ export function architectureScale(report: LevelReport, metric: ArchitectureMetri
   if (metric === "cycles") {return { min: 0, max: 0, fixed: true, note: "Each cycle group has its own categorical color; color does not encode severity." };}
   const values = report.metrics.map((unit) => architectureMetricValue(metric, unit)).filter((value): value is number => value !== null).sort((a, b) => a - b);
   if (!values.length) {return { min: 0, max: 0, fixed: false, note: "No metric values are available." };}
-  const p90 = values[Math.max(0, Math.ceil(values.length * 0.9) - 1)] ?? 0;
+  let p90 = values[Math.max(0, Math.ceil(values.length * 0.9) - 1)] ?? 0;
+  if (p90 === 0 && values.some((value) => value > 0)) {
+    const positive = values.filter((value) => value > 0);
+    p90 = positive[Math.max(0, Math.ceil(positive.length * 0.9) - 1)] ?? 0;
+    return { min: 0, max: p90, fixed: false, note: `0 to ${p90} (p90 of positive values; zero remains the baseline, larger values share the top color).` };
+  }
   return { min: 0, max: p90, fixed: false, note: p90 > 0 ? `0 to ${p90} (p90 cap; larger values share the top color).` : "All values are 0." };
 }
 
@@ -160,20 +166,12 @@ export function architecturePairKey(source: string, target: string): string {
   return JSON.stringify([source, target]);
 }
 
-export function architectureRelationIncluded(edge: GraphEdge, policy: "default" | "value" | "type"): boolean {
-  if (policy === "type") {return edge.kind === "references" && Boolean(edge.referenceContexts?.includes("type"));}
-  if (edge.kind === "dataflow") {return false;}
-  if (edge.kind !== "references") {return true;}
-  if (policy === "value") {return Boolean(edge.referenceContexts?.includes("value"));}
-  return true;
-}
-
 /** A projected Canvas edge is emphasized only when every source member maps to the same semantic role. */
 export function architectureProjectedEdgeRole(
   members: readonly { id: string; source: string; target: string }[],
   relationById: ReadonlyMap<string, GraphEdge>,
   nodeUnits: ReadonlyMap<string, string>,
-  policy: "default" | "value" | "type",
+  policy: DependencyPolicy,
   emphasizedPairs: ReadonlyMap<string, ArchitecturePairRole>,
 ): ArchitecturePairRole | null {
   if (!members.length) {return null;}
@@ -182,7 +180,7 @@ export function architectureProjectedEdgeRole(
     const relation = relationById.get(member.id);
     const source = nodeUnits.get(member.source);
     const target = nodeUnits.get(member.target);
-    if (!relation || !architectureRelationIncluded(relation, policy) || !source || !target) {return null;}
+    if (!relation || !architecturePolicyIncludesEdge(relation, policy) || !source || !target) {return null;}
     const role = emphasizedPairs.get(architecturePairKey(source, target));
     if (!role || (commonRole !== null && role !== commonRole)) {return null;}
     commonRole = role;

@@ -1,6 +1,8 @@
 import * as assert from "assert";
-import { architectureDependencyEmphasis, architectureNodeVisuals, architectureProjectedEdgeRole, architectureScale, architectureSelectionUnits } from "../architecture/architectureVisualization";
-import type { LevelReport, UnitMetrics } from "../architecture/architectureMetrics";
+import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureNodeVisuals, architectureProjectedEdgeRole, architectureScale, architectureSelectionUnits } from "../architecture/architectureVisualization";
+import { architectureRelationMemberIds, architectureRelativePath, architectureUnitForNode, POLICIES, type LevelReport, type UnitMetrics } from "../architecture/architectureMetrics";
+import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
+import type { VisualEdge } from "../shared/edgeAggregation";
 
 const metric = (unit: string, fanIn = 0, fanOut = 0, instability: number | null = null, scc: number | null = null, selfLoops = 0): UnitMetrics => ({
   unit, fanIn, fanOut, relIn: fanIn, relOut: fanOut, internal: 0, externalOut: 0, selfLoops, instability, symbolOutRatio: null, scc, coverage: "analyzed",
@@ -54,6 +56,9 @@ suite("Architecture visualization model", () => {
     const zeros = { ...report, metrics: [metric("zero"), metric("zero-2")] };
     assert.strictEqual(architectureScale(zeros, "fanOut").max, 0);
     assert.strictEqual(architectureNodeVisuals(zeros, "fanOut").get("zero")?.bin, 0);
+    const sparsePositive = { ...report, metrics: [...Array.from({ length: 95 }, (_, index) => metric(`z${index}`)), ...Array.from({ length: 5 }, (_, index) => metric(`p${index}`, index + 1))] };
+    assert.deepStrictEqual(architectureScale(sparsePositive, "fanIn"), { min: 0, max: 5, fixed: false, note: "0 to 5 (p90 of positive values; zero remains the baseline, larger values share the top color)." });
+    assert.strictEqual(architectureNodeVisuals(sparsePositive, "fanIn").get("p0")?.bin, 2);
   });
 
   test("normalizes selected nodes without merging unrelated visual representatives", () => {
@@ -73,8 +78,37 @@ suite("Architecture visualization model", () => {
     const units = new Map([["s1", "from"], ["s2", "from"], ["t1", "selected"], ["t2", "selected"]]);
     const roles = new Map([[JSON.stringify(["from", "selected"]), "incoming" as const]]);
     const aggregate = [{ id: "r1", source: "s1", target: "t1" }, { id: "r2", source: "s2", target: "t2" }];
-    assert.strictEqual(architectureProjectedEdgeRole(aggregate, relationById, units, "default", roles), "incoming");
-    assert.strictEqual(architectureProjectedEdgeRole([...aggregate, { id: "type", source: "s1", target: "t1" }], relationById, units, "value", roles), null);
-    assert.strictEqual(architectureProjectedEdgeRole([{ id: "missing", source: "s1", target: "t1" }], relationById, units, "default", roles), null);
+    assert.strictEqual(architectureProjectedEdgeRole(aggregate, relationById, units, POLICIES.default, roles), "incoming");
+    assert.strictEqual(architectureProjectedEdgeRole([...aggregate, { id: "type", source: "s1", target: "t1" }], relationById, units, POLICIES.value, roles), null);
+    assert.strictEqual(architectureProjectedEdgeRole([{ id: "missing", source: "s1", target: "t1" }], relationById, units, POLICIES.default, roles), null);
+  });
+
+  test("aggregates Calls and References by directed Architecture endpoint and preserves reverse direction", () => {
+    const edge = (id: string, kind: GraphEdge["kind"], source: string, target: string): VisualEdge => ({ id, kind, source: source === "a" ? "file:A" : "file:B", target: target === "a" ? "file:A" : "file:B", originalSource: source, originalTarget: target, sourceHandleId: "out-control", targetHandleId: "in-control", collapsedBridge: false });
+    const result = aggregateArchitectureVisualEdges([edge("c1", "calls", "a", "b"), edge("r1", "references", "a", "b"), edge("c2", "calls", "b", "a")]);
+    assert.strictEqual(result.length, 2);
+    const forward = result.find((item) => item.source === "file:A")!;
+    assert.strictEqual(forward.members.length, 2);
+    assert.deepStrictEqual(forward.members.map((member) => member.id).sort(), ["c1", "r1"]);
+    assert.strictEqual(result.find((item) => item.source === "file:B")?.target, "file:A");
+  });
+
+  test("shares normalized path keys with the metric engine on Windows, UNC, and POSIX", () => {
+    assert.strictEqual(architectureFileUnit("c:\\Work\\Src\\A.ts", "C:/work"), architectureUnitForNode({ id: "a", kind: "function", name: "a", file: "C:/Work/Src/A.ts", range: { start: { line: 0, character: 0 }, end: { line: 1, character: 0 } } }, "C:/work", "file"));
+    assert.strictEqual(architectureFileUnit("c:\\Work\\Src\\A.ts", "C:/work"), "src/a.ts");
+    assert.strictEqual(architectureRelativePath("\\\\server\\share\\repo\\Src\\A.ts", "\\\\SERVER\\SHARE\\REPO"), "src/a.ts");
+    assert.strictEqual(architectureFolderUnit("/ws/Src", "/ws"), "Src");
+    assert.strictEqual(architectureFileUnit("/ws/src/A.ts", "/ws"), "src/A.ts");
+    assert.strictEqual(architectureFileUnit("/ws/Src/A.ts", "/ws"), "Src/A.ts");
+  });
+
+  test("selects only relation members accepted by the same policy and analyzer deduplication rules", () => {
+    const node = (id: string, file: string): GraphNode => ({ id, kind: "function", name: id, file, range: { start: { line: 0, character: 0 }, end: { line: 1, character: 0 } } });
+    const edge = (id: string, kind: GraphEdge["kind"], label = "", referenceContexts?: GraphEdge["referenceContexts"]): GraphEdge => ({ id, kind, source: "a", target: "b", ...(label ? { label } : {}), ...(referenceContexts ? { referenceContexts } : {}) });
+    const graph: GraphPayload = { nodes: [node("a", "/ws/a.ts"), node("b", "/ws/b.ts")], edges: [edge("call-1", "calls", "one"), edge("call-2", "calls", "two"), edge("call-duplicate", "calls", "one"), edge("type", "references", "T", ["type"]), edge("value", "references", "v", ["value"]), edge("unknown", "references", "u", ["unknown"]), edge("flow", "dataflow")] };
+    assert.deepStrictEqual([...architectureRelationMemberIds(graph, "/ws", "file", POLICIES.default)].sort(), ["call-1", "call-2", "type", "unknown", "value"]);
+    assert.deepStrictEqual([...architectureRelationMemberIds(graph, "/ws", "file", POLICIES.value)].sort(), ["call-1", "call-2", "value"]);
+    assert.deepStrictEqual([...architectureRelationMemberIds(graph, "/ws", "file", POLICIES.type)].sort(), ["type"]);
+    assert.ok(!architectureRelationMemberIds(graph, "/ws", "file", POLICIES.withDataflow).has("flow"), "parallel parameter flow is not a second dependency");
   });
 });

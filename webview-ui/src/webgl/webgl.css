@@ -698,11 +698,10 @@ body.vscode-light .cgDesign {
 .cgDesign.cgDesign .cgArchitecture--emphasis-dim { opacity: 0.24; }
 
 .cgDesign.cgDesign .cgArchitectureValue { display: inline-flex; align-items: center; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); font: 600 9px/14px var(--vscode-font-family, sans-serif); white-space: nowrap; }
-.cgDesign.cgDesign .cgArchitectureEdge--incoming .react-flow__edge-path { stroke: var(--cg-architecture-incoming) !important; stroke-width: 2.5px !important; opacity: 1 !important; }
-.cgDesign.cgDesign .cgArchitectureEdge--outgoing .react-flow__edge-path { stroke: var(--cg-architecture-outgoing) !important; stroke-width: 2.5px !important; opacity: 1 !important; }
-.cgDesign.cgDesign .cgArchitectureEdge--internal .react-flow__edge-path { stroke: var(--cg-architecture-internal) !important; stroke-width: 3px !important; opacity: 1 !important; }
-.cgDesign.cgDesign .cgArchitectureEdge--cycle .react-flow__edge-path { stroke: var(--cg-architecture-cycle) !important; stroke-width: 2.8px !important; opacity: 1 !important; }
-.cgDesign.cgDesign .cgArchitectureEdge--dim .react-flow__edge-path { opacity: 0.1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--incoming .react-flow__edge-path { stroke: var(--cg-architecture-incoming) !important; stroke-width: 2.2px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--outgoing .react-flow__edge-path { stroke: var(--cg-architecture-outgoing) !important; stroke-width: 2.2px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--internal .react-flow__edge-path { stroke: var(--cg-architecture-internal) !important; stroke-width: 2.2px !important; opacity: 1 !important; }
+.cgDesign.cgDesign .cgArchitectureEdge--cycle .react-flow__edge-path { stroke: var(--cg-architecture-cycle) !important; stroke-width: 2.2px !important; opacity: 1 !important; }
 
 .architectureLegend { position: absolute; z-index: 8; left: 10px; bottom: 10px; max-width: min(320px, calc(100% - 24px)); padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--surfaceCanvas) 94%, transparent); color: var(--fg); font-size: 10px; line-height: 1.4; box-shadow: 0 2px 10px color-mix(in srgb, black 15%, transparent); pointer-events: none; }
 .architectureLegend strong { font-weight: 700; }
