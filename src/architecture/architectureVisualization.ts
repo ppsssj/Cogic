@@ -13,8 +13,23 @@ export type ArchitectureNodeVisual = {
   title: string;
 };
 
-export type ArchitecturePairRole = "incoming" | "outgoing" | "internal" | "cycle";
+export type ArchitecturePairRole = "incoming" | "outgoing" | "internal" | "cycle" | "overview" | "overviewCycle";
 export type ArchitectureScale = { min: number; max: number; fixed: boolean; note: string };
+export type ArchitectureLegendSummary = {
+  metricLabel: string;
+  levelLabel: string;
+  scale: ArchitectureScale;
+  analyzedFiles: number;
+  referencedOnlyFiles: number;
+  unitCount: number;
+  dependencyPairs: number;
+  unitsInCycles: number;
+  scopeDescription: string;
+  hasSelection: boolean;
+  selectedUnits: number;
+  guidance: string;
+  unrepresentedPairs: number;
+};
 
 /** Uses the shared geometry grouping contract after candidates have been policy- and unit-filtered. */
 export function aggregateArchitectureVisualEdges(candidates: readonly VisualEdge[]): DrawnEdge[] {
@@ -81,6 +96,60 @@ export function architectureScale(report: LevelReport, metric: ArchitectureMetri
     return { min: 0, max: p90, fixed: false, note: `0 to ${p90} (p90 of positive values; zero remains the baseline, larger values share the top color).` };
   }
   return { min: 0, max: p90, fixed: false, note: p90 > 0 ? `0 to ${p90} (p90 cap; larger values share the top color).` : "All values are 0." };
+}
+
+export function architectureOverviewEdgeRoles(report: LevelReport, metric: ArchitectureMetric): Map<string, ArchitecturePairRole> {
+  const roles = new Map<string, ArchitecturePairRole>();
+  const unitScc = new Map(report.metrics.map((unit) => [unit.unit, unit.scc]));
+  for (const [source, target] of report.edgeList) {
+    const sourceScc = unitScc.get(source);
+    const targetScc = unitScc.get(target);
+    const inSameCycle = metric === "cycles" && sourceScc !== null && sourceScc !== undefined && sourceScc === targetScc;
+    roles.set(architecturePairKey(source, target), inSameCycle ? "overviewCycle" : "overview");
+  }
+  return roles;
+}
+
+export function architectureLegendSummary(
+  view: ArchitectureView,
+  metric: ArchitectureMetric,
+  hasSelection: boolean,
+  selectedUnits: number,
+  unrepresentedPairs: number,
+  selectedCycleGroups = 0,
+): ArchitectureLegendSummary {
+  const metricLabel = metric === "fanIn" ? "Fan-in" : metric === "fanOut" ? "Fan-out" : metric === "instability" ? "Instability" : "Cycles";
+  const levelLabel = view.report.level[0].toUpperCase() + view.report.level.slice(1);
+  let guidance: string;
+  if (hasSelection) {
+    guidance = selectedUnits === 0
+      ? "Selected visual target does not map to an Architecture unit."
+      : metric === "fanIn" ? "Incoming dependencies: external → selected."
+        : metric === "fanOut" ? "Outgoing dependencies: selected → external."
+          : metric === "instability" ? "Incoming and outgoing dependencies use separate colors."
+            : selectedCycleGroups === 0 ? "Selected unit is not in a multi-unit SCC; a self-loop is marked on its node." : "Cycle-colored edges show the selected SCC and its internal dependencies.";
+    if (selectedUnits > 1) {guidance += " Internal selection dependencies are also shown.";}
+  } else {
+    guidance = metric === "cycles"
+      ? "Cycle-colored edges are internal to separate SCCs; other dependencies are neutral."
+      : "All in-scope dependencies use a neutral style; node color encodes the metric.";
+  }
+  if (unrepresentedPairs > 0) {guidance += ` ${unrepresentedPairs} dependency pair(s) have no matching visible Canvas edge.`;}
+  return {
+    metricLabel,
+    levelLabel,
+    scale: architectureScale(view.report, metric),
+    analyzedFiles: view.analyzedFiles,
+    referencedOnlyFiles: view.referencedOnlyFiles,
+    unitCount: view.report.units,
+    dependencyPairs: view.report.edgeList.length,
+    unitsInCycles: view.report.unitsInCycles,
+    scopeDescription: view.report.scope.description,
+    hasSelection,
+    selectedUnits,
+    guidance,
+    unrepresentedPairs,
+  };
 }
 
 function binFor(value: number, scale: ArchitectureScale, metric: ArchitectureMetric): number {

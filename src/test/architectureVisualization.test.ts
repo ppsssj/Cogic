@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureNodeVisuals, architectureProjectedEdgeRole, architectureScale, architectureSelectionUnits } from "../architecture/architectureVisualization";
+import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureLegendSummary, architectureNodeVisuals, architectureOverviewEdgeRoles, architectureProjectedEdgeRole, architectureScale, architectureSelectionUnits } from "../architecture/architectureVisualization";
 import { architectureRelationMemberIds, architectureRelativePath, architectureUnitForNode, POLICIES, type LevelReport, type UnitMetrics } from "../architecture/architectureMetrics";
 import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
 import type { VisualEdge } from "../shared/edgeAggregation";
@@ -47,6 +47,27 @@ suite("Architecture visualization model", () => {
     assert.deepStrictEqual([...cycles.units].sort(), ["a.ts", "b.ts"]);
     assert.strictEqual(cycles.pairs.size, 2);
     assert.strictEqual(architectureDependencyEmphasis(report, "cycles", new Set(["c.ts"])).pairs.size, 0);
+  });
+
+  test("overview keeps all dependencies neutral except internal edges of each SCC", () => {
+    const cycles = architectureOverviewEdgeRoles(report, "cycles");
+    assert.strictEqual(cycles.get(JSON.stringify(["a.ts", "b.ts"])), "overviewCycle");
+    assert.strictEqual(cycles.get(JSON.stringify(["b.ts", "a.ts"])), "overviewCycle");
+    assert.strictEqual(cycles.get(JSON.stringify(["c.ts", "a.ts"])), "overview");
+    const fanIn = architectureOverviewEdgeRoles(report, "fanIn");
+    assert.ok([...fanIn.values()].every((role) => role === "overview"));
+  });
+
+  test("builds a compact Inspector summary from the shared visualization state", () => {
+    const view = { report, nodeUnits: new Map<string, string>(), analyzedFiles: 2, referencedOnlyFiles: 1 };
+    const summary = architectureLegendSummary(view, "fanIn", true, 1, 2);
+    assert.strictEqual(summary.metricLabel, "Fan-in");
+    assert.strictEqual(summary.levelLabel, "File");
+    assert.strictEqual(summary.selectedUnits, 1);
+    assert.strictEqual(summary.unrepresentedPairs, 2);
+    assert.match(summary.guidance, /Incoming dependencies/);
+    assert.match(summary.guidance, /2 dependency pair/);
+    assert.match(architectureLegendSummary(view, "cycles", true, 1, 0, 0).guidance, /not in a multi-unit SCC/);
   });
 
   test("uses a robust p90 cap for an outlier and handles a zero-only graph", () => {
