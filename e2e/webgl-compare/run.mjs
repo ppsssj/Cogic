@@ -4780,27 +4780,6 @@ async function verifyGraphDebugger(depthChange) {
     await inspector.getByRole("button", { name: "Use selected as Start" }).click();
     await select(end.id);
     await inspector.getByRole("button", { name: "Use selected as End" }).click();
-    // Check the unreachable case while the graph is fitted, so an unrelated endpoint
-    // is still materialized by React Flow's viewport virtualization.
-    const emptyCanvas = await paneBox();
-    await page.mouse.click(emptyCanvas.x + 18, emptyCanvas.y + 72);
-    await frame.waitForFunction(() => !window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId, { timeout: 8_000 });
-    await clickFit();
-    await settle();
-    const outside = (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code");
-    if (!outside) throw new Error(`fixture unreachable endpoint is not rendered at fitted view: ${(await nodes()).map((node) => node.title).join(", ")}`);
-    await select(outside.id, false);
-    await inspector.getByRole("button", { name: "Use selected as End" }).click();
-    await inspector.getByRole("button", { name: "Explore paths" }).click();
-    await waitFor("unreachable endpoint status", async () => inspector.locator(".graphDebuggerStatus--unknown").filter({ hasText: "No path found" }).isVisible());
-    if (await inspector.locator(".graphDebuggerPath").count()) throw new Error("unreachable endpoint retained stale representative paths");
-    const clearAfterUnreachable = await paneBox();
-    await page.mouse.click(clearAfterUnreachable.x + 18, clearAfterUnreachable.y + 72);
-    await frame.waitForFunction(() => !window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId, { timeout: 8_000 });
-    await clickFit();
-    await settle();
-    await select(end.id, false);
-    await inspector.getByRole("button", { name: "Use selected as End" }).click();
     const cameraBefore = await viewport();
     const analysisStartedAt = Date.now();
     await inspector.getByRole("button", { name: "Explore paths" }).click();
@@ -4914,6 +4893,20 @@ async function verifyGraphDebugger(depthChange) {
     await settle();
     result.graphDebugger.graphRefresh.afterSymbolRestore = await refreshSnapshot();
     save();
+    // Check the unreachable endpoint after all path-focused assertions. Fit the
+    // graph without a node selection so the isolated function is materialized by RF.
+    const emptyCanvas = await paneBox();
+    await page.mouse.click(emptyCanvas.x + 18, emptyCanvas.y + 72);
+    await frame.waitForFunction(() => !window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId, { timeout: 8_000 });
+    await clickFit();
+    await settle();
+    const outside = (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code");
+    if (!outside) throw new Error(`fixture unreachable endpoint is not rendered at fitted view: ${(await nodes()).map((node) => node.title).join(", ")}`);
+    await select(outside.id, false);
+    await inspector.getByRole("button", { name: "Use selected as End" }).click();
+    await inspector.getByRole("button", { name: "Explore paths" }).click();
+    await waitFor("unreachable endpoint status", async () => inspector.locator(".graphDebuggerStatus--unknown").filter({ hasText: "No path found" }).isVisible());
+    if (await inspector.locator(".graphDebuggerPath").count()) throw new Error("unreachable endpoint retained stale representative paths");
     // Switch to a disconnected source file so the old endpoints disappear from GraphPayload.
     // The existing graph-refresh policy must clear endpoint IDs and all old visual state.
     await frame.locator(".projectPicker").click();
