@@ -34,6 +34,11 @@ on:
         required: false
         type: boolean
         default: false
+      large_graph_benchmark:
+        description: Measure call-path analysis on the existing generated 650 fixture
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -75,6 +80,44 @@ jobs:
         run: |
           npm run lint:all
           npm run build:all
+      - name: Measure Graph Debugger path analysis on the existing 650 fixture
+        if: inputs.large_graph_benchmark
+        env:
+          BENCH_OUT: ${{ runner.temp }}/p20g-benchmark
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import { createRequire } from 'node:module';
+          import { performance } from 'node:perf_hooks';
+          import { makeFixture } from './e2e/dataflow-motion/make-fixture.mjs';
+          const require = createRequire(import.meta.url);
+          const { analyzeWithWorkspace } = require('./out/analyzer/analyze.js');
+          const { analyzeCallPaths } = require('./out/graphDebugger/callPathAnalysis.js');
+          const root = path.join(process.env.BENCH_OUT, 'workspace');
+          fs.mkdirSync(process.env.BENCH_OUT, { recursive: true });
+          makeFixture(root);
+          const files = [];
+          const visit = (dir) => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const file = path.join(dir, entry.name); if (entry.isDirectory()) visit(file); else if (entry.name.endsWith('.ts')) files.push(file); } };
+          visit(path.join(root, 'src'));
+          const activeFile = path.join(root, 'src/main.ts');
+          const { graph } = analyzeWithWorkspace({ active: { fileName: activeFile, languageId: 'typescript', code: fs.readFileSync(activeFile, 'utf8') }, workspaceRoot: root, filePaths: files, cacheEnabled: false });
+          const start = graph.nodes.find((node) => node.kind === 'function' && node.name === 'main');
+          if (!start) throw new Error('generated 650 fixture did not produce main()');
+          const adjacency = new Map();
+          for (const edge of graph.edges) if (edge.kind === 'calls' || edge.kind === 'constructs') { const next = adjacency.get(edge.source) ?? []; next.push(edge.target); adjacency.set(edge.source, next); }
+          const reachable = new Set([start.id]), queue = [start.id];
+          for (let i = 0; i < queue.length; i++) for (const id of adjacency.get(queue[i]) ?? []) if (!reachable.has(id)) { reachable.add(id); queue.push(id); }
+          const targets = [...reachable].filter((id) => id !== start.id && graph.nodes.some((node) => node.id === id && ['function', 'method', 'class', 'external'].includes(node.kind))).sort().slice(0, 31);
+          if (!targets.length) throw new Error('generated 650 fixture has no reachable callable endpoints');
+          const run = (endId) => analyzeCallPaths(graph, start.id, endId, 3);
+          run(targets[0]);
+          const times = targets.map((endId) => { const t = performance.now(); const analysis = run(endId); return { endId, ms: +(performance.now() - t).toFixed(3), reachable: analysis.ok && analysis.analysis.reachable, representativePaths: analysis.ok ? analysis.analysis.representativePaths.length : 0, truncated: analysis.ok && analysis.analysis.truncated }; });
+          const sorted = times.map((row) => row.ms).sort((a, b) => a - b);
+          const report = { fixture: 'existing e2e/dataflow-motion/make-fixture.mjs default 650 fixture', analyzedFiles: files.length, graphNodes: graph.nodes.length, graphEdges: graph.edges.length, start: start.id, endpointRuns: times.length, p50Ms: sorted[Math.floor(sorted.length * 0.5)], p95Ms: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))], maxMs: sorted.at(-1), reachableTargets: times.filter((row) => row.reachable).length, truncatedTargets: times.filter((row) => row.truncated).length, runs: times };
+          fs.writeFileSync(path.join(process.env.BENCH_OUT, 'call-path-benchmark.json'), JSON.stringify(report, null, 2));
+          console.log(JSON.stringify(report, null, 2));
+          NODE
       - name: Run the complete VS Code Extension Host suite
         if: inputs.renderer != 'reactflow'
         run: xvfb-run -a node scripts/run-vscode-tests.mjs
@@ -133,6 +176,7 @@ jobs:
           path: |
             ${{ runner.temp }}/p20g-webgl/
             ${{ runner.temp }}/p20g-reactflow/
+          ${{ runner.temp }}/p20g-benchmark/
             ${{ runner.temp }}/p20g-meta/
           retention-days: 7
           if-no-files-found: warn
