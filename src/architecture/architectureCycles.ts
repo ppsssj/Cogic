@@ -9,16 +9,16 @@ export type CycleSearchResult = { paths: CyclePath[]; truncated: boolean; expans
  */
 export function extractArchitectureCycles(report: LevelReport, sccId: number, options: { maxPaths?: number; maxExpansions?: number } = {}): CycleSearchResult {
   const scc = report.sccs.find((candidate) => candidate.id === sccId);
-  if (!scc) return { paths: [], truncated: false, expansions: 0 };
+  if (!scc) {return { paths: [], truncated: false, expansions: 0 };}
   const maxPaths = Math.max(1, options.maxPaths ?? 8), maxExpansions = Math.max(1, options.maxExpansions ?? 5000);
   const members = new Set(scc.units), adjacency = new Map<string, string[]>();
   for (const [source, target] of report.edgeList) {
-    if (!members.has(source) || !members.has(target)) continue;
+    if (!members.has(source) || !members.has(target)) {continue;}
     const next = adjacency.get(source) ?? [];
-    if (!next.includes(target)) next.push(target);
+    if (!next.includes(target)) {next.push(target);}
     adjacency.set(source, next);
   }
-  for (const next of adjacency.values()) next.sort((a, b) => a.localeCompare(b));
+  for (const next of adjacency.values()) {next.sort((a, b) => a.localeCompare(b));}
   const canonical = (cycle: string[]) => {
     const open = cycle.slice(0, -1);
     const rotations = open.map((_, index) => [...open.slice(index), ...open.slice(0, index)].join("\u001f"));
@@ -35,14 +35,14 @@ export function extractArchitectureCycles(report: LevelReport, sccId: number, op
         expansions++;
         if (target === start) {
           const cycle = [...path, start], key = canonical(cycle);
-          if (!found.has(key)) found.set(key, cycle);
+          if (!found.has(key)) {found.set(key, cycle);}
         } else if (target > start && !inPath.has(target)) {
           path.push(target); inPath.add(target); visit(target); inPath.delete(target); path.pop();
         }
       }
     };
     visit(start);
-    if (truncated) break;
+    if (truncated) {break;}
   }
   const paths = [...found.values()].sort((a, b) => a.join("\u001f").localeCompare(b.join("\u001f"))).map((units) => ({ units, totalPairs: units.length - 1 }));
   return { paths, truncated, expansions };

@@ -1,5 +1,5 @@
 import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
-import { architecturePolicyIncludesEdge, architectureRelationMemberIds, architectureUnitForNode, type DependencyPolicy, type LevelReport, type UnitMetrics } from "./architectureMetrics";
+import { architectureRelationMemberIds, architectureUnitForNode, type DependencyPolicy, type LevelReport, type UnitMetrics } from "./architectureMetrics";
 import { resolveExternalDuplicates } from "../shared/semanticProjection";
 import type { ArchitectureMetric } from "./architectureViewState";
 
@@ -19,8 +19,8 @@ export function buildMetricRanking(report: LevelReport, nodes: readonly GraphNod
     const name = node?.name ?? metrics.unit.replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? metrics.unit;
     return { unit: metrics.unit, metrics, value: unitValue(metric, metrics), displayName: name, sourceNodeId: node?.id ?? null };
   }).sort((a, b) => {
-    if (a.value === null && b.value !== null) return 1;
-    if (b.value === null && a.value !== null) return -1;
+    if (a.value === null && b.value !== null) {return 1;}
+    if (b.value === null && a.value !== null) {return -1;}
     return (b.value ?? 0) - (a.value ?? 0) || a.unit.localeCompare(b.unit);
   });
   return { rows: rows.slice(0, Math.max(0, limit)), total: rows.length };
@@ -34,14 +34,13 @@ export function buildDependencyDetails(graph: GraphPayload, root: string, report
   const edgesByPair = new Map<string, GraphEdge[]>();
   const pairKey = (source: string, target: string) => JSON.stringify([source, target]);
   for (const edge of normalized.edges) {
-    if (!acceptedIds.has(edge.id)) continue;
-    if (!architecturePolicyIncludesEdge(edge, policy)) continue;
+    if (!acceptedIds.has(edge.id)) {continue;}
     const source = nodeById.get(edge.source), target = nodeById.get(edge.target);
-    if (!source || !target) continue;
+    if (!source || !target) {continue;}
     const from = architectureUnitForNode(source, root, report.level), to = architectureUnitForNode(target, root, report.level);
-    if (from === null || to === null || from === to) continue;
+    if (from === null || to === null || from === to) {continue;}
     const key = pairKey(from, to), group = edgesByPair.get(key) ?? [];
-    if (!group.some((candidate) => candidate.id === edge.id)) group.push(edge);
+    if (!group.some((candidate) => candidate.id === edge.id)) {group.push(edge);}
     edgesByPair.set(key, group);
   }
   const fileUsesByPair = new Map<string, number>();
@@ -49,7 +48,7 @@ export function buildDependencyDetails(graph: GraphPayload, root: string, report
     for (const use of graph.fileValueUses ?? []) {
       const from = architectureUnitForNode({ file: use.source } as GraphNode, root, report.level);
       const to = architectureUnitForNode({ file: use.target } as GraphNode, root, report.level);
-      if (from === null || to === null || from === to) continue;
+      if (from === null || to === null || from === to) {continue;}
       const key = pairKey(from, to);
       fileUsesByPair.set(key, (fileUsesByPair.get(key) ?? 0) + 1);
     }
