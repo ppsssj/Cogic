@@ -107,24 +107,23 @@ jobs:
           const adjacency = new Map();
           for (const edge of graph.edges) if (edge.kind === 'calls' || edge.kind === 'constructs') { const next = adjacency.get(edge.source) ?? []; next.push(edge.target); adjacency.set(edge.source, next); }
           const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
-          const callableIds = graph.nodes.filter((node) => ['function', 'method', 'class', 'external'].includes(node.kind)).map((node) => node.id).sort();
           const reachableFrom = (origin) => { const reached = new Set([origin]), queue = [origin]; for (let i = 0; i < queue.length; i++) for (const id of adjacency.get(queue[i]) ?? []) if (!reached.has(id)) { reached.add(id); queue.push(id); } return reached; };
-          const components = callableIds.map((id) => ({ id, reached: reachableFrom(id) })).sort((a, b) => b.reached.size - a.reached.size || a.id.localeCompare(b.id));
-          const start = nodeById.get(components[0]?.id);
-          if (!start) throw new Error('generated 650 fixture did not produce callable nodes');
-          const reachable = components[0].reached;
-          const targets = [...reachable].filter((id) => id !== start.id && nodeById.has(id) && ['function', 'method', 'class', 'external'].includes(nodeById.get(id).kind)).sort().slice(0, 31);
-          if (!targets.length) throw new Error('generated 650 fixture has no reachable callable endpoints');
+          const start = graph.nodes.find((node) => node.kind === 'function' && node.name === 'main');
+          if (!start) throw new Error('generated 650 fixture did not produce main()');
+          const reachable = reachableFrom(start.id);
           const normalizedStart = normalizedGraph.nodes.find((node) => node.kind === 'function' && node.name === 'main');
+          if (!normalizedStart) throw new Error('external duplicate resolution removed main()');
           const normalizedAdjacency = new Map();
           for (const edge of normalizedGraph.edges) if (edge.kind === 'calls' || edge.kind === 'constructs') { const next = normalizedAdjacency.get(edge.source) ?? []; next.push(edge.target); normalizedAdjacency.set(edge.source, next); }
           const normalizedReachable = new Set(normalizedStart ? [normalizedStart.id] : []), normalizedQueue = normalizedStart ? [normalizedStart.id] : [];
           for (let i = 0; i < normalizedQueue.length; i++) for (const id of normalizedAdjacency.get(normalizedQueue[i]) ?? []) if (!normalizedReachable.has(id)) { normalizedReachable.add(id); normalizedQueue.push(id); }
+          const targets = [...normalizedReachable].filter((id) => id !== normalizedStart.id && nodeById.has(id) && ['function', 'method', 'class', 'external'].includes(nodeById.get(id).kind)).sort().slice(0, 31);
+          if (!targets.length) throw new Error('generated 650 fixture has no reachable callable endpoints after duplicate resolution');
           const run = (endId) => analyzeCallPaths(graph, start.id, endId, 3);
           run(targets[0]);
           const times = targets.map((endId) => { const t = performance.now(); const analysis = run(endId); return { endId, ms: +(performance.now() - t).toFixed(3), reachable: analysis.ok && analysis.analysis.reachable, representativePaths: analysis.ok ? analysis.analysis.representativePaths.length : 0, truncated: analysis.ok && analysis.analysis.truncated }; });
           const sorted = times.map((row) => row.ms).sort((a, b) => a - b);
-          const report = { fixture: 'existing e2e/dataflow-motion/make-fixture.mjs default 650 fixture', analyzedFiles: files.length, graphNodes: graph.nodes.length, graphEdges: graph.edges.length, callableComponentNodes: reachable.size, mainToReachableOnRawPayload: components.find((component) => component.id === start.id)?.reached.size ?? null, mainToReachableAfterCanvasDuplicateResolution: normalizedReachable.size, start: start.id, endpointRuns: times.length, p50Ms: sorted[Math.floor(sorted.length * 0.5)], p95Ms: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))], maxMs: sorted.at(-1), reachableTargets: times.filter((row) => row.reachable).length, truncatedTargets: times.filter((row) => row.truncated).length, runs: times };
+          const report = { fixture: 'existing e2e/dataflow-motion/make-fixture.mjs default 650 fixture', analyzedFiles: files.length, graphNodes: graph.nodes.length, graphEdges: graph.edges.length, rawReachableNodesFromMain: reachable.size, canvasResolvedReachableNodesFromMain: normalizedReachable.size, start: start.id, endpointRuns: times.length, p50Ms: sorted[Math.floor(sorted.length * 0.5)], p95Ms: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))], maxMs: sorted.at(-1), reachableTargets: times.filter((row) => row.reachable).length, truncatedTargets: times.filter((row) => row.truncated).length, runs: times };
           fs.writeFileSync(path.join(process.env.BENCH_OUT, 'call-path-benchmark.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report, null, 2));
           NODE
