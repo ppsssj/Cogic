@@ -4839,10 +4839,13 @@ async function verifyGraphDebugger(depthChange) {
     if (!endpointsAfterRefresh[0]?.includes("entry") || !endpointsAfterRefresh[1]?.includes("finish")) throw new Error(`valid endpoints were not retained after refresh: ${JSON.stringify(endpointsAfterRefresh)}`);
     await inspector.getByRole("button", { name: "Explore paths" }).click();
     await waitFor("paths recomputed for refreshed payload", async () => (await inspector.locator(".graphDebuggerPath").count()) > 0);
-    // Put the full current graph in Symbol view so the disconnected fixture symbol is
-    // an available Canvas target instead of relying on whichever Auto LOD is in force.
-    await frame.locator('.viewOption[data-view="symbol"]').click();
-    await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", { timeout: 10_000 });
+    // Pin WebGL to Symbol where available; React Flow keeps the previously expanded
+    // projection because it disables the manual Semantic View controls.
+    const refreshedSymbolView = frame.locator('.viewOption[data-view="symbol"]');
+    if (await refreshedSymbolView.isEnabled()) {
+      await refreshedSymbolView.click();
+      await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", { timeout: 10_000 });
+    }
     await settle();
     const outside = (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code");
     if (!outside) throw new Error("fixture has no unreachable endpoint");
