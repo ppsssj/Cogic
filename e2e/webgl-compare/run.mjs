@@ -4722,10 +4722,10 @@ async function verifyGraphDebugger(depthChange) {
     // While the runtime session is active, Graph Debugger entry must be unavailable.
     await page.keyboard.press("F5");
     await waitFor("isolated Runtime Debug session blocks Graph Debugger entry", async () =>
-      await frame.getByRole("button", { name: "Graph Debugger" }).isDisabled(), 60_000);
+      await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled(), 60_000);
     await page.keyboard.press("Shift+F5");
     await waitFor("isolated Runtime Debug session stops", async () =>
-      !(await frame.getByRole("button", { name: "Graph Debugger" }).isDisabled()), 60_000);
+      !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()), 60_000);
     const start = before.find((node) => /entry\(/i.test(node.title));
     const end = before.find((node) => /finish/i.test(node.title) && node.kind === "code");
     if (!start || !end) throw new Error(`fixture endpoints missing: ${before.map((node) => node.title).join(", ")}`);
@@ -4748,7 +4748,7 @@ async function verifyGraphDebugger(depthChange) {
       await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8_000 });
     };
     await select(start.id);
-    await frame.getByRole("button", { name: "Graph Debugger" }).click();
+    await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
     const inspector = frame.locator(".graphDebuggerControls");
     await inspector.getByRole("button", { name: "Use selected as Start" }).click();
     await select(end.id);
@@ -4859,24 +4859,24 @@ async function verifyGraphDebugger(depthChange) {
     // Trace is entered while Graph Debugger owns the Inspector; Runtime Debug is tested separately below.
     await frame.getByRole("button", { name: "Trace mode" }).click();
     const debuggerDisabledDuringTrace = await waitFor("Trace takes Inspector ownership", async () =>
-      await frame.getByRole("button", { name: "Graph Debugger" }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()));
+      await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()));
     await frame.getByRole("button", { name: "Trace mode" }).click();
-    await waitFor("Graph Debugger available after Trace exit", async () => !(await frame.getByRole("button", { name: "Graph Debugger" }).isDisabled()));
-    await frame.getByRole("button", { name: "Graph Debugger" }).click();
+    await waitFor("Graph Debugger available after Trace exit", async () => !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()));
+    await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
     await frame.locator(".graphDebuggerControls").waitFor({ state: "visible" });
     // Use the fixture's dedicated launch config; this is an isolated VS Code debug session.
     // Starting Runtime Debug must release Graph Debugger ownership; stopping the session must
     // leave the regular Canvas available and allow Graph Debugger to be entered again.
     await page.keyboard.press("F5");
     await waitFor("fixture Runtime Debug session to block Graph Debugger", async () =>
-      await frame.getByRole("button", { name: "Graph Debugger" }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()), 60_000);
+      await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()), 60_000);
     await page.keyboard.press("Shift+F5");
     await waitFor("fixture Runtime Debug session to stop", async () =>
-      !(await frame.getByRole("button", { name: "Graph Debugger" }).isDisabled()), 60_000);
+      !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()), 60_000);
     const runtimeLifecycle = { runtimeToGraphDebuggerBlocked: true, graphDebuggerToRuntimeReleased: true, sessionStopped: true };
     const modeCycleStartedAt = Date.now();
     for (let cycle = 0; cycle < 3; cycle++) {
-      await frame.getByRole("button", { name: "Graph Debugger" }).click();
+      await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
       await frame.locator(".graphDebuggerControls").waitFor({ state: "visible" });
       await frame.getByRole("button", { name: "Exit Graph Debugger" }).click();
       await frame.getByRole("heading", { name: "Inspector" }).waitFor({ state: "visible" });
