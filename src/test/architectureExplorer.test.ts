@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { buildDependencyDetails, buildMetricRanking } from "../architecture/architectureExplorer";
+import { architectureRankingWindow, buildDependencyDetails, buildMetricRanking } from "../architecture/architectureExplorer";
 import { POLICIES, type LevelReport, type UnitMetrics } from "../architecture/architectureMetrics";
 import type { GraphPayload } from "../shared/protocol";
 
@@ -32,6 +32,13 @@ suite("Architecture explorer model", () => {
     assert.deepStrictEqual(details.map((item) => item.members.map((member) => member.id)), [[], ["bc"], []]);
     assert.strictEqual(details[1].source, "b.ts");
     assert.strictEqual(details[1].target, "c.ts");
+  });
+
+  test("pages rankings past 200 without overstating remaining rows", () => {
+    assert.deepStrictEqual(architectureRankingWindow(247, 20), { visible: 20, remaining: 227, nextVisible: 40, nextPageSize: 20 });
+    assert.deepStrictEqual(architectureRankingWindow(247, 200), { visible: 200, remaining: 47, nextVisible: 220, nextPageSize: 20 });
+    assert.deepStrictEqual(architectureRankingWindow(201, 200), { visible: 200, remaining: 1, nextVisible: 201, nextPageSize: 1 });
+    assert.deepStrictEqual(architectureRankingWindow(0, 20), { visible: 0, remaining: 0, nextVisible: 0, nextPageSize: 0 });
   });
 
 });

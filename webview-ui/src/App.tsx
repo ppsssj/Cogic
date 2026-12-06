@@ -1527,7 +1527,8 @@ export default function App() {
     const pathPairs: Array<[string, string]> = [];
     const path = architectureCycleSelection.path?.units;
     if (path) for (let index = 0; index + 1 < path.length; index++) pathPairs.push([path[index], path[index + 1]]);
-    return { units: scc.units, pathPairs };
+    const pathUnits = path ? [...new Set(path)] : null;
+    return { units: pathUnits ?? scc.units, sccUnits: scc.units, pathUnits, pathStartUnit: path?.[0] ?? null, pathPairs };
   }, [architectureCycleSelection, architectureView]);
   const selectArchitectureCycle = useCallback((selection: { sccId: number; path: CyclePath | null } | null) => {
     if (!selection || !architectureView) { setArchitectureCycleSelection(null); return; }

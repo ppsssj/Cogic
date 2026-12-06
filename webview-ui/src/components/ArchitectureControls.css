@@ -52,3 +52,20 @@
 .architectureSelfLoops { margin-top: 8px; color: var(--vscode-descriptionForeground); font-size: 11px; }
 .architectureSelfLoops ul { margin: 4px 0; padding-left: 16px; }
 .inspector--bottom .inspectorPad > .architectureControls { flex: 0 0 clamp(280px, 24vw, 360px); overflow-y: auto; }
+
+.architectureControls { gap: 7px; }
+.architectureSection { padding-bottom: 6px; }
+.architectureSectionHeader { margin-bottom: 4px; }
+.architectureChoice { min-height: 29px; padding: 4px 6px; }
+.architectureLegendEntries { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 3px 0 5px; }
+.architectureLegendEntries > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--vscode-descriptionForeground); font-size: 10px; line-height: 1.35; }
+.architectureLegendSwatch { display: inline-block; flex: 0 0 15px; width: 15px; height: 3px; border-radius: 2px; background: var(--vscode-foreground); }
+.architectureLegendSwatch--overview { background: var(--cg-architecture-overview); }
+.architectureLegendSwatch--incoming { background: var(--cg-architecture-incoming); }
+.architectureLegendSwatch--outgoing { background: var(--cg-architecture-outgoing); }
+.architectureLegendSwatch--internal { background: var(--cg-architecture-internal); }
+.architectureLegendSwatch--cycle { background: var(--cg-architecture-cycle); }
+.architectureLegendSwatch--context { height: 0; border-top: 1px dashed var(--vscode-descriptionForeground); background: transparent; }
+.architectureRankingPaging { display: grid; gap: 4px; margin-top: 5px; color: var(--vscode-descriptionForeground); font-size: 10px; text-align: center; }
+.architectureShowMore { padding: 4px; border-color: transparent; }
+.architectureShowMore:hover { background: var(--vscode-list-hoverBackground); }

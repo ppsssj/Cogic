@@ -3402,6 +3402,10 @@ export const CanvasPane = memo(function CanvasPane({
       : new Set<string>(),
     [architectureActive, validArchitectureSelectedIds, architectureView, workspaceRoot],
   );
+  const architectureCyclePathUnits = useMemo(() => new Set(architectureExplorerSelection?.pathUnits ?? []), [architectureExplorerSelection]);
+  const architectureCycleContextUnits = useMemo(() => new Set(architectureExplorerSelection?.pathUnits
+    ? architectureExplorerSelection.sccUnits.filter((unit) => !architectureCyclePathUnits.has(unit))
+    : []), [architectureCyclePathUnits, architectureExplorerSelection]);
   const architectureVisuals = useMemo(
     () => architectureActive && architectureView ? architectureNodeVisuals(architectureView.report, architectureMetric) : new Map<string, ArchitectureNodeVisual>(),
     [architectureActive, architectureMetric, architectureView],
@@ -3411,6 +3415,9 @@ export const CanvasPane = memo(function CanvasPane({
       ? (() => {
         const selected = new Set([...architectureSelectedUnits, ...(architectureExplorerSelection?.units ?? [])]);
         const emphasis = architectureDependencyEmphasis(architectureView.report, architectureMetric, selected);
+        if (architectureExplorerSelection?.pathUnits) {
+          emphasis.units = new Set([...architectureSelectedUnits, ...architectureExplorerSelection.pathUnits]);
+        }
         if (architectureExplorerSelection?.pathPairs.length) {
           emphasis.pairs = new Map(architectureExplorerSelection.pathPairs.map(([source, target]) => [architecturePairKey(source, target), "cycle" as const]));
         }
@@ -3450,6 +3457,8 @@ export const CanvasPane = memo(function CanvasPane({
         return Boolean(childUnit && architectureEmphasis.units.has(childUnit));
       });
       const selectedRepresentative = Boolean(validArchitectureSelectedIds.includes(node.id) || (!selectedChild && node.selected) || validArchitectureSelectedIds.some((id) => resolveVisibleNodeId(id) === node.id));
+      const pathChild = codeRows.some((child) => architectureCyclePathUnits.has(architectureView.nodeUnits.get(child.id) ?? ""));
+      const contextChild = codeRows.some((child) => architectureCycleContextUnits.has(architectureView.nodeUnits.get(child.id) ?? ""));
       const emphasis = (unit && architectureSelectedUnits.has(unit)) || (!unit && selectedRepresentative)
         ? "selected"
         : (unit && architectureEmphasis.units.has(unit)) || selectedChild || relatedChild
@@ -3457,8 +3466,8 @@ export const CanvasPane = memo(function CanvasPane({
           : hasArchitectureSelection ? "dim" : null;
       return {
         ...data,
-        architectureClass: architectureVisualClass(nodeVisual, emphasis),
-        architectureTitle: nodeVisual.title,
+        architectureClass: [architectureVisualClass(nodeVisual, emphasis), unit && architectureCyclePathUnits.has(unit) ? "cgArchitecture--cycle-path-unit" : pathChild ? "cgArchitecture--cycle-path-container" : "", unit && architectureExplorerSelection?.pathStartUnit === unit ? "cgArchitecture--cycle-path-terminal" : "", unit && architectureCycleContextUnits.has(unit) ? "cgArchitecture--cycle-context-unit" : contextChild ? "cgArchitecture--cycle-context-container" : ""].filter(Boolean).join(" "),
+        architectureTitle: `${nodeVisual.title}${unit && architectureExplorerSelection?.pathStartUnit === unit ? "; cycle starts and closes here" : unit && architectureCyclePathUnits.has(unit) ? "; selected cycle path unit" : unit && architectureCycleContextUnits.has(unit) ? "; other unit in the selected SCC" : ""}`,
         architectureLabel: architectureValueLabel(architectureMetric, nodeVisual),
       } as CanvasNodeData;
     };
@@ -3472,13 +3481,15 @@ export const CanvasPane = memo(function CanvasPane({
           if (!visual) return { ...child, architectureClass: "cgArchitecture--unmapped", architectureTitle: `${child.id}: no Architecture unit mapping.` };
           const selectedRow = Boolean(child.selected || validArchitectureSelectedIds.includes(child.id));
           const emphasis = (unit && architectureSelectedUnits.has(unit)) || (!unit && selectedRow) ? "selected" : unit && architectureEmphasis.units.has(unit) ? "related" : hasArchitectureSelection ? "dim" : null;
-          return { ...child, architectureClass: architectureVisualClass(visual, emphasis), architectureTitle: visual.title, architectureLabel: architectureValueLabel(architectureMetric, visual) };
+          const cycleClass = [unit && architectureCyclePathUnits.has(unit) ? "cgArchitecture--cycle-path-unit" : "", unit && architectureExplorerSelection?.pathStartUnit === unit ? "cgArchitecture--cycle-path-terminal" : "", unit && architectureCycleContextUnits.has(unit) ? "cgArchitecture--cycle-context-unit" : ""].filter(Boolean).join(" ");
+          const cycleTitle = unit && architectureExplorerSelection?.pathStartUnit === unit ? "; cycle starts and closes here" : unit && architectureCyclePathUnits.has(unit) ? "; selected cycle path unit" : unit && architectureCycleContextUnits.has(unit) ? "; other unit in the selected SCC" : "";
+          return { ...child, architectureClass: [architectureVisualClass(visual, emphasis), cycleClass].filter(Boolean).join(" "), architectureTitle: `${visual.title}${cycleTitle}`, architectureLabel: architectureValueLabel(architectureMetric, visual) };
         });
         nextData = { ...nextData, childItems } as CanvasNodeData;
       }
       return nextData === data ? node : { ...node, data: nextData };
     });
-  }, [architectureActive, architectureEmphasis.units, architectureMetric, architectureSelectedUnits, architectureView, architectureVisuals, focusedDisplayNodes, hasArchitectureSelection, resolveVisibleNodeId, validArchitectureSelectedIds, workspaceRoot]);
+  }, [architectureActive, architectureCycleContextUnits, architectureCyclePathUnits, architectureEmphasis.units, architectureExplorerSelection, architectureMetric, architectureSelectedUnits, architectureView, architectureVisuals, focusedDisplayNodes, hasArchitectureSelection, resolveVisibleNodeId, validArchitectureSelectedIds, workspaceRoot]);
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -3637,7 +3648,13 @@ export const CanvasPane = memo(function CanvasPane({
     ? { ...architectureLegendSummary(architectureView, architectureMetric, hasArchitectureSelection, architectureSelectedUnits.size, architectureEdgeModel.unrepresented, architectureEmphasis.selectedSccs.size), visiblePairs: architectureEdgeModel.visiblePairs }
     : null,
   [architectureActive, architectureEdgeModel.unrepresented, architectureEdgeModel.visiblePairs, architectureEmphasis.selectedSccs.size, architectureMetric, architectureSelectedUnits.size, architectureView, hasArchitectureSelection]);
-  useEffect(() => { onArchitectureSummary?.(currentArchitectureSummary); }, [currentArchitectureSummary, onArchitectureSummary]);
+  const architectureSummarySignature = useRef<string | null>(null);
+  useEffect(() => {
+    const signature = currentArchitectureSummary ? JSON.stringify(currentArchitectureSummary) : null;
+    if (signature === architectureSummarySignature.current) return;
+    architectureSummarySignature.current = signature;
+    onArchitectureSummary?.(currentArchitectureSummary);
+  }, [currentArchitectureSummary, onArchitectureSummary]);
   // P18-E: a drawn edge as the Inspector's relation selection (its members are the original relations), with the other
   // drawn edges between the same two ends. One builder for a line click, a badge click and the keyboard.
   const drawnEdgeById = useMemo(() => new Map(drawnEdges.map((e) => [e.id, e])), [drawnEdges]);
@@ -5430,7 +5447,7 @@ type Props = {
   architectureMetric?: ArchitectureMetric;
   architecturePolicy?: "default" | "value" | "type";
   architectureView?: ArchitectureView | null;
-  architectureExplorerSelection?: { units: string[]; pathPairs: Array<[string, string]> } | null;
+  architectureExplorerSelection?: { units: string[]; sccUnits: string[]; pathUnits: string[] | null; pathStartUnit: string | null; pathPairs: Array<[string, string]> } | null;
   onArchitectureSummary?: (summary: ArchitectureLegendSummary | null) => void;
   profileRequestId: string | null;
   hasData: boolean;

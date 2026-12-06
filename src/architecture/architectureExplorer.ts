@@ -9,6 +9,15 @@ export type DependencyDetail = {
   /** Canvas member edges are an incomplete explanation when fileValueUses contributed to this pair. */
   fileValueUseCount: number; canvasMemberCount: number;
 };
+export const ARCHITECTURE_RANKING_PAGE_SIZE = 20;
+
+/** Small, truthful paging window for the Inspector; callers render only `visible` rows. */
+export function architectureRankingWindow(total: number, requestedVisible: number, pageSize = ARCHITECTURE_RANKING_PAGE_SIZE) {
+  const safeTotal = Math.max(0, Math.floor(total));
+  const visible = Math.min(safeTotal, Math.max(0, Math.floor(requestedVisible)));
+  const nextVisible = Math.min(safeTotal, visible + Math.max(1, Math.floor(pageSize)));
+  return { visible, remaining: safeTotal - visible, nextVisible, nextPageSize: nextVisible - visible };
+}
 const compareUnitIds = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 const unitValue = (metric: ArchitectureMetric, unit: UnitMetrics): number | null => metric === "fanIn" ? unit.fanIn : metric === "fanOut" ? unit.fanOut : metric === "instability" ? unit.instability : null;
