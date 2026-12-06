@@ -4706,8 +4706,8 @@ async function verifyGraphDebugger(depthChange) {
       viewport: camera.viewport,
       semanticZoom: state?.semanticZoom ? { mode: state.semanticZoom.mode, lod: state.semanticZoom.lod, applied: state.semanticZoom.applied, zoom: state.semanticZoom.zoom, selectionLodHeld: state.semanticZoom.selectionLodHeld } : null,
       projection: state?.projection ? { level: state.projection.level, analyzedNodes: state.projection.analyzed?.nodes ?? null, analyzedEdges: state.projection.analyzed?.edges ?? null, displayNodes: state.projection.display?.nodes ?? null, displayEdges: state.projection.display?.edges ?? null, hiddenBySemanticLevel: state.projection.hiddenBySemanticLevel ?? null } : null,
-      endpoints: await inspector.locator(".graphDebuggerEndpointName").allInnerTexts().catch(() => []),
-      pathCount: await inspector.locator(".graphDebuggerPath").count().catch(() => 0),
+      endpoints: await frame.locator(".graphDebuggerEndpointName").allInnerTexts().catch(() => []),
+      pathCount: await frame.locator(".graphDebuggerPath").count().catch(() => 0),
     };
   };
   const viewport = async () => activeRenderer === "webgl" ? (await geometry())?.viewport : (await canvasState())?.viewport;
