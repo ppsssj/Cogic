@@ -4033,6 +4033,7 @@ export const CanvasPane = memo(function CanvasPane({
         const targetIds = new Set(request.nodeIds);
         const targetEdges = visibleEdges.filter((edge) => edge.members.some((member) => request.edgeIds.includes(member.id)));
         for (const edge of targetEdges) { targetIds.add(edge.source); targetIds.add(edge.target); }
+        const flowNodes = new Map(inst.getNodes().map((node) => [node.id, node]));
         const screenRects = new Map<string, { x: number; y: number; width: number; height: number }>();
         const screenRows = new Map<string, { x: number; y: number; width: number; height: number }>();
         if (activeWebgl) {
@@ -4050,6 +4051,18 @@ export const CanvasPane = memo(function CanvasPane({
         for (const node of graphDebuggerDisplayNodes) if (targetIds.has(node.id) && !node.hidden) {
           const rect = screenRects.get(node.id);
           if (rect) worldRects.push({ ...world(rect), width: rect.width / viewport.zoom, height: rect.height / viewport.zoom });
+          else {
+            // React Flow virtualizes offscreen nodes. A focus request must still include
+            // their model bounds; otherwise a path can be focused only around its visible
+            // endpoint. Internal positions are absolute even for nodes nested in groups.
+            const flowNode = flowNodes.get(node.id);
+            const position = flowNode?.positionAbsolute ?? flowNode?.position;
+            const width = flowNode?.width ?? Number(flowNode?.style?.width);
+            const height = flowNode?.height ?? Number(flowNode?.style?.height);
+            if (position && Number.isFinite(width) && Number.isFinite(height) && width! > 0 && height! > 0) {
+              worldRects.push({ x: position.x, y: position.y, width: width!, height: height! });
+            }
+          }
           for (const child of (node.data as CodeNodeData).childItems ?? []) if (request.nodeIds.includes(child.id)) {
             const row = screenRows.get(child.id); if (row) worldRects.push({ ...world(row), width: row.width / viewport.zoom, height: row.height / viewport.zoom });
           }
