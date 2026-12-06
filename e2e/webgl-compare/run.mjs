@@ -4848,6 +4848,19 @@ async function verifyGraphDebugger(depthChange) {
     if (await refreshedSymbolView.isEnabled()) {
       await refreshedSymbolView.click();
       await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", { timeout: 10_000 });
+    } else {
+      // React Flow keeps Auto but does not expose manual View buttons. Restore the fixture's
+      // symbol projection through the user's normal wheel zoom before choosing an unrelated
+      // function as End; at File LOD that function is correctly absent from the canvas.
+      const box = await paneBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      for (let i = 0; i < 12; i++) {
+        const applied = (await canvasState()).semanticZoom?.applied;
+        if (applied === "symbol") break;
+        await page.mouse.wheel(0, -120);
+        await sleep(120);
+      }
+      await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.applied === "symbol", { timeout: 10_000 });
     }
     await settle();
     const outside = (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code");
