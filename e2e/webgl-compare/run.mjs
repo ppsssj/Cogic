@@ -4782,6 +4782,12 @@ async function verifyGraphDebugger(depthChange) {
     await inspector.getByRole("button", { name: "Use selected as End" }).click();
     // Check the unreachable case while the graph is fitted, so an unrelated endpoint
     // is still materialized by React Flow's viewport virtualization.
+    const emptyCanvas = await paneBox();
+    const offset = await frameOffset();
+    await page.mouse.click(emptyCanvas.x + 18 + offset.dx, emptyCanvas.y + 72 + offset.dy);
+    await frame.waitForFunction(() => !window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId, { timeout: 8_000 });
+    await clickFit();
+    await settle();
     const outside = (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code");
     if (!outside) throw new Error(`fixture unreachable endpoint is not rendered at fitted view: ${(await nodes()).map((node) => node.title).join(", ")}`);
     await select(outside.id, false);
