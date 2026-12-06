@@ -4774,6 +4774,29 @@ async function verifyGraphDebugger(depthChange) {
       await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 40 });
       await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8_000 });
     };
+    const panNodeIntoView = async (id) => {
+      const visible = await exp((nodeId) => Boolean(document.querySelector(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`)), id);
+      if (visible) return;
+      const snapshot = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+      const box = snapshot?.layout?.positions?.[id];
+      if (!box) throw new Error(`React Flow layout has no position for ${id}`);
+      const camera = await canvasState();
+      const canvas = await exp(() => document.querySelector(".canvasFlow")?.getBoundingClientRect().toJSON());
+      if (!camera.viewport || !canvas) throw new Error(`React Flow camera geometry unavailable for ${id}`);
+      const offset = await frameOffset(), pane = await paneBox();
+      const point = {
+        x: canvas.x + camera.viewport.x + (box[0] + box[2] / 2) * camera.viewport.zoom + offset.dx,
+        y: canvas.y + camera.viewport.y + (box[1] + box[3] / 2) * camera.viewport.zoom + offset.dy,
+      };
+      const target = { x: pane.x + pane.width / 2, y: pane.y + pane.height / 2 };
+      const start = { x: pane.x + 18, y: pane.y + pane.height - 18 };
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(start.x + target.x - point.x, start.y + target.y - point.y, { steps: 16 });
+      await page.mouse.up();
+      await waitFor(`React Flow materializes ${id} after pan`, async () =>
+        exp((nodeId) => Boolean(document.querySelector(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`)), id), 8_000);
+    };
     await select(start.id);
     await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
     const inspector = frame.locator(".graphDebuggerControls");
@@ -4895,13 +4918,16 @@ async function verifyGraphDebugger(depthChange) {
     save();
     // Check the unreachable endpoint after all path-focused assertions. Fit the
     // graph without a node selection so the isolated function is materialized by RF.
-    const emptyCanvas = await paneBox();
-    await page.mouse.click(emptyCanvas.x + 18, emptyCanvas.y + 72);
-    await frame.waitForFunction(() => !window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId, { timeout: 8_000 });
-    await clickFit();
-    await settle();
-    const outside = (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code");
-    if (!outside) throw new Error(`fixture unreachable endpoint is not rendered at fitted view: ${(await nodes()).map((node) => node.title).join(", ")}`);
+    const fixtureSource = fs.readFileSync(path.join(process.cwd(), WORKSPACE, "src/index.ts"), "utf8");
+    const outsideOffset = fixtureSource.indexOf("function outside");
+    if (outsideOffset < 0) throw new Error("fixture source has no outside() declaration");
+    const outsideId = RENDERER === "reactflow"
+      ? await exp((position) => Object.keys(window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.layout?.positions ?? {}).find((id) => id.startsWith("function:") && id.endsWith(`:${position}`) && id.includes("index.ts")) ?? null, outsideOffset)
+      : (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code")?.id;
+    if (!outsideId) throw new Error(`fixture outside() node is missing from the current layout`);
+    if (RENDERER === "reactflow") await panNodeIntoView(outsideId);
+    const outside = (await nodes()).find((node) => node.id === outsideId);
+    if (!outside) throw new Error(`fixture unreachable endpoint ${outsideId} did not render after navigation`);
     await select(outside.id, false);
     await inspector.getByRole("button", { name: "Use selected as End" }).click();
     await inspector.getByRole("button", { name: "Explore paths" }).click();
