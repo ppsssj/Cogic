@@ -94,6 +94,7 @@ jobs:
           const require = createRequire(import.meta.url);
           const { analyzeWorkspaceDepth } = require('./out/analyzer/depth.js');
           const { analyzeCallPaths } = require('./out/graphDebugger/callPathAnalysis.js');
+          const { resolveExternalDuplicates } = require('./out/shared/semanticProjection.js');
           const root = path.join(process.env.BENCH_OUT, 'workspace');
           fs.mkdirSync(process.env.BENCH_OUT, { recursive: true });
           makeFixture(root);
@@ -102,6 +103,7 @@ jobs:
           visit(path.join(root, 'src'));
           const activeFile = path.join(root, 'src/main.ts');
           const { graph } = await analyzeWorkspaceDepth({ code: fs.readFileSync(activeFile, 'utf8'), fileName: activeFile, languageId: 'typescript', traceMode: false, graphDepth: 3, traceScope: 'current-depth', workspaceRoot: root, filePaths: files, cacheEnabled: false, readFile: async (filePath) => fs.readFileSync(filePath, 'utf8') });
+          const normalizedGraph = resolveExternalDuplicates(graph).graph ?? graph;
           const adjacency = new Map();
           for (const edge of graph.edges) if (edge.kind === 'calls' || edge.kind === 'constructs') { const next = adjacency.get(edge.source) ?? []; next.push(edge.target); adjacency.set(edge.source, next); }
           const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
@@ -113,11 +115,16 @@ jobs:
           const reachable = components[0].reached;
           const targets = [...reachable].filter((id) => id !== start.id && nodeById.has(id) && ['function', 'method', 'class', 'external'].includes(nodeById.get(id).kind)).sort().slice(0, 31);
           if (!targets.length) throw new Error('generated 650 fixture has no reachable callable endpoints');
+          const normalizedStart = normalizedGraph.nodes.find((node) => node.kind === 'function' && node.name === 'main');
+          const normalizedAdjacency = new Map();
+          for (const edge of normalizedGraph.edges) if (edge.kind === 'calls' || edge.kind === 'constructs') { const next = normalizedAdjacency.get(edge.source) ?? []; next.push(edge.target); normalizedAdjacency.set(edge.source, next); }
+          const normalizedReachable = new Set(normalizedStart ? [normalizedStart.id] : []), normalizedQueue = normalizedStart ? [normalizedStart.id] : [];
+          for (let i = 0; i < normalizedQueue.length; i++) for (const id of normalizedAdjacency.get(normalizedQueue[i]) ?? []) if (!normalizedReachable.has(id)) { normalizedReachable.add(id); normalizedQueue.push(id); }
           const run = (endId) => analyzeCallPaths(graph, start.id, endId, 3);
           run(targets[0]);
           const times = targets.map((endId) => { const t = performance.now(); const analysis = run(endId); return { endId, ms: +(performance.now() - t).toFixed(3), reachable: analysis.ok && analysis.analysis.reachable, representativePaths: analysis.ok ? analysis.analysis.representativePaths.length : 0, truncated: analysis.ok && analysis.analysis.truncated }; });
           const sorted = times.map((row) => row.ms).sort((a, b) => a - b);
-          const report = { fixture: 'existing e2e/dataflow-motion/make-fixture.mjs default 650 fixture', analyzedFiles: files.length, graphNodes: graph.nodes.length, graphEdges: graph.edges.length, callableComponentNodes: reachable.size, start: start.id, endpointRuns: times.length, p50Ms: sorted[Math.floor(sorted.length * 0.5)], p95Ms: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))], maxMs: sorted.at(-1), reachableTargets: times.filter((row) => row.reachable).length, truncatedTargets: times.filter((row) => row.truncated).length, runs: times };
+          const report = { fixture: 'existing e2e/dataflow-motion/make-fixture.mjs default 650 fixture', analyzedFiles: files.length, graphNodes: graph.nodes.length, graphEdges: graph.edges.length, callableComponentNodes: reachable.size, mainToReachableOnRawPayload: components.find((component) => component.id === start.id)?.reached.size ?? null, mainToReachableAfterCanvasDuplicateResolution: normalizedReachable.size, start: start.id, endpointRuns: times.length, p50Ms: sorted[Math.floor(sorted.length * 0.5)], p95Ms: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))], maxMs: sorted.at(-1), reachableTargets: times.filter((row) => row.reachable).length, truncatedTargets: times.filter((row) => row.truncated).length, runs: times };
           fs.writeFileSync(path.join(process.env.BENCH_OUT, 'call-path-benchmark.json'), JSON.stringify(report, null, 2));
           console.log(JSON.stringify(report, null, 2));
           NODE
