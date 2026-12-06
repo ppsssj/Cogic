@@ -1,4 +1,5 @@
 import type { GraphPayload } from "../shared/protocol";
+import { resolveExternalDuplicates } from "../shared/semanticProjection";
 import type { CallPathAnalysis, RepresentativeCallPath } from "./callPathAnalysis";
 
 export type CallPathVisualState = {
@@ -35,13 +36,15 @@ export function buildCallPathVisualState(
 ): CallPathVisualState {
   const selectedPath = selectedPathIndex === null ? null : analysis.representativePaths[selectedPathIndex] ?? null;
   const relationEdges = selectedRelationIds.length ? graph.edges.filter((edge) => selectedRelationIds.includes(edge.id)) : [];
+  const aliases = resolveExternalDuplicates(graph).resolution.aliases;
+  const displayEndpoint = (id: string) => aliases.get(id) ?? id;
   const nodeIds = relationEdges.length
-    ? [...new Set(relationEdges.flatMap((edge) => [edge.source, edge.target]))].sort()
+    ? [...new Set(relationEdges.flatMap((edge) => [displayEndpoint(edge.source), displayEndpoint(edge.target)]))].sort()
     : selectedPath ? [...new Set(selectedPath.nodeIds)] : analysis.reachable ? analysis.nodeIds : [...new Set([analysis.startId, analysis.endId])];
   const edgeIds = relationEdges.length ? relationEdges.map((edge) => edge.id) : selectedPath ? [...new Set(selectedPath.edgeIds)] : analysis.edgeIds;
   const nodeSet = new Set(nodeIds);
   const dataflowEdgeIds = showDataflow
-    ? graph.edges.filter((edge) => edge.kind === "dataflow" && nodeSet.has(edge.source) && nodeSet.has(edge.target)).map((edge) => edge.id).sort()
+    ? graph.edges.filter((edge) => edge.kind === "dataflow" && nodeSet.has(displayEndpoint(edge.source)) && nodeSet.has(displayEndpoint(edge.target))).map((edge) => edge.id).sort()
     : [];
   return { startId: analysis.startId, endId: analysis.endId, nodeIds, edgeIds, dataflowEdgeIds, selectedPath };
 }

@@ -32,4 +32,26 @@ suite("Graph Debugger visual state", () => {
     assert.deepStrictEqual(onePath.edgeIds, onePath.selectedPath?.edgeIds);
     assert.deepStrictEqual(onePath.dataflowEdgeIds, []);
   });
+
+  test("maps selected original relation endpoints to resolved display nodes", () => {
+    const declaration = { ...node("function:/ws/b.ts:20"), file: "/ws/b.ts", range: { start: { line: 3, character: 0 }, end: { line: 5, character: 1 } } };
+    const external = { ...node("external:/ws/b.ts:20"), kind: "external" as const, file: "/ws/b.ts", range: declaration.range };
+    const start = { ...node("function:/ws/a.ts:0"), file: "/ws/a.ts" };
+    const end = { ...node("function:/ws/c.ts:0"), file: "/ws/c.ts" };
+    const graph: GraphPayload = { nodes: [start, external, declaration, end], edges: [
+      edge("call-external", start.id, external.id),
+      edge("call-next", declaration.id, end.id),
+      edge("flow-external", external.id, end.id, "dataflow"),
+    ] };
+    const result = analyzeCallPaths(graph, start.id, end.id, 3);
+    assert.strictEqual(result.ok, true);
+    if (!result.ok) return;
+    const wholePath = buildCallPathVisualState(result.analysis, graph, null, true);
+    assert.deepStrictEqual(wholePath.nodeIds, [start.id, declaration.id, end.id].sort());
+    assert.deepStrictEqual(wholePath.edgeIds, ["call-external", "call-next"]);
+    assert.deepStrictEqual(wholePath.dataflowEdgeIds, ["flow-external"]);
+    const selectedRelation = buildCallPathVisualState(result.analysis, graph, null, false, ["call-external"]);
+    assert.deepStrictEqual(selectedRelation.nodeIds, [start.id, declaration.id].sort());
+    assert.deepStrictEqual(selectedRelation.edgeIds, ["call-external"]);
+  });
 });
