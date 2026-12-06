@@ -4701,6 +4701,7 @@ async function verifyGraphDebugger(depthChange) {
   const inspectorDiagnostics = async () => ({
     text: await frame.locator(".graphDebuggerControls").innerText().catch(() => "<no Graph Debugger inspector>"),
     canvas: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null).catch(() => null),
+    endpointNodes: await exp(() => [...document.querySelectorAll(".react-flow__node[data-id]")].map((wrapper) => ({ id: wrapper.getAttribute("data-id"), title: wrapper.querySelector(".cgNodeTitle")?.textContent?.trim() ?? "", className: wrapper.querySelector(".cgNode")?.getAttribute("class") ?? "", label: wrapper.querySelector(".cgArchitectureValue")?.textContent?.trim() ?? "", tooltip: wrapper.querySelector(".cgNode")?.getAttribute("title") ?? "" }))).catch(() => []),
     reactFlowEdges: await exp(() => [...document.querySelectorAll(".react-flow__edge")].slice(0, 16).map((wrapper) => {
       const edge = wrapper.querySelector(".react-flow__edge-path");
       const style = edge ? getComputedStyle(edge) : null;
