@@ -172,7 +172,7 @@ function startExportTrace(detail: Record<string, unknown>) {
   mark("start", detail);
   return mark;
 }
-import { applyGroupToggle, toggleExpands, type GroupToggleView } from "../../../src/shared/groupToggle";
+import { applyGroupToggle, toggleExpandsDisplayed, type GroupToggleView } from "../../../src/shared/groupToggle";
 
 /** The view a toggle leaves behind until React commits it: the key is collapsing, or neither collapsed nor collapsing. */
 function nextToggleView(view: GroupToggleView, key: string, expand: boolean): GroupToggleView {
@@ -2890,7 +2890,7 @@ export const CanvasPane = memo(function CanvasPane({
       // and followed by the camera, which leaves the level. It never collapses the user's state from a group that
       // only looks collapsed.
       const drill = lod === "file" || lod === "folder";
-      const expand = drill ? userCollapsed : toggleExpands(view, normalized);
+      const expand = drill ? userCollapsed : toggleExpandsDisplayed(view, normalized, userCollapsed, displayGroupsRef.current.files.has(normalized));
       if (!manualViewRef.current || !drill) traceGroupToggle({ kind: "file", path: normalized, sawCollapsed: view.collapsed.has(normalized), sawCollapsing: view.collapsing.has(normalized), branch: drill ? (expand ? "drill-expand" : "drill") : expand ? "expand" : "collapse" });
       if (drill && !expand) {
         suppressTopologyFit();
@@ -2966,7 +2966,7 @@ export const CanvasPane = memo(function CanvasPane({
         setGroupFollowRequest((current) => ({ nodeId: `folder:${folderPath}`, token: (current?.token ?? 0) + 1 }));
         return;
       }
-      const expand = toggleExpands(view, folderPath);
+      const expand = toggleExpandsDisplayed(view, folderPath, userCollapsed, displayGroupsRef.current.folders.has(folderPath));
       traceGroupToggle({ kind: "folder", path: folderPath, sawCollapsed: view.collapsed.has(folderPath), sawCollapsing: view.collapsing.has(folderPath), branch: expand ? "expand" : "collapse" });
       suppressTopologyFit();
       anchorOrFollowGroup(`folder:${folderPath}`, expand);
@@ -4075,6 +4075,7 @@ export const CanvasPane = memo(function CanvasPane({
         const hidden = semanticallyHidden(userProjection, projected);
         const excluded: Record<string, number> = {};
         for (const e of edgeProjection.excluded) excluded[e.reason] = (excluded[e.reason] ?? 0) + 1;
+        const relationById = new Map((filteredGraph?.edges ?? []).map((edge) => [edge.id, edge]));
         return {
           level: semanticLod,
           // The analyzer's graph (after the user's filter), as exported; the display graph may resolve external
@@ -4088,9 +4089,53 @@ export const CanvasPane = memo(function CanvasPane({
           partitionProblems: checkEdgePartition(filteredGraph, edgeProjection),
           kindProblems: checkDrawnEdgeKinds(filteredGraph, edgeProjection.drawn),
           aggregates: edgeProjection.drawn.filter((e) => e.aggregated).map((e) => ({ id: e.id, kind: e.kind, source: e.source, target: e.target, members: e.members.map((m) => m.id).sort() })).sort((a, b) => a.id.localeCompare(b.id)),
+          architecture: architectureActive && architectureView ? {
+            metric: architectureMetric,
+            policy: architecturePolicy,
+            level: architectureView.report.level,
+            hasSelection: hasArchitectureSelection,
+            selectedUnits: [...architectureSelectedUnits].sort(),
+            summary: currentArchitectureSummary,
+            edges: architectureEdgeModel.edges.map((edge) => ({
+              id: edge.id,
+              unitPair: JSON.parse(edge.id.slice("architecture:".length)) as [string, string],
+              source: edge.source,
+              target: edge.target,
+              sourceHandle: edge.sourceHandleId ?? null,
+              targetHandle: edge.targetHandleId ?? null,
+              role: architectureEdgeModel.roles.get(edge.id) ?? null,
+              members: edge.members.map((member) => ({
+                id: member.id,
+                sourceUnit: (() => {
+                  const relation = relationById.get(member.id);
+                  return relation ? architectureView.nodeUnits.get(relation.source) ?? null : null;
+                })(),
+                targetUnit: (() => {
+                  const relation = relationById.get(member.id);
+                  return relation ? architectureView.nodeUnits.get(relation.target) ?? null : null;
+                })(),
+              })).sort((a, b) => a.id.localeCompare(b.id)),
+            })).sort((a, b) => a.id.localeCompare(b.id)),
+            nodeVisuals: [...architectureVisuals].map(([unit, visual]) => ({ unit, ...visual })).sort((a, b) => a.unit.localeCompare(b.unit)),
+            displayNodes: displayNodes.map((node) => {
+              const data = node.data as CanvasNodeData;
+              return {
+                id: node.id,
+                type: node.type,
+                parent: node.parentNode ?? null,
+                unit: architectureNodeUnit(architectureView!, workspaceRoot!, { id: node.id, type: node.type, data: node.data as Record<string, unknown> }),
+                collapsed: "collapsed" in data ? Boolean(data.collapsed) : null,
+                architectureClass: data.architectureClass ?? null,
+                architectureLabel: data.architectureLabel ?? null,
+                children: (data as CodeNodeData).childItems?.map((child) => ({ id: child.id, unit: architectureView!.nodeUnits.get(child.id) ?? null, architectureClass: child.architectureClass ?? null, architectureLabel: child.architectureLabel ?? null })) ?? [],
+              };
+            }),
+          } : null,
           hiddenBySemanticLevel: hidden.size,
           selectedRepresentative: selectedNodeId ? { id: selectedNodeId, user: userProjection.get(selectedNodeId) ?? null, projected: projected.get(selectedNodeId) ?? null } : null,
           userCollapsedFiles: [...collapsedFilePathSet].sort(),
+          explicitCollapsedFiles: [...explicitCollapsedFilePathSet].sort(),
+          explicitCollapsedFolders: [...explicitCollapsedFolderPathSet].sort(),
           displayNodeIds: displayNodes.map((n) => n.id).sort(),
           drawnEdgeIds: edges.map((e) => e.id).sort(),
           rendererNodeIds: (rfRef.current?.getNodes() ?? []).map((n) => n.id).sort(),
@@ -4110,8 +4155,8 @@ export const CanvasPane = memo(function CanvasPane({
           displayCollapsedFolders: [...displayCollapsedFolderPathSet].sort(),
           userCollapsedFolders: [...collapsedFolderPathSet].sort(),
           // A level only adds collapsed groups: every group the user collapsed is drawn collapsed.
-          userCollapsedKept: [...collapsedFilePathSet].every((f) => displayCollapsedFilePathSet.has(f)) &&
-            [...collapsedFolderPathSet].every((f) => displayCollapsedFolderPathSet.has(f)),
+          userCollapsedKept: [...explicitCollapsedFilePathSet].every((f) => displayCollapsedFilePathSet.has(f)) &&
+            [...explicitCollapsedFolderPathSet].every((f) => displayCollapsedFolderPathSet.has(f)),
           viewMode: semanticViewMode,
           openedInLevel: { files: [...openedInLevel.files].sort(), folders: [...openedInLevel.folders].sort() },
           internalByGroup: (() => {

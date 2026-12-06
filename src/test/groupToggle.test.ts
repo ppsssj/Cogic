@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { applyGroupToggle, toggleExpands, type GroupToggleLists } from "../shared/groupToggle";
+import { applyGroupToggle, toggleExpands, toggleExpandsDisplayed, type GroupToggleLists } from "../shared/groupToggle";
 
 const empty: GroupToggleLists = { collapsed: [], collapsing: [], expanding: [] };
 const view = (lists: GroupToggleLists) => ({ collapsed: new Set(lists.collapsed), collapsing: new Set(lists.collapsing) });
@@ -49,6 +49,14 @@ suite("P16-E-F1 group toggle transitions", () => {
     const lists = { collapsed: ["b"], collapsing: ["c", "a"], expanding: ["d"] };
     assert.deepStrictEqual(applyGroupToggle(lists, "a", false), lists);
     assert.deepStrictEqual(applyGroupToggle({ ...lists, collapsing: ["c"], expanding: ["d", "a"] }, "a", true), { collapsed: ["b"], collapsing: ["c"], expanding: ["d", "a"] });
+  });
+
+  test("a semantic projection overrides default collapse when deciding a user toggle", () => {
+    const defaultCollapsed = { collapsed: new Set(["src/svc"]), collapsing: new Set<string>() };
+    assert.strictEqual(toggleExpandsDisplayed(defaultCollapsed, "src/svc", false, false), false, "visible expanded state should collapse");
+    assert.strictEqual(toggleExpandsDisplayed(view(empty), "src/svc", false, true), true, "visible collapsed state should expand");
+    assert.strictEqual(toggleExpandsDisplayed(defaultCollapsed, "src/svc", true, false), true, "explicit user collapse should expand from stored state");
+    assert.strictEqual(toggleExpandsDisplayed({ collapsed: new Set(), collapsing: new Set(["src/svc"]) }, "src/svc", false, false), true, "a pending collapse should reverse");
   });
 
   test("stored file paths are compared normalized and the normalized key is stored", () => {

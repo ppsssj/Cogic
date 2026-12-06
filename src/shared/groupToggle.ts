@@ -22,6 +22,16 @@ export function toggleExpands(view: GroupToggleView, key: string): boolean {
 }
 
 /**
+ * Decide from the visible projection when default layout state is overridden by a semantic level.
+ * Explicit user collapse and an in-flight collapse still use the latest stored state so a second
+ * activation reverses that transition instead of repeating it.
+ */
+export function toggleExpandsDisplayed(view: GroupToggleView, key: string, explicitlyCollapsed: boolean, displayedCollapsed: boolean): boolean {
+  if (explicitlyCollapsed || view.collapsing.has(key)) {return toggleExpands(view, key);}
+  return displayedCollapsed;
+}
+
+/**
  * The next lists after toggling `key`. Expanding cancels a pending collapse and starts the expand transition;
  * collapsing cancels a pending expand and starts the collapse transition (its timer later marks it collapsed).
  * `normalize` maps stored items to the key's form (file paths are compared normalized).
