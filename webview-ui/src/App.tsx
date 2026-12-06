@@ -1,4 +1,6 @@
 import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
+import { analyzeCallPaths, type CallPathAnalysis } from "../../src/graphDebugger/callPathAnalysis";
+import { buildCallPathVisualState, type CallPathVisualState } from "../../src/graphDebugger/callPathVisualization";
 import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
 import type { ArchitectureView } from "../../src/architecture/architectureView";
 import type { ArchitectureLegendSummary } from "../../src/architecture/architectureVisualization";
@@ -6,6 +8,7 @@ import { architectureSelectionUnits, architecturePairKey } from "../../src/archi
 import type { CyclePath } from "../../src/architecture/architectureCycles";
 import { ArchitectureViewCache, effectiveArchitectureMetric, resolveArchitectureLevel, type ArchitectureMetric } from "../../src/architecture/architectureViewState";
 import { ArchitectureControls } from "./components/ArchitectureControls";
+import { GraphDebuggerControls } from "./components/GraphDebuggerControls";
 import { mergeGraphPayload } from "../../src/shared/graphMerge";
 import { clearSelectionFocus, escapeAction } from "../../src/shared/selectionEscape";
 import { relationHighlightId } from "../../src/shared/relationPreview";
@@ -1482,6 +1485,59 @@ export default function App() {
     activeFilePath;
   const workspaceRoot = workspaceFiles?.rootPath ?? null;
   const [architectureMode, setArchitectureMode] = useState(false);
+  const [graphDebuggerMode, setGraphDebuggerMode] = useState(false);
+  const [graphDebuggerStartId, setGraphDebuggerStartId] = useState<string | null>(null);
+  const [graphDebuggerEndId, setGraphDebuggerEndId] = useState<string | null>(null);
+  const [graphDebuggerGraphAtRun, setGraphDebuggerGraphAtRun] = useState<GraphPayload | null>(null);
+  const [graphDebuggerPathIndex, setGraphDebuggerPathIndex] = useState<number | null>(null);
+  const [graphDebuggerShowDataflow, setGraphDebuggerShowDataflow] = useState(false);
+  const [graphDebuggerRelationIds, setGraphDebuggerRelationIds] = useState<string[]>([]);
+  const [graphDebuggerFocusRequest, setGraphDebuggerFocusRequest] = useState<{ token: number; graph: GraphPayload; nodeIds: string[]; edgeIds: string[] } | null>(null);
+  const graphDebuggerFocusTokenRef = useRef(0);
+  const [graphDebuggerDisplayedEdgeIds, setGraphDebuggerDisplayedEdgeIds] = useState<string[]>([]);
+  const graphDebuggerBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
+  useEffect(() => { if (graphDebuggerBlocked && graphDebuggerMode) setGraphDebuggerMode(false); }, [graphDebuggerBlocked, graphDebuggerMode]);
+  const graphDebuggerHasRun = Boolean(graph && graphDebuggerGraphAtRun === graph);
+  const graphDebuggerAnalysis: CallPathAnalysis | null = useMemo(() => {
+    if (!graphDebuggerMode || !graphDebuggerHasRun || !graph || !graphDebuggerStartId || !graphDebuggerEndId) return null;
+    const result = analyzeCallPaths(graph, graphDebuggerStartId, graphDebuggerEndId, graphDepth);
+    return result.ok ? result.analysis : null;
+  }, [graphDebuggerEndId, graphDebuggerHasRun, graphDebuggerMode, graphDebuggerStartId, graph, graphDepth]);
+  const graphDebuggerVisual: CallPathVisualState | null = useMemo(() => graphDebuggerAnalysis && graph
+    ? buildCallPathVisualState(graphDebuggerAnalysis, graph, graphDebuggerPathIndex, graphDebuggerShowDataflow, graphDebuggerRelationIds)
+    : null,
+  [graphDebuggerAnalysis, graph, graphDebuggerPathIndex, graphDebuggerRelationIds, graphDebuggerShowDataflow]);
+  const graphDebuggerDisplayedEdgeSet = useMemo(() => new Set(graphDebuggerDisplayedEdgeIds), [graphDebuggerDisplayedEdgeIds]);
+  const graphDebuggerReset = useCallback(() => {
+    setGraphDebuggerStartId(null); setGraphDebuggerEndId(null); setGraphDebuggerGraphAtRun(null);
+    setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); setGraphDebuggerShowDataflow(false);
+    setGraphDebuggerFocusRequest(null); setGraphDebuggerDisplayedEdgeIds([]);
+  }, []);
+  const setGraphDebuggerEndpoint = useCallback((endpoint: "start" | "end", id: string | null) => {
+    if (endpoint === "start") setGraphDebuggerStartId(id); else setGraphDebuggerEndId(id);
+    setGraphDebuggerGraphAtRun(null); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); setGraphDebuggerFocusRequest(null);
+  }, []);
+  const requestGraphDebuggerFocus = useCallback((nodeIds: string[], edgeIds: string[]) => {
+    if (!graphDebuggerMode || !graph) return;
+    graphDebuggerFocusTokenRef.current++;
+    setGraphDebuggerFocusRequest({ token: graphDebuggerFocusTokenRef.current, graph, nodeIds: [...new Set(nodeIds)], edgeIds: [...new Set(edgeIds)] });
+  }, [graph, graphDebuggerMode]);
+  const runGraphDebugger = useCallback(() => {
+    if (!graph || !graphDebuggerStartId || !graphDebuggerEndId) return;
+    setGraphDebuggerGraphAtRun(graph); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]);
+    const result = analyzeCallPaths(graph, graphDebuggerStartId, graphDebuggerEndId, graphDepth);
+    if (result.ok) requestGraphDebuggerFocus(result.analysis.reachable ? result.analysis.nodeIds : [graphDebuggerStartId, graphDebuggerEndId], result.analysis.edgeIds);
+  }, [graph, graphDebuggerEndId, graphDebuggerStartId, graphDepth, requestGraphDebuggerFocus]);
+  const selectGraphDebuggerPath = useCallback((index: number | null) => {
+    setGraphDebuggerPathIndex(index); setGraphDebuggerRelationIds([]);
+    if (!graphDebuggerAnalysis) return;
+    const path = index === null ? null : graphDebuggerAnalysis.representativePaths[index] ?? null;
+    requestGraphDebuggerFocus(path?.nodeIds ?? (graphDebuggerAnalysis.reachable ? graphDebuggerAnalysis.nodeIds : [graphDebuggerAnalysis.startId, graphDebuggerAnalysis.endId]), path?.edgeIds ?? graphDebuggerAnalysis.edgeIds);
+  }, [graphDebuggerAnalysis, requestGraphDebuggerFocus]);
+  const selectGraphDebuggerRelations = useCallback((ids: string[] | null) => {
+    const next = ids?.filter((id) => graphDebuggerAnalysis?.edgeIds.includes(id)) ?? [];
+    setGraphDebuggerRelationIds([...new Set(next)]);
+  }, [graphDebuggerAnalysis]);
   const [architectureSummary, setArchitectureSummary] = useState<ArchitectureLegendSummary | null>(null);
   const [architectureMetricPreference, setArchitectureMetricPreference] = useState<ArchitectureMetric>("fanIn");
   const [architecturePolicy, setArchitecturePolicy] = useState<ArchitecturePolicy>("default");
@@ -2506,12 +2562,43 @@ export default function App() {
   };
 
   const toggleArchitectureMode = useCallback(() => {
+    setGraphDebuggerMode(false);
     const next = toggleArchitectureInspector(architectureMode, inspectorOpen);
     setArchitectureMode(next.active);
     setArchitectureCycleSelection(null);
     setArchitectureFocusRequest(null);
     setInspectorOpen(next.inspectorOpen);
   }, [architectureMode, inspectorOpen]);
+  const toggleGraphDebuggerMode = useCallback(() => {
+    if (graphDebuggerBlocked && !graphDebuggerMode) return;
+    const next = !graphDebuggerMode;
+    setGraphDebuggerMode(next);
+    if (next) setArchitectureMode(false);
+    setInspectorOpen(true);
+  }, [graphDebuggerBlocked, graphDebuggerMode]);
+  const exitGraphDebugger = useCallback(() => setGraphDebuggerMode(false), []);
+  const graphDebuggerContent = <GraphDebuggerControls
+    graph={graph}
+    selectedNode={selectedNode}
+    startId={graphDebuggerStartId}
+    endId={graphDebuggerEndId}
+    analysis={graphDebuggerAnalysis}
+    hasRun={graphDebuggerHasRun}
+    selectedPathIndex={graphDebuggerPathIndex}
+    showDataflow={graphDebuggerShowDataflow}
+    selectedRelationIds={graphDebuggerRelationIds}
+    displayedEdgeIds={graphDebuggerDisplayedEdgeSet}
+    onSetStart={(id) => setGraphDebuggerEndpoint("start", id)}
+    onSetEnd={(id) => setGraphDebuggerEndpoint("end", id)}
+    onSwap={() => { setGraphDebuggerStartId(graphDebuggerEndId); setGraphDebuggerEndId(graphDebuggerStartId); setGraphDebuggerGraphAtRun(null); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); }}
+    onRun={runGraphDebugger}
+    onReset={graphDebuggerReset}
+    onShowDataflow={setGraphDebuggerShowDataflow}
+    onSelectPath={selectGraphDebuggerPath}
+    onSelectRelation={selectGraphDebuggerRelations}
+    onSelectNode={(id) => handleCanvasSelectNode(id)}
+    onOpenNode={(id) => { const node = graph?.nodes.find((item) => item.id === id); if (node) handleCanvasOpenNode(node); }}
+  />;
 
   return (
     <div className="appRoot" ref={appRootRef}>
@@ -2519,6 +2606,9 @@ export default function App() {
         architectureMode={architectureMode}
         architectureBlocked={architectureBlocked}
         onToggleArchitecture={toggleArchitectureMode}
+        graphDebuggerMode={graphDebuggerMode}
+        graphDebuggerBlocked={graphDebuggerBlocked}
+        onToggleGraphDebugger={toggleGraphDebuggerMode}
         projectName={projectName}
         workspaceRootName={workspaceFiles?.rootName ?? null}
         workspaceFiles={workspaceFiles?.files ?? []}
@@ -2654,6 +2744,11 @@ export default function App() {
       >
         <CanvasPane
           architectureMode={architectureMode}
+          graphDebuggerMode={graphDebuggerMode}
+          graphDebuggerVisual={graphDebuggerVisual}
+          graphDebuggerFocusRequest={graphDebuggerFocusRequest}
+          onGraphDebuggerDisplayedEdges={setGraphDebuggerDisplayedEdgeIds}
+          onGraphDebuggerRelationSelect={(ids) => { selectGraphDebuggerRelations(ids); setInspectorOpen(true); }}
           architectureMetric={architectureMetric}
           architecturePolicy={architecturePolicy}
           architectureView={architectureView}
@@ -2742,6 +2837,9 @@ export default function App() {
           architectureMode={architectureMode}
           onExitArchitecture={toggleArchitectureMode}
           architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetricPreference} level={architectureLevel} viewMode={semanticViewMode} viewDescription={architectureViewDescription} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} summary={architectureSummary} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} graph={graph} root={workspaceRoot ?? undefined} selectedUnits={architectureInspectorSelectedUnits} onSelectUnit={selectArchitectureUnit} selectedAggregate={selectedAggregate} onBackFromEdge={clearAggregate} onOpenSource={openArchitectureSource} selectedCycle={architectureCycleSelection} onCycleSelect={selectArchitectureCycle} onSelectPair={selectArchitecturePair} />}
+          graphDebuggerMode={graphDebuggerMode}
+          graphDebuggerContent={graphDebuggerContent}
+          onExitGraphDebugger={exitGraphDebugger}
           collapsed={!inspectorOpen}
           hostMode={hostState.currentHost}
           sidebarLocation={hostState.sidebarLocation}

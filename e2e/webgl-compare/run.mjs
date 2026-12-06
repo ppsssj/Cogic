@@ -138,6 +138,12 @@ async function setup() {
   await page.waitForSelector(".monaco-workbench", { timeout: 90_000 });
   await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; if (w.isMaximized()) w.unmaximize(); w.setBounds({ x: 0, y: 0, width: 1600, height: 1000 }); });
   await sleep(3000);
+  // A fresh isolated Electron window can otherwise lose the first Quick Open keystroke while its startup toast takes focus.
+  await page.bringToFront();
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.focus());
+  await page.keyboard.press("Escape");
+  await page.mouse.click(800, 500);
+  await sleep(250);
   const quick = async (key, text, rowText) => {
     await page.keyboard.press(key);
     const input = page.locator(".quick-input-widget input.input");
@@ -4663,6 +4669,90 @@ async function verifyArchitecture(depthChange) {
   result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
 }
 
+// P20-A~D: one compact static-call-path UI flow using the existing Electron harness.
+async function verifyGraphDebugger(depthChange) {
+  result.checks = {};
+  const check = async (name, action) => {
+    try { result.checks[name] = { ok: true, evidence: await action() }; }
+    catch (error) {
+      const diagnostics = await inspectorDiagnostics().catch(() => null);
+      const screenshot = path.join(OUT, "p20ad-error.png");
+      await frame.locator("#root").screenshot({ path: screenshot }).catch(() => {});
+      result.checks[name] = { ok: false, error: String(error?.stack ?? error).slice(0, 900), diagnostics, screenshot };
+    }
+    save(); log(name, JSON.stringify(result.checks[name]).slice(0, 700));
+  };
+  const geometry = () => exp(() => window.__cogicWebglDebug?.geometry?.() ?? null);
+  const inspectorDiagnostics = async () => ({ text: await frame.locator(".graphDebuggerControls").innerText().catch(() => "<no Graph Debugger inspector>"), canvas: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null).catch(() => null) });
+  const waitFor = async (name, fn, timeout = 20_000) => {
+    const until = Date.now() + timeout;
+    while (Date.now() < until) { if (aborted) throw Object.assign(new Error("memory guard"), { memoryGuard: true }); const value = await fn(); if (value) return value; await sleep(200); }
+    throw new Error(`timeout waiting for ${name}`);
+  };
+  result.graphDebugger = { renderer: RENDERER, screenshots: [] };
+  await check("Static call path exploration and inspector/canvas synchronization", async () => {
+    await generate(depthChange);
+    await waitRenderer("webgl");
+    const before = await geometry();
+    if (!before?.nodes?.length) throw new Error("WebGL graph geometry is empty");
+    const start = before.nodes.find((node) => /entry\(/i.test(node.title));
+    const end = before.nodes.find((node) => /finish/i.test(node.title) && node.kind === "code");
+    if (!start || !end) throw new Error(`fixture endpoints missing: ${before.nodes.map((node) => node.title).join(", ")}`);
+    const select = async (id) => {
+      await clickFit(); await settle();
+      const current = (await geometry()).nodes.find((node) => node.id === id);
+      if (!current) throw new Error(`node ${id} is not in the current rendered projection`);
+      const offset = await frameOffset();
+      await page.mouse.click(current.rect.x + current.rect.w / 2 + offset.dx, current.rect.y + current.rect.h / 2 + offset.dy, { delay: 40 });
+      await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8_000 });
+    };
+    await select(start.id);
+    await frame.getByRole("button", { name: "Graph Debugger" }).click();
+    const inspector = frame.locator(".graphDebuggerControls");
+    await inspector.getByRole("button", { name: "Use selected as Start" }).click();
+    await select(end.id);
+    await inspector.getByRole("button", { name: "Use selected as End" }).click();
+    const cameraBefore = (await geometry()).viewport;
+    await inspector.getByRole("button", { name: "Explore paths" }).click();
+    await waitFor("representative paths", async () => (await inspector.locator(".graphDebuggerPath").count()) > 0);
+    const pathCount = await inspector.locator(".graphDebuggerPath").count();
+    const pathLabel = (await inspector.locator(".graphDebuggerPathText").first().innerText()).replace(/\s+/g, " ");
+    if (!pathLabel.includes("entry") || !pathLabel.includes("finish")) throw new Error(`representative path endpoints are wrong: ${pathLabel}`);
+    await waitFor("START/END visual markers", async () => {
+      const nodes = (await geometry()).nodes;
+      return nodes.some((node) => node.id === start.id && node.states.includes("cgGraphDebugger--start")) && nodes.some((node) => node.id === end.id && node.states.includes("cgGraphDebugger--end"));
+    });
+    const cameraAfter = (await geometry()).viewport;
+    const screenshot = path.join(OUT, "p20ad-call-path.png");
+    await frame.locator("#root").screenshot({ path: screenshot });
+    result.graphDebugger.screenshots.push(screenshot);
+    const pathCameraBefore = (await geometry()).viewport;
+    await inspector.locator(".graphDebuggerPathSelect").first().click();
+    await sleep(600);
+    const pathCameraAfter = (await geometry()).viewport;
+    const cameraFocusApplied = Math.abs(pathCameraAfter.x - pathCameraBefore.x) > 0.1 || Math.abs(pathCameraAfter.y - pathCameraBefore.y) > 0.1 || Math.abs(pathCameraAfter.zoom - pathCameraBefore.zoom) > 0.001;
+    if (!cameraFocusApplied) throw new Error("selecting a representative path did not issue a camera focus update");
+    const relationCount = await inspector.locator(".graphDebuggerRelation").count();
+    if (!relationCount) throw new Error("related original call relations are missing");
+    await inspector.locator(".graphDebuggerRelation").first().click();
+    await inspector.locator(".graphDebuggerRelationDetail").waitFor({ state: "visible" });
+    const detail = await inspector.locator(".graphDebuggerRelationDetail").innerText();
+    if (!/calls|constructs/.test(detail)) throw new Error("relation detail did not preserve original relation kind");
+    await inspector.getByRole("button", { name: /Back to path/ }).click();
+    const outside = (await geometry()).nodes.find((node) => /outside\(/i.test(node.title) && node.kind === "code");
+    if (!outside) throw new Error("fixture has no unreachable endpoint");
+    await select(outside.id);
+    await inspector.getByRole("button", { name: "Use selected as End" }).click();
+    await inspector.getByRole("button", { name: "Explore paths" }).click();
+    await waitFor("unreachable endpoint status", async () => inspector.locator(".graphDebuggerStatus--unknown").filter({ hasText: "No path found" }).isVisible());
+    if (await inspector.locator(".graphDebuggerPath").count()) throw new Error("unreachable endpoint retained stale representative paths");
+    await frame.getByRole("button", { name: "Exit Graph Debugger" }).click();
+    await frame.getByRole("heading", { name: "Inspector" }).waitFor({ state: "visible" });
+    return { start: start.title, end: end.title, pathCount, pathLabel, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, unreachableEndpoint: outside.title, screenshot: path.basename(screenshot), exitedToInspector: true };
+  });
+  result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
+}
+
 /** P19-F/G focused integration path. Use ARCHITECTURE_FOCUS=p19fg with MODE=architecture. */
 async function verifyArchitectureP19FG(depthChange) {
   result.checks = {};
@@ -7760,6 +7850,8 @@ try {
     await verifyLayout(depthChange);
   } else if (MODE === "architecture") {
     await verifyArchitecture(depthChange);
+  } else if (MODE === "graphDebugger") {
+    await verifyGraphDebugger(depthChange);
   } else if (MODE === "focus") {
     await verifyFocus(depthChange);
   } else if (MODE === "sz4") {
