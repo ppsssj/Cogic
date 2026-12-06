@@ -92,7 +92,7 @@ jobs:
           import { performance } from 'node:perf_hooks';
           import { makeFixture } from './e2e/dataflow-motion/make-fixture.mjs';
           const require = createRequire(import.meta.url);
-          const { analyzeWithWorkspace } = require('./out/analyzer/analyze.js');
+          const { analyzeWorkspaceDepth } = require('./out/analyzer/depth.js');
           const { analyzeCallPaths } = require('./out/graphDebugger/callPathAnalysis.js');
           const root = path.join(process.env.BENCH_OUT, 'workspace');
           fs.mkdirSync(process.env.BENCH_OUT, { recursive: true });
@@ -101,7 +101,7 @@ jobs:
           const visit = (dir) => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const file = path.join(dir, entry.name); if (entry.isDirectory()) visit(file); else if (entry.name.endsWith('.ts')) files.push(file); } };
           visit(path.join(root, 'src'));
           const activeFile = path.join(root, 'src/main.ts');
-          const { graph } = analyzeWithWorkspace({ active: { fileName: activeFile, languageId: 'typescript', code: fs.readFileSync(activeFile, 'utf8') }, workspaceRoot: root, filePaths: files, cacheEnabled: false });
+          const { graph } = await analyzeWorkspaceDepth({ code: fs.readFileSync(activeFile, 'utf8'), fileName: activeFile, languageId: 'typescript', traceMode: false, graphDepth: 3, traceScope: 'current-depth', workspaceRoot: root, filePaths: files, cacheEnabled: false, readFile: async (filePath) => fs.readFileSync(filePath, 'utf8') });
           const start = graph.nodes.find((node) => node.kind === 'function' && node.name === 'main');
           if (!start) throw new Error('generated 650 fixture did not produce main()');
           const adjacency = new Map();
