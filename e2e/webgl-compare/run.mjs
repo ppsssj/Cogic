@@ -14,6 +14,8 @@
 //   VIEWS=fit,in2,in4     (visual) zoom-in clicks from the fitted view
 //   PAN_MS=5000  WARM=1 (perf: a second Generate in the same session)  CYCLES=3 (perf: regenerate cycles)
 //   SOURCE_LINE=<selection end>  MEMBER=<title> (interaction: the class member instead of the Hono checks)
+// P19-F/G focused run: MODE=architecture ARCHITECTURE_FOCUS=p19fg RENDERER=webgl|reactflow
+//   WORKSPACE=e2e/p19fg-architecture-fixture FILE=src/main.ts DEPTH=3 MAXIMIZE_EDITOR_GROUP=0 LAYOUT_SHOTS=0
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -4255,6 +4257,7 @@ async function verifyFocus(depthChange) {
 
 // P19-C3: minimal Architecture Health UI regression (WebGL, one fixture and VS Code session).
 async function verifyArchitecture(depthChange) {
+  if (process.env.ARCHITECTURE_FOCUS === "p19fg") return verifyArchitectureP19FG(depthChange);
   result.checks = {};
   result.architecture = { screenshots: [], phases: [] };
   const check = async (name, action) => {
@@ -4660,6 +4663,295 @@ async function verifyArchitecture(depthChange) {
   result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
 }
 
+/** P19-F/G focused integration path. Use ARCHITECTURE_FOCUS=p19fg with MODE=architecture. */
+async function verifyArchitectureP19FG(depthChange) {
+  result.checks = {};
+  result.architecture = { screenshots: [], renderer: RENDERER, focused: true };
+  const check = async (name, action) => {
+    try {
+      if (aborted) throw Object.assign(new Error("stopped by memory guard"), { memoryGuard: true });
+      const evidence = await action();
+      result.checks[name] = evidence?.status === "NOT_TESTED" ? { status: "NOT_TESTED", reason: evidence.reason } : { ok: true, evidence };
+    } catch (error) {
+      result.checks[name] = aborted || error?.memoryGuard
+        ? { status: "NOT_TESTED", reason: "stopped by in-run memory guard", freeMiB: result.memoryGuard?.freeMiB ?? null }
+        : { ok: false, error: String(error?.stack ?? error).slice(0, 900) };
+    }
+    save();
+    log(name, JSON.stringify(result.checks[name]).slice(0, 700));
+  };
+  const raw = () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+  const geometry = () => exp(() => window.__cogicWebglDebug?.geometry?.() ?? null);
+  const snap = async () => ({ s: await raw(), g: RENDERER === "webgl" ? await geometry() : null });
+  const waitFor = async (name, fn, timeout = 15_000) => {
+    const until = Date.now() + timeout;
+    while (Date.now() < until) {
+      const value = await fn();
+      if (value) return value;
+      await sleep(200);
+    }
+    throw new Error(`timeout waiting for ${name}`);
+  };
+  const choose = async (mode) => {
+    await frame.locator(`.viewOption[data-view="${mode}"]`).click();
+    await frame.waitForFunction((m) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === m, mode, { timeout: 10_000 });
+    await settle();
+  };
+  const screenshot = async (name) => {
+    const file = path.join(OUT, `${name}.png`);
+    await frame.locator("#root").screenshot({ path: file });
+    result.architecture.screenshots.push(file);
+    return path.basename(file);
+  };
+  const clickCanvasNode = async (id, ctrl = false) => {
+    let point;
+    if (RENDERER === "webgl") {
+      const node = (await geometry())?.nodes.find((candidate) => candidate.id === id);
+      if (!node) throw new Error(`WebGL geometry has no selectable node ${id}`);
+      const offset = await frameOffset();
+      point = { x: node.rect.x + node.rect.w / 2 + offset.dx, y: node.rect.y + Math.min(18, node.rect.h / 2) + offset.dy };
+    } else {
+      const nodes = await frame.locator(".react-flow__node").evaluateAll((items) => items.map((item) => ({ id: item.getAttribute("data-id"), rect: item.getBoundingClientRect().toJSON() })));
+      const node = nodes.find((candidate) => candidate.id === id);
+      if (!node) throw new Error(`React Flow DOM has no selectable node ${id}`);
+      point = { x: node.rect.x + node.rect.width / 2, y: node.rect.y + Math.min(18, node.rect.height / 2) };
+    }
+    if (ctrl) await page.keyboard.down("Control");
+    await page.mouse.click(point.x, point.y, { delay: 35 });
+    if (ctrl) await page.keyboard.up("Control");
+    await settle();
+  };
+  const clickCanvasEdge = async (id) => {
+    if (RENDERER === "webgl") {
+      const edge = (await geometry())?.edges.find((candidate) => candidate.id === id);
+      if (!edge?.points?.length) throw new Error(`WebGL geometry has no clickable edge ${id}`);
+      const point = await exp((edgeId) => {
+        const candidate = window.__cogicWebglDebug.geometry().edges.find((item) => item.id === edgeId);
+        return candidate?.points.find((item) => window.__cogicWebglDebug.hitAt(item.x, item.y)?.type === "edge" && window.__cogicWebglDebug.hitAt(item.x, item.y)?.id === edgeId) ?? null;
+      }, id);
+      if (!point) throw new Error(`No point on WebGL edge ${id} is hit-testable`);
+      const offset = await frameOffset();
+      await page.mouse.click(point.x + offset.dx, point.y + offset.dy, { delay: 35 });
+    } else {
+      const target = frame.getByTestId(`rf__edge-${id}`);
+      await target.waitFor({ state: "visible", timeout: 10_000 });
+      await target.locator(".react-flow__edge-path").click({ force: true });
+    }
+    await settle();
+  };
+  const rendererEdgeIds = async () => RENDERER === "webgl"
+    ? (await geometry())?.edges.map((edge) => edge.id) ?? []
+    : await exp(() => [...document.querySelectorAll(".react-flow__edge[data-testid]")].map((edge) => edge.getAttribute("data-testid")?.replace(/^rf__edge-/, "")).filter(Boolean));
+  const assertRendererEdges = async (state) => {
+    const expected = state.s.projection.architecture.edges.map((edge) => edge.id).sort();
+    const actual = (await rendererEdgeIds()).sort();
+    if (JSON.stringify(expected) !== JSON.stringify(actual)) throw new Error(`${RENDERER} renderer edge IDs differ from common Architecture model: ${JSON.stringify({ expected: expected.length, actual: actual.length, missing: expected.filter((id) => !actual.includes(id)).slice(0, 4) })}`);
+  };
+
+  await generate(depthChange);
+  await waitRenderer(RENDERER);
+  await settle();
+  await clickFit();
+
+  await check("G4: Edge Focus survives Architecture enter and exit", async () => {
+    if (RENDERER !== "webgl") return { status: "NOT_TESTED", reason: "This focused path uses WebGL keyboard controls to establish the pre-existing Focus state; a separate React Flow Focus setup is not included." };
+    await choose("symbol");
+    await frame.locator(".cgWebglKeyboard button").first().focus();
+    const controls = await exp(() => [...document.querySelectorAll('.cgWebglKeyboard button')].map((button) => button.value));
+    const code = controls.find((value) => value.startsWith("node:"));
+    if (!code) throw new Error("fixture has no keyboard-selectable function node");
+    await frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(code)}]`).focus();
+    await page.keyboard.press("Enter");
+    const focus = frame.locator('button[title^="Focus 1-hop"]').first();
+    await focus.press("Enter");
+    const focused = await waitFor("Edge Focus", async () => { const state = await raw(); return state?.edgeFocus?.applied ? state : null; });
+    await frame.locator('button[aria-label="Architecture Health"]').click();
+    const during = await waitFor("Architecture mode", async () => { const state = await raw(); return state?.projection?.architecture ? state : null; });
+    if (!during.edgeFocus?.applied || JSON.stringify(during.edgeFocus.focus) !== JSON.stringify(focused.edgeFocus.focus)) throw new Error("Architecture entry changed Edge Focus");
+    await frame.locator('button[aria-label="Architecture Health"]').click();
+    const restored = await waitFor("normal mode with Focus", async () => { const state = await raw(); return state?.projection?.architecture === null ? state : null; });
+    if (!restored.edgeFocus?.applied || JSON.stringify(restored.edgeFocus.focus) !== JSON.stringify(focused.edgeFocus.focus)) throw new Error("Architecture exit changed Edge Focus");
+    await page.keyboard.press("Escape");
+    await waitFor("cleared selection", async () => { const state = await raw(); return state?.selectedNodeIds?.length === 0 && !state.edgeFocus?.applied ? state : null; });
+    await frame.locator('button[aria-label="Architecture Health"]').click();
+    await waitFor("Architecture mode again", async () => (await raw())?.projection?.architecture);
+    return { selected: code, focusNodes: focused.edgeFocus.focus.nodes, focusRelations: focused.edgeFocus.scope?.relations, enterExitRestored: true };
+  });
+
+  await check("F/G: Overview, legend, renderer model, Ranking and selected-unit detail", async () => {
+    if (!(await raw())?.projection?.architecture) {
+      await frame.locator('button[aria-label="Architecture Health"]').click();
+      await waitFor("Architecture mode", async () => (await raw())?.projection?.architecture);
+    }
+    const inspector = frame.locator(".architectureControls");
+    const overview = await waitFor("Architecture Overview", async () => {
+      const state = await snap();
+      return state.s?.projection?.architecture && !state.s.projection.architecture.hasSelection ? state : null;
+    });
+    const arch = overview.s.projection.architecture;
+    const requestCount = sentRequests().size;
+    const layoutRequests = overview.s.layoutOrders?.requests ?? null;
+    const pairs = arch.edges.map((edge) => JSON.stringify(edge.unitPair));
+    if (new Set(pairs).size !== pairs.length) throw new Error("Architecture Overview has duplicate directed unit pairs");
+    if (arch.edges.some((edge) => edge.role !== "overview")) throw new Error("Overview contains a selection-only role");
+    await assertRendererEdges(overview);
+    const legend = inspector.locator('[aria-label="Metric legend"]');
+    if (!(await legend.innerText()).includes("Overview dependency")) throw new Error("Overview dependency legend is missing");
+    const overviewShot = await screenshot("p19fg-overview-after");
+    await inspector.locator(".architectureMetricGrid button", { hasText: "Fan-in" }).click();
+    const rows = inspector.locator(".architectureRankRow");
+    const rowCount = await rows.count();
+    if (rowCount > 20) throw new Error(`Ranking rendered ${rowCount} rows on the first page`);
+    const paging = await inspector.locator(".architectureRankingPaging").innerText();
+    if (!/^Showing \d+ of \d+/.test(paging)) throw new Error(`Ranking count is not explicit: ${paging}`);
+    if (!rowCount) throw new Error("Ranking has no selectable units");
+    const selectedName = await rows.first().getAttribute("title");
+    await rows.first().click();
+    const selected = await waitFor("selected unit details", async () => {
+      const state = await snap();
+      return state.s?.selectedNodeIds?.length && state.s?.projection?.architecture?.selectedUnits?.length ? state : null;
+    });
+    if (!(await inspector.locator(".architectureSelectedDetails").count())) throw new Error("Selected-unit metrics are missing");
+    const detailShot = await screenshot("p19fg-selected-unit-after");
+    await page.keyboard.press("Escape");
+    const restored = await waitFor("selection clear", async () => { const state = await raw(); return state?.selectedNodeIds?.length === 0 ? state : null; });
+    if (sentRequests().size !== requestCount) throw new Error(`Metric/ranking interactions issued ${sentRequests().size - requestCount} new host analysis request(s)`);
+    if (layoutRequests !== null && restored.layoutOrders?.requests !== layoutRequests) throw new Error(`Metric/ranking interactions requested layout ${layoutRequests} -> ${restored.layoutOrders?.requests}`);
+    return { renderer: RENDERER, level: arch.level, overviewPairs: pairs.length, legend: true, ranking: paging, selectedName, selectedUnits: selected.s.projection.architecture.selectedUnits, hostAnalysisRequests: 0, layoutRequests, screenshots: [overviewShot, detailShot] };
+  });
+
+  await check("F/G: multi-selection normalizes distinct symbols to one File unit", async () => {
+    if (RENDERER !== "webgl") return { status: "NOT_TESTED", reason: "File semantic view is unavailable in the React Flow renderer." };
+    await choose("file");
+    const before = await snap();
+    const group = before.s.projection.architecture.displayNodes.find((node) => node.type === "fileGroup" && node.id.includes("left.ts"));
+    if (!group) throw new Error("File view has no left.ts group");
+    if (group.collapsed) {
+      await frame.locator(".cgWebglKeyboard button").first().focus();
+      const toggle = (await exp(() => [...document.querySelectorAll('.cgWebglKeyboard button[aria-expanded]')].map((button) => button.value))).find((value) => value.startsWith("group:") && value.includes("left.ts"));
+      if (!toggle) throw new Error(`No keyboard toggle for ${group.id}`);
+      const button = frame.locator(`.cgWebglKeyboard button[value=${JSON.stringify(toggle)}]`);
+      await button.focus(); await page.keyboard.press("Enter"); await settle();
+    }
+    const candidates = (await geometry()).nodes.filter((node) => node.kind === "code" && node.id.includes("/left.ts:"));
+    if (candidates.length < 2) throw new Error(`Expected two symbols inside left.ts, found ${candidates.length}`);
+    await clickCanvasNode(candidates[0].id);
+    await clickCanvasNode(candidates[1].id, true);
+    const multi = await waitFor("two selected nodes mapped to one File unit", async () => {
+      const state = await snap();
+      return state.s?.selectedNodeIds?.length === 2 && state.s.projection.architecture.selectedUnits?.length === 1 ? state : null;
+    });
+    const result = { selectedNodeIds: multi.s.selectedNodeIds, normalizedUnits: multi.s.projection.architecture.selectedUnits };
+    await page.keyboard.press("Escape");
+    await waitFor("multi-selection clear", async () => (await raw())?.selectedNodeIds?.length === 0);
+    return result;
+  });
+
+  await check("F7/G3: Architecture Edge Details show source, target, original members and Back", async () => {
+    if (RENDERER === "webgl") await choose("symbol");
+    const state = await snap();
+    const edge = state.s?.projection?.architecture?.edges?.[0];
+    if (!edge) throw new Error("No representable Architecture dependency edge");
+    await clickCanvasEdge(edge.id);
+    const inspector = frame.locator(".architectureControls");
+    const detail = inspector.locator('[aria-label="Dependency edge details"]');
+    await detail.waitFor({ state: "visible", timeout: 10_000 });
+    const text = (await detail.innerText()).replace(/\s+/g, " ");
+    for (const [label, unit] of [["Source unit", edge.unitPair[0]], ["Target unit", edge.unitPair[1]]]) if (!text.includes(`${label} ${unit}`)) throw new Error(`${label} does not match aggregate endpoint ${unit}: ${text.slice(0, 500)}`);
+    const members = await detail.locator("li").allTextContents();
+    if (!members.length || members.every((member) => !/calls|constructs|references|updates|dataflow/.test(member))) throw new Error(`No original relation kinds/members: ${JSON.stringify(members)}`);
+    const image = await screenshot("p19fg-edge-details-after");
+    await inspector.locator('button[aria-label="Back to Architecture analysis"]').click();
+    await detail.waitFor({ state: "detached", timeout: 5_000 });
+    return { pair: edge.unitPair, memberCount: members.length, originalKinds: [...new Set(members.map((member) => member.split(/[ ·:]/)[0]))], screenshot: image };
+  });
+
+  await check("F6/G1: SCC and directed Cycle Path emphasis, filtered segment guidance and policy/view invalidation", async () => {
+    if (RENDERER === "webgl") await choose("file");
+    const inspector = frame.locator(".architectureControls");
+    await inspector.locator(".architectureMetricGrid button", { hasText: "Cycles" }).click();
+    await waitFor("Cycles metric", async () => (await raw())?.projection?.architecture?.metric === "cycles");
+    const scc = inspector.locator(".architectureScc > button").first();
+    if (!(await scc.count())) throw new Error("Cycle fixture produced no multi-unit SCC");
+    const sccText = await scc.innerText();
+    await scc.click();
+    await waitFor("SCC emphasis", async () => (await raw())?.projection?.architecture?.selectedSccs?.length);
+    const pathButton = inspector.locator(".architectureCyclePath").first();
+    if (!(await pathButton.count())) throw new Error("Selected SCC has no directed cycle path");
+    const pathText = await pathButton.innerText();
+    await pathButton.click();
+    const pathState = await waitFor("selected Cycle Path", async () => {
+      const value = await snap();
+      return value.s?.projection?.architecture?.edges?.length && value.s.projection.architecture.edges.every((item) => item.role === "cycle") ? value : null;
+    });
+    await assertRendererEdges(pathState);
+    const nodeClasses = pathState.s.projection.architecture.displayNodes.flatMap((node) => [node.architectureClass ?? "", ...(node.children ?? []).map((child) => child.architectureClass ?? "")]);
+    const pathUnits = nodeClasses.filter((value) => value.includes("cgArchitecture--cycle-path-unit")).length;
+    const contextUnits = nodeClasses.filter((value) => value.includes("cgArchitecture--cycle-context-unit")).length;
+    const sccUnitCount = Number(sccText.match(/· (\d+) units/)?.[1] ?? 0);
+    if (pathUnits < 2 || (sccUnitCount > new Set(pathState.s.projection.architecture.displayNodes.flatMap((node) => node.architectureClass?.includes("cgArchitecture--cycle-path-unit") ? [node.unit] : (node.children ?? []).filter((child) => child.architectureClass?.includes("cgArchitecture--cycle-path-unit")).map((child) => child.unit)).filter(Boolean)).size && !contextUnits)) {
+      throw new Error(`Cycle Path does not distinguish path from remaining SCC units: ${JSON.stringify({ pathUnits, contextUnits, sccUnitCount, pathText })}`);
+    }
+    if (!(await inspector.locator(".architectureLegendEntries").innerText()).includes("Selected directed cycle path")) throw new Error("Cycle Path legend is missing");
+    const cycleShot = await screenshot("p19fg-cycle-path-after");
+    await frame.locator(".chip--functions").click();
+    const unavailable = inspector.locator(".architectureCycle ol button[disabled]");
+    await unavailable.first().waitFor({ state: "visible", timeout: 10_000 });
+    const guidance = await unavailable.first().getAttribute("title");
+    if (!guidance || !/filter|projection|analysis-only/i.test(guidance)) throw new Error(`Unavailable segment has no reason: ${guidance}`);
+    await frame.locator(".chip--all").click();
+    await inspector.locator(".architecturePolicyControl button", { hasText: "Type" }).click();
+    await waitFor("policy invalidates the selected call-cycle path", async () => {
+      const state = await raw();
+      return state?.projection?.architecture?.selectedSccs?.length === 0 ? state : null;
+    });
+    let viewCleared = null;
+    if (RENDERER === "webgl") {
+      await inspector.locator(".architecturePolicyControl button", { hasText: "All" }).click();
+      await inspector.locator(".architectureMetricGrid button", { hasText: "Cycles" }).click();
+      await choose("file");
+      const nextScc = inspector.locator(".architectureScc > button").first();
+      if (await nextScc.count()) {
+        await nextScc.click();
+        await inspector.locator(".architectureCyclePath").first().click();
+        await choose("symbol");
+        viewCleared = Boolean(await waitFor("File cycle selection clears at Symbol view", async () => (await raw())?.projection?.architecture?.selectedSccs?.length === 0));
+      }
+    }
+    return { renderer: RENDERER, path: pathText, sccUnitCount, emphasizedPathEdges: pathState.s.projection.architecture.edges.map((item) => item.unitPair), pathUnits, contextUnits, filteredSegmentGuidance: guidance, policyCleared: true, viewCleared, screenshot: cycleShot };
+  });
+
+  await check("G2: Alt+Scroll keeps the applied Auto LOD while zooming the camera", async () => {
+    if (RENDERER !== "webgl") return { status: "NOT_TESTED", reason: "This focused input check targets WebGL; React Flow does not expose Semantic View controls." };
+    await choose("auto");
+    const before = await snap();
+    const box = await paneBox();
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    await page.keyboard.down("Alt");
+    await page.mouse.wheel(0, -240);
+    await sleep(250);
+    await page.keyboard.up("Alt");
+    await settle();
+    const after = await snap();
+    if (before.s.semanticZoom.applied !== after.s.semanticZoom.applied) throw new Error(`Alt+Scroll changed Auto LOD ${before.s.semanticZoom.applied} -> ${after.s.semanticZoom.applied}`);
+    if (before.g.viewport.zoom === after.g.viewport.zoom) throw new Error("Alt+Scroll did not change camera zoom");
+    return { appliedLod: after.s.semanticZoom.applied, cameraZoom: [before.g.viewport.zoom, after.g.viewport.zoom] };
+  });
+
+  await check("G3/G4: Architecture mode exits without stale cycle style or graph replacement", async () => {
+    const before = await raw();
+    await frame.locator('button[aria-label="Architecture Health"]').click();
+    const normal = await waitFor("ordinary graph", async () => { const value = await raw(); return value?.projection?.architecture === null ? value : null; });
+    const staleClassCount = RENDERER === "reactflow" ? await exp(() => document.querySelectorAll('[class*="cgArchitecture--"]').length) : 0;
+    if (staleClassCount) throw new Error(`${staleClassCount} Architecture style classes remained on React Flow nodes after exit`);
+    if (normal.edges?.some((edge) => edge.id.startsWith("architecture:"))) throw new Error("Architecture edge IDs remained after exit");
+    if (before.edges?.length && !normal.edges?.length) throw new Error("Ordinary edges were not restored");
+    return { ordinaryEdges: normal.edges?.length ?? 0, restored: true, staleClassCount };
+  });
+
+  result.ok = Object.values(result.checks).every((check) => check.ok === true || check.status === "NOT_TESTED");
+}
+
 // P17-E: focus-preserving canonical layout (WebGL; Semantic Zoom and Edge Focus on). LAYOUT_DEST copies screenshots,
 // LAYOUT_SHOTS=0 skips them, LAYOUT_OPEN opens a file first.
 async function verifyLayout(depthChange) {
@@ -4881,7 +5173,9 @@ async function verifyLayout(depthChange) {
   await check("4. manual collapse kept at every level", async () => {
     await choose("auto");
     const before = await snap();
-    const openFolders = before.s.groups.filter((group) => group.kind === "folder" && !group.collapsed);
+    const listedControls = await controls();
+    const listedGroups = new Set(listedControls.filter((control) => control.expanded === "true").map((control) => control.value.slice("group:".length)));
+    const openFolders = before.s.groups.filter((group) => group.kind === "folder" && !group.collapsed && listedGroups.has(group.id));
     const holding = new Set();
     const nodeParents = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__.canvasSnapshot().nodes.map((node) => [node.id, node.parent]));
     const parentOf = new Map(nodeParents);
@@ -4892,7 +5186,9 @@ async function verifyLayout(depthChange) {
       ?? openFolders[0];
     if (!folder) throw new Error("no open folder available to establish an explicit user collapse");
     const folderPath = folder.id.slice("folder:".length);
-    await press(`group:${folder.id}`);
+    const toggleEventStart = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__.groupToggles?.length ?? 0);
+    const folderControl = `group:${folder.id}`;
+    await press(folderControl);
     let collapsed;
     try {
       collapsed = await waitFor("explicit folder collapse", async () => {
@@ -4903,7 +5199,9 @@ async function verifyLayout(depthChange) {
     } catch (error) {
       const state = await snap();
       const current = state.s.groups.find((group) => group.id === folder.id);
-      throw new Error(`${error}; actual=${JSON.stringify({ mode: state.s.semanticZoom.mode, applied: state.s.semanticZoom.applied, groupCollapsed: current?.collapsed, explicitCollapsedFolders: state.s.projection.explicitCollapsedFolders, folderPath, history: state.L.history.slice(-3) })}`);
+      const toggles = await exp((from) => window.__CODEGRAPH_WEBVIEW_DEBUG__.groupToggles?.slice(from) ?? [], toggleEventStart);
+      const control = await exp((value) => { const button = [...document.querySelectorAll(".cgWebglKeyboard button")].find((item) => item.value === value); return button ? { expanded: button.getAttribute("aria-expanded"), disabled: button.disabled, rect: button.getBoundingClientRect().toJSON() } : null; }, folderControl);
+      throw new Error(`${error}; actual=${JSON.stringify({ mode: state.s.semanticZoom.mode, applied: state.s.semanticZoom.applied, groupCollapsed: current?.collapsed, explicitCollapsedFolders: state.s.projection.explicitCollapsedFolders, folderPath, control, toggles, history: state.L.history.slice(-3) })}`);
     }
     const userFolders = collapsed.s.projection.explicitCollapsedFolders;
     const out = {};
@@ -4916,7 +5214,7 @@ async function verifyLayout(depthChange) {
       if (g && !g.collapsed) throw new Error(`${level}: ${folderPath} open`);
       out[level] = { userCollapsedFolders: userFolders.length };
     }
-    await press(`group:${folder.id}`);
+    await press(folderControl);
     await waitFor("explicit folder expansion restored", async () => {
       const state = await snap();
       return state.s.groups.find((group) => group.id === folder.id)?.collapsed === false ? state : null;
@@ -4934,7 +5232,10 @@ async function verifyLayout(depthChange) {
     const collapseStates = (state) => state.s.groups.map(({ id, collapsed }) => [id, collapsed]).sort((x, y) => x[0].localeCompare(y[0]));
     for (let i = 0; i < 10; i++) { await choose("folder"); await choose("symbol"); }
     const list = await controls();
-    const t = list.find((c) => c.value.startsWith("group:file:") && c.expanded === "true");
+    const gForToggle = await geometry();
+    const paneForToggle = await exp(() => document.querySelector(".canvasFlow").getBoundingClientRect().toJSON());
+    const inViewForToggle = (id) => { const rect = rectOf(gForToggle, id); return rect && rect.x > paneForToggle.left && rect.x < paneForToggle.right - 100 && rect.y > paneForToggle.top && rect.y < paneForToggle.bottom - 80; };
+    const t = list.find((c) => c.value.startsWith("group:file:") && c.expanded === "true" && inViewForToggle(c.value.slice(6)));
     let togglesAppliedByUi = 0;
     if (t) {
       let expanded = true;
@@ -7663,7 +7964,7 @@ try {
     await shot(`perf-${RENDERER}`);
   }
   result.minFreeMiB = minFree;
-  result.ok = !aborted && Object.values(result.checks ?? {}).every((check) => check.ok);
+  result.ok = !aborted && Object.values(result.checks ?? {}).every((check) => check.ok === true || (MODE === "architecture" && process.env.ARCHITECTURE_FOCUS === "p19fg" && check.status === "NOT_TESTED"));
 } catch (error) {
   result.error = String(error?.stack ?? error);
   log("ERROR", result.error);

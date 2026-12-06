@@ -500,6 +500,11 @@ export function recordExplicitGroupState(states: readonly ExplicitGroupState[], 
   return [...states.filter((state) => state.path !== path), { path, collapsed }];
 }
 
+/** Record the user's target state when a toggle starts; the collapse list is committed after its animation. */
+export function recordExplicitGroupToggle(states: readonly ExplicitGroupState[], path: string, expand: boolean): ExplicitGroupState[] {
+  return recordExplicitGroupState(states, path, !expand);
+}
+
 export function explicitCollapsedPaths(states: readonly ExplicitGroupState[]): Set<string> {
   return new Set(states.filter((state) => state.collapsed).map((state) => state.path));
 }

@@ -123,7 +123,7 @@ import {
   projectEdges,
   projectNodes,
   resolveExternalDuplicates,
-  recordExplicitGroupState,
+  recordExplicitGroupToggle,
   semanticallyHidden,
   summarizeFile,
   summarizeFolder,
@@ -2926,7 +2926,7 @@ export const CanvasPane = memo(function CanvasPane({
         return {
           ...current,
           collapsedFilePaths: next.collapsed,
-          explicitFileStates: recordExplicitGroupState(current.explicitFileStates, normalized, next.collapsed.some((path) => normalizePath(path) === normalized)),
+          explicitFileStates: recordExplicitGroupToggle(current.explicitFileStates, normalized, expand),
           collapsingFilePaths: next.collapsing,
           expandingFilePaths: next.expanding,
         };
@@ -2987,7 +2987,7 @@ export const CanvasPane = memo(function CanvasPane({
         return {
           ...current,
           collapsedFolderPaths: next.collapsed,
-          explicitFolderStates: recordExplicitGroupState(current.explicitFolderStates, folderPath, next.collapsed.includes(folderPath)),
+          explicitFolderStates: recordExplicitGroupToggle(current.explicitFolderStates, folderPath, expand),
           collapsingFolderPaths: next.collapsing,
           expandingFolderPaths: next.expanding,
         };
