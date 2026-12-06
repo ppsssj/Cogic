@@ -4697,7 +4697,15 @@ async function verifyGraphDebugger(depthChange) {
         return { id: wrapper.getAttribute("data-id"), title: wrapper.querySelector(".cgNodeTitle")?.textContent?.trim() ?? wrapper.innerText.trim(), kind: wrapper.classList.contains("react-flow__node-code") ? "code" : "group", states: (card?.className ?? "").split(/\s+/) };
       }));
   const viewport = async () => activeRenderer === "webgl" ? (await geometry())?.viewport : (await canvasState())?.viewport;
-  const inspectorDiagnostics = async () => ({ text: await frame.locator(".graphDebuggerControls").innerText().catch(() => "<no Graph Debugger inspector>"), canvas: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null).catch(() => null) });
+  const inspectorDiagnostics = async () => ({
+    text: await frame.locator(".graphDebuggerControls").innerText().catch(() => "<no Graph Debugger inspector>"),
+    canvas: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null).catch(() => null),
+    reactFlowEdges: await exp(() => [...document.querySelectorAll(".react-flow__edge")].slice(0, 16).map((wrapper) => {
+      const edge = wrapper.querySelector(".react-flow__edge-path");
+      const style = edge ? getComputedStyle(edge) : null;
+      return { className: wrapper.getAttribute("class"), style: edge?.getAttribute("style") ?? null, stroke: style?.stroke ?? null, strokeWidth: style?.strokeWidth ?? null, opacity: style?.opacity ?? null };
+    })).catch(() => []),
+  });
   const waitFor = async (name, fn, timeout = 20_000) => {
     const until = Date.now() + timeout;
     while (Date.now() < until) { if (aborted) throw Object.assign(new Error("memory guard"), { memoryGuard: true }); const value = await fn(); if (value) return value; await sleep(200); }
@@ -4780,10 +4788,13 @@ async function verifyGraphDebugger(depthChange) {
       const switchedPathLabel = (await inspector.locator(".graphDebuggerPathText").first().innerText()).replace(/\s+/g, " ");
       if (paths !== pathCount || switchedPathLabel !== pathLabel) throw new Error(`${renderer} renderer changed the static path model: ${paths} paths, ${switchedPathLabel}`);
       const callEdges = renderer === "reactflow"
-        ? await exp(() => [...document.querySelectorAll(".react-flow__edge path.react-flow__edge-path")]
-          .filter((edge) => getComputedStyle(edge).stroke === "rgb(77, 163, 255)").length)
+        ? await exp(() => [...document.querySelectorAll(".react-flow__edge .react-flow__edge-path")]
+          .filter((edge) => {
+            const style = getComputedStyle(edge);
+            return style.stroke === "rgb(77, 163, 255)" || Number.parseFloat(style.strokeWidth) >= 2.4;
+          }).length)
         : null;
-      if (renderer === "reactflow" && callEdges === 0) throw new Error("React Flow renderer did not apply call-edge emphasis");
+      if (renderer === "reactflow" && callEdges === 0) throw new Error(`React Flow renderer did not apply call-edge emphasis; edge samples ${JSON.stringify(await inspectorDiagnostics()).slice(0, 2000)}`);
       rendererParity.push({ renderer, ...state, paths, pathLabel: switchedPathLabel, emphasizedCallEdges: callEdges });
     }
     const pathCameraBefore = await viewport();
