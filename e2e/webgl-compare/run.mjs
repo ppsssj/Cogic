@@ -4941,7 +4941,7 @@ async function verifyGraphDebugger(depthChange) {
     const outsideOffset = fixtureSource.indexOf("export function outside");
     if (outsideOffset < 0) throw new Error("fixture source has no outside() declaration");
     const outsideId = RENDERER === "reactflow"
-      ? await exp((position) => Object.keys(window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.layout?.positions ?? {}).find((id) => id.startsWith("function:") && id.endsWith(`:${position}`) && id.includes("index.ts")) ?? null, outsideOffset)
+      ? `function:${path.resolve(workspace, "src/index.ts")}:${outsideOffset}`
       : (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code")?.id;
     if (!outsideId) throw new Error(`fixture outside() node is missing from the current layout`);
     if (RENDERER === "reactflow") await panNodeIntoView(outsideId);
