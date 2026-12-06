@@ -7,6 +7,7 @@ import {
   checkEdgePartition,
   explicitCollapsedPaths,
   recordExplicitGroupState,
+  recordExplicitGroupToggle,
   formatSignature,
   groupCountText,
   fileLevelCollapsedFiles,
@@ -19,6 +20,7 @@ import {
   summarizeFile,
   summarizeFolder,
 } from "../shared/semanticProjection";
+import { applyGroupToggle } from "../shared/groupToggle";
 
 const R = "/w";
 const at = (line: number) => ({ start: { line, character: 0 }, end: { line, character: 1 } });
@@ -290,6 +292,15 @@ suite("Semantic projection separates default and explicit group state", () => {
     assert.deepStrictEqual([...explicitCollapsedPaths(collapsedDefaultFile)], [B]);
     const reopened = recordExplicitGroupState(collapsedDefaultFile, B, false);
     assert.deepStrictEqual([...explicitCollapsedPaths(reopened)], []);
+  });
+
+  test("records explicit collapse intent before the layout transition commits", () => {
+    const path = `${R}/src/util`;
+    const pendingCollapse = applyGroupToggle({ collapsed: [], collapsing: [], expanding: [] }, path, false);
+    assert.deepStrictEqual(pendingCollapse.collapsed, [], "the animation has not committed the collapsed list yet");
+    const explicit = recordExplicitGroupToggle([], path, false);
+    assert.deepStrictEqual([...explicitCollapsedPaths(explicit)], [path]);
+    assert.deepStrictEqual([...explicitCollapsedPaths(recordExplicitGroupToggle(explicit, path, true))], []);
   });
 });
 

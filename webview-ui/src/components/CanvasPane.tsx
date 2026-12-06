@@ -28,6 +28,7 @@ import ReactFlow, {
   EdgeLabelRenderer,
   BaseEdge,
   getNodesBounds,
+  getViewportForBounds,
   useReactFlow,
   useStoreApi,
   type EdgeProps,
@@ -64,10 +65,12 @@ import type {
   UINotice,
 } from "../lib/vscode";
 import type { ArchitectureView } from "../../../src/architecture/architectureView";
+import { architectureFocusBounds } from "../../../src/architecture/architectureFocus";
 import type { ArchitectureMetric } from "../../../src/architecture/architectureViewState";
 import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureLegendSummary, architectureNodeUnit, architectureNodeVisuals, architectureOverviewEdgeRoles, architecturePairKey, architectureSelectionUnits, type ArchitectureLegendSummary, type ArchitectureNodeVisual, type ArchitecturePairRole } from "../../../src/architecture/architectureVisualization";
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
+import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -123,7 +126,7 @@ import {
   projectEdges,
   projectNodes,
   resolveExternalDuplicates,
-  recordExplicitGroupState,
+  recordExplicitGroupToggle,
   semanticallyHidden,
   summarizeFile,
   summarizeFolder,
@@ -2172,6 +2175,8 @@ export const CanvasPane = memo(function CanvasPane({
   architectureMetric = "fanIn",
   architecturePolicy = "default",
   architectureView = null,
+  architectureExplorerSelection = null,
+  architectureFocusRequest = null,
   onArchitectureSummary,
   profileRequestId,
   hasData,
@@ -2363,7 +2368,7 @@ export const CanvasPane = memo(function CanvasPane({
     // the same level; only the View control is WebGL-only.
     semanticZoom.setMode(semanticViewMode);
   }, [semanticZoom, semanticZoomEnabled, semanticSuspension, semanticViewMode]);
-  const hasSelectedNodes = Boolean(selectedNodeId || selectedNodeIds?.length);
+  const hasSelectedNodes = Boolean(selectedNodeId || selectedNodeIds?.length || (architectureMode && architectureExplorerSelection));
   useLayoutEffect(() => {
     semanticZoom.setSelectionLocked(hasSelectedNodes);
   }, [hasSelectedNodes, semanticZoom]);
@@ -2423,6 +2428,10 @@ export const CanvasPane = memo(function CanvasPane({
     token: number;
     focusOffsetY?: number;
   } | null>(null);
+  const lastArchitectureCameraFocusTokenRef = useRef(0);
+  const architectureCameraAnimationRef = useRef(false);
+  const latestArchitectureFocusRequestRef = useRef(architectureFocusRequest);
+  latestArchitectureFocusRequestRef.current = architectureFocusRequest;
   const [focusPulseRequest, setFocusPulseRequest] = useState<{
     nodeId: string;
     visibleNodeId: string;
@@ -2925,7 +2934,7 @@ export const CanvasPane = memo(function CanvasPane({
         return {
           ...current,
           collapsedFilePaths: next.collapsed,
-          explicitFileStates: recordExplicitGroupState(current.explicitFileStates, normalized, next.collapsed.some((path) => normalizePath(path) === normalized)),
+          explicitFileStates: recordExplicitGroupToggle(current.explicitFileStates, normalized, expand),
           collapsingFilePaths: next.collapsing,
           expandingFilePaths: next.expanding,
         };
@@ -2986,7 +2995,7 @@ export const CanvasPane = memo(function CanvasPane({
         return {
           ...current,
           collapsedFolderPaths: next.collapsed,
-          explicitFolderStates: recordExplicitGroupState(current.explicitFolderStates, folderPath, next.collapsed.includes(folderPath)),
+          explicitFolderStates: recordExplicitGroupToggle(current.explicitFolderStates, folderPath, expand),
           collapsingFolderPaths: next.collapsing,
           expandingFolderPaths: next.expanding,
         };
@@ -3394,22 +3403,36 @@ export const CanvasPane = memo(function CanvasPane({
     const visibleIds = new Set(nodes.map((node) => node.id));
     return architectureSelectedIds.filter((id) => graphIds.has(id) || visibleIds.has(id));
   }, [architectureSelectedIds, graph, nodes]);
-  const hasArchitectureSelection = validArchitectureSelectedIds.length > 0;
+  const hasArchitectureSelection = validArchitectureSelectedIds.length > 0 || Boolean(architectureExplorerSelection);
   const architectureSelectedUnits = useMemo(
     () => architectureActive && architectureView && workspaceRoot
       ? architectureSelectionUnits(architectureView, workspaceRoot, validArchitectureSelectedIds)
       : new Set<string>(),
     [architectureActive, validArchitectureSelectedIds, architectureView, workspaceRoot],
   );
+  const architectureCyclePathUnits = useMemo(() => new Set(architectureExplorerSelection?.pathUnits ?? []), [architectureExplorerSelection]);
+  const architectureCycleContextUnits = useMemo(() => new Set(architectureExplorerSelection?.pathUnits
+    ? architectureExplorerSelection.sccUnits.filter((unit) => !architectureCyclePathUnits.has(unit))
+    : []), [architectureCyclePathUnits, architectureExplorerSelection]);
   const architectureVisuals = useMemo(
     () => architectureActive && architectureView ? architectureNodeVisuals(architectureView.report, architectureMetric) : new Map<string, ArchitectureNodeVisual>(),
     [architectureActive, architectureMetric, architectureView],
   );
   const architectureEmphasis = useMemo(
     () => architectureActive && architectureView
-      ? architectureDependencyEmphasis(architectureView.report, architectureMetric, architectureSelectedUnits)
+      ? (() => {
+        const selected = new Set([...architectureSelectedUnits, ...(architectureExplorerSelection?.units ?? [])]);
+        const emphasis = architectureDependencyEmphasis(architectureView.report, architectureMetric, selected);
+        if (architectureExplorerSelection?.pathUnits) {
+          emphasis.units = new Set([...architectureSelectedUnits, ...architectureExplorerSelection.pathUnits]);
+        }
+        if (architectureExplorerSelection?.pathPairs.length) {
+          emphasis.pairs = new Map(architectureExplorerSelection.pathPairs.map(([source, target]) => [architecturePairKey(source, target), "cycle" as const]));
+        }
+        return emphasis;
+      })()
       : { units: new Set<string>(), pairs: new Map<string, ArchitecturePairRole>(), selectedSccs: new Set<number>() },
-    [architectureActive, architectureMetric, architectureSelectedUnits, architectureView],
+    [architectureActive, architectureExplorerSelection, architectureMetric, architectureSelectedUnits, architectureView],
   );
   const displayNodes = useMemo(() => {
     if (!architectureActive || !architectureView || !workspaceRoot) return focusedDisplayNodes;
@@ -3442,6 +3465,8 @@ export const CanvasPane = memo(function CanvasPane({
         return Boolean(childUnit && architectureEmphasis.units.has(childUnit));
       });
       const selectedRepresentative = Boolean(validArchitectureSelectedIds.includes(node.id) || (!selectedChild && node.selected) || validArchitectureSelectedIds.some((id) => resolveVisibleNodeId(id) === node.id));
+      const pathChild = codeRows.some((child) => architectureCyclePathUnits.has(architectureView.nodeUnits.get(child.id) ?? ""));
+      const contextChild = codeRows.some((child) => architectureCycleContextUnits.has(architectureView.nodeUnits.get(child.id) ?? ""));
       const emphasis = (unit && architectureSelectedUnits.has(unit)) || (!unit && selectedRepresentative)
         ? "selected"
         : (unit && architectureEmphasis.units.has(unit)) || selectedChild || relatedChild
@@ -3449,8 +3474,8 @@ export const CanvasPane = memo(function CanvasPane({
           : hasArchitectureSelection ? "dim" : null;
       return {
         ...data,
-        architectureClass: architectureVisualClass(nodeVisual, emphasis),
-        architectureTitle: nodeVisual.title,
+        architectureClass: [architectureVisualClass(nodeVisual, emphasis), unit && architectureCyclePathUnits.has(unit) ? "cgArchitecture--cycle-path-unit" : pathChild ? "cgArchitecture--cycle-path-container" : "", unit && architectureExplorerSelection?.pathStartUnit === unit ? "cgArchitecture--cycle-path-terminal" : "", unit && architectureCycleContextUnits.has(unit) ? "cgArchitecture--cycle-context-unit" : contextChild ? "cgArchitecture--cycle-context-container" : ""].filter(Boolean).join(" "),
+        architectureTitle: `${nodeVisual.title}${unit && architectureExplorerSelection?.pathStartUnit === unit ? "; cycle starts and closes here" : unit && architectureCyclePathUnits.has(unit) ? "; selected cycle path unit" : unit && architectureCycleContextUnits.has(unit) ? "; other unit in the selected SCC" : ""}`,
         architectureLabel: architectureValueLabel(architectureMetric, nodeVisual),
       } as CanvasNodeData;
     };
@@ -3464,13 +3489,15 @@ export const CanvasPane = memo(function CanvasPane({
           if (!visual) return { ...child, architectureClass: "cgArchitecture--unmapped", architectureTitle: `${child.id}: no Architecture unit mapping.` };
           const selectedRow = Boolean(child.selected || validArchitectureSelectedIds.includes(child.id));
           const emphasis = (unit && architectureSelectedUnits.has(unit)) || (!unit && selectedRow) ? "selected" : unit && architectureEmphasis.units.has(unit) ? "related" : hasArchitectureSelection ? "dim" : null;
-          return { ...child, architectureClass: architectureVisualClass(visual, emphasis), architectureTitle: visual.title, architectureLabel: architectureValueLabel(architectureMetric, visual) };
+          const cycleClass = [unit && architectureCyclePathUnits.has(unit) ? "cgArchitecture--cycle-path-unit" : "", unit && architectureExplorerSelection?.pathStartUnit === unit ? "cgArchitecture--cycle-path-terminal" : "", unit && architectureCycleContextUnits.has(unit) ? "cgArchitecture--cycle-context-unit" : ""].filter(Boolean).join(" ");
+          const cycleTitle = unit && architectureExplorerSelection?.pathStartUnit === unit ? "; cycle starts and closes here" : unit && architectureCyclePathUnits.has(unit) ? "; selected cycle path unit" : unit && architectureCycleContextUnits.has(unit) ? "; other unit in the selected SCC" : "";
+          return { ...child, architectureClass: [architectureVisualClass(visual, emphasis), cycleClass].filter(Boolean).join(" "), architectureTitle: `${visual.title}${cycleTitle}`, architectureLabel: architectureValueLabel(architectureMetric, visual) };
         });
         nextData = { ...nextData, childItems } as CanvasNodeData;
       }
       return nextData === data ? node : { ...node, data: nextData };
     });
-  }, [architectureActive, architectureEmphasis.units, architectureMetric, architectureSelectedUnits, architectureView, architectureVisuals, focusedDisplayNodes, hasArchitectureSelection, resolveVisibleNodeId, validArchitectureSelectedIds, workspaceRoot]);
+  }, [architectureActive, architectureCycleContextUnits, architectureCyclePathUnits, architectureEmphasis.units, architectureExplorerSelection, architectureMetric, architectureSelectedUnits, architectureView, architectureVisuals, focusedDisplayNodes, hasArchitectureSelection, resolveVisibleNodeId, validArchitectureSelectedIds, workspaceRoot]);
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -3526,12 +3553,12 @@ export const CanvasPane = memo(function CanvasPane({
     const selections = new Map<string, AggregateSelection>();
     const result: DrawnEdge[] = [];
     if (!architectureActive || !architectureView || !graph || !workspaceRoot) {
-      return { edges: result, roles, selections, unrepresented: 0 };
+      return { edges: result, roles, selections, unrepresented: 0, visiblePairs: [] as string[] };
     }
     const targetRoles = hasArchitectureSelection
       ? architectureEmphasis.pairs
       : architectureOverviewEdgeRoles(architectureView.report, architectureMetric);
-    if (targetRoles.size === 0) return { edges: result, roles, selections, unrepresented: 0 };
+    if (targetRoles.size === 0) return { edges: result, roles, selections, unrepresented: 0, visiblePairs: [] as string[] };
     const level = architectureView.report.level;
     const eligibleIds = architectureRelationMemberIds(graph, workspaceRoot, level, POLICIES[architecturePolicy]);
     const allDisplayNodes = new Map(displayNodes.map((node) => [node.id, node]));
@@ -3623,13 +3650,19 @@ export const CanvasPane = memo(function CanvasPane({
       selections.set(id, { id, kind: "calls", kindLabel: "dependency", architecture: true, source: edge.source, target: edge.target, members: edge.members });
       representedPairs.add(pair);
     }
-    return { edges: result, roles, selections, unrepresented: [...targetRoles.keys()].filter((pair) => !representedPairs.has(pair)).length };
+    return { edges: result, roles, selections, unrepresented: [...targetRoles.keys()].filter((pair) => !representedPairs.has(pair)).length, visiblePairs: [...representedPairs] };
   }, [architectureActive, architectureEmphasis.pairs, architectureMetric, architecturePolicy, displayNodes, edgeFocusScope, graph, hasArchitectureSelection, visibleEdges, architectureView, workspaceRoot]);
   const currentArchitectureSummary = useMemo(() => architectureActive && architectureView
-    ? architectureLegendSummary(architectureView, architectureMetric, hasArchitectureSelection, architectureSelectedUnits.size, architectureEdgeModel.unrepresented, architectureEmphasis.selectedSccs.size)
+    ? { ...architectureLegendSummary(architectureView, architectureMetric, hasArchitectureSelection, architectureSelectedUnits.size, architectureEdgeModel.unrepresented, architectureEmphasis.selectedSccs.size), visiblePairs: architectureEdgeModel.visiblePairs }
     : null,
-  [architectureActive, architectureEdgeModel.unrepresented, architectureEmphasis.selectedSccs.size, architectureMetric, architectureSelectedUnits.size, architectureView, hasArchitectureSelection]);
-  useEffect(() => { onArchitectureSummary?.(currentArchitectureSummary); }, [currentArchitectureSummary, onArchitectureSummary]);
+  [architectureActive, architectureEdgeModel.unrepresented, architectureEdgeModel.visiblePairs, architectureEmphasis.selectedSccs.size, architectureMetric, architectureSelectedUnits.size, architectureView, hasArchitectureSelection]);
+  const architectureSummarySignature = useRef<string | null>(null);
+  useEffect(() => {
+    const signature = currentArchitectureSummary ? JSON.stringify(currentArchitectureSummary) : null;
+    if (signature === architectureSummarySignature.current) return;
+    architectureSummarySignature.current = signature;
+    onArchitectureSummary?.(currentArchitectureSummary);
+  }, [currentArchitectureSummary, onArchitectureSummary]);
   // P18-E: a drawn edge as the Inspector's relation selection (its members are the original relations), with the other
   // drawn edges between the same two ends. One builder for a line click, a badge click and the keyboard.
   const drawnEdgeById = useMemo(() => new Map(drawnEdges.map((e) => [e.id, e])), [drawnEdges]);
@@ -3698,7 +3731,7 @@ export const CanvasPane = memo(function CanvasPane({
     if (node.type !== "fileGroup" && node.type !== "folderGroup") return false;
     if ((node.data as { collapsed?: boolean } | undefined)?.collapsed) return false;
     const t = event.target as Element | null;
-    return !t?.closest(".cgGroupHeader, .cgFolderHeader, button");
+    return !t?.closest(".cgGroupHeader, .cgFolderHeader, button, [role=\"button\"], .react-flow__handle");
   }, []);
   const rfHoverRef = useRef<{ id: string | null; frame: number }>({ id: null, frame: 0 });
   const rfEdgeHover = useCallback((clientX: number | null, clientY: number | null) => {
@@ -3819,6 +3852,114 @@ export const CanvasPane = memo(function CanvasPane({
       architectureEdgeModel.edges,
     ],
   );
+  useEffect(() => {
+    const request = architectureFocusRequest;
+    if (!request || request.token <= lastArchitectureCameraFocusTokenRef.current) return;
+    lastArchitectureCameraFocusTokenRef.current = request.token;
+    const focusFrame = requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (latestArchitectureFocusRequestRef.current?.token !== request.token) return;
+      if (!architectureActive || !workspaceRoot || request.graph !== graph || request.level !== architectureView?.report.level || request.metric !== architectureMetric || request.policy !== architecturePolicy || !hasArchitectureSelection) return;
+      const inst = rfRef.current, canvas = canvasFlowRef.current;
+      if (!inst || !canvas || !architectureView) return;
+      const selectedUnits = new Set(request.units);
+      const pairs = architectureEmphasis.pairs;
+      const targetEdges = architectureEdgeModel.edges.filter((edge) => {
+        if (!edge.id.startsWith("architecture:")) return false;
+        try {
+          const pair: unknown = JSON.parse(edge.id.slice("architecture:".length));
+          return Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string" && pairs.has(architecturePairKey(pair[0], pair[1]));
+        }
+        catch { return false; }
+      });
+      const displayById = new Map(displayNodes.map((node) => [node.id, node]));
+      const isDisplayed = (node: Node<CanvasNodeData>) => {
+        if (node.hidden) return false;
+        let parent = node.parentNode;
+        for (let guard = 0; parent && guard < 64; guard++) {
+          const ancestor = displayById.get(parent);
+          if (!ancestor || ancestor.hidden || (ancestor.data as { collapsed?: boolean } | undefined)?.collapsed) return false;
+          parent = ancestor.parentNode;
+        }
+        return true;
+      };
+      const focusNodeIds = new Set<string>();
+      const focusRowIds = new Set<string>();
+      for (const node of displayNodes) {
+        if (!isDisplayed(node)) continue;
+        const unit = architectureNodeUnit(architectureView, workspaceRoot, { id: node.id, type: node.type, data: node.data as Record<string, unknown> });
+        if (unit && selectedUnits.has(unit)) focusNodeIds.add(node.id);
+        for (const child of (node.data as CodeNodeData).childItems ?? []) {
+          if (selectedUnits.has(architectureView.nodeUnits.get(child.id) ?? "")) focusRowIds.add(child.id);
+        }
+      }
+      for (const edge of targetEdges) { focusNodeIds.add(edge.source); focusNodeIds.add(edge.target); }
+      const canvasRect = canvas.getBoundingClientRect();
+      const viewport = inst.getViewport();
+      const toWorldRect = (rect: { x: number; y: number; width: number; height: number }) => ({
+        x: (rect.x - canvasRect.left - viewport.x) / viewport.zoom,
+        y: (rect.y - canvasRect.top - viewport.y) / viewport.zoom,
+        width: rect.width / viewport.zoom,
+        height: rect.height / viewport.zoom,
+      });
+      const screenRects = new Map<string, { x: number; y: number; width: number; height: number }>();
+      const screenRows = new Map<string, { x: number; y: number; width: number; height: number }>();
+      if (activeWebgl) {
+        const geometry = window.__cogicWebglDebug?.geometry();
+        for (const node of geometry?.nodes ?? []) screenRects.set(node.id, { x: node.rect.x, y: node.rect.y, width: node.rect.w, height: node.rect.h });
+        for (const node of geometry?.nodes ?? []) for (const child of node.children ?? []) screenRows.set(child.id, { x: child.rect.x, y: child.rect.y, width: child.rect.w, height: child.rect.h });
+      } else {
+        for (const node of canvas.querySelectorAll<HTMLElement>(".react-flow__node[data-id]")) {
+          const rect = node.getBoundingClientRect(), id = node.dataset.id;
+          if (id) screenRects.set(id, { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+        }
+        for (const row of canvas.querySelectorAll<HTMLElement>(".cgChildNode[data-node-id]")) {
+          const rect = row.getBoundingClientRect(), id = row.dataset.nodeId;
+          if (id) screenRows.set(id, { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+        }
+      }
+      const worldRects = [...focusNodeIds].map((id) => screenRects.get(id)).filter((rect): rect is NonNullable<typeof rect> => Boolean(rect)).map(toWorldRect);
+      for (const id of focusRowIds) {
+        const rect = screenRows.get(id);
+        if (rect) worldRects.push(toWorldRect(rect));
+      }
+      const targetEdgeIds = new Set(targetEdges.map((edge) => edge.id));
+      const worldPoints: Array<{ x: number; y: number }> = [];
+      if (activeWebgl) {
+        for (const edge of window.__cogicWebglDebug?.geometry()?.edges ?? []) {
+          if (!targetEdgeIds.has(edge.id)) continue;
+          for (const point of edge.points) worldPoints.push({ x: (point.x - canvasRect.left - viewport.x) / viewport.zoom, y: (point.y - canvasRect.top - viewport.y) / viewport.zoom });
+        }
+      } else {
+        for (const path of canvas.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction")) {
+          const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, "");
+          const matrix = path.getScreenCTM();
+          if (!id || !targetEdgeIds.has(id) || !matrix) continue;
+          try {
+            const length = path.getTotalLength();
+            for (let index = 0; index <= 32; index++) {
+              const point = path.getPointAtLength(length * index / 32), screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+              worldPoints.push({ x: (screen.x - canvasRect.left - viewport.x) / viewport.zoom, y: (screen.y - canvasRect.top - viewport.y) / viewport.zoom });
+            }
+          } catch { /* A renderer may detach a route while an edge is being replaced. */ }
+        }
+      }
+      const bounds = architectureFocusBounds(worldRects, worldPoints);
+      architectureCameraAnimationRef.current = false;
+      if (!bounds) {
+        const nodeId = [...focusNodeIds][0];
+        const node = nodeId ? inst.getNode(nodeId) : null;
+        if (node) { architectureCameraAnimationRef.current = true; focusCanvasNode(inst, node, 1.2, 320); }
+        return;
+      }
+      const target = getViewportForBounds(bounds, Math.max(1, canvasRect.width), Math.max(1, canvasRect.height), 0.1, 1.05, 0.18);
+      cameraIntentUntilRef.current = Date.now() + 500;
+      architectureCameraAnimationRef.current = true;
+      void inst.setViewport(target, { duration: 360 });
+    }));
+    void focusFrame;
+    // A focus is an explicit Inspector selection intent. Metric/filter/camera changes do not create a new token.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [architectureFocusRequest]);
   // ---------- P17-G.1b layout profile ----------
   const hasNodesForProfile = nodes.length > 0;
   // Taken once, before paint, as soon as the canvas has a usable size; never replaced by a resize, an Inspector change
@@ -4095,6 +4236,7 @@ export const CanvasPane = memo(function CanvasPane({
             level: architectureView.report.level,
             hasSelection: hasArchitectureSelection,
             selectedUnits: [...architectureSelectedUnits].sort(),
+            selectedSccs: [...architectureEmphasis.selectedSccs].sort((a, b) => a - b),
             summary: currentArchitectureSummary,
             edges: architectureEdgeModel.edges.map((edge) => ({
               id: edge.id,
@@ -5284,6 +5426,7 @@ export const CanvasPane = memo(function CanvasPane({
               onEdgeClick={selectEdge}
               edgeTip={edgeTipText}
               onMoveEnd={(viewport) => {
+                architectureCameraAnimationRef.current = false;
                 if (!traceVisible) {
                   normalViewportRef.current = { signature: filteredGraphSignature, viewport };
                 }
@@ -5323,8 +5466,11 @@ export const CanvasPane = memo(function CanvasPane({
               zoomOnDoubleClick={false}
               onNodeClick={(event, node) => {
                 // P18-E: inside an expanded group's empty body an edge comes first (as in WebGL); a header never
-                const id = rfGroupBody(event, node) ? rfEdgeAt(event.clientX, event.clientY) : null;
-                if (id) selectEdge(id);
+                const groupBody = rfGroupBody(event, node);
+                const id = groupBody ? rfEdgeAt(event.clientX, event.clientY) : null;
+                const hit = resolveGroupBodyHit(groupBody, id);
+                if (hit.type === "edge") selectEdge(hit.edgeId);
+                else if (hit.type === "background") onClearSelection();
                 else handleNodeClick(event, node);
               }}
               onNodeMouseMove={(event, node) => rfEdgeHover(rfGroupBody(event, node) ? event.clientX : null, rfGroupBody(event, node) ? event.clientY : null)}
@@ -5336,7 +5482,14 @@ export const CanvasPane = memo(function CanvasPane({
               // their clicks even under elevated edges (dataflow is drawn above nodes); see rfEdgeAt
               onPaneMouseMove={(event) => rfEdgeHover(event.clientX, event.clientY)}
               onPaneMouseLeave={() => rfEdgeHover(null, null)}
+              onMoveStart={(event) => {
+                if (!event || !architectureCameraAnimationRef.current) return;
+                architectureCameraAnimationRef.current = false;
+                const current = rfRef.current?.getViewport();
+                if (current) void rfRef.current?.setViewport(current, { duration: 0 });
+              }}
               onMoveEnd={(_, viewport) => {
+                architectureCameraAnimationRef.current = false;
                 if (!traceVisible) {
                   normalViewportRef.current = { signature: filteredGraphSignature, viewport };
                 }
@@ -5421,6 +5574,8 @@ type Props = {
   architectureMetric?: ArchitectureMetric;
   architecturePolicy?: "default" | "value" | "type";
   architectureView?: ArchitectureView | null;
+  architectureExplorerSelection?: { units: string[]; sccUnits: string[]; pathUnits: string[] | null; pathStartUnit: string | null; pathPairs: Array<[string, string]> } | null;
+  architectureFocusRequest?: { token: number; units: string[]; metric: ArchitectureMetric; level: "symbol" | "file" | "folder"; policy: "default" | "value" | "type"; graph: GraphPayload } | null;
   onArchitectureSummary?: (summary: ArchitectureLegendSummary | null) => void;
   profileRequestId: string | null;
   hasData: boolean;

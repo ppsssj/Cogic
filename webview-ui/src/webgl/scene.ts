@@ -16,6 +16,7 @@ import {
 } from "pixi.js";
 import { getViewportForBounds } from "reactflow";
 import { badgeShownInOverview, createLowDetailMode, createOverviewBadgeMode } from "../../../src/shared/edgeDetail";
+import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/shared/edgeHitIndex";
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
@@ -1846,6 +1847,7 @@ export class GraphScene {
    */
   private hitTest(clientX: number, clientY: number): Hit {
     const p = this.toWorld(clientX, clientY);
+    let expandedGroupEdge: Extract<Hit, { type: "edge" }> | null = null;
     for (let i = this.labels.length - 1; i >= 0; i--) {
       const l = this.labels[i];
       if (!l.badge || l.covered || !l.sprite.visible) continue;
@@ -1867,11 +1869,15 @@ export class GraphScene {
       }
       if (v.kind !== "code" && v.header && !v.collapsed) {
         const e = this.edgeAt(p.x, p.y);
-        if (e) return e;
+        const bodyHit = resolveGroupBodyHit(true, e?.type === "edge" ? e.edge.id : null);
+        if (bodyHit.type === "edge" && e?.type === "edge") expandedGroupEdge ??= e;
+        // Defer the body and any edge crossing it until lower draw-order nodes have had a chance to win.
+        // Nested groups and children can be painted below their parent container, but remain the actual target.
+        continue;
       }
       return { type: "node", node: v };
     }
-    return this.edgeAt(p.x, p.y) ?? { type: "pane" };
+    return expandedGroupEdge ?? this.edgeAt(p.x, p.y) ?? { type: "pane" };
   }
 
   /** P18-E: the edge under a world point (the hit index over the drawn centrelines), or null. None during a transition. */

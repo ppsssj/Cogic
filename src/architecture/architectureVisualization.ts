@@ -29,6 +29,8 @@ export type ArchitectureLegendSummary = {
   selectedUnits: number;
   guidance: string;
   unrepresentedPairs: number;
+  /** Directed report pairs with a concrete Architecture edge in the current Canvas projection. */
+  visiblePairs?: string[];
 };
 
 /** Uses the shared geometry grouping contract after candidates have been policy- and unit-filtered. */
@@ -122,7 +124,7 @@ export function architectureLegendSummary(
   const levelLabel = view.report.level[0].toUpperCase() + view.report.level.slice(1);
   let guidance: string;
   if (hasSelection) {
-    guidance = selectedUnits === 0
+    guidance = selectedUnits === 0 && selectedCycleGroups === 0
       ? "Selected visual target does not map to an Architecture unit."
       : metric === "fanIn" ? "Incoming dependencies: external → selected."
         : metric === "fanOut" ? "Outgoing dependencies: selected → external."
