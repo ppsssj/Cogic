@@ -4914,6 +4914,25 @@ async function verifyGraphDebugger(depthChange) {
       await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.applied === "symbol", { timeout: 10_000 });
     }
     await settle();
+    if (RENDERER === "reactflow") {
+      const zoomIn = frame.locator('button[title="Zoom in"]');
+      for (let i = 0; i < 12; i++) {
+        if ((await semanticZoomSnapshot())?.applied === "symbol") {
+          await settle();
+          if ((await semanticZoomSnapshot())?.applied === "symbol") break;
+        }
+        const before = await canvasState();
+        await zoomIn.click();
+        await waitFor("stable React Flow Symbol LOD camera update", async () => {
+          const after = await canvasState();
+          return after.viewport && before.viewport && after.viewport.zoom > before.viewport.zoom + 0.001 ? after.viewport : null;
+        }, 5_000);
+        await settle();
+      }
+      if ((await semanticZoomSnapshot())?.applied !== "symbol") {
+        throw new Error(`React Flow did not retain Symbol LOD after refresh: ${JSON.stringify(await semanticZoomSnapshot())}`);
+      }
+    }
     result.graphDebugger.graphRefresh.afterSymbolRestore = await refreshSnapshot();
     save();
     // Check the unreachable endpoint after all path-focused assertions. Fit the
