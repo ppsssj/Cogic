@@ -1,5 +1,5 @@
-.architectureControls { --cg-architecture-incoming: var(--vscode-charts-blue, #0072b2); --cg-architecture-outgoing: var(--vscode-charts-purple, #8a50c2); --cg-architecture-internal: var(--vscode-charts-orange, #c5862b); --cg-architecture-cycle: var(--vscode-charts-green, #2e8b57); --cg-architecture-overview: color-mix(in srgb, var(--vscode-foreground) 40%, transparent); --cg-architecture-heat: var(--vscode-charts-blue, #0072b2); display: flex; flex-direction: column; gap: 12px; min-width: 0; width: 100%; }
-.architectureSection { min-width: 0; padding: 0 0 10px; border-bottom: 1px solid var(--vscode-panel-border, color-mix(in srgb, var(--vscode-foreground) 14%, transparent)); }
+.architectureControls { --cg-architecture-incoming: var(--vscode-charts-blue, #0072b2); --cg-architecture-outgoing: var(--vscode-charts-purple, #8a50c2); --cg-architecture-internal: var(--vscode-charts-orange, #c5862b); --cg-architecture-cycle: var(--vscode-charts-green, #2e8b57); --cg-architecture-overview: color-mix(in srgb, var(--vscode-foreground) 40%, transparent); --cg-architecture-heat: var(--vscode-charts-blue, #0072b2); display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; }
+.architectureSection { min-width: 0; padding: 0 0 9px; border-bottom: 1px solid var(--vscode-panel-border, color-mix(in srgb, var(--vscode-foreground) 14%, transparent)); }
 .architectureSection:last-of-type { border-bottom: 0; padding-bottom: 0; }
 .architectureSectionHeader { margin-bottom: 6px; color: var(--vscode-descriptionForeground); font-size: 10px; font-weight: 700; letter-spacing: .045em; }
 .architectureUnitSummary { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
@@ -9,21 +9,39 @@
 .architectureChoice { min-width: 0; min-height: 32px; padding: 5px 7px; overflow-wrap: anywhere; border: 1px solid var(--vscode-button-border, var(--vscode-panel-border)); border-radius: 5px; background: var(--vscode-input-background); color: var(--vscode-foreground); font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
 .architectureChoice[aria-pressed="true"] { border-color: var(--vscode-focusBorder); background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); font-weight: 600; }
 .architectureChoice:disabled { opacity: .55; cursor: not-allowed; }
-.architectureChoice:focus-visible, .architecturePolicyControl button:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.architectureChoice:focus-visible, .architecturePolicyControl button:focus-visible, .architectureExplorer button:focus-visible, .architectureRankRow:focus-visible, .architectureDependencyRow:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 1px; }
 .architecturePolicyControl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; padding: 2px; border: 1px solid var(--vscode-panel-border); border-radius: 6px; background: var(--vscode-panel-border); }
 .architecturePolicyControl button { min-width: 0; min-height: 28px; padding: 4px 6px; border: 0; border-radius: 4px; background: var(--vscode-sideBar-background, var(--vscode-editor-background)); color: var(--vscode-foreground); font: inherit; font-size: 11px; cursor: pointer; }
 .architecturePolicyControl button[aria-pressed="true"] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); font-weight: 600; }
 .architectureScaleSwatch { height: 9px; margin: 4px 0 2px; border: 1px solid color-mix(in srgb, var(--vscode-foreground) 18%, transparent); border-radius: 5px; background: linear-gradient(90deg, color-mix(in srgb, var(--cg-architecture-heat) 7%, var(--vscode-editor-background)), color-mix(in srgb, var(--cg-architecture-heat) 60%, var(--vscode-editor-background))); }
 .architectureScaleLabels { display: flex; justify-content: space-between; color: var(--vscode-descriptionForeground); font-size: 10px; font-variant-numeric: tabular-nums; }
-.architectureHint, .architectureScope p { margin: 4px 0 0; color: var(--vscode-descriptionForeground); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
-.architectureScope p:first-of-type { margin-top: 0; }
+.architectureHint, .architectureScope p, .architectureOverview p, .architectureExplorer p, .architectureCycles p, .architectureSelectedDetails p, .architectureDependencies p { margin: 4px 0 0; color: var(--vscode-descriptionForeground); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .architectureScope strong { color: var(--vscode-foreground); }
-.architectureLegendKeyRow { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--vscode-foreground); font-size: 11px; line-height: 1.35; }
-.architectureKey { flex: 0 0 9px; width: 9px; height: 9px; border-radius: 3px; background: var(--vscode-foreground); }
-.architectureKey--incoming { background: var(--cg-architecture-incoming); }
-.architectureKey--outgoing { background: var(--cg-architecture-outgoing); }
-.architectureKey--internal { background: var(--cg-architecture-internal); }
-.architectureKey--cycle { background: var(--cg-architecture-cycle); }
-.architectureKey--neutral { background: var(--cg-architecture-overview); }
-.architectureDetailSlot { min-height: 0; }
+.architectureOverviewGrid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px 8px; font-size: 11px; }
+.architectureOverviewGrid span { color: var(--vscode-descriptionForeground); }
+.architectureOverviewGrid b { color: var(--vscode-foreground); font-variant-numeric: tabular-nums; }
+.architectureRankRow, .architectureDependencyRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; padding: 5px 4px; border: 0; border-radius: 3px; background: transparent; color: var(--vscode-foreground); text-align: left; cursor: pointer; }
+.architectureRankRow:hover, .architectureDependencyRow:hover, .architectureScc > button:hover, .architectureCyclePath:hover { background: var(--vscode-list-hoverBackground); }
+.architectureRankName { display: flex; flex-direction: column; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.architectureRankName small, .architectureDependencyRow small { overflow: hidden; color: var(--vscode-descriptionForeground); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.architectureRankValue { flex: 0 0 auto; color: var(--vscode-foreground); font-variant-numeric: tabular-nums; font-size: 11px; }
+.architectureShowMore { width: 100%; padding: 5px; border: 1px solid var(--vscode-panel-border); border-radius: 4px; background: transparent; color: var(--vscode-textLink-foreground); cursor: pointer; }
+.architectureMetricFacts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; font-size: 11px; }
+.architectureMetricFacts > strong { grid-column: 1/-1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.architectureMetricFacts > span { display: flex; justify-content: space-between; gap: 5px; color: var(--vscode-descriptionForeground); }
+.architectureMetricFacts b { color: var(--vscode-foreground); font-variant-numeric: tabular-nums; }
+.architectureMetricFacts[data-current-metric="fanIn"] [data-metric="fanIn"], .architectureMetricFacts[data-current-metric="fanOut"] [data-metric="fanOut"], .architectureMetricFacts[data-current-metric="instability"] [data-metric="instability"] { color: var(--vscode-foreground); font-weight: 700; }
+.architectureDependencyRow { display: block; }
+.architectureDependencyRow span, .architectureDependencyRow small { display: block; }
+.architectureExplorerHeading { display: flex; align-items: center; gap: 8px; }
+.architectureExplorerHeading button, .architectureExplorer li button, .architectureScc > button { border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 4px 6px; background: var(--vscode-input-background); color: var(--vscode-foreground); cursor: pointer; }
+.architectureExplorer ul, .architectureSelectedDetails ul, .architectureScc ul { margin: 6px 0; padding-left: 16px; }
+.architectureExplorer li { margin: 5px 0; font-size: 11px; }
+.architectureExplorer li span { display: block; overflow-wrap: anywhere; }
+.architectureExplorer li button { margin-top: 3px; color: var(--vscode-textLink-foreground); }
+.architectureScc { padding: 5px 0; }
+.architectureScc > button { width: 100%; text-align: left; }
+.architectureScc > button[aria-pressed="true"] { border-color: var(--vscode-focusBorder); }
+.architectureCyclePath { display: block; width: 100%; margin: 4px 0; padding: 5px; overflow-wrap: anywhere; border: 1px solid var(--vscode-panel-border); border-radius: 3px; background: transparent; color: var(--vscode-foreground); text-align: left; cursor: pointer; }
+.architectureCyclePath[aria-pressed="true"] { border-color: var(--vscode-focusBorder); }
 .inspector--bottom .inspectorPad > .architectureControls { flex: 0 0 clamp(280px, 24vw, 360px); overflow-y: auto; }

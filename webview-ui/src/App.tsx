@@ -2,6 +2,7 @@ import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
 import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
 import type { ArchitectureView } from "../../src/architecture/architectureView";
 import type { ArchitectureLegendSummary } from "../../src/architecture/architectureVisualization";
+import { architectureSelectionUnits } from "../../src/architecture/architectureVisualization";
 import { ArchitectureViewCache, effectiveArchitectureMetric, resolveArchitectureLevel, type ArchitectureMetric } from "../../src/architecture/architectureViewState";
 import { ArchitectureControls } from "./components/ArchitectureControls";
 import { mergeGraphPayload } from "../../src/shared/graphMerge";
@@ -28,6 +29,7 @@ import {
   isExtToWebviewMessage,
   type ExtToWebviewMessage,
   type CodeDiagnostic,
+  type GraphEdge,
   type GraphNode,
   type GraphPayload,
   type GraphTraceEvent,
@@ -1513,6 +1515,9 @@ export default function App() {
       () => buildArchitectureView(graph, workspaceRoot, architectureLevel, architecturePolicy))
     : null,
   [architectureMode, architectureBlocked, analysisLoading?.active, graph, workspaceRoot, architectureLevel, architecturePolicy, architectureViewCache]);
+  const architectureInspectorSelectedUnits = useMemo(() => architectureView && workspaceRoot
+    ? architectureSelectionUnits(architectureView, workspaceRoot, [...new Set([...(selectedNodeId ? [selectedNodeId] : []), ...selectedNodeIds])])
+    : new Set<string>(), [architectureView, workspaceRoot, selectedNodeId, selectedNodeIds]);
   const projectName = graphFilePath ? shortBaseName(graphFilePath) : "Select file";
   const exportBaseName =
     shortBaseName(graphFilePath ?? activeFile?.fileName ?? "cogic")
@@ -1939,6 +1944,23 @@ export default function App() {
       });
     }
   }, [postOpenLocation, showToast]);
+
+  const selectArchitectureUnit = useCallback((unit: string) => {
+    if (!graph || !workspaceRoot || !architectureView) return;
+    let nodeId: string | null = null;
+    if (architectureLevel === "symbol") nodeId = graph.nodes.some((node) => node.id === unit) ? unit : null;
+    else {
+      const separator = workspaceRoot.includes("\\") ? "\\" : "/";
+      const absolute = unit === "." ? workspaceRoot : `${workspaceRoot.replace(/[\\/]+$/, "")}${separator}${unit.replace(/[\\/]/g, separator)}`;
+      if (architectureLevel === "file") nodeId = graph.nodes.find((node) => node.kind === "file" && architectureView.nodeUnits.get(node.id) === unit)?.id ?? `file:${absolute}`;
+      else nodeId = `folder:${absolute}`;
+    }
+    if (nodeId) handleCanvasSelectNode(nodeId);
+  }, [graph, workspaceRoot, architectureView, architectureLevel, handleCanvasSelectNode]);
+  const openArchitectureSource = useCallback((edge: GraphEdge) => {
+    const node = graph?.nodes.find((item) => item.id === edge.source);
+    if (node) handleCanvasOpenNode(node);
+  }, [graph, handleCanvasOpenNode]);
 
   const handleGenerateFromActive = useCallback(() => {
     beginAnalysisLoading(
@@ -2672,7 +2694,7 @@ export default function App() {
         <Inspector
           architectureMode={architectureMode}
           onExitArchitecture={toggleArchitectureMode}
-          architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetricPreference} level={architectureLevel} viewMode={semanticViewMode} viewDescription={architectureViewDescription} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} summary={architectureSummary} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} />}
+          architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetricPreference} level={architectureLevel} viewMode={semanticViewMode} viewDescription={architectureViewDescription} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} summary={architectureSummary} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} graph={graph} root={workspaceRoot ?? undefined} selectedUnits={architectureInspectorSelectedUnits} onSelectUnit={selectArchitectureUnit} selectedAggregate={selectedAggregate} onBackFromEdge={clearAggregate} onOpenSource={openArchitectureSource} />}
           collapsed={!inspectorOpen}
           hostMode={hostState.currentHost}
           sidebarLocation={hostState.sidebarLocation}
