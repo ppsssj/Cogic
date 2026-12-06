@@ -2172,6 +2172,7 @@ export const CanvasPane = memo(function CanvasPane({
   architectureMetric = "fanIn",
   architecturePolicy = "default",
   architectureView = null,
+  architectureExplorerSelection = null,
   onArchitectureSummary,
   profileRequestId,
   hasData,
@@ -3394,7 +3395,7 @@ export const CanvasPane = memo(function CanvasPane({
     const visibleIds = new Set(nodes.map((node) => node.id));
     return architectureSelectedIds.filter((id) => graphIds.has(id) || visibleIds.has(id));
   }, [architectureSelectedIds, graph, nodes]);
-  const hasArchitectureSelection = validArchitectureSelectedIds.length > 0;
+  const hasArchitectureSelection = validArchitectureSelectedIds.length > 0 || Boolean(architectureExplorerSelection);
   const architectureSelectedUnits = useMemo(
     () => architectureActive && architectureView && workspaceRoot
       ? architectureSelectionUnits(architectureView, workspaceRoot, validArchitectureSelectedIds)
@@ -3407,9 +3408,16 @@ export const CanvasPane = memo(function CanvasPane({
   );
   const architectureEmphasis = useMemo(
     () => architectureActive && architectureView
-      ? architectureDependencyEmphasis(architectureView.report, architectureMetric, architectureSelectedUnits)
+      ? (() => {
+        const selected = new Set([...architectureSelectedUnits, ...(architectureExplorerSelection?.units ?? [])]);
+        const emphasis = architectureDependencyEmphasis(architectureView.report, architectureMetric, selected);
+        if (architectureExplorerSelection?.pathPairs.length) {
+          emphasis.pairs = new Map(architectureExplorerSelection.pathPairs.map(([source, target]) => [architecturePairKey(source, target), "cycle" as const]));
+        }
+        return emphasis;
+      })()
       : { units: new Set<string>(), pairs: new Map<string, ArchitecturePairRole>(), selectedSccs: new Set<number>() },
-    [architectureActive, architectureMetric, architectureSelectedUnits, architectureView],
+    [architectureActive, architectureExplorerSelection, architectureMetric, architectureSelectedUnits, architectureView],
   );
   const displayNodes = useMemo(() => {
     if (!architectureActive || !architectureView || !workspaceRoot) return focusedDisplayNodes;
@@ -3526,12 +3534,12 @@ export const CanvasPane = memo(function CanvasPane({
     const selections = new Map<string, AggregateSelection>();
     const result: DrawnEdge[] = [];
     if (!architectureActive || !architectureView || !graph || !workspaceRoot) {
-      return { edges: result, roles, selections, unrepresented: 0 };
+      return { edges: result, roles, selections, unrepresented: 0, visiblePairs: [] as string[] };
     }
     const targetRoles = hasArchitectureSelection
       ? architectureEmphasis.pairs
       : architectureOverviewEdgeRoles(architectureView.report, architectureMetric);
-    if (targetRoles.size === 0) return { edges: result, roles, selections, unrepresented: 0 };
+    if (targetRoles.size === 0) return { edges: result, roles, selections, unrepresented: 0, visiblePairs: [] as string[] };
     const level = architectureView.report.level;
     const eligibleIds = architectureRelationMemberIds(graph, workspaceRoot, level, POLICIES[architecturePolicy]);
     const allDisplayNodes = new Map(displayNodes.map((node) => [node.id, node]));
@@ -3623,12 +3631,12 @@ export const CanvasPane = memo(function CanvasPane({
       selections.set(id, { id, kind: "calls", kindLabel: "dependency", architecture: true, source: edge.source, target: edge.target, members: edge.members });
       representedPairs.add(pair);
     }
-    return { edges: result, roles, selections, unrepresented: [...targetRoles.keys()].filter((pair) => !representedPairs.has(pair)).length };
+    return { edges: result, roles, selections, unrepresented: [...targetRoles.keys()].filter((pair) => !representedPairs.has(pair)).length, visiblePairs: [...representedPairs] };
   }, [architectureActive, architectureEmphasis.pairs, architectureMetric, architecturePolicy, displayNodes, edgeFocusScope, graph, hasArchitectureSelection, visibleEdges, architectureView, workspaceRoot]);
   const currentArchitectureSummary = useMemo(() => architectureActive && architectureView
-    ? architectureLegendSummary(architectureView, architectureMetric, hasArchitectureSelection, architectureSelectedUnits.size, architectureEdgeModel.unrepresented, architectureEmphasis.selectedSccs.size)
+    ? { ...architectureLegendSummary(architectureView, architectureMetric, hasArchitectureSelection, architectureSelectedUnits.size, architectureEdgeModel.unrepresented, architectureEmphasis.selectedSccs.size), visiblePairs: architectureEdgeModel.visiblePairs }
     : null,
-  [architectureActive, architectureEdgeModel.unrepresented, architectureEmphasis.selectedSccs.size, architectureMetric, architectureSelectedUnits.size, architectureView, hasArchitectureSelection]);
+  [architectureActive, architectureEdgeModel.unrepresented, architectureEdgeModel.visiblePairs, architectureEmphasis.selectedSccs.size, architectureMetric, architectureSelectedUnits.size, architectureView, hasArchitectureSelection]);
   useEffect(() => { onArchitectureSummary?.(currentArchitectureSummary); }, [currentArchitectureSummary, onArchitectureSummary]);
   // P18-E: a drawn edge as the Inspector's relation selection (its members are the original relations), with the other
   // drawn edges between the same two ends. One builder for a line click, a badge click and the keyboard.
@@ -4095,6 +4103,7 @@ export const CanvasPane = memo(function CanvasPane({
             level: architectureView.report.level,
             hasSelection: hasArchitectureSelection,
             selectedUnits: [...architectureSelectedUnits].sort(),
+            selectedSccs: [...architectureEmphasis.selectedSccs].sort((a, b) => a - b),
             summary: currentArchitectureSummary,
             edges: architectureEdgeModel.edges.map((edge) => ({
               id: edge.id,
@@ -5421,6 +5430,7 @@ type Props = {
   architectureMetric?: ArchitectureMetric;
   architecturePolicy?: "default" | "value" | "type";
   architectureView?: ArchitectureView | null;
+  architectureExplorerSelection?: { units: string[]; pathPairs: Array<[string, string]> } | null;
   onArchitectureSummary?: (summary: ArchitectureLegendSummary | null) => void;
   profileRequestId: string | null;
   hasData: boolean;

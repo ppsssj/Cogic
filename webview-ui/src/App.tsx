@@ -2,7 +2,8 @@ import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
 import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
 import type { ArchitectureView } from "../../src/architecture/architectureView";
 import type { ArchitectureLegendSummary } from "../../src/architecture/architectureVisualization";
-import { architectureSelectionUnits } from "../../src/architecture/architectureVisualization";
+import { architectureSelectionUnits, architecturePairKey } from "../../src/architecture/architectureVisualization";
+import type { CyclePath } from "../../src/architecture/architectureCycles";
 import { ArchitectureViewCache, effectiveArchitectureMetric, resolveArchitectureLevel, type ArchitectureMetric } from "../../src/architecture/architectureViewState";
 import { ArchitectureControls } from "./components/ArchitectureControls";
 import { mergeGraphPayload } from "../../src/shared/graphMerge";
@@ -1484,6 +1485,7 @@ export default function App() {
   const [architectureSummary, setArchitectureSummary] = useState<ArchitectureLegendSummary | null>(null);
   const [architectureMetricPreference, setArchitectureMetricPreference] = useState<ArchitectureMetric>("fanIn");
   const [architecturePolicy, setArchitecturePolicy] = useState<ArchitecturePolicy>("default");
+  const [architectureCycleSelection, setArchitectureCycleSelection] = useState<{ sccId: number; path: CyclePath | null; sccUnits: string[] } | null>(null);
   const architectureBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
   const architectureViewCache = useState(() => new ArchitectureViewCache<GraphPayload, ArchitectureView>())[0];
   const lastArchitectureLevel = useRef<"symbol" | "file" | "folder">("symbol");
@@ -1518,6 +1520,30 @@ export default function App() {
   const architectureInspectorSelectedUnits = useMemo(() => architectureView && workspaceRoot
     ? architectureSelectionUnits(architectureView, workspaceRoot, [...new Set([...(selectedNodeId ? [selectedNodeId] : []), ...selectedNodeIds])])
     : new Set<string>(), [architectureView, workspaceRoot, selectedNodeId, selectedNodeIds]);
+  const architectureExplorerSelection = useMemo(() => {
+    if (!architectureCycleSelection || !architectureView) return null;
+    const scc = architectureView.report.sccs.find((candidate) => candidate.id === architectureCycleSelection.sccId);
+    if (!scc) return null;
+    const pathPairs: Array<[string, string]> = [];
+    const path = architectureCycleSelection.path?.units;
+    if (path) for (let index = 0; index + 1 < path.length; index++) pathPairs.push([path[index], path[index + 1]]);
+    return { units: scc.units, pathPairs };
+  }, [architectureCycleSelection, architectureView]);
+  const selectArchitectureCycle = useCallback((selection: { sccId: number; path: CyclePath | null } | null) => {
+    if (!selection || !architectureView) { setArchitectureCycleSelection(null); return; }
+    const scc = architectureView.report.sccs.find((candidate) => candidate.id === selection.sccId);
+    if (!scc) { setArchitectureCycleSelection(null); return; }
+    setArchitectureCycleSelection({ ...selection, sccUnits: [...scc.units].sort() });
+  }, [architectureView]);
+  useEffect(() => {
+    if (!architectureCycleSelection) return;
+    if (architectureMetric !== "cycles") { setArchitectureCycleSelection(null); return; }
+    const scc = architectureView?.report.sccs.find((candidate) => candidate.id === architectureCycleSelection.sccId);
+    const sameScc = scc && JSON.stringify([...scc.units].sort()) === JSON.stringify(architectureCycleSelection.sccUnits);
+    const pathValid = !architectureCycleSelection.path || architectureCycleSelection.path.units.slice(0, -1).every((source, index) =>
+      Boolean(scc?.units.includes(source) && scc.units.includes(architectureCycleSelection.path!.units[index + 1]) && architectureView?.report.edgeList.some(([from, to]) => from === source && to === architectureCycleSelection.path?.units[index + 1])));
+    if (!sameScc || !pathValid) setArchitectureCycleSelection(null);
+  }, [architectureCycleSelection, architectureMetric, architectureView]);
   const projectName = graphFilePath ? shortBaseName(graphFilePath) : "Select file";
   const exportBaseName =
     shortBaseName(graphFilePath ?? activeFile?.fileName ?? "cogic")
@@ -1848,6 +1874,7 @@ export default function App() {
 
   const handleCanvasSelectNode = useCallback(
     (nodeId: string, options?: { toggle?: boolean }) => {
+      setArchitectureCycleSelection(null);
       pushWebviewDebugEvent("canvas.selection.request", {
         nodeId,
         toggle: options?.toggle ?? false,
@@ -1912,6 +1939,7 @@ export default function App() {
   }, [clearSelectedNodes, requestEdgeFocus, selectedNodeIds.length]);
 
   const handleCanvasClearSelection = useCallback(() => {
+    setArchitectureCycleSelection(null);
     pushWebviewDebugEvent("canvas.selection.clear", {});
     clearSelectedNodes();
     setInspectorSelectionOrigin("graph");
@@ -1961,6 +1989,9 @@ export default function App() {
     const node = graph?.nodes.find((item) => item.id === edge.source);
     if (node) handleCanvasOpenNode(node);
   }, [graph, handleCanvasOpenNode]);
+  const selectArchitecturePair = useCallback((source: string, target: string) => {
+    edgeSelectorRef.current?.(`architecture:${architecturePairKey(source, target)}`);
+  }, []);
 
   const handleGenerateFromActive = useCallback(() => {
     beginAnalysisLoading(
@@ -2465,6 +2496,7 @@ export default function App() {
   const toggleArchitectureMode = useCallback(() => {
     const next = toggleArchitectureInspector(architectureMode, inspectorOpen);
     setArchitectureMode(next.active);
+    setArchitectureCycleSelection(null);
     setInspectorOpen(next.inspectorOpen);
   }, [architectureMode, inspectorOpen]);
 
@@ -2612,6 +2644,7 @@ export default function App() {
           architectureMetric={architectureMetric}
           architecturePolicy={architecturePolicy}
           architectureView={architectureView}
+          architectureExplorerSelection={architectureExplorerSelection}
           onArchitectureSummary={setArchitectureSummary}
           edgeSelectorRef={edgeSelectorRef}
           profileRequestId={profileRequestId}
@@ -2694,7 +2727,7 @@ export default function App() {
         <Inspector
           architectureMode={architectureMode}
           onExitArchitecture={toggleArchitectureMode}
-          architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetricPreference} level={architectureLevel} viewMode={semanticViewMode} viewDescription={architectureViewDescription} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} summary={architectureSummary} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} graph={graph} root={workspaceRoot ?? undefined} selectedUnits={architectureInspectorSelectedUnits} onSelectUnit={selectArchitectureUnit} selectedAggregate={selectedAggregate} onBackFromEdge={clearAggregate} onOpenSource={openArchitectureSource} />}
+          architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetricPreference} level={architectureLevel} viewMode={semanticViewMode} viewDescription={architectureViewDescription} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} summary={architectureSummary} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} graph={graph} root={workspaceRoot ?? undefined} selectedUnits={architectureInspectorSelectedUnits} onSelectUnit={selectArchitectureUnit} selectedAggregate={selectedAggregate} onBackFromEdge={clearAggregate} onOpenSource={openArchitectureSource} selectedCycle={architectureCycleSelection} onCycleSelect={selectArchitectureCycle} onSelectPair={selectArchitecturePair} />}
           collapsed={!inspectorOpen}
           hostMode={hostState.currentHost}
           sidebarLocation={hostState.sidebarLocation}

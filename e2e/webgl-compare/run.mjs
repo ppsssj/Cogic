@@ -4259,9 +4259,12 @@ async function verifyArchitecture(depthChange) {
   result.architecture = { screenshots: [], phases: [] };
   const check = async (name, action) => {
     try {
+      if (aborted) throw Object.assign(new Error("stopped by memory guard before this check"), { memoryGuard: true });
       result.checks[name] = { ok: true, evidence: await action() };
     } catch (error) {
-      result.checks[name] = { ok: false, error: String(error?.stack ?? error).slice(0, 900) };
+      result.checks[name] = aborted || error?.memoryGuard
+        ? { status: "NOT_TESTED", reason: "stopped by in-run memory guard", freeMiB: result.memoryGuard?.freeMiB ?? null }
+        : { ok: false, error: String(error?.stack ?? error).slice(0, 900) };
     }
     save();
     log(name, JSON.stringify(result.checks[name]).slice(0, 600));
@@ -4433,6 +4436,78 @@ async function verifyArchitecture(depthChange) {
     if (current.s.projection.architecture.summary.metricLabel !== "Fan-out") throw new Error("Metric selection did not persist across Policy change");
     const changed = before.edges.map((edge) => edge.id).join("|") !== out.s.projection.architecture.edges.map((edge) => edge.id).join("|");
     return { legend: true, canvasOverlay: false, metric: current.s.projection.architecture.metric, policy: current.s.projection.architecture.policy, policyEdges: value.s.projection.architecture.edges.length, metricChangedEdges: changed, screenshot: path.basename(rootShot) };
+  });
+
+  await check("T1/D: Metric ranking selects a Canvas unit and opens unit/dependency details", async () => {
+    const inspector = frame.locator(".architectureControls");
+    const rows = inspector.locator(".architectureRankRow");
+    if (!(await rows.count())) throw new Error("Architecture ranking is empty for this fixture");
+    const ranked = await rows.first().getAttribute("title");
+    await rows.first().click();
+    const selected = await waitFor("ranking selection", async () => {
+      const state = await snap();
+      return state.s?.selectedNodeIds?.length && state.s?.projection?.architecture?.selectedUnits?.length ? state : null;
+    });
+    if (await inspector.locator(".architectureSelectedDetails").count() !== 1) throw new Error("Selected unit detail section did not open");
+    const selectedUnit = selected.s.projection.architecture.selectedUnits[0];
+    if (!selectedUnit) throw new Error("Ranking click did not map to an Architecture unit");
+    const dependencyRows = await inspector.locator(".architectureDependencyRow").count();
+    const screenshot = await shot("p19de-ranking-selected-unit");
+    result.architecture.screenshots.push(screenshot);
+    await page.keyboard.press("Escape");
+    await waitFor("ranking selection clear", async () => {
+      const state = await raw();
+      return state?.selectedNodeIds?.length === 0 && !state?.projection?.architecture?.hasSelection ? state : null;
+    });
+    return { ranked, selectedUnit, dependencyRows, screenshot: path.basename(screenshot) };
+  });
+
+  await check("T2/D: Architecture edge opens original relation detail and returns to the previous Inspector", async () => {
+    await choose("symbol");
+    const edgeControl = (await controls()).find((control) => control.value.startsWith("edge:architecture:"));
+    if (!edgeControl) throw new Error("No keyboard-selectable Architecture dependency edge is visible");
+    await press(edgeControl.value);
+    const inspector = frame.locator(".architectureControls");
+    await inspector.locator('[aria-label="Dependency edge details"]').waitFor({ state: "visible", timeout: 10_000 });
+    const members = await inspector.locator('[aria-label="Dependency edge details"] li').allTextContents();
+    if (!members.length) throw new Error("Selected Architecture edge did not expose original relation members");
+    if (members.every((member) => !/calls|constructs|references|updates|dataflow/.test(member))) throw new Error(`Original relation kinds are missing: ${JSON.stringify(members)}`);
+    await inspector.locator(".architectureExplorerHeading button").click();
+    await inspector.locator('[aria-label="Dependency edge details"]').waitFor({ state: "detached", timeout: 5_000 });
+    return { edge: edgeControl.value, members: members.length, originalKinds: members.map((member) => member.split(/[ ·:]/)[0]) };
+  });
+
+  await check("T3/E: SCC selection, bounded real cycle path, Canvas path emphasis and edge details", async () => {
+    await page.keyboard.press("Escape");
+    await choose("file");
+    await frame.locator(".architectureMetricGrid button", { hasText: "Cycles" }).click();
+    const inspector = frame.locator(".architectureControls");
+    await waitFor("Cycles metric", async () => (await raw())?.projection?.architecture?.metric === "cycles");
+    const sccButtons = inspector.locator(".architectureScc > button");
+    if (!(await sccButtons.count())) throw new Error("Fixture has no multi-unit SCC to inspect");
+    await sccButtons.first().click();
+    const sccState = await waitFor("selected SCC", async () => {
+      const state = await snap();
+      return state.s?.projection?.architecture?.selectedSccs?.length ? state : null;
+    });
+    const paths = inspector.locator(".architectureCyclePath");
+    if (!(await paths.count())) throw new Error("Selected SCC has no actual directed cycle path in the report");
+    await paths.first().click();
+    const pathState = await waitFor("selected cycle path", async () => {
+      const state = await snap();
+      return state.s?.projection?.architecture?.edges?.length && state.s.projection.architecture.edges.every((edge) => edge.role === "cycle") ? state : null;
+    });
+    if (!rendererMatchesModel(pathState)) throw new Error("WebGL edges differ from selected Cycle Path model");
+    const displayedSegment = inspector.locator(".architectureCycle ol button:not([disabled])").first();
+    if (!(await displayedSegment.count())) throw new Error("Selected cycle has no currently displayed Canvas segment for relation detail navigation");
+    await displayedSegment.click();
+    await inspector.locator('[aria-label="Dependency edge details"]').waitFor({ state: "visible", timeout: 10_000 });
+    const segmentMembers = await inspector.locator('[aria-label="Dependency edge details"] li').count();
+    if (!segmentMembers) throw new Error("Cycle path segment did not open its original relation members");
+    await inspector.locator(".architectureExplorerHeading button").click();
+    const screenshot = await shot("p19de-selected-cycle-path");
+    result.architecture.screenshots.push(screenshot);
+    return { sccs: sccState.s.projection.architecture.selectedSccs, pathEdges: pathState.s.projection.architecture.edges.map((edge) => edge.unitPair), segmentMembers, segmentDetailReturnedToPath: await inspector.locator(".architectureCyclePath[aria-pressed='true']").count() === 1, screenshot: path.basename(screenshot) };
   });
 
   await check("T3: File heatmap is attached to an expanded group header", async () => {

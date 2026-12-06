@@ -44,4 +44,11 @@
 .architectureScc > button[aria-pressed="true"] { border-color: var(--vscode-focusBorder); }
 .architectureCyclePath { display: block; width: 100%; margin: 4px 0; padding: 5px; overflow-wrap: anywhere; border: 1px solid var(--vscode-panel-border); border-radius: 3px; background: transparent; color: var(--vscode-foreground); text-align: left; cursor: pointer; }
 .architectureCyclePath[aria-pressed="true"] { border-color: var(--vscode-focusBorder); }
+.architectureCycle { margin: 6px 0; padding: 5px; border-left: 2px solid var(--cg-architecture-cycle); }
+.architectureCycle ol { margin: 4px 0; padding-left: 18px; }
+.architectureCycle ol button { max-width: 100%; padding: 3px; border: 0; background: transparent; color: var(--vscode-textLink-foreground); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.architectureCycle ol button:disabled { color: var(--vscode-descriptionForeground); cursor: not-allowed; }
+.architectureCycleUnits { columns: 2; color: var(--vscode-foreground); font-size: 11px; overflow-wrap: anywhere; }
+.architectureSelfLoops { margin-top: 8px; color: var(--vscode-descriptionForeground); font-size: 11px; }
+.architectureSelfLoops ul { margin: 4px 0; padding-left: 16px; }
 .inspector--bottom .inspectorPad > .architectureControls { flex: 0 0 clamp(280px, 24vw, 360px); overflow-y: auto; }
