@@ -1,4 +1,5 @@
 import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
+import { resolveExternalDuplicates } from "../shared/semanticProjection";
 
 export type RepresentativeCallPath = { nodeIds: string[]; edgeIds: string[] };
 export type CallPathAnalysis = {
@@ -47,14 +48,21 @@ export function analyzeCallPaths(
   graphDepth: number,
   limits: CallPathLimits = {},
 ): CallPathAnalysisResult {
-  const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
-  const start = nodeById.get(startId), end = nodeById.get(endId);
+  // Match Canvas' proven external-symbol projection so calls from one analyzed file
+  // connect to the corresponding declaration node from another analyzed file.
+  // Relation IDs and original GraphPayload remain intact for Inspector details.
+  const resolved = resolveExternalDuplicates(graph);
+  const analysisGraph = resolved.graph ?? graph;
+  const analysisStartId = resolved.resolution.aliases.get(startId) ?? startId;
+  const analysisEndId = resolved.resolution.aliases.get(endId) ?? endId;
+  const nodeById = new Map(analysisGraph.nodes.map((node) => [node.id, node]));
+  const start = nodeById.get(analysisStartId), end = nodeById.get(analysisEndId);
   if (!start) return { ok: false, reason: "missing-start" };
   if (!end) return { ok: false, reason: "missing-end" };
   if (!isCallableEndpoint(start)) return { ok: false, reason: "unsupported-start" };
   if (!isCallableEndpoint(end)) return { ok: false, reason: "unsupported-end" };
 
-  const edges = graph.edges.filter((edge) =>
+  const edges = analysisGraph.edges.filter((edge) =>
     isCallPathEdge(edge) && !(edge.kind === "calls" && (edge.label === "jsx" || edge.jsx)) &&
     nodeById.has(edge.source) && nodeById.has(edge.target));
   const edgeOrder = (a: GraphEdge, b: GraphEdge) => compare(a.target, b.target) || compare(a.kind, b.kind) || compare(a.id, b.id);
@@ -76,10 +84,10 @@ export function analyzeCallPaths(
     }
     return reached;
   };
-  const forward = reachableFrom(startId, outgoing, (edge) => edge.target);
-  const backward = reachableFrom(endId, incoming, (edge) => edge.source);
+  const forward = reachableFrom(analysisStartId, outgoing, (edge) => edge.target);
+  const backward = reachableFrom(analysisEndId, incoming, (edge) => edge.source);
   const relevantNodeSet = new Set([...forward].filter((id) => backward.has(id)));
-  const reachable = relevantNodeSet.has(startId);
+  const reachable = relevantNodeSet.has(analysisStartId);
   const relevantNodes = [...relevantNodeSet].sort(compare);
   const relevantEdges = reachable ? edges.filter((edge) => relevantNodeSet.has(edge.source) && relevantNodeSet.has(edge.target)).sort((a, b) => compare(a.source, b.source) || edgeOrder(a, b)) : [];
   const relevantOutgoing = new Map<string, GraphEdge[]>(), relevantIncoming = new Map<string, GraphEdge[]>();
@@ -132,17 +140,17 @@ export function analyzeCallPaths(
   const representativePaths: RepresentativeCallPath[] = [];
   let searchSteps = 0, truncated = false;
   if (reachable) {
-    if (startId === endId) representativePaths.push({ nodeIds: [startId], edgeIds: [] });
+    if (analysisStartId === analysisEndId) representativePaths.push({ nodeIds: [analysisStartId], edgeIds: [] });
     else {
-      const pathNodes = [startId], pathEdges: string[] = [], onPath = new Set(pathNodes);
-      const stack: Array<{ id: string; index: number; next: GraphEdge[] }> = [{ id: startId, index: 0, next: pathOutgoing.get(startId) ?? [] }];
+      const pathNodes = [analysisStartId], pathEdges: string[] = [], onPath = new Set(pathNodes);
+      const stack: Array<{ id: string; index: number; next: GraphEdge[] }> = [{ id: analysisStartId, index: 0, next: pathOutgoing.get(analysisStartId) ?? [] }];
       while (stack.length) {
         const top = stack[stack.length - 1];
         if (top.index >= top.next.length) { stack.pop(); if (stack.length) { onPath.delete(pathNodes.pop()!); pathEdges.pop(); } continue; }
         const edge = top.next[top.index++]; searchSteps++;
         if (searchSteps > maxSearchSteps) { truncated = true; break; }
-        if (edge.target === endId) {
-          representativePaths.push({ nodeIds: [...pathNodes, endId], edgeIds: [...pathEdges, edge.id] });
+        if (edge.target === analysisEndId) {
+          representativePaths.push({ nodeIds: [...pathNodes, analysisEndId], edgeIds: [...pathEdges, edge.id] });
           if (representativePaths.length >= maxPaths) { truncated = stack.length > 1 || top.index < top.next.length; break; }
           continue;
         }
@@ -155,7 +163,7 @@ export function analyzeCallPaths(
   }
 
   return { ok: true, analysis: {
-    startId, endId, graphDepth: Math.max(0, Math.floor(graphDepth)), reachable,
+    startId: analysisStartId, endId: analysisEndId, graphDepth: Math.max(0, Math.floor(graphDepth)), reachable,
     nodeIds: relevantNodes, edges: relevantEdges, edgeIds: relevantEdges.map((edge) => edge.id),
     branchNodeIds, mergeNodeIds, cyclicComponents, representativePaths, truncated, searchSteps,
   } };

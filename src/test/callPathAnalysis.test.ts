@@ -88,6 +88,35 @@ suite("Static directed call-path analysis", () => {
     assert.deepStrictEqual(result.ok && result.analysis.edgeIds, []);
   });
 
+  test("connects proven external duplicates across analyzed files and preserves original edge IDs", () => {
+    const declaration = {
+      ...node("function:/ws/b.ts:20"),
+      file: "/ws/b.ts",
+      range: { start: { line: 3, character: 0 }, end: { line: 5, character: 1 } },
+    };
+    const external = {
+      ...node("external:/ws/b.ts:20", "external"),
+      file: "/ws/b.ts",
+      range: declaration.range,
+    };
+    const start = { ...node("function:/ws/a.ts:0"), file: "/ws/a.ts" };
+    const end = { ...node("function:/ws/c.ts:0"), file: "/ws/c.ts" };
+    const payload = graph([start, external, declaration, end], [
+      edge("call-external", start.id, external.id),
+      edge("call-next", declaration.id, end.id),
+    ]);
+
+    const result = analyzeCallPaths(payload, start.id, end.id, 3);
+    assert.strictEqual(result.ok && result.analysis.reachable, true);
+    assert.deepStrictEqual(result.ok && result.analysis.edgeIds, ["call-external", "call-next"]);
+    assert.deepStrictEqual(result.ok && result.analysis.representativePaths, [{ nodeIds: [start.id, declaration.id, end.id], edgeIds: ["call-external", "call-next"] }]);
+    assert.strictEqual(payload.edges[0].target, external.id, "analysis must not mutate the original GraphPayload");
+
+    const aliasEndpoint = analyzeCallPaths(payload, external.id, end.id, 3);
+    assert.strictEqual(aliasEndpoint.ok && aliasEndpoint.analysis.reachable, true);
+    assert.strictEqual(aliasEndpoint.ok && aliasEndpoint.analysis.startId, declaration.id);
+  });
+
   test("handles empty and disconnected graphs without throwing", () => {
     assert.deepStrictEqual(analyzeCallPaths(graph([], []), "a", "b", 0), { ok: false, reason: "missing-start" });
     const result = analyze(graph([node("a"), node("b"), node("c")], [edge("bc", "b", "c")]), "a", "c", 0);
