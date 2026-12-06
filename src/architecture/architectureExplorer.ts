@@ -9,6 +9,7 @@ export type DependencyDetail = {
   /** Canvas member edges are an incomplete explanation when fileValueUses contributed to this pair. */
   fileValueUseCount: number; canvasMemberCount: number;
 };
+const compareUnitIds = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 const unitValue = (metric: ArchitectureMetric, unit: UnitMetrics): number | null => metric === "fanIn" ? unit.fanIn : metric === "fanOut" ? unit.fanOut : metric === "instability" ? unit.instability : null;
 
@@ -21,7 +22,7 @@ export function buildMetricRanking(report: LevelReport, nodes: readonly GraphNod
   }).sort((a, b) => {
     if (a.value === null && b.value !== null) {return 1;}
     if (b.value === null && a.value !== null) {return -1;}
-    return (b.value ?? 0) - (a.value ?? 0) || a.unit.localeCompare(b.unit);
+    return (b.value ?? 0) - (a.value ?? 0) || compareUnitIds(a.unit, b.unit);
   });
   return { rows: rows.slice(0, Math.max(0, limit)), total: rows.length };
 }

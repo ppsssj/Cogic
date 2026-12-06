@@ -27,6 +27,7 @@ type Props = {
 const metrics = [["fanIn", "Fan-in"], ["fanOut", "Fan-out"], ["cycles", "Cycles"], ["instability", "Instability"]] as const;
 const policies = [["default", "All"], ["value", "Value"], ["type", "Type"]] as const;
 const short = (value: string) => value.replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? value;
+const compareUnitIds = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 export function ArchitectureControls(props: Props) {
   const { metric, onMetric, level, viewMode, viewDescription, policy, onPolicy, view, summary, loading, paused, hasGraph, hasRoot, depth, rootLabel, graph, root, selectedUnits, onSelectUnit, selectedAggregate, onBackFromEdge, onOpenSource } = props;
@@ -134,7 +135,7 @@ export function ArchitectureControls(props: Props) {
 
 function CycleExplorer({ view, graph, root, policy, summary, selectedCycle, onCycleSelect, onSelectPair }: Pick<Props, "view" | "graph" | "root" | "policy" | "summary" | "selectedCycle" | "onCycleSelect" | "onSelectPair">) {
   if (!view) return <section className="architectureSection"><p>Cycle results unavailable.</p></section>;
-  const sccs = [...view.report.sccs].sort((a, b) => a.units.length - b.units.length || a.units[0].localeCompare(b.units[0]));
+  const sccs = [...view.report.sccs].sort((a, b) => a.units.length - b.units.length || compareUnitIds(a.units[0], b.units[0]));
   const details = graph && root ? buildDependencyDetails(graph, root, view.report, POLICIES[policy]) : [];
   const detailByPair = new Map(details.map((item) => [JSON.stringify([item.source, item.target]), item]));
   const selfLoops = view.report.metrics.filter((unit) => unit.selfLoops > 0).sort((a, b) => a.unit.localeCompare(b.unit));

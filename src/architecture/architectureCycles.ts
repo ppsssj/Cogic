@@ -2,6 +2,7 @@ import type { LevelReport } from "./architectureMetrics";
 
 export type CyclePath = { units: string[]; totalPairs: number };
 export type CycleSearchResult = { paths: CyclePath[]; truncated: boolean; expansions: number };
+const compareUnitIds = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 /**
  * Deterministic bounded sampling of directed simple cycles inside an existing SCC.
@@ -18,16 +19,16 @@ export function extractArchitectureCycles(report: LevelReport, sccId: number, op
     if (!next.includes(target)) {next.push(target);}
     adjacency.set(source, next);
   }
-  for (const next of adjacency.values()) {next.sort((a, b) => a.localeCompare(b));}
+  for (const next of adjacency.values()) {next.sort(compareUnitIds);}
   const canonical = (cycle: string[]) => {
     const open = cycle.slice(0, -1);
     const rotations = open.map((_, index) => [...open.slice(index), ...open.slice(0, index)].join("\u001f"));
-    rotations.sort((a, b) => a.localeCompare(b));
+    rotations.sort(compareUnitIds);
     return rotations[0] ?? "";
   };
   const found = new Map<string, string[]>();
   let expansions = 0, truncated = false;
-  for (const start of [...scc.units].sort((a, b) => a.localeCompare(b))) {
+  for (const start of [...scc.units].sort(compareUnitIds)) {
     const path = [start], inPath = new Set(path);
     const visit = (current: string): void => {
       for (const target of adjacency.get(current) ?? []) {
@@ -44,6 +45,6 @@ export function extractArchitectureCycles(report: LevelReport, sccId: number, op
     visit(start);
     if (truncated) {break;}
   }
-  const paths = [...found.values()].sort((a, b) => a.join("\u001f").localeCompare(b.join("\u001f"))).map((units) => ({ units, totalPairs: units.length - 1 }));
+  const paths = [...found.values()].sort((a, b) => compareUnitIds(a.join("\u001f"), b.join("\u001f"))).map((units) => ({ units, totalPairs: units.length - 1 }));
   return { paths, truncated, expansions };
 }
