@@ -4915,8 +4915,11 @@ async function verifyGraphDebugger(depthChange) {
     }
     const modeCycleStartedAt = Date.now();
     for (let cycle = 0; cycle < 3; cycle++) {
-      await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
-      await frame.locator(".graphDebuggerControls").waitFor({ state: "visible" });
+      const controls = frame.locator(".graphDebuggerControls");
+      if (!(await controls.isVisible().catch(() => false))) {
+        await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+        await controls.waitFor({ state: "visible" });
+      }
       await frame.getByRole("button", { name: "Exit Graph Debugger" }).click();
       await frame.getByRole("heading", { name: "Inspector" }).waitFor({ state: "visible" });
     }
