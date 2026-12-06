@@ -4788,6 +4788,11 @@ async function verifyGraphDebugger(depthChange) {
     const pathCount = await inspector.locator(".graphDebuggerPath").count();
     const pathLabel = (await inspector.locator(".graphDebuggerPathText").first().innerText()).replace(/\s+/g, " ");
     if (!pathLabel.includes("entry") || !pathLabel.includes("finish")) throw new Error(`representative path endpoints are wrong: ${pathLabel}`);
+    // React Flow only materializes nodes in/near the viewport. Exploring paths can leave
+    // one endpoint offscreen, so select the representative path first to request its
+    // dependency-aware camera focus before asserting visible endpoint markers.
+    await inspector.locator(".graphDebuggerPathSelect").first().click();
+    await sleep(600);
     await waitFor("START/END visual markers", async () => {
       const current = await nodes();
       const marked = (node, marker) => node?.states?.includes(`cgGraphDebugger--${marker}`) || node?.label === marker.toUpperCase();
