@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { analyzeCallPaths } from "../graphDebugger/callPathAnalysis";
+import { analyzeCallPaths, retainCallPathEndpoints } from "../graphDebugger/callPathAnalysis";
 import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
 
 const node = (id: string, kind: GraphNode["kind"] = "function"): GraphNode => ({ id, kind, name: id, file: "fixture.ts", range: { start: { line: 1, character: 0 }, end: { line: 1, character: 1 } } });
@@ -71,6 +71,28 @@ suite("Static directed call-path analysis", () => {
     assert.deepStrictEqual(analyzeCallPaths(payload, "file", "b", 1), { ok: false, reason: "unsupported-start" });
     assert.deepStrictEqual(analyzeCallPaths(payload, "a", "file", 1), { ok: false, reason: "unsupported-end" });
     assert.deepStrictEqual(analyze(payload, "a", "b")?.edgeIds, ["ab"]);
+  });
+
+  test("retains endpoint IDs still present after graph refresh and drops removed IDs", () => {
+    const payload = graph([node("kept")], []);
+    assert.deepStrictEqual(retainCallPathEndpoints(payload, "kept", "removed"), { startId: "kept", endId: null });
+    assert.deepStrictEqual(retainCallPathEndpoints(graph([], []), "removed", "also-removed"), { startId: null, endId: null });
+  });
+
+  test("does not conflate same-named methods from different classes", () => {
+    const payload = graph([node("class-one.method"), node("class-two.method"), node("end")], [
+      edge("class-two-to-end", "class-two.method", "end"),
+    ]);
+    const result = analyzeCallPaths(payload, "class-one.method", "end", 2);
+    assert.strictEqual(result.ok && result.analysis.reachable, false);
+    assert.deepStrictEqual(result.ok && result.analysis.edgeIds, []);
+  });
+
+  test("handles empty and disconnected graphs without throwing", () => {
+    assert.deepStrictEqual(analyzeCallPaths(graph([], []), "a", "b", 0), { ok: false, reason: "missing-start" });
+    const result = analyze(graph([node("a"), node("b"), node("c")], [edge("bc", "b", "c")]), "a", "c", 0);
+    assert.strictEqual(result?.reachable, false);
+    assert.deepStrictEqual(result?.nodeIds, []);
   });
 
   test("is deterministic and reports bounded representative path search", () => {

@@ -1,5 +1,5 @@
 import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
-import { analyzeCallPaths, type CallPathAnalysis } from "../../src/graphDebugger/callPathAnalysis";
+import { analyzeCallPaths, retainCallPathEndpoints, type CallPathAnalysis } from "../../src/graphDebugger/callPathAnalysis";
 import { buildCallPathVisualState, type CallPathVisualState } from "../../src/graphDebugger/callPathVisualization";
 import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
 import type { ArchitectureView } from "../../src/architecture/architectureView";
@@ -1497,6 +1497,26 @@ export default function App() {
   const [graphDebuggerDisplayedEdgeIds, setGraphDebuggerDisplayedEdgeIds] = useState<string[]>([]);
   const graphDebuggerBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
   useEffect(() => { if (graphDebuggerBlocked && graphDebuggerMode) setGraphDebuggerMode(false); }, [graphDebuggerBlocked, graphDebuggerMode]);
+  const graphDebuggerPayloadRef = useRef<GraphPayload | null>(graph);
+  useEffect(() => {
+    if (!graph) {
+      setGraphDebuggerGraphAtRun(null);
+      setGraphDebuggerPathIndex(null);
+      setGraphDebuggerRelationIds([]);
+      setGraphDebuggerFocusRequest(null);
+      setGraphDebuggerDisplayedEdgeIds([]);
+      return;
+    }
+    if (graphDebuggerPayloadRef.current === graph) return;
+    graphDebuggerPayloadRef.current = graph;
+    setGraphDebuggerStartId((current) => retainCallPathEndpoints(graph, current, null).startId);
+    setGraphDebuggerEndId((current) => retainCallPathEndpoints(graph, null, current).endId);
+    setGraphDebuggerGraphAtRun(null);
+    setGraphDebuggerPathIndex(null);
+    setGraphDebuggerRelationIds([]);
+    setGraphDebuggerFocusRequest(null);
+    setGraphDebuggerDisplayedEdgeIds([]);
+  }, [graph]);
   const graphDebuggerHasRun = Boolean(graph && graphDebuggerGraphAtRun === graph);
   const graphDebuggerAnalysis: CallPathAnalysis | null = useMemo(() => {
     if (!graphDebuggerMode || !graphDebuggerHasRun || !graph || !graphDebuggerStartId || !graphDebuggerEndId) return null;
@@ -1864,7 +1884,7 @@ export default function App() {
   const finishTraceMode = exitTraceMode;
   const toggleTraceMode = useCallback(() => {
     if (traceModeRef.current) exitTraceMode();
-    else enterTraceMode();
+    else { setGraphDebuggerMode(false); enterTraceMode(); }
   }, [enterTraceMode, exitTraceMode]);
 
   const expandExternalFile = useCallback((filePath: string) => {

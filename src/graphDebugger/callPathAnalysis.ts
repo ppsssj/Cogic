@@ -23,6 +23,15 @@ export type CallPathAnalysisResult =
 
 export type CallPathLimits = { maxRepresentativePaths?: number; maxPathLength?: number; maxSearchSteps?: number };
 
+/** Keep endpoint IDs only while they still exist in the current payload. */
+export function retainCallPathEndpoints(graph: GraphPayload, startId: string | null, endId: string | null) {
+  const nodeIds = new Set(graph.nodes.map((node) => node.id));
+  return {
+    startId: startId && nodeIds.has(startId) ? startId : null,
+    endId: endId && nodeIds.has(endId) ? endId : null,
+  };
+}
+
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const isCallableEndpoint = (node: GraphNode) => node.kind !== "file" && node.kind !== "interface";
 const isCallPathEdge = (edge: GraphEdge) => edge.kind === "calls" || edge.kind === "constructs";
