@@ -1165,11 +1165,12 @@ function architectureVisualClass(visual: ArchitectureNodeVisual | null, emphasis
 
 function architectureValueLabel(metric: ArchitectureMetric, visual: ArchitectureNodeVisual | null): string | undefined {
   if (!visual) return undefined;
-  if (metric === "cycles") return visual.state === "cycle" ? `SCC ${Number(visual.groupId ?? 0) + 1}` : visual.state === "self-loop" ? "loop" : visual.state === "null" ? "no cycle" : "n/a";
-  if (visual.state === "null" || visual.state === "unmapped" || visual.value === null) return "n/a";
-  if (metric === "fanIn") return `in ${visual.value}`;
-  if (metric === "fanOut") return `out ${visual.value}`;
-  return visual.value.toFixed(2);
+  const suffix = visual.coverage === "unknown" ? "?" : visual.coverage === "referenced-only" ? "*" : "";
+  if (metric === "cycles") return `${visual.state === "cycle" ? `SCC ${Number(visual.groupId ?? 0) + 1}` : visual.state === "self-loop" ? "loop" : visual.state === "null" ? "no cycle" : "n/a"}${suffix}`;
+  if (visual.state === "null" || visual.state === "unmapped" || visual.value === null) return `n/a${suffix}`;
+  if (metric === "fanIn") return `in ${visual.value}${suffix}`;
+  if (metric === "fanOut") return `out ${visual.value}${suffix}`;
+  return `${visual.value.toFixed(2)}${suffix}`;
 }
 
 /**
@@ -3677,7 +3678,7 @@ export const CanvasPane = memo(function CanvasPane({
           if (!architectureActive) return baseEdges;
           return baseEdges.map((edge) => {
             const role = architectureEdgeModel.roles.get(edge.id);
-            const preserveExisting = Boolean(edge.className?.includes("cgFocus--explicit") || edge.className?.includes("cgFocus--related") || edge.id === previewEdgeId || edge.id === selectedAggregate?.id);
+            const preserveExisting = Boolean(edge.className?.includes("cgFocus--explicit") || edge.className?.includes("cgFocus--related") || edge.className?.includes("cgFocus--context") || edge.id === previewEdgeId || edge.id === selectedAggregate?.id);
             if (role && !preserveExisting) {
               return {
                 ...edge,
@@ -5095,7 +5096,7 @@ export const CanvasPane = memo(function CanvasPane({
             return <aside className="architectureLegend" aria-label="Architecture visualization legend">
               <div className="architectureLegendRow"><strong>{label}</strong><span>{architectureView.report.level[0].toUpperCase() + architectureView.report.level.slice(1)} units</span></div>
               {architectureMetric === "cycles" ? <div className="architectureLegendNote">Distinct SCC labels identify separate cycles; loop marks a self-reference.</div> : <><div className="architectureLegendSwatch" /><div className="architectureLegendRow"><span>{scale.min}</span><span>{architectureMetric === "instability" ? "1" : scale.max}</span></div><div className="architectureLegendNote">{scale.note}</div></>}
-              <div className="architectureLegendNote">n/a means unavailable or unmapped. {coverage}; {architectureView.report.scope.description}.</div>
+              <div className="architectureLegendNote">n/a means unavailable or unmapped; ? means unknown coverage; * means referenced-only. {coverage}; {architectureView.report.scope.description}.</div>
               {hasArchitectureSelection ? <>
                 <div className="architectureLegendNote">{selectedCount ? `Dependency emphasis for ${selectedCount} resolved unit${selectedCount === 1 ? "" : "s"}.` : "Selected visual target has no single matching Architecture unit."}{architectureEdgeModel.unrepresented ? ` ${architectureEdgeModel.unrepresented} dependency pair(s) have no matching visible Canvas edge.` : ""}</div>
                 {architectureMetric === "fanIn" ? <div className="architectureLegendDirection"><i className="architectureLegendKey architectureLegendKey--incoming" />External → selected</div> : null}
