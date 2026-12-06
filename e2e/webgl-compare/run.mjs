@@ -4851,6 +4851,9 @@ async function verifyLayout(depthChange) {
 
   await check("5. drift: 10 level round trips and 10 group toggles return the exact layout and anchor", async () => {
     await choose("symbol");
+    await press(`node:${selected}`);
+    await waitFor("original selection before measuring", async () => (await raw())?.selectedNodeId === selected);
+    await settle();
     const a = await snap();
     const repA = rectOf(a.g, selected) ?? nodeRect(a.g, a.s.projection.selectedRepresentative?.projected?.visibleId);
     const collapseStates = (state) => state.s.groups.map(({ id, collapsed }) => [id, collapsed]).sort((x, y) => x[0].localeCompare(y[0]));
@@ -4875,6 +4878,9 @@ async function verifyLayout(depthChange) {
         togglesAppliedByUi++;
       }
     }
+    await press(`node:${selected}`);
+    await waitFor("original selection after toggles", async () => (await raw())?.selectedNodeId === selected);
+    await settle();
     const b = await snap();
     const repB = rectOf(b.g, selected) ?? nodeRect(b.g, b.s.projection.selectedRepresentative?.projected?.visibleId);
     const same = JSON.stringify(a.L.positions) === JSON.stringify(b.L.positions);
