@@ -4780,7 +4780,8 @@ async function verifyGraphDebugger(depthChange) {
       const switchedPathLabel = (await inspector.locator(".graphDebuggerPathText").first().innerText()).replace(/\s+/g, " ");
       if (paths !== pathCount || switchedPathLabel !== pathLabel) throw new Error(`${renderer} renderer changed the static path model: ${paths} paths, ${switchedPathLabel}`);
       const callEdges = renderer === "reactflow"
-        ? await exp(() => document.querySelectorAll(".react-flow__edge.cgGraphDebuggerEdge--call").length)
+        ? await exp(() => [...document.querySelectorAll(".react-flow__edge path.react-flow__edge-path")]
+          .filter((edge) => getComputedStyle(edge).stroke === "rgb(77, 163, 255)").length)
         : null;
       if (renderer === "reactflow" && callEdges === 0) throw new Error("React Flow renderer did not apply call-edge emphasis");
       rendererParity.push({ renderer, ...state, paths, pathLabel: switchedPathLabel, emphasizedCallEdges: callEdges });
