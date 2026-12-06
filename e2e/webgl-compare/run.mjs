@@ -4855,14 +4855,15 @@ async function verifyGraphDebugger(depthChange) {
       // function as End; at File LOD that function is correctly absent from the canvas.
       const box = await paneBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      for (let i = 0; i < 24; i++) {
-        const semantic = (await canvasState()).semanticZoom;
-        const applied = semantic?.applied;
+      const order = ["folder", "file", "symbol", "detail"];
+      for (let i = 0; i < 70; i++) {
+        const applied = (await canvasState()).semanticZoom?.applied ?? "symbol";
         if (applied === "symbol") break;
-        // Use small steps and correct either way; a single large wheel sequence can
-        // cross Symbol and settle at Detail before the LOD status is published.
-        await page.mouse.wheel(0, applied === "detail" ? 40 : -40);
-        await sleep(180);
+        // Follow the existing harness's measured Auto-LOD reach policy and correct
+        // direction after each published LOD transition.
+        const zoomIn = order.indexOf("symbol") > order.indexOf(applied);
+        await page.mouse.wheel(0, zoomIn ? -120 : 120);
+        await sleep(250);
       }
       await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.applied === "symbol", { timeout: 10_000 });
     }
