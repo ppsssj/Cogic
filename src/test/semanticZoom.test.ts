@@ -224,4 +224,64 @@ suite("P17-A/D semantic zoom controller", () => {
     sz.setEnabled(false);
     assert.strictEqual(sz.applied, null, "disabled always shows the existing representation");
   });
+
+  test("Alt wheel holds Auto LOD through key release and resumes only on a real ordinary wheel zoom", () => {
+    const sz = createSemanticZoom();
+    sz.setEnabled(true);
+    sz.attach("webgl", 1);
+    sz.noteWheelInput("webgl", true);
+    sz.updateZoom("webgl", 0.15);
+    assert.strictEqual(sz.applied, "symbol");
+    assert.strictEqual(sz.state.geometricLodHeld, true);
+    sz.setGeometricZoomActive(false); // Alt/Option keyup ends the indicator, not the hold.
+    sz.updateZoom("webgl", 1.8); // unrelated camera synchronization remains held.
+    assert.strictEqual(sz.applied, "symbol");
+    sz.noteWheelInput("webgl", false);
+    sz.updateZoom("webgl", 0.3);
+    assert.strictEqual(sz.state.geometricLodHeld, false);
+    assert.strictEqual(sz.applied, "file");
+  });
+
+  test("Selection Lock and geometric hold are independent and Auto resumes after both clear", () => {
+    const sz = createSemanticZoom();
+    sz.setEnabled(true);
+    sz.attach("reactflow", 1);
+    sz.setSelectionLocked(true);
+    sz.noteWheelInput("reactflow", true);
+    sz.updateZoom("reactflow", 0.15);
+    assert.strictEqual(sz.applied, "symbol");
+    sz.setGeometricZoomActive(false);
+    sz.noteWheelInput("reactflow", false);
+    sz.updateZoom("reactflow", 0.3);
+    assert.strictEqual(sz.state.geometricLodHeld, false);
+    assert.strictEqual(sz.state.selectionLodHeld, true);
+    assert.strictEqual(sz.applied, "symbol");
+    sz.setSelectionLocked(false);
+    assert.strictEqual(sz.applied, "file");
+  });
+
+  test("manual View and explicit graph reset do not leave stale geometric locks", () => {
+    const sz = createSemanticZoom();
+    sz.setEnabled(true);
+    sz.attach("webgl", 1);
+    sz.noteWheelInput("webgl", true);
+    sz.updateZoom("webgl", 0.15);
+    sz.setMode("folder");
+    assert.strictEqual(sz.applied, "folder");
+    sz.setMode("auto");
+    assert.strictEqual(sz.state.geometricLodHeld, false);
+    assert.strictEqual(sz.applied, "folder");
+  });
+
+  test("disabling Semantic Zoom clears geometric hold and re-enabling uses the current camera zoom", () => {
+    const sz = createSemanticZoom();
+    sz.setEnabled(true);
+    sz.attach("webgl", 1);
+    sz.noteWheelInput("webgl", true);
+    sz.updateZoom("webgl", 0.15);
+    sz.setEnabled(false);
+    assert.strictEqual(sz.state.geometricLodHeld, false);
+    sz.setEnabled(true);
+    assert.strictEqual(sz.applied, "folder");
+  });
 });

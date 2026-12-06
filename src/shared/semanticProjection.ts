@@ -493,6 +493,17 @@ export function folderLevelCollapsedFolders(
 
 export type GroupSets = { files: ReadonlySet<string>; folders: ReadonlySet<string> };
 
+/** A group state the user explicitly set; the default layout's initial collapse is kept separate. */
+export type ExplicitGroupState = { path: string; collapsed: boolean };
+
+export function recordExplicitGroupState(states: readonly ExplicitGroupState[], path: string, collapsed: boolean): ExplicitGroupState[] {
+  return [...states.filter((state) => state.path !== path), { path, collapsed }];
+}
+
+export function explicitCollapsedPaths(states: readonly ExplicitGroupState[]): Set<string> {
+  return new Set(states.filter((state) => state.collapsed).map((state) => state.path));
+}
+
 /**
  * The collapsed file and folder sets a level draws. Always the user's state plus what the level aggregates, never
  * less: a group the user collapsed is never drawn open by a level. Symbol, Detail and no level return the user's

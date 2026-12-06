@@ -79,6 +79,9 @@
 }
 
 .viewOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   height: 20px;
   padding: 0 9px;
   border: 0;

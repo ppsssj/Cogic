@@ -2065,6 +2065,8 @@ export class GraphScene {
 
   private onWheel = (e: WheelEvent) => {
     e.preventDefault();
+    const wheelToken = this.semanticZoom?.noteWheelInput("webgl", e.altKey);
+    if (wheelToken !== undefined) requestAnimationFrame(() => this.semanticZoom?.clearPendingWheel(wheelToken));
     const wr = this.canvas.getBoundingClientRect();
     this.pointer = { x: e.clientX - wr.left, y: e.clientY - wr.top };
     const factor = e.ctrlKey && navigator.platform.toUpperCase().includes("MAC") ? 10 : 1;

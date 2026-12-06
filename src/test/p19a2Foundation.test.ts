@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { analyzeWithWorkspace } from "../analyzer/analyze";
-import { mergeGraphPayload } from "../analyzer/depth";
+import { mergeGraphPayload, pruneGraphToFile } from "../analyzer/depth";
 import { resolveExternalDuplicates } from "../shared/semanticProjection";
 import { analyzeLevel, POLICIES } from "../architecture/architectureMetrics";
 
@@ -54,5 +54,11 @@ suite("P19-A2 analysis foundations", function () {
     const merged = mergeGraphPayload({ nodes: [], edges: [{ ...edge, referenceContexts: ["type"] }], fileValueUses: [use] }, { nodes: [], edges: [{ ...edge, referenceContexts: ["value"] }], fileValueUses: [use] })!;
     assert.deepStrictEqual(merged.edges[0].referenceContexts, ["type", "value"]);
     assert.deepStrictEqual(merged.fileValueUses, [use]);
+  });
+  test("single-file pruning excludes file uses outside its scope", () => {
+    const use = { source: "/ws/a.ts", target: "/ws/b.ts" };
+    const graph = { nodes: [], edges: [], fileValueUses: [use] };
+    assert.strictEqual(pruneGraphToFile(graph, "/ws/a.ts").fileValueUses, undefined);
+    assert.deepStrictEqual(mergeGraphPayload(graph, graph)?.fileValueUses, [use]);
   });
 });

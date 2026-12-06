@@ -1,3 +1,4 @@
+import { mergeGraphPayload } from "../shared/graphMerge";
 import { analyzeWithWorkspace, createAnalysisSession } from "./analyze";
 import type { GraphPayload, GraphTraceEvent, TraceScope } from "../shared/protocol";
 
@@ -41,36 +42,7 @@ export function guessLanguageId(filePath: string): string {
   return "typescript";
 }
 
-export function mergeGraphPayload(
-  prev: GraphPayload | undefined,
-  next: GraphPayload | undefined,
-) {
-  if (!next) {return prev;}
-  if (!prev) {return next;}
-
-  const nodeById = new Map(
-    prev.nodes.map((node) => [String((node as { id: string }).id), node]),
-  );
-  for (const node of next.nodes) {
-    nodeById.set(String((node as { id: string }).id), node);
-  }
-
-  const edgeById = new Map(
-    prev.edges.map((edge) => [String((edge as { id: string }).id), edge]),
-  );
-  for (const edge of next.edges) {
-    const previous = edgeById.get(edge.id);
-    const contexts = new Set([...(previous?.referenceContexts ?? []), ...(edge.referenceContexts ?? [])]);
-    edgeById.set(edge.id, contexts.size ? { ...edge, referenceContexts: [...contexts].sort() } : edge);
-  }
-
-  const uses = new Map([...(prev.fileValueUses ?? []), ...(next.fileValueUses ?? [])].map((use) => [JSON.stringify([use.source, use.target]), use]));
-  return {
-    nodes: [...nodeById.values()],
-    edges: [...edgeById.values()],
-    ...(uses.size ? { fileValueUses: [...uses.values()] } : {}),
-  };
-}
+export { mergeGraphPayload } from "../shared/graphMerge";
 
 function getTraceEventKey(event: GraphTraceEvent) {
   return event.type === "node" ? `node:${event.node.id}` : `edge:${event.edge.id}`;
@@ -108,9 +80,12 @@ export function pruneGraphToFile(graph: GraphPayload, filePath: string) {
     (edge) => keptNodeIds.has(edge.source) && keptNodeIds.has(edge.target),
   );
 
+  // Single-file trace must not carry dependencies to pruned files.
+  const fileValueUses = graph.fileValueUses?.filter((use) => normalizeComparablePath(use.source) === comparableFilePath && normalizeComparablePath(use.target) === comparableFilePath);
   return {
     nodes: keptNodes,
     edges: keptEdges,
+    ...(fileValueUses?.length ? { fileValueUses } : {}),
   };
 }
 

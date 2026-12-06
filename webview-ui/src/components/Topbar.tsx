@@ -1,4 +1,5 @@
 import {
+  Activity,
   Check,
   ChevronDown,
   Download,
@@ -21,6 +22,9 @@ type WorkspaceFileItem = {
 type TraceScope = "single-file" | "current-depth";
 
 type Props = {
+  architectureMode: boolean;
+  architectureBlocked: boolean;
+  onToggleArchitecture: () => void;
   projectName: string;
   workspaceRootName: string | null;
   workspaceFiles: WorkspaceFileItem[];
@@ -43,6 +47,9 @@ type Props = {
 };
 
 export function Topbar({
+  architectureMode,
+  architectureBlocked,
+  onToggleArchitecture,
   projectName,
   workspaceRootName,
   workspaceFiles,
@@ -265,6 +272,7 @@ export function Topbar({
       </div>
 
       <div className="topbarRight">
+        <button className={["iconBtn", architectureMode ? "iconBtn--architectureActive" : ""].join(" ")} type="button" aria-label="Architecture Health" aria-pressed={architectureMode} title={architectureBlocked && !architectureMode ? "Unavailable during Trace or Runtime Debug" : "Architecture Health"} disabled={architectureBlocked && !architectureMode} onClick={onToggleArchitecture}><Activity className="icon" aria-hidden="true" /></button>
         <div className="exportMenuWrap" ref={exportRef}>
           <button
             className={[

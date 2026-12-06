@@ -111,6 +111,7 @@ import {
   getCollapsedFolderAncestorForFile,
   getFolderPathChain,
   groupCountText,
+  explicitCollapsedPaths,
   MODULE_CONTROL_HANDLE,
   MODULE_DATAFLOW_HANDLE,
   normalizePath,
@@ -118,6 +119,7 @@ import {
   projectEdges,
   projectNodes,
   resolveExternalDuplicates,
+  recordExplicitGroupState,
   semanticallyHidden,
   summarizeFile,
   summarizeFolder,
@@ -270,9 +272,11 @@ type CanvasNodeData = CodeNodeData | FileGroupData | FolderGroupData;
 type CollapseLayoutState = {
   key: string;
   collapsedFilePaths: string[];
+  explicitFileStates: Array<{ path: string; collapsed: boolean }>;
   collapsingFilePaths: string[];
   expandingFilePaths: string[];
   collapsedFolderPaths: string[];
+  explicitFolderStates: Array<{ path: string; collapsed: boolean }>;
   collapsingFolderPaths: string[];
   expandingFolderPaths: string[];
 };
@@ -2121,6 +2125,7 @@ export const CanvasPane = memo(function CanvasPane({
   activeFilter,
   searchQuery,
   rootTarget,
+  graphDepth,
   onClearRoot,
   selectedNodeId,
   selectedNodeIds,
@@ -2302,6 +2307,27 @@ export const CanvasPane = memo(function CanvasPane({
     // the same level; only the View control is WebGL-only.
     semanticZoom.setMode(semanticViewMode);
   }, [semanticZoom, semanticZoomEnabled, semanticSuspension, semanticViewMode]);
+  const hasSelectedNodes = Boolean(selectedNodeId || selectedNodeIds?.length);
+  useLayoutEffect(() => {
+    semanticZoom.setSelectionLocked(hasSelectedNodes);
+  }, [hasSelectedNodes, semanticZoom]);
+  useEffect(() => {
+    const onKeyUp = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Alt" || event.key === "AltGraph") semanticZoom.setGeometricZoomActive(false);
+    };
+    const onBlur = () => semanticZoom.setGeometricZoomActive(false);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [semanticZoom]);
+  useEffect(() => {
+    semanticZoom.resetLodHolds();
+  }, [graph, graphDepth, rootTarget?.kind, rootTarget?.path, semanticZoom]);
+  const [semanticInputRevision, setSemanticInputRevision] = useState(0);
+  useEffect(() => semanticZoom.subscribeState(() => setSemanticInputRevision((v) => v + 1)), [semanticZoom]);
   // The applied level is a container attribute (CSS for React Flow cards; read by diagnostics), never React state.
   useLayoutEffect(() => {
     const apply = (lod: string | null) => {
@@ -2404,16 +2430,21 @@ export const CanvasPane = memo(function CanvasPane({
     () => [...visibleFolderPathSet].sort((a, b) => a.localeCompare(b)),
     [visibleFolderPathSet],
   );
+  const layoutRootKey = rootTarget ? `${rootTarget.kind}:${normalizePath(rootTarget.path)}` : null;
+  const layoutWorkspaceRootKey = workspaceRoot ? normalizePath(workspaceRoot) : null;
   const layoutStateKey = useMemo(
     () =>
       JSON.stringify({
         hasGraph: Boolean(filteredGraph),
+        root: layoutRootKey,
+        workspaceRoot: layoutWorkspaceRootKey,
+        depth: graphDepth ?? null,
         activeFileKey,
         activeFolderPaths,
         visibleFilePaths,
         visibleFolderPaths,
       }),
-    [activeFileKey, activeFolderPaths, filteredGraph, visibleFilePaths, visibleFolderPaths],
+    [activeFileKey, activeFolderPaths, filteredGraph, graphDepth, layoutRootKey, layoutWorkspaceRootKey, visibleFilePaths, visibleFolderPaths],
   );
   const defaultLayoutState = useMemo<CollapseLayoutState>(
     () => ({
@@ -2421,11 +2452,13 @@ export const CanvasPane = memo(function CanvasPane({
       collapsedFilePaths: filteredGraph
         ? visibleFilePaths.filter((filePath) => filePath !== activeFileKey)
         : [],
+      explicitFileStates: [],
       collapsingFilePaths: [],
       expandingFilePaths: [],
       collapsedFolderPaths: filteredGraph
         ? visibleFolderPaths.filter((folderPath) => !activeFolderPaths.includes(folderPath))
         : [],
+      explicitFolderStates: [],
       collapsingFolderPaths: [],
       expandingFolderPaths: [],
     }),
@@ -2586,8 +2619,10 @@ export const CanvasPane = memo(function CanvasPane({
   }, [semanticZoom]);
   // P17-D: the View control shows the applied level (Auto's current level) and is enabled only while WebGL draws.
   useEffect(() => {
-    onSemanticViewStatus?.({ applied: semanticLod, webgl: activeWebgl, suspended: semanticSuspension });
-  }, [activeWebgl, onSemanticViewStatus, semanticLod, semanticSuspension]);
+    onSemanticViewStatus?.({ applied: semanticLod, webgl: activeWebgl, suspended: semanticSuspension,
+      geometricZoomActive: semanticZoom.state.geometricZoomActive, geometricLodHeld: semanticZoom.state.geometricLodHeld,
+      selectionLodHeld: semanticZoom.state.selectionLodHeld });
+  }, [activeWebgl, onSemanticViewStatus, semanticInputRevision, semanticLod, semanticSuspension, semanticZoom]);
   // P17-D: File and Folder levels draw aggregated groups (P17-B's Overview is the File level).
   const levelProjected = semanticLod === "file" || semanticLod === "folder";
   const manualView = semanticViewMode !== "auto";
@@ -2606,18 +2641,28 @@ export const CanvasPane = memo(function CanvasPane({
     () => (manualView && levelOpened.level === semanticLod ? levelOpened : { files: EMPTY_PATHS, folders: EMPTY_PATHS }),
     [levelOpened, manualView, semanticLod],
   );
+  const explicitCollapsedFilePathSet = useMemo(
+    () => new Set([...explicitCollapsedPaths(effectiveLayoutState.explicitFileStates)].filter((path) => visibleFilePathSet.has(path))),
+    [effectiveLayoutState.explicitFileStates, visibleFilePathSet],
+  );
+  const explicitCollapsedFolderPathSet = useMemo(
+    () => new Set([...explicitCollapsedPaths(effectiveLayoutState.explicitFolderStates)].filter((path) => visibleFolderPathSet.has(path))),
+    [effectiveLayoutState.explicitFolderStates, visibleFolderPathSet],
+  );
+  const semanticUserCollapsedFiles = semanticLod === null ? collapsedFilePathSet : explicitCollapsedFilePathSet;
+  const semanticUserCollapsedFolders = semanticLod === null ? collapsedFolderPathSet : explicitCollapsedFolderPathSet;
   // What the canvas draws as collapsed files and folders: the user's state plus what the level aggregates (never
-  // less, so a group the user collapsed stays collapsed). The user's own sets are not changed; Symbol and Detail
-  // draw exactly them.
+  // less, so an explicitly collapsed group stays collapsed). Default layout folds are kept for non-semantic mode,
+  // but are not mistaken for explicit user intent by Symbol or Detail.
   const displayGroups = useMemo(
     () => levelGroupState(
       semanticLod,
       visibleFilePathSet,
-      { files: collapsedFilePathSet, folders: collapsedFolderPathSet },
+      { files: semanticUserCollapsedFiles, folders: semanticUserCollapsedFolders },
       openedInLevel,
       workspaceRoot,
     ),
-    [collapsedFilePathSet, collapsedFolderPathSet, openedInLevel, semanticLod, visibleFilePathSet, workspaceRoot],
+    [openedInLevel, semanticLod, semanticUserCollapsedFiles, semanticUserCollapsedFolders, visibleFilePathSet, workspaceRoot],
   );
   const displayCollapsedFilePathSet = displayGroups.files as Set<string>;
   const displayCollapsedFolderPathSet = displayGroups.folders as Set<string>;
@@ -2728,16 +2773,20 @@ export const CanvasPane = memo(function CanvasPane({
   // The latest committed group state. Toggle callbacks read it instead of their render-time sets: the WebGL
   // keyboard layer swaps its controls on the next animation frame, so a second key press in the same frame calls
   // the previous render's callback (P16-E-F1).
-  const groupToggleViewRef = useRef<{ file: GroupToggleView; folder: GroupToggleView }>({
-    file: { collapsed: collapsedFilePathSet, collapsing: collapsingFilePathSet },
-    folder: { collapsed: collapsedFolderPathSet, collapsing: collapsingFolderPathSet },
+  const groupToggleViewRef = useRef<{ file: GroupToggleView; folder: GroupToggleView; explicitFiles: Set<string>; explicitFolders: Set<string> }>({
+    file: { collapsed: displayCollapsedFilePathSet, collapsing: collapsingFilePathSet },
+    folder: { collapsed: displayCollapsedFolderPathSet, collapsing: collapsingFolderPathSet },
+    explicitFiles: explicitCollapsedFilePathSet,
+    explicitFolders: explicitCollapsedFolderPathSet,
   });
   useLayoutEffect(() => {
     groupToggleViewRef.current = {
-      file: { collapsed: collapsedFilePathSet, collapsing: collapsingFilePathSet },
-      folder: { collapsed: collapsedFolderPathSet, collapsing: collapsingFolderPathSet },
+      file: { collapsed: displayCollapsedFilePathSet, collapsing: collapsingFilePathSet },
+      folder: { collapsed: displayCollapsedFolderPathSet, collapsing: collapsingFolderPathSet },
+      explicitFiles: explicitCollapsedFilePathSet,
+      explicitFolders: explicitCollapsedFolderPathSet,
     };
-  }, [collapsedFilePathSet, collapsingFilePathSet, collapsedFolderPathSet, collapsingFolderPathSet]);
+  }, [displayCollapsedFilePathSet, collapsingFilePathSet, displayCollapsedFolderPathSet, collapsingFolderPathSet, explicitCollapsedFilePathSet, explicitCollapsedFolderPathSet]);
 
   // P17-E: the group the user just toggled anchors the layout change it causes (consumed once, 1.5 s at most), and a
   // programmatic camera move in progress (Focus Selection, group follow) suspends the layout's camera correction.
@@ -2762,7 +2811,7 @@ export const CanvasPane = memo(function CanvasPane({
       const groupNodeId = fileGroupIdByFile.get(normalized) ?? `file:${filePath}`;
       const view = groupToggleViewRef.current.file;
       const lod = semanticLodRef.current;
-      const userCollapsed = view.collapsed.has(normalized) || view.collapsing.has(normalized);
+      const userCollapsed = groupToggleViewRef.current.explicitFiles.has(normalized);
       // P17-D, manual File or Folder level: the level is kept. A file the level draws collapsed opens within the level
       // (projection state; also in the user's state if the user had collapsed it, an explicit command); a file opened
       // within the level closes within it. The user's state is never collapsed from here.
@@ -2804,6 +2853,9 @@ export const CanvasPane = memo(function CanvasPane({
       groupToggleViewRef.current = {
         ...groupToggleViewRef.current,
         file: nextToggleView(view, normalized, expand),
+        explicitFiles: new Set(expand
+          ? [...groupToggleViewRef.current.explicitFiles].filter((path) => path !== normalized)
+          : [...groupToggleViewRef.current.explicitFiles, normalized]),
       };
       updateLayoutState((current) => {
         const next = applyGroupToggle(
@@ -2812,7 +2864,13 @@ export const CanvasPane = memo(function CanvasPane({
           expand,
           normalizePath,
         );
-        return { ...current, collapsedFilePaths: next.collapsed, collapsingFilePaths: next.collapsing, expandingFilePaths: next.expanding };
+        return {
+          ...current,
+          collapsedFilePaths: next.collapsed,
+          explicitFileStates: recordExplicitGroupState(current.explicitFileStates, normalized, next.collapsed.some((path) => normalizePath(path) === normalized)),
+          collapsingFilePaths: next.collapsing,
+          expandingFilePaths: next.expanding,
+        };
       });
     },
     [anchorOrFollowGroup, fileGroupIdByFile, suppressTopologyFit, updateLayoutState],
@@ -2822,7 +2880,7 @@ export const CanvasPane = memo(function CanvasPane({
     (folderPath: string) => {
       const view = groupToggleViewRef.current.folder;
       const lod = semanticLodRef.current;
-      const userCollapsed = view.collapsed.has(folderPath) || view.collapsing.has(folderPath);
+      const userCollapsed = groupToggleViewRef.current.explicitFolders.has(folderPath);
       const drawnCollapsed = lod === "folder" && displayGroupsRef.current.folders.has(folderPath);
       if (lod === "folder" && manualViewRef.current) {
         // P17-D, manual Folder level: as for files, a folder the level collapsed opens (and closes) within the level.
@@ -2855,6 +2913,9 @@ export const CanvasPane = memo(function CanvasPane({
       groupToggleViewRef.current = {
         ...groupToggleViewRef.current,
         folder: nextToggleView(view, folderPath, expand),
+        explicitFolders: new Set(expand
+          ? [...groupToggleViewRef.current.explicitFolders].filter((path) => path !== folderPath)
+          : [...groupToggleViewRef.current.explicitFolders, folderPath]),
       };
       updateLayoutState((current) => {
         const next = applyGroupToggle(
@@ -2862,7 +2923,13 @@ export const CanvasPane = memo(function CanvasPane({
           folderPath,
           expand,
         );
-        return { ...current, collapsedFolderPaths: next.collapsed, collapsingFolderPaths: next.collapsing, expandingFolderPaths: next.expanding };
+        return {
+          ...current,
+          collapsedFolderPaths: next.collapsed,
+          explicitFolderStates: recordExplicitGroupState(current.explicitFolderStates, folderPath, next.collapsed.includes(folderPath)),
+          collapsingFolderPaths: next.collapsing,
+          expandingFolderPaths: next.expanding,
+        };
       });
     },
     [anchorOrFollowGroup, suppressTopologyFit, updateLayoutState],
@@ -3117,13 +3184,15 @@ export const CanvasPane = memo(function CanvasPane({
       layoutProfile,
     ],
   );
+  const structureCollapsedFilePaths = semanticLod === null ? collapsedFilePathSet : explicitCollapsedFilePathSet;
+  const structureCollapsedFolderPaths = semanticLod === null ? collapsedFolderPathSet : explicitCollapsedFolderPathSet;
   const structureNodes = useMemo(
     () =>
       measureProfile(
-        () => buildNodesFor({ collapsed: collapsedFilePathSet, collapsing: collapsingFilePathSet, expanding: expandingFilePathSet }),
+        () => buildNodesFor({ collapsed: structureCollapsedFilePaths, collapsing: collapsingFilePathSet, expanding: expandingFilePathSet }, { collapsed: structureCollapsedFolderPaths, collapsing: collapsingFolderPathSet, expanding: expandingFolderPathSet }),
         (duration) => { profileTimes.current.nodesMs = duration; },
       ),
-    [buildNodesFor, collapsedFilePathSet, collapsingFilePathSet, expandingFilePathSet],
+    [buildNodesFor, structureCollapsedFilePaths, collapsingFilePathSet, expandingFilePathSet, structureCollapsedFolderPaths, collapsingFolderPathSet, expandingFolderPathSet],
   );
   const graphNodeById = useMemo(
     () => new Map((filteredGraph?.nodes ?? []).map((node) => [node.id, node])),
@@ -3588,7 +3657,15 @@ export const CanvasPane = memo(function CanvasPane({
     const webglInst = inst as unknown as { getPointer?: () => { x: number; y: number } | null; getDisplayedBefore?: () => ReadonlyMap<string, { x: number; y: number; w: number; h: number; parent: string | null }> } | null;
     const shown = webglInst?.getDisplayedBefore?.();
     const before = shown && shown.size
-      ? new Map([...shown].map(([id, b]): [string, LayoutBox] => [id, { id, parent: b.parent, x: b.x, y: b.y, w: b.w, h: b.h, kind: "" }]))
+      ? new Map([...shown].map(([id, b]): [string, LayoutBox] => [id, {
+        id,
+        parent: b.parent,
+        x: b.x,
+        y: b.y,
+        w: b.w,
+        h: b.h,
+        kind: prev.boxes.get(id)?.kind ?? (id.startsWith("folder:") ? "folderGroup" : id.startsWith("file:") ? "fileGroup" : ""),
+      }]))
       : prev.boxes;
     // P17-F anchor policy: a toggled group keeps its place; a level change by wheel in Auto keeps the point under the
     // cursor (mapped through the same element, its representative, or an enclosing group); a level change by a View
@@ -4830,7 +4907,13 @@ export const CanvasPane = memo(function CanvasPane({
       {!hasData ? (
         loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
       ) : (
-        <div className="canvasFlow" ref={canvasFlowRef}>
+        <div className="canvasFlow" ref={canvasFlowRef} onWheelCapture={(event) => {
+          if (activeWebgl) return;
+          const target = event.target;
+          if (!(target instanceof Element) || !target.closest(".react-flow__renderer, .react-flow__pane")) return;
+          const token = semanticZoom.noteWheelInput("reactflow", event.altKey);
+          requestAnimationFrame(() => semanticZoom.clearPendingWheel(token));
+        }}>
           {loadingState?.active ? renderLoadingState("inline") : null}
           {activeWebgl && !PixiGraphCanvas ? (
             <div className="cgWebgl" data-renderer="webgl" data-loading="true">
@@ -5015,6 +5098,7 @@ type Props = {
         path: string;
       }
     | null;
+  graphDepth?: number;
   onClearRoot: () => void;
 
   selectedNodeId: string | null;
@@ -5145,4 +5229,7 @@ export type SemanticViewStatus = {
   /** The View control is a WebGL feature: false while React Flow draws (setting or fallback). */
   webgl: boolean;
   suspended: "export" | "trace" | "runtime" | null;
+  geometricZoomActive?: boolean;
+  geometricLodHeld?: boolean;
+  selectionLodHeld?: boolean;
 };

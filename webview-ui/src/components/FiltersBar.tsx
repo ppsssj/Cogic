@@ -1,6 +1,6 @@
 // import "./../App.css";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Check } from "lucide-react";
+import { Check, LockKeyhole } from "lucide-react";
 import "./FiltersBar.css";
 import type { SemanticLod, SemanticViewMode } from "../../../src/shared/semanticZoom";
 import type { SemanticViewStatus } from "./CanvasPane";
@@ -52,11 +52,18 @@ function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
   const suspended = status?.suspended ?? null;
   const disabled = !webgl || Boolean(suspended);
   const applied = status?.applied ?? null;
+  const activeLockReasons = [status?.geometricZoomActive ? "Alt + Scroll" : "", status?.selectionLodHeld ? "Selection Lock" : ""].filter(Boolean);
   const reason = !webgl
     ? "View levels are available with the WebGL renderer"
     : suspended
       ? `View levels are paused during ${suspended === "runtime" ? "runtime debugging" : suspended}`
-      : undefined;
+      : status?.geometricZoomActive
+        ? `${activeLockReasons.join(" + ")}: Zoom without changing View`
+        : activeLockReasons.length
+          ? `${activeLockReasons.join(" + ")}: Auto View is held while the lock condition remains`
+          : status?.geometricLodHeld
+            ? "Auto View resumes on the next regular Scroll"
+          : undefined;
   const select = (next: SemanticViewMode) => {
     if (!disabled && next !== mode) onChange(next);
   };
@@ -94,10 +101,10 @@ function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
               disabled={disabled}
               className={["viewOption", checked ? "viewOption--active" : ""].join(" ").trim()}
               data-view={o.key}
-              title={reason ?? o.hint}
+              title={disabled ? reason : o.key === "auto" && checked ? reason ?? o.hint : o.hint}
               onClick={() => select(o.key)}
             >
-              {label}
+              {label}{o.key === "auto" && checked && (status?.geometricZoomActive || status?.selectionLodHeld) ? <LockKeyhole className="viewOptionLock" size={12} aria-hidden="true" /> : null}
             </button>
           );
         })}

@@ -86,4 +86,17 @@ suite("P19-A architecture metrics", () => {
     const graph: GraphPayload = { nodes: [node("a", "C:/WS/SRC/A.ts", "file"), node("b", "c:/ws/src/b.ts", "file")], edges: [edge("calls", "a", "b")] };
     assert.deepStrictEqual(analyzeLevel({ graph, root: "c:/ws" }, "file").edgeList, [["src/a.ts", "src/b.ts", 1]]);
   });
+  test("file-value-only units stay stable across policies", () => {
+    const graph: GraphPayload = { nodes: [node("a", `${R}/a.ts`, "file")], edges: [], fileValueUses: [{ source: `${R}/a.ts`, target: `${R}/b.ts` }] };
+    for (const policy of [POLICIES.default, POLICIES.type, POLICIES.value]) {
+      const report = analyzeLevel({ graph, root: R, policy }, "file");
+      assert.deepStrictEqual(report.metrics.map((m) => m.unit).sort(), ["a.ts", "b.ts"]);
+      assert.strictEqual(report.metrics.find((m) => m.unit === "b.ts")?.coverage, "referenced-only");
+      assert.strictEqual(report.edgeList.length, policy === POLICIES.type ? 0 : 1);
+    }
+  });
+  test("construction suppresses parallel dataflow but independent dataflow remains", () => {
+    const graph: GraphPayload = { nodes: [node("a", `${R}/a.ts`), node("b", `${R}/b.ts`), node("c", `${R}/c.ts`)], edges: [edge("constructs", "a", "b"), edge("dataflow", "a", "b", "@@arg"), edge("dataflow", "a", "c", "@@arg")] };
+    assert.deepStrictEqual(analyzeLevel({ graph, root: R, policy: POLICIES.withDataflow }, "file").edgeList, [["a.ts", "b.ts", 1], ["a.ts", "c.ts", 1]]);
+  });
 });
