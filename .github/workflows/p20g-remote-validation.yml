@@ -176,7 +176,7 @@ jobs:
           path: |
             ${{ runner.temp }}/p20g-webgl/
             ${{ runner.temp }}/p20g-reactflow/
-          ${{ runner.temp }}/p20g-benchmark/
+            ${{ runner.temp }}/p20g-benchmark/
             ${{ runner.temp }}/p20g-meta/
           retention-days: 7
           if-no-files-found: warn
