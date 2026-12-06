@@ -4918,7 +4918,7 @@ async function verifyGraphDebugger(depthChange) {
     save();
     // Check the unreachable endpoint after all path-focused assertions. Fit the
     // graph without a node selection so the isolated function is materialized by RF.
-    const fixtureSource = fs.readFileSync(path.join(process.cwd(), WORKSPACE, "src/index.ts"), "utf8");
+    const fixtureSource = fs.readFileSync(path.join(process.cwd(), workspace, "src/index.ts"), "utf8");
     const outsideOffset = fixtureSource.indexOf("function outside");
     if (outsideOffset < 0) throw new Error("fixture source has no outside() declaration");
     const outsideId = RENDERER === "reactflow"
