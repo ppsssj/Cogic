@@ -4021,51 +4021,60 @@ export const CanvasPane = memo(function CanvasPane({
   useEffect(() => {
     const request = graphDebuggerFocusRequest;
     if (!request || !graphDebuggerMode || request.token <= lastGraphDebuggerFocusTokenRef.current) return;
-    lastGraphDebuggerFocusTokenRef.current = request.token;
     let cancelled = false;
-    const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (cancelled || request.graph !== graph) return;
-      const inst = rfRef.current, canvas = canvasFlowRef.current;
-      if (!inst || !canvas) return;
-      const targetIds = new Set(request.nodeIds);
-      const targetEdges = visibleEdges.filter((edge) => edge.members.some((member) => request.edgeIds.includes(member.id)));
-      for (const edge of targetEdges) { targetIds.add(edge.source); targetIds.add(edge.target); }
-      const screenRects = new Map<string, { x: number; y: number; width: number; height: number }>();
-      const screenRows = new Map<string, { x: number; y: number; width: number; height: number }>();
-      if (activeWebgl) {
-        for (const node of window.__cogicWebglDebug?.geometry()?.nodes ?? []) {
-          screenRects.set(node.id, { x: node.rect.x, y: node.rect.y, width: node.rect.w, height: node.rect.h });
-          for (const child of node.children ?? []) screenRows.set(child.id, { x: child.rect.x, y: child.rect.y, width: child.rect.w, height: child.rect.h });
+    let firstFrame = 0;
+    let secondFrame = 0;
+    firstFrame = requestAnimationFrame(() => {
+      if (cancelled) return;
+      secondFrame = requestAnimationFrame(() => {
+        if (cancelled || request.graph !== graph) return;
+        const inst = rfRef.current, canvas = canvasFlowRef.current;
+        if (!inst || !canvas) return;
+        const targetIds = new Set(request.nodeIds);
+        const targetEdges = visibleEdges.filter((edge) => edge.members.some((member) => request.edgeIds.includes(member.id)));
+        for (const edge of targetEdges) { targetIds.add(edge.source); targetIds.add(edge.target); }
+        const screenRects = new Map<string, { x: number; y: number; width: number; height: number }>();
+        const screenRows = new Map<string, { x: number; y: number; width: number; height: number }>();
+        if (activeWebgl) {
+          for (const node of window.__cogicWebglDebug?.geometry()?.nodes ?? []) {
+            screenRects.set(node.id, { x: node.rect.x, y: node.rect.y, width: node.rect.w, height: node.rect.h });
+            for (const child of node.children ?? []) screenRows.set(child.id, { x: child.rect.x, y: child.rect.y, width: child.rect.w, height: child.rect.h });
+          }
+        } else {
+          for (const el of canvas.querySelectorAll<HTMLElement>(".react-flow__node[data-id]")) { const r = el.getBoundingClientRect(); if (el.dataset.id) screenRects.set(el.dataset.id, { x: r.x, y: r.y, width: r.width, height: r.height }); }
+          for (const el of canvas.querySelectorAll<HTMLElement>(".cgChildNode[data-node-id]")) { const r = el.getBoundingClientRect(); if (el.dataset.nodeId) screenRows.set(el.dataset.nodeId, { x: r.x, y: r.y, width: r.width, height: r.height }); }
         }
-      } else {
-        for (const el of canvas.querySelectorAll<HTMLElement>(".react-flow__node[data-id]")) { const r = el.getBoundingClientRect(); if (el.dataset.id) screenRects.set(el.dataset.id, { x: r.x, y: r.y, width: r.width, height: r.height }); }
-        for (const el of canvas.querySelectorAll<HTMLElement>(".cgChildNode[data-node-id]")) { const r = el.getBoundingClientRect(); if (el.dataset.nodeId) screenRows.set(el.dataset.nodeId, { x: r.x, y: r.y, width: r.width, height: r.height }); }
-      }
-      const canvasRect = canvas.getBoundingClientRect(), viewport = inst.getViewport();
-      const world = (point: { x: number; y: number }) => ({ x: (point.x - canvasRect.left - viewport.x) / viewport.zoom, y: (point.y - canvasRect.top - viewport.y) / viewport.zoom });
-      const worldRects: Array<{ x: number; y: number; width: number; height: number }> = [];
-      for (const node of graphDebuggerDisplayNodes) if (targetIds.has(node.id) && !node.hidden) {
-        const rect = screenRects.get(node.id);
-        if (rect) worldRects.push({ ...world(rect), width: rect.width / viewport.zoom, height: rect.height / viewport.zoom });
-        for (const child of (node.data as CodeNodeData).childItems ?? []) if (request.nodeIds.includes(child.id)) {
-          const row = screenRows.get(child.id); if (row) worldRects.push({ ...world(row), width: row.width / viewport.zoom, height: row.height / viewport.zoom });
+        const canvasRect = canvas.getBoundingClientRect(), viewport = inst.getViewport();
+        const world = (point: { x: number; y: number }) => ({ x: (point.x - canvasRect.left - viewport.x) / viewport.zoom, y: (point.y - canvasRect.top - viewport.y) / viewport.zoom });
+        const worldRects: Array<{ x: number; y: number; width: number; height: number }> = [];
+        for (const node of graphDebuggerDisplayNodes) if (targetIds.has(node.id) && !node.hidden) {
+          const rect = screenRects.get(node.id);
+          if (rect) worldRects.push({ ...world(rect), width: rect.width / viewport.zoom, height: rect.height / viewport.zoom });
+          for (const child of (node.data as CodeNodeData).childItems ?? []) if (request.nodeIds.includes(child.id)) {
+            const row = screenRows.get(child.id); if (row) worldRects.push({ ...world(row), width: row.width / viewport.zoom, height: row.height / viewport.zoom });
+          }
         }
-      }
-      const targetDrawnIds = new Set(targetEdges.map((edge) => edge.id)), worldPoints: Array<{ x: number; y: number }> = [];
-      if (activeWebgl) for (const edge of window.__cogicWebglDebug?.geometry()?.edges ?? []) if (targetDrawnIds.has(edge.id)) for (const point of edge.points) worldPoints.push(world(point));
-      else for (const path of canvas.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction")) {
-        const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, ""), matrix = path.getScreenCTM();
-        if (!id || !targetDrawnIds.has(id) || !matrix) continue;
-        try { const length = path.getTotalLength(); for (let i = 0; i <= 24; i++) worldPoints.push(world(path.getPointAtLength(length * i / 24).matrixTransform(matrix))); } catch { /* Edge route is being replaced. */ }
-      }
-      const bounds = architectureFocusBounds(worldRects, worldPoints);
-      if (!bounds || cancelled) return;
-      const target = getViewportForBounds(bounds, Math.max(1, canvasRect.width), Math.max(1, canvasRect.height), 0.1, 1.05, 0.18);
-      cameraIntentUntilRef.current = Date.now() + 500;
-      architectureCameraAnimationRef.current = true;
-      void inst.setViewport(target, { duration: 360 });
-    }));
-    return () => { cancelled = true; cancelAnimationFrame(frame); };
+        const targetDrawnIds = new Set(targetEdges.map((edge) => edge.id)), worldPoints: Array<{ x: number; y: number }> = [];
+        if (activeWebgl) for (const edge of window.__cogicWebglDebug?.geometry()?.edges ?? []) if (targetDrawnIds.has(edge.id)) for (const point of edge.points) worldPoints.push(world(point));
+        else for (const path of canvas.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction")) {
+          const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, ""), matrix = path.getScreenCTM();
+          if (!id || !targetDrawnIds.has(id) || !matrix) continue;
+          try { const length = path.getTotalLength(); for (let i = 0; i <= 24; i++) worldPoints.push(world(path.getPointAtLength(length * i / 24).matrixTransform(matrix))); } catch { /* Edge route is being replaced. */ }
+        }
+        const bounds = architectureFocusBounds(worldRects, worldPoints);
+        if (!bounds || cancelled) return;
+        const target = getViewportForBounds(bounds, Math.max(1, canvasRect.width), Math.max(1, canvasRect.height), 0.1, 1.05, 0.18);
+        cameraIntentUntilRef.current = Date.now() + 500;
+        architectureCameraAnimationRef.current = true;
+        lastGraphDebuggerFocusTokenRef.current = request.token;
+        void inst.setViewport(target, { duration: 360 });
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(firstFrame);
+      if (secondFrame) cancelAnimationFrame(secondFrame);
+    };
   }, [graphDebuggerFocusRequest, graphDebuggerMode, graph, graphDebuggerDisplayNodes, visibleEdges, activeWebgl]);
   // ---------- P17-G.1b layout profile ----------
   const hasNodesForProfile = nodes.length > 0;

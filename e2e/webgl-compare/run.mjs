@@ -4797,12 +4797,20 @@ async function verifyGraphDebugger(depthChange) {
       if (renderer === "reactflow" && callEdges === 0) throw new Error(`React Flow renderer did not apply call-edge emphasis; edge samples ${JSON.stringify(await inspectorDiagnostics()).slice(0, 2000)}`);
       rendererParity.push({ renderer, ...state, paths, pathLabel: switchedPathLabel, emphasizedCallEdges: callEdges });
     }
+    // Move the camera away first so this assertion verifies a real focus result,
+    // instead of assuming a focus request must change an already-fitting viewport.
+    const focusPane = await paneBox();
+    await page.mouse.move(focusPane.x + focusPane.width * 0.78, focusPane.y + focusPane.height * 0.72);
+    await page.mouse.down();
+    await page.mouse.move(focusPane.x + focusPane.width * 0.22, focusPane.y + focusPane.height * 0.28, { steps: 12 });
+    await page.mouse.up();
+    await sleep(250);
     const pathCameraBefore = await viewport();
     await inspector.locator(".graphDebuggerPathSelect").first().click();
     await sleep(600);
     const pathCameraAfter = await viewport();
     const cameraFocusApplied = Math.abs(pathCameraAfter.x - pathCameraBefore.x) > 0.1 || Math.abs(pathCameraAfter.y - pathCameraBefore.y) > 0.1 || Math.abs(pathCameraAfter.zoom - pathCameraBefore.zoom) > 0.001;
-    if (!cameraFocusApplied) throw new Error("selecting a representative path did not issue a camera focus update");
+    if (!cameraFocusApplied) throw new Error(`selecting a representative path did not refocus the panned viewport: ${JSON.stringify({ before: pathCameraBefore, after: pathCameraAfter })}`);
     const relationCount = await inspector.locator(".graphDebuggerRelation").count();
     if (!relationCount) throw new Error("related original call relations are missing");
     await inspector.locator(".graphDebuggerRelation").first().click();
