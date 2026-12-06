@@ -10,6 +10,21 @@ export type CallPathVisualState = {
   selectedPath: RepresentativeCallPath | null;
 };
 
+export type CallPathDisplayEdge = { id: string; members?: readonly { id: string }[] };
+
+/** Match projected edges to original call-path IDs for both standalone and aggregated displays. */
+export function createCallPathDisplayEdgeRoleResolver(
+  visual: Pick<CallPathVisualState, "edgeIds" | "dataflowEdgeIds">,
+) {
+  const callIds = new Set(visual.edgeIds);
+  const dataflowIds = new Set(visual.dataflowEdgeIds);
+  return (edge: CallPathDisplayEdge): "call" | "dataflow" | "dim" => {
+    if (callIds.has(edge.id) || edge.members?.some((member) => callIds.has(member.id))) return "call";
+    if (dataflowIds.has(edge.id) || edge.members?.some((member) => dataflowIds.has(member.id))) return "dataflow";
+    return "dim";
+  };
+}
+
 /** One shared renderer-neutral emphasis model; it only names IDs present in the analysis or GraphPayload. */
 export function buildCallPathVisualState(
   analysis: CallPathAnalysis,

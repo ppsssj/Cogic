@@ -67,7 +67,7 @@ import type {
 import type { ArchitectureView } from "../../../src/architecture/architectureView";
 import { architectureFocusBounds } from "../../../src/architecture/architectureFocus";
 import type { ArchitectureMetric } from "../../../src/architecture/architectureViewState";
-import type { CallPathVisualState } from "../../../src/graphDebugger/callPathVisualization";
+import { createCallPathDisplayEdgeRoleResolver, type CallPathVisualState } from "../../../src/graphDebugger/callPathVisualization";
 import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureLegendSummary, architectureNodeUnit, architectureNodeVisuals, architectureOverviewEdgeRoles, architecturePairKey, architectureSelectionUnits, type ArchitectureLegendSummary, type ArchitectureNodeVisual, type ArchitecturePairRole } from "../../../src/architecture/architectureVisualization";
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
@@ -3886,11 +3886,12 @@ export const CanvasPane = memo(function CanvasPane({
   );
   const renderedEdges = useMemo(() => {
     if (!graphDebuggerMode || !graphDebuggerVisual) return edges;
-    const callIds = new Set(graphDebuggerVisual.edgeIds), flowIds = new Set(graphDebuggerVisual.dataflowEdgeIds);
+    const displayEdgeRole = createCallPathDisplayEdgeRoleResolver(graphDebuggerVisual);
     return edges.map((edge) => {
       const members = edge.data?.aggregate?.members ?? [];
-      const call = members.some((member) => callIds.has(member.id));
-      const flow = members.some((member) => flowIds.has(member.id));
+      const role = displayEdgeRole({ id: edge.id, members });
+      const call = role === "call";
+      const flow = role === "dataflow";
       return {
         ...edge,
         className: [edge.className, call ? "cgGraphDebuggerEdge--call" : flow ? "cgGraphDebuggerEdge--dataflow" : "cgGraphDebuggerEdge--dim"].filter(Boolean).join(" "),
