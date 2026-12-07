@@ -485,6 +485,9 @@ export class CodeGraphPanel {
             this.runtimeObservation?.cancel(msg.payload?.reason ?? "graph-debugger-mode-ended");
             return;
           }
+          if (msg.type === "stepRuntimeObservation") {
+            return await this.runtimeObservation?.stepInOnce();
+          }
           if (msg.type === "cancelAnalysis") {
             if (this.pendingSelectionId === msg.payload.requestId) {
               this.selectionOrder.next();

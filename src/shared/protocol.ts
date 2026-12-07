@@ -58,6 +58,7 @@ export type WebviewToExtMessage =
       };
     }
   | { type: "cancelRuntimeObservation"; payload?: { reason?: string } }
+  | { type: "stepRuntimeObservation" }
   | {
       type: "setAnalysisCacheEnabled";
       payload: { enabled: boolean };

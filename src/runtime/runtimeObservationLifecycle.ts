@@ -36,6 +36,8 @@ export type RuntimeObservationState = {
   start?: RuntimeObservationEndpoint;
   end?: RuntimeObservationEndpoint;
   snapshots: Array<{ snapshot: RuntimeDebugStackSnapshot; observation: ReturnType<typeof buildRuntimeObservation> }>;
+  /** DAP stops are point-in-time stack samples, never a complete execution trace. */
+  captureMode?: "breakpoint-stops" | "user-stepped-stops";
   endBeforeStartCount: number;
   startedAt?: string;
   completedAt?: string;
@@ -149,6 +151,22 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
     return this.state;
   }
 
+  /** Explicit user action only: request one step-into while an observation is active. */
+  async stepInOnce(): Promise<boolean> {
+    const state = this.state;
+    const session = vscode.debug.activeDebugSession;
+    if (state.status !== "Observing" || !state.sessionId || state.threadId === undefined || session?.id !== state.sessionId) {
+      return false;
+    }
+    try {
+      await session.customRequest("stepIn", { threadId: state.threadId, singleThread: true });
+      this.state = { ...this.state, captureMode: "user-stepped-stops" };
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async start(request: StartRuntimeObservationRequest): Promise<RuntimeObservationState> {
     this.cancel("replaced-by-new-observation");
     const revision = ++this.revision;
@@ -209,6 +227,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
         start: publicEndpoint(start),
         end: publicEndpoint(end),
         snapshots: [],
+        captureMode: "breakpoint-stops",
         endBeforeStartCount: 0,
       };
       this.watchSource(start.filePath);
