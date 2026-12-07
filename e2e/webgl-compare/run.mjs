@@ -564,7 +564,7 @@ async function clearGraphSelection(renderer) {
       for (const fx of [0.02, 0.98, 0.5, 0.1, 0.9, 0.2, 0.8]) {
         const x = r.x + r.width * fx, y = r.y + r.height * fy;
         const hit = document.elementFromPoint(x, y);
-        if (renderer === "reactflow" && hit?.classList.contains("react-flow__pane")) return { x, y };
+        if (renderer === "reactflow" && hit?.classList.contains("react-flow__pane") && ![...document.querySelectorAll(".react-flow__edge path")].some(path => { const matrix = path.getScreenCTM(); return matrix && path.isPointInStroke(new DOMPoint(x, y).matrixTransform(matrix.inverse())); })) return { x, y };
         if (renderer === "webgl" && hit?.matches(".cgWebgl > canvas") &&
             !nodes.some((n) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)) return { x, y };
       }
@@ -4826,7 +4826,7 @@ async function verifyGraphDebugger(depthChange) {
     const start = before.find((node) => /entry\(/i.test(node.title));
     const end = before.find((node) => /finish/i.test(node.title) && node.kind === "code");
     if (!start || !end) throw new Error(`fixture endpoints missing: ${before.map((node) => node.title).join(", ")}`);
-    const select = async (id, fit = true) => {
+    const select = async (id, fit = true, picking = false) => {
       if (fit) await clickFit();
       await settle();
       const current = (await nodes()).find((node) => node.id === id);
@@ -4842,7 +4842,7 @@ async function verifyGraphDebugger(depthChange) {
       if (!rect) throw new Error(`node ${id} has no current screen rectangle`);
       const offset = await frameOffset();
       await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 40 });
-      await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8_000 });
+      if (!picking) await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8_000 });
     };
     const panNodeIntoView = async (id) => {
       const visible = await exp((nodeId) => Boolean(document.querySelector(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`)), id);
@@ -4870,9 +4870,17 @@ async function verifyGraphDebugger(depthChange) {
     await select(start.id);
     await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
     const inspector = frame.locator(".graphDebuggerControls");
-    await inspector.getByRole("button", { name: "Use selected as Start" }).click();
-    await select(end.id);
-    await inspector.getByRole("button", { name: "Use selected as End" }).click();
+    await inspector.getByRole("button", { name: "Pick Start" }).click();
+    await select(start.id, true, true);
+    await inspector.getByRole("button", { name: "Explore forward" }).click();
+    await inspector.getByRole("status").filter({ hasText: "Forward exploration complete" }).waitFor();
+    await inspector.getByRole("button", { name: "Reset", exact: true }).click();
+    await inspector.getByRole("button", { name: "Pick End" }).click();
+    await select(end.id, true, true);
+    await inspector.getByRole("button", { name: "Explore reverse" }).click();
+    await inspector.getByRole("status").filter({ hasText: "Reverse exploration complete" }).waitFor();
+    await inspector.getByRole("button", { name: "Pick Start" }).click();
+    await select(start.id, true, true);
     const cameraBefore = await viewport();
     const analysisStartedAt = Date.now();
     await inspector.getByRole("button", { name: "Explore paths" }).click();
@@ -4949,8 +4957,8 @@ async function verifyGraphDebugger(depthChange) {
         if (!hitProbe) throw new Error("React Flow hit-test did not resolve a selected call edge at its rendered route");
         result.graphDebugger.edgeObservation = { renderer: activeRenderer, pathEdges, dimEdges, hitProbe };
       }
-      const emptyCanvasPoint = await panStart();
-      await page.mouse.click(emptyCanvasPoint.x, emptyCanvasPoint.y, { delay: 20 });
+      await select(start.id);
+      await clearGraphSelection(activeRenderer);
       await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId == null, { timeout: 8_000 });
       await settle();
       const fileView = frame.locator('.viewOption[data-view="file"]');
@@ -5199,11 +5207,10 @@ async function verifyGraphDebugger(depthChange) {
     if (RENDERER === "reactflow") await panNodeIntoView(outsideId);
     const outside = (await nodes()).find((node) => node.id === outsideId);
     if (!outside) throw new Error(`fixture unreachable endpoint ${outsideId} did not render after navigation`);
-    await select(outside.id, false);
-    await inspector.getByRole("button", { name: "Use selected as End" }).click();
-    await inspector.getByRole("button", { name: "Explore paths" }).click();
-    await waitFor("unreachable endpoint status", async () => inspector.locator(".graphDebuggerStatus--unknown").filter({ hasText: "No path found" }).isVisible());
-    if (await inspector.locator(".graphDebuggerPath").count()) throw new Error("unreachable endpoint retained stale representative paths");
+    await inspector.getByRole("button", { name: "Pick End" }).click();
+    await select(outside.id, false, true);
+    await inspector.getByRole("alert").waitFor();
+    if (!(await inspector.locator('.graphDebuggerEndpoint[data-endpoint="end"]').innerText()).includes("finish")) throw new Error("Rejected pick replaced End");
     // Switch to a disconnected source file so the old endpoints disappear from GraphPayload.
     // The existing graph-refresh policy must clear endpoint IDs and all old visual state.
     await frame.locator(".projectPicker").click();
@@ -5299,7 +5306,7 @@ async function verifyGraphDebugger(depthChange) {
           return rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null;
         }, node.id);
       };
-      const clickGraphNode = async (node) => {
+      const clickGraphNode = async (node, picking = false) => {
         // The previous interaction may leave the target outside the narrowed canvas
         // viewport. Use the harness's existing graph fit before resolving current pixels.
         await clickFit();
@@ -5312,7 +5319,7 @@ async function verifyGraphDebugger(depthChange) {
         if (!rect) throw new Error(`no screen bounds for ${node.id}`);
         const offset = await frameOffset();
         await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 30 });
-        await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
+        if (!picking) await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
       };
       let rendered = await nodes();
       const entry = rendered.find((node) => /entry\(/i.test(node.title));
@@ -5323,9 +5330,10 @@ async function verifyGraphDebugger(depthChange) {
         await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
       }
       const controls = frame.locator(".graphDebuggerControls");
-      await controls.getByRole("button", { name: "Use selected as Start" }).click();
-      await clickGraphNode(finish);
-      await controls.getByRole("button", { name: "Use selected as End" }).click();
+      await controls.getByRole("button", { name: "Pick Start" }).click();
+      await clickGraphNode(entry, true);
+      await controls.getByRole("button", { name: "Pick End" }).click();
+      await clickGraphNode(finish, true);
       await controls.getByRole("button", { name: "Explore paths" }).click();
       await waitFor("pre-edit representative path", async () => (await controls.locator(".graphDebuggerPath").count()) > 0);
       const openAndFocusSource = async () => {
@@ -5390,6 +5398,7 @@ async function verifyGraphDebugger(depthChange) {
         const entryToOutside = edges.some((edge) => edge.kind === "calls" && edge.source === entry?.id && edge.target === outside?.id);
         return entry && outside && !staleFinish && entryToOutside && !snapshot?.graphDebuggerFocusRequest ? { nodes, edges, entry, outside, snapshot } : null;
       }, 30_000);
+      if (await frame.locator('.brand[data-analyzing="true"]').count()) throw new Error("Final payload retained the loading logo");
       if (finalPayload.entry.id !== entry.id) throw new Error(`unchanged Start symbol identity changed across GraphPayload refresh: ${entry.id} -> ${finalPayload.entry.id}`);
       if (finalPayload.snapshot.graphDebugger?.startId !== entry.id || finalPayload.snapshot.graphDebugger?.endId != null) throw new Error(`Graph Debugger endpoint identity was not retained/invalidated as expected: ${JSON.stringify(finalPayload.snapshot.graphDebugger)}`);
       if (finalPayload.snapshot.graphDebuggerFocusRequest && !finalPayload.snapshot.graphDebuggerFocusRequest.graphIsCurrent) throw new Error("stale graph-specific camera focus request remained after GraphPayload replacement");
@@ -5428,7 +5437,7 @@ async function verifyGraphDebugger(depthChange) {
         const end = initialNodes.find((node) => /outside\(/i.test(node.title) && node.kind === "code")
           ?? initialNodes.find((node) => /finish\(/i.test(node.title) && node.kind === "code");
         if (!entry || !end) throw new Error("fixture has no callable entry/end endpoints for the long-session path workload");
-        const clickNode = async (node) => {
+        const clickNode = async (node, picking = false) => {
           await clickFit();
           await settle();
           const current = (await nodes()).find((candidate) => candidate.id === node.id);
@@ -5441,12 +5450,13 @@ async function verifyGraphDebugger(depthChange) {
           if (!rect) throw new Error(`soak endpoint ${node.id} has no screen rectangle`);
           const offset = await frameOffset();
           await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 30 });
-          await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
+          if (!picking) await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
         };
         await clickNode(entry);
-        await controls.getByRole("button", { name: "Use selected as Start" }).click();
-        await clickNode(end);
-        await controls.getByRole("button", { name: "Use selected as End" }).click();
+        await controls.getByRole("button", { name: "Pick Start" }).click();
+        await clickNode(entry, true);
+        await controls.getByRole("button", { name: "Pick End" }).click();
+        await clickNode(end, true);
         await controls.getByRole("button", { name: "Explore paths" }).click();
         await waitFor("race-final path for long session", async () => (await controls.locator(".graphDebuggerPath").count()) > 0, 15_000);
         const expectedPathLabel = (await controls.locator(".graphDebuggerPathText").first().innerText()).replace(/\s+/g, " ");
