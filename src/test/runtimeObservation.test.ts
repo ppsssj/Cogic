@@ -125,6 +125,7 @@ suite("Scoped observation display", () => {
     Object.assign(ambiguous.observation.relations[0], {status:"ambiguous", classification:"unresolved", staticEdgeIds:[]});
     const projection = projectObservation(payload, payload.edges, { snapshots:[sample(["/b","/a"]), repeated, repeated, ambiguous, sample(["/unknown","/a"])] });
     assert.deepStrictEqual([...projection.observed], ["ab"]);
+    assert.deepStrictEqual(projection.staticOnly, ["bc"]);
     assert.deepStrictEqual([...projection.uncertain], ["ad"]);
     assert.deepStrictEqual(projection.overlay.map(e => [e.source,e.target]), [["a","c"]]);
     assert.strictEqual(projection.unresolved, 2);
@@ -134,7 +135,7 @@ suite("Scoped observation display", () => {
     const state = {graphRevision:"r",graphDepth:2,start:{nodeId:"a"},end:{nodeId:"b"}};
     assert.strictEqual(compatibleObservation(state,"r",2,"a","b"),state);
     for (const [revision,depth,start,end] of [["s",2,"a","b"],["r",3,"a","b"],["r",2,"b","a"]] as const)
-      assert.strictEqual(compatibleObservation(state,revision,depth,start,end),null);
+      {assert.strictEqual(compatibleObservation(state,revision,depth,start,end),null);}
   });
   test("hover revisits reuse analysis and leaving a candidate clears the preview", () => {
     const preview = createHoverPreview(payload,2);

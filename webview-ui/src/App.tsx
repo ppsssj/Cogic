@@ -1511,6 +1511,7 @@ export default function App() {
   const [graphDebuggerShowDataflow, setGraphDebuggerShowDataflow] = useState(false);
   const [graphDebuggerRelationIds, setGraphDebuggerRelationIds] = useState<string[]>([]);
   const [graphDebuggerFocusRequest, setGraphDebuggerFocusRequest] = useState<{ token: number; graph: GraphPayload; nodeIds: string[]; edgeIds: string[] } | null>(null);
+  useEffect(() => { setGraphDebuggerFocusRequest(null); }, [runtimeDebug?.session?.id]);
   const graphDebuggerFocusTokenRef = useRef(0);
   const [graphDebuggerDisplayedEdgeIds, setGraphDebuggerDisplayedEdgeIds] = useState<string[]>([]);
   const graphDebuggerBlocked = traceMode;
@@ -1564,7 +1565,7 @@ export default function App() {
     const start = graphDebuggerPickingEndpoint === "end" ? graphDebuggerStartId : graphDebuggerPickHoverId;
     const end = graphDebuggerPickingEndpoint === "end" ? graphDebuggerPickHoverId : graphDebuggerEndId;
     return previewPath(start, end);
-  }, [previewPath, graphDebuggerMode, graph, graphDebuggerPickHoverId, graphDebuggerPickingEndpoint, graphDebuggerStartId, graphDebuggerEndId, graphDepth]);
+  }, [previewPath, graphDebuggerMode, graph, graphDebuggerPickHoverId, graphDebuggerPickingEndpoint, graphDebuggerStartId, graphDebuggerEndId]);
   const graphDebuggerForwardReachability = useMemo(() => graph && graphDebuggerStartId
     ? analyzeCallReachability(graph, graphDebuggerStartId, "forward", graphDepth)
     : null, [graph, graphDebuggerStartId, graphDepth]);
@@ -1585,8 +1586,10 @@ export default function App() {
     : graphDebuggerHasRun && graphDebuggerQueryMode === "to-end" && graphDebuggerReverseReachability?.ok
       ? graphDebuggerReverseReachability.reachability
       : null;
-  const graphRevision = useMemo(() => graph ? String(hashString(JSON.stringify(graph))) : "", [graph]);
-  const scopedObservation = compatibleObservation(runtimeObservation, graphRevision, graphDepth, graphDebuggerStartId, graphDebuggerEndId);
+  const graphRevision = useMemo(() => graph ? crypto.randomUUID() : "", [graph]);
+  const activeSessionId = runtimeDebug?.session?.id;
+  const observationForSession = activeSessionId && runtimeObservation?.sessionId !== activeSessionId ? null : runtimeObservation;
+  const scopedObservation = compatibleObservation(observationForSession, graphRevision, graphDepth, graphDebuggerStartId, graphDebuggerEndId);
   const projection = useMemo(() => graph && scopedObservation && graphDebuggerAnalysisMode !== "static"
     ? projectObservation(graph, graphDebuggerAnalysis?.edges ?? [], scopedObservation) : null, [graph, scopedObservation, graphDebuggerAnalysis, graphDebuggerAnalysisMode]);
   useEffect(() => () => {
@@ -1658,6 +1661,7 @@ export default function App() {
   }, [graph, graphDebuggerEndId, graphDebuggerStartId, graphDepth, requestGraphDebuggerFocus]);
   const runRuntimeObservation = useCallback(() => {
     if (!graph || !graphDebuggerStartId || !graphDebuggerEndId) return;
+    setGraphDebuggerFocusRequest(null); setGraphDebuggerRelationIds([]); setRuntimeObservation(null);
     vscode.postMessage({ type: "startRuntimeObservation", payload: {
       graph, graphRevision, graphDepth,
       startNodeId: graphDebuggerStartId, endNodeId: graphDebuggerEndId,
@@ -2737,7 +2741,7 @@ export default function App() {
     mode={graphDebuggerAnalysisMode}
     onModeChange={mode => { setGraphDebuggerAnalysisMode(mode); setGraphDebuggerFocusRequest(null); setGraphDebuggerRelationIds([]); setFollowExecution(false); setReturnFrame(null); }}
     projection={projection}
-    runtimeState={scopedObservation || (runtimeObservation?.graphRevision ? null : runtimeObservation)}
+    runtimeState={scopedObservation ?? (observationForSession?.graphRevision ? null : observationForSession)}
     runtimeDebugState={runtimeDebug?.state ?? "inactive"}
     onRuntimeStart={runRuntimeObservation}
     onRuntimeStep={() => vscode.postMessage({ type: "stepRuntimeObservation" })}

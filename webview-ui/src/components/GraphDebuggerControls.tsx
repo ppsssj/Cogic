@@ -76,7 +76,7 @@ export function GraphDebuggerControls(props: Props) {
   const observedStaticIds = projection?.observed ?? new Set<string>();
   const compareCompatible = Boolean(projection);
   const runtimeOnlyCount = projection?.overlay.length ?? 0;
-  const scopedStaticIds = new Set(relations.map(edge => edge.id));
+
   return <div className="graphDebuggerControls">
     <nav className="graphDebuggerModeTabs" aria-label="Graph analysis mode">{(["static", "compare", "runtime"] as const).map((item) => <button type="button" key={item} aria-pressed={mode === item} onClick={() => onModeChange(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
     {mode !== "static" ? <section className="graphDebuggerSection graphDebuggerRuntime">
@@ -91,12 +91,12 @@ export function GraphDebuggerControls(props: Props) {
       </> : <>
         <div className="graphDebuggerSectionTitle">STATIC / RUNTIME COMPARISON</div>
         <div className="graphDebuggerHint">Runtime observations are sampled only. “Static only” means not observed in these samples; it does not mean not executed.</div>
-        <div className="graphDebuggerSummary"><span><b>{compareCompatible ? observedStaticIds.size : 0}</b> Static + Runtime</span><span><b>{compareCompatible ? [...scopedStaticIds].filter((id) => !observedStaticIds.has(id) && !projection?.uncertain.has(id)).length : 0}</b> Static Only</span><span><b>{runtimeOnlyCount}</b> Runtime Only</span><span><b>{projection?.unresolved ?? 0}</b> Uncertain observations</span></div>
+        <div className="graphDebuggerSummary"><span><b>{compareCompatible ? observedStaticIds.size : 0}</b> Static + Runtime</span><span><b>{projection?.staticOnly.length ?? 0}</b> Static Only</span><span><b>{runtimeOnlyCount}</b> Runtime Only</span><span><b>{projection?.unresolved ?? 0}</b> Uncertain observations</span></div>
         {!compareCompatible ? <div className="graphDebuggerHint">Comparison unavailable: choose the same Start/End and Graph Depth used by the runtime observation.</div> : null}
       </>}
       {startId && endId && !endCandidateIds.has(endId) && <div className="graphDebuggerHint">No static path connects these endpoints at this depth.</div>}
       {projection && <div className="graphDebuggerHint">Green · observed static call. Purple dashed · runtime only. Blue · static only. Amber · uncertain candidate. Unmapped frames have no canvas edge.</div>}
-      {projection && graph?.edges.filter(e => selectedRelationIds.includes(e.id)).map(e => <div key={e.id}>{nodeById.get(e.source)?.name} → {nodeById.get(e.target)?.name} · {observedStaticIds.has(e.id) ? "Static + Runtime" : projection.uncertain.has(e.id) ? "Uncertain" : "Static Only"}</div>)}
+      {projection && [...(graph?.edges ?? []), ...projection.overlay].filter(e => selectedRelationIds.includes(e.id)).map(e => <div key={e.id}>{nodeById.get(e.source)?.name} → {nodeById.get(e.target)?.name} · {observedStaticIds.has(e.id) ? "Static + Runtime" : projection.uncertain.has(e.id) ? "Uncertain" : projection.staticOnly.includes(e.id) ? "Static Only" : "Runtime Only"} <button className="smallBtn" onClick={() => onOpenNode(e.source)}>Open caller</button> <button className="smallBtn" onClick={() => onOpenNode(e.target)}>Open callee</button></div>)}
       {projection?.overlay.map(e => <button className="smallBtn" key={e.id} aria-pressed={selectedRelationIds.includes(e.id)} onClick={() => onSelectRelation([e.id])}>{nodeById.get(e.source)?.name} → {nodeById.get(e.target)?.name} · Runtime Only</button>)}
     </section> : null}
     <div className="graphDebuggerStatic">

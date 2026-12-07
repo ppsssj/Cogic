@@ -5218,13 +5218,17 @@ export const CanvasPane = memo(function CanvasPane({
   useEffect(() => {
     const inst = rfRef.current;
     if (!inst) return;
+    if (graphDebuggerMode) {
+      explorationViewportRef.current = null;
+      return;
+    }
     if (runtimeSessionActive) {
       explorationViewportRef.current ??= inst.getViewport();
     } else if (explorationViewportRef.current) {
       void inst.setViewport(explorationViewportRef.current);
       explorationViewportRef.current = null;
     }
-  }, [runtimeSessionActive]);
+  }, [graphDebuggerMode, runtimeSessionActive]);
 
   useEffect(() => {
     if (!ENABLE_AUTO_VIEWPORT_EFFECTS) return;

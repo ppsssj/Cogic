@@ -171,8 +171,10 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
     if (state.status !== "Observing" || !state.sessionId || state.threadId === undefined || session?.id !== state.sessionId) {
       return false;
     }
+    const revision = this.revision;
     try {
       await session.customRequest("stepIn", { threadId: state.threadId, singleThread: true });
+      if (revision !== this.revision) {return false;}
       this.state = { ...this.state, captureMode: "user-stepped-stops" };
       this.emitState();
       return true;

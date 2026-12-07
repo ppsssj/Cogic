@@ -206,7 +206,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       createDebugAdapterTracker: session => ({
         onDidSendMessage: message => {
           const bp = message?.body?.breakpoint;
-          if (message.event === "breakpoint" && bp?.verified) verified.add(session.id + ":" + bp.line);
+          if (message.event === "breakpoint" && bp?.verified) {verified.add(session.id + ":" + bp.line);}
         },
       }),
     });
@@ -258,7 +258,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       if (session && currentDebugSessionId() === session.id) {await vscode.debug.stopDebugging(session);}
       vscode.debug.removeBreakpoints([userBreakpoint]);
     }
-    if (process.env.COGIC_RUNTIME_INTERMEDIATE_ONLY === "1") return;
+    if (process.env.COGIC_RUNTIME_INTERMEDIATE_ONLY === "1") {return;}
 
 
     // Second run: End is never reached and session termination is Incomplete, not Completed.
