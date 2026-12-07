@@ -174,6 +174,10 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
           endNodeId: "begin",
         });
         assert.strictEqual(state.status, "Waiting for Start");
+        await waitFor(
+          () => dapEvents.some((event: any) => state.start?.line !== undefined && event.direction === "event" && event.event === "breakpoint" && event.body?.breakpoint?.verified === true && event.body?.breakpoint?.line === state.start.line + 1),
+          () => `endpoint breakpoint binding; endpoint=${JSON.stringify(state.start)}; dap=${JSON.stringify(dapEvents)}`,
+        );
         await continueOwnThread(sameEndpointSession, launched.threadId);
         await waitFor(
           () => sameEndpointLifecycle.getState().status === "Completed",
