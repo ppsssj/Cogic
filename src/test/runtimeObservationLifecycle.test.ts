@@ -157,7 +157,10 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       assert.strictEqual(state.start?.breakpointOwned, true);
       assert.strictEqual(state.end?.breakpointOwned, true);
       await continueOwnThread(session, threadId);
-      await waitFor(() => lifecycle.getState().endBeforeStartCount === 1, "End hit before Start is ignored");
+      await waitFor(
+        () => lifecycle.getState().endBeforeStartCount === 1,
+        () => `End hit before Start is ignored; observation=${JSON.stringify({ status: lifecycle.getState().status, reason: lifecycle.getState().reason, start: lifecycle.getState().start, end: lifecycle.getState().end, endBeforeStartCount: lifecycle.getState().endBeforeStartCount, snapshots: lifecycle.getState().snapshots.length })}; runtime=${JSON.stringify(bridge.getLastPayload())}`,
+      );
       assert.strictEqual(lifecycle.getState().status, "Waiting for Start");
       await continueOwnThread(session, threadId);
       await waitFor(() => lifecycle.getState().status === "Observing", "Start breakpoint observation");
