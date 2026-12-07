@@ -3816,10 +3816,10 @@ export const CanvasPane = memo(function CanvasPane({
       const pt = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
       if (!path.isPointInStroke(pt)) continue;
       const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, "");
-      if (id && (drawnEdgeById.has(id) || architectureEdgeModel.selections.has(id))) return id;
+      if (id && (drawnEdgeById.has(id) || architectureEdgeModel.selections.has(id) || graphDebuggerVisual?.observation?.overlay.some(edge => edge.id === id))) return id;
     }
     return null;
-  }, [architectureEdgeModel.selections, drawnEdgeById]);
+  }, [architectureEdgeModel.selections, drawnEdgeById, graphDebuggerVisual]);
   /** P18-E, React Flow: the pointer is on an expanded group's body (not its header, not a card inside it) */
   const rfGroupBody = useCallback((event: ReactMouseEvent, node: Node) => {
     if (node.type !== "fileGroup" && node.type !== "folderGroup") return false;

@@ -4873,12 +4873,12 @@ async function verifyGraphDebugger(depthChange) {
     await inspector.getByRole("button", { name: "Pick Start" }).click();
     await select(start.id, true, true);
     await inspector.getByRole("button", { name: "Explore forward" }).click();
-    await inspector.getByRole("status").filter({ hasText: "Forward exploration complete" }).waitFor();
+    await inspector.getByText("Forward exploration complete.", { exact: false }).waitFor();
     await inspector.getByRole("button", { name: "Reset", exact: true }).click();
     await inspector.getByRole("button", { name: "Pick End" }).click();
     await select(end.id, true, true);
     await inspector.getByRole("button", { name: "Explore reverse" }).click();
-    await inspector.getByRole("status").filter({ hasText: "Reverse exploration complete" }).waitFor();
+    await inspector.getByText("Reverse exploration complete.", { exact: false }).waitFor();
     await inspector.getByRole("button", { name: "Pick Start" }).click();
     await select(start.id, true, true);
     const cameraBefore = await viewport();
@@ -5342,7 +5342,8 @@ async function verifyGraphDebugger(depthChange) {
         await input.waitFor({ state: "visible", timeout: 10_000 });
         await input.fill("src/index.ts");
         await page.locator(".quick-input-list .monaco-list-row", { hasText: "index.ts" }).first().waitFor({ timeout: 10_000 });
-        await page.keyboard.press("Enter");
+        // Open to the side so VS Code keeps the graph webview attached during the edit race.
+        await page.keyboard.press("Control+Enter");
         const editorLines = page.locator(".monaco-editor .view-lines").last();
         await editorLines.waitFor({ timeout: 10_000 });
         // Opening a Quick Open result does not guarantee Monaco has keyboard focus.
@@ -5362,6 +5363,12 @@ async function verifyGraphDebugger(depthChange) {
         await input.fill(">Cogic: Open Editor Panel");
         await page.locator(".quick-input-list .monaco-list-row", { hasText: "Cogic: Open Editor Panel" }).first().waitFor({ timeout: 10_000 });
         await page.keyboard.press("Enter");
+        frame = await waitFor("live Cogic webview after returning to its editor", async () => {
+          for (const candidate of page.frames()) {
+            if (candidate.url().startsWith("vscode-webview://") && await candidate.locator('select[aria-label="Graph depth"]').count().catch(() => 0)) return candidate;
+          }
+          return null;
+        }, 15_000);
         await waitRenderer(RENDERER);
       };
       await openAndFocusSource();

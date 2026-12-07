@@ -93,6 +93,23 @@ function currentDebugSessionId() {
   return (vscode.debug.activeDebugSession as vscode.DebugSession | undefined)?.id;
 }
 
+function watchBreakpointBinding() {
+  const verified = new Set<string>();
+  const verificationTracker = vscode.debug.registerDebugAdapterTrackerFactory("*", {
+    createDebugAdapterTracker: session => ({
+      onDidSendMessage: message => {
+        const bp = message?.body?.breakpoint;
+        if (message.event === "breakpoint" && bp?.verified) {verified.add(session.id + ":" + bp.line);}
+      },
+    }),
+  });
+  return {
+    dispose: () => verificationTracker.dispose(),
+    wait: (session: vscode.DebugSession, state: ReturnType<RuntimeObservationLifecycle["getState"]>) =>
+      waitFor(() => [state.start, state.end].every(endpoint => endpoint && verified.has(session.id + ":" + (endpoint.line + 1))), "Start and End breakpoint verification"),
+  };
+}
+
 suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
   test("observes Start to End, preserves user breakpoints, and cleans up cancellation/incomplete runs", async function () {
     this.timeout(60_000);
@@ -201,15 +218,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     vscode.debug.addBreakpoints([userBreakpoint]);
     const bridge = new RuntimeDebugBridge(() => undefined);
     const lifecycle = new RuntimeObservationLifecycle(bridge);
-    const verified = new Set<string>();
-    const verificationTracker = vscode.debug.registerDebugAdapterTrackerFactory("*", {
-      createDebugAdapterTracker: session => ({
-        onDidSendMessage: message => {
-          const bp = message?.body?.breakpoint;
-          if (message.event === "breakpoint" && bp?.verified) {verified.add(session.id + ":" + bp.line);}
-        },
-      }),
-    });
+    const binding = watchBreakpointBinding();
     let session: vscode.DebugSession | undefined;
     try {
       const launched = await launch(["end-first"]);
@@ -225,7 +234,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       assert.strictEqual(state.status, "Waiting for Start", `observation start failed: ${state.reason ?? "no reason supplied"}`);
       assert.strictEqual(state.start?.breakpointOwned, true);
       assert.strictEqual(state.end?.breakpointOwned, true);
-      await waitFor(() => [state.start, state.end].every(endpoint => endpoint && verified.has(session!.id + ":" + (endpoint.line + 1))), "Start and End breakpoint verification");
+      await binding.wait(session, state);
       await continueOwnThread(session, threadId);
       await waitFor(
         () => lifecycle.getState().endBeforeStartCount === 1,
@@ -252,7 +261,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         (breakpoint.location.range.start.line === fixtureLine.begin + 1 || breakpoint.location.range.start.line === fixtureLine.finish + 1)),
       "Cogic-owned Start/End breakpoints are removed after completion");
     } finally {
-      verificationTracker.dispose();
+      binding.dispose();
       lifecycle.dispose();
       bridge.dispose();
       if (session && currentDebugSessionId() === session.id) {await vscode.debug.stopDebugging(session);}
@@ -264,6 +273,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     // Second run: End is never reached and session termination is Incomplete, not Completed.
     const noEndBridge = new RuntimeDebugBridge(() => undefined);
     const noEndLifecycle = new RuntimeObservationLifecycle(noEndBridge);
+    const noEndBinding = watchBreakpointBinding();
     let noEndSession: vscode.DebugSession | undefined;
     try {
       const launched = await launch(["no-end"]);
@@ -277,6 +287,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         endNodeId: "finish",
       });
       assert.strictEqual(state.status, "Waiting for Start");
+      await noEndBinding.wait(noEndSession, state);
       await continueOwnThread(noEndSession, noEndThreadId);
       await waitFor(
         () => noEndLifecycle.getState().status === "Observing",
@@ -287,6 +298,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       assert.notStrictEqual(noEndLifecycle.getState().status, "Completed");
       assert.strictEqual(noEndLifecycle.getState().end?.breakpoint, "unverified");
     } finally {
+      noEndBinding.dispose();
       noEndLifecycle.dispose();
       noEndBridge.dispose();
       if (noEndSession && currentDebugSessionId() === noEndSession.id) {await vscode.debug.stopDebugging(noEndSession);}
@@ -295,6 +307,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     // Third run: Start=End completes at its first verified hit and never auto-resumes.
     const sameEndpointBridge = new RuntimeDebugBridge(() => undefined);
     const sameEndpointLifecycle = new RuntimeObservationLifecycle(sameEndpointBridge);
+    const sameEndpointBinding = watchBreakpointBinding();
     let sameEndpointSession: vscode.DebugSession | undefined;
     try {
       const launched = await launch();
@@ -308,11 +321,13 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         endNodeId: "begin",
       });
       assert.strictEqual(state.status, "Waiting for Start");
+      await sameEndpointBinding.wait(sameEndpointSession, state);
       await continueOwnThread(sameEndpointSession, sameEndpointThreadId);
       await waitFor(() => sameEndpointLifecycle.getState().status === "Completed", "Start=End completion");
       assert.strictEqual(sameEndpointLifecycle.getState().snapshots.length, 1);
       assert.strictEqual(currentDebugSessionId(), sameEndpointSession.id, "completion must leave the user's paused session alive");
     } finally {
+      sameEndpointBinding.dispose();
       sameEndpointLifecycle.dispose();
       sameEndpointBridge.dispose();
       if (sameEndpointSession && currentDebugSessionId() === sameEndpointSession.id) {await vscode.debug.stopDebugging(sameEndpointSession);}
@@ -325,21 +340,25 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     try {
       const launched = await launch();
       cancelSession = launched.session;
-      const state = await cancelLifecycle.start({
-        graph,
-        graphRevision: "fixture-v1-cancel",
-        graphDepth: 2,
-        startNodeId: "begin",
-        endNodeId: "finish",
-      });
-      assert.strictEqual(state.status, "Waiting for Start");
-      cancelLifecycle.cancel("fixture-cancel");
-      assert.strictEqual(cancelLifecycle.getState().status, "Cancelled");
-      assert.strictEqual(currentDebugSessionId(), cancelSession.id, "cancellation must not terminate the user's debug session");
-      assert.ok(vscode.debug.activeStackItem, "cancellation must not resume the paused debug session");
-      assert.ok(!vscode.debug.breakpoints.some((breakpoint) => breakpoint instanceof vscode.SourceBreakpoint &&
-        breakpoint.location.uri.fsPath === fixture &&
-        (breakpoint.location.range.start.line === fixtureLine.begin + 1 || breakpoint.location.range.start.line === fixtureLine.finish + 1)));
+      const baselineIds = vscode.debug.breakpoints.map(bp => bp.id).sort();
+      for (let cycle = 0; cycle < 24; cycle++) {
+        const state = await cancelLifecycle.start({
+          graph,
+          graphRevision: "fixture-v1-cancel",
+          graphDepth: 2,
+          startNodeId: "begin",
+          endNodeId: "finish",
+        });
+        assert.strictEqual(state.status, "Waiting for Start");
+        cancelLifecycle.cancel("fixture-cancel");
+        assert.strictEqual(cancelLifecycle.getState().status, "Cancelled");
+        assert.strictEqual(currentDebugSessionId(), cancelSession.id, "cancellation must not terminate the user's debug session");
+        assert.ok(vscode.debug.activeStackItem, "cancellation must not resume the paused debug session");
+        assert.ok(!vscode.debug.breakpoints.some((breakpoint) => breakpoint instanceof vscode.SourceBreakpoint &&
+          breakpoint.location.uri.fsPath === fixture &&
+          (breakpoint.location.range.start.line === fixtureLine.begin + 1 || breakpoint.location.range.start.line === fixtureLine.finish + 1)));
+        assert.deepStrictEqual(vscode.debug.breakpoints.map(bp => bp.id).sort(), baselineIds);
+      }
     } finally {
       cancelLifecycle.dispose();
       cancelBridge.dispose();
