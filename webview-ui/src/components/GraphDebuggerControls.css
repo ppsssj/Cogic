@@ -8,6 +8,13 @@
 .graphDebuggerEndpoint[data-endpoint="end"] .graphDebuggerEndpointTag { color: var(--vscode-terminal-ansiMagenta, var(--vscode-textLink-foreground)); }
 .graphDebuggerEndpointName { min-width: 0; flex: 1; overflow: hidden; color: var(--vscode-foreground); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .graphDebuggerEndpointActions, .graphDebuggerActions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.graphDebuggerCandidates { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; margin-top: 7px; }
+.graphDebuggerCandidateGroup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; }
+.graphDebuggerCandidateGroup .graphDebuggerSectionTitle { margin: 7px 0 2px; }
+.graphDebuggerCandidate { display: flex; align-items: center; justify-content: space-between; gap: 7px; min-width: 0; padding: 5px 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--vscode-foreground); text-align: left; cursor: pointer; }
+.graphDebuggerCandidate:hover, .graphDebuggerCandidate:focus-visible { border-color: var(--vscode-focusBorder); background: var(--vscode-list-hoverBackground); }
+.graphDebuggerCandidate span { min-width: 0; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.graphDebuggerCandidate small { flex: 0 0 auto; color: var(--vscode-descriptionForeground); font-size: 9px; }
 .graphDebuggerControls button { min-width: 0; }
 .graphDebuggerControls .smallBtn, .graphDebuggerControls .btnPrimary { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 10px; }
 .graphDebuggerActions .btnPrimary { flex: 1; }

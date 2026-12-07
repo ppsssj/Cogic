@@ -1,10 +1,11 @@
 import type { GraphPayload } from "../shared/protocol";
 import { resolveExternalDuplicates } from "../shared/semanticProjection";
-import type { CallPathAnalysis, RepresentativeCallPath } from "./callPathAnalysis";
+import type { CallPathAnalysis, CallReachability, RepresentativeCallPath } from "./callPathAnalysis";
 
 export type CallPathVisualState = {
-  startId: string;
-  endId: string;
+  mode: "between" | "from-start" | "to-end";
+  startId: string | null;
+  endId: string | null;
   nodeIds: string[];
   edgeIds: string[];
   dataflowEdgeIds: string[];
@@ -46,5 +47,18 @@ export function buildCallPathVisualState(
   const dataflowEdgeIds = showDataflow
     ? graph.edges.filter((edge) => edge.kind === "dataflow" && nodeSet.has(displayEndpoint(edge.source)) && nodeSet.has(displayEndpoint(edge.target))).map((edge) => edge.id).sort()
     : [];
-  return { startId: analysis.startId, endId: analysis.endId, nodeIds, edgeIds, dataflowEdgeIds, selectedPath };
+  return { mode: "between", startId: analysis.startId, endId: analysis.endId, nodeIds, edgeIds, dataflowEdgeIds, selectedPath };
+}
+
+/** Shared emphasis model for a one-ended reachable region; no pair/path is inferred. */
+export function buildCallReachabilityVisualState(reachability: CallReachability): CallPathVisualState {
+  return {
+    mode: reachability.direction === "forward" ? "from-start" : "to-end",
+    startId: reachability.direction === "forward" ? reachability.endpointId : null,
+    endId: reachability.direction === "reverse" ? reachability.endpointId : null,
+    nodeIds: reachability.nodeIds,
+    edgeIds: reachability.edgeIds,
+    dataflowEdgeIds: [],
+    selectedPath: null,
+  };
 }

@@ -3513,7 +3513,8 @@ export const CanvasPane = memo(function CanvasPane({
       const isStart = id === graphDebuggerVisual.startId || id === startDisplayId, isEnd = id === graphDebuggerVisual.endId || id === endDisplayId;
       const classes = [!related.has(id) ? "cgGraphDebugger--dim" : "cgGraphDebugger--related", isStart ? "cgGraphDebugger--start" : "", isEnd ? "cgGraphDebugger--end" : ""].filter(Boolean).join(" ");
       const label = isStart && isEnd ? "START / END" : isStart ? "START" : isEnd ? "END" : undefined;
-      return { ...data, architectureClass: [data.architectureClass, classes].filter(Boolean).join(" "), architectureTitle: [data.architectureTitle, label].filter(Boolean).join(" · "), architectureLabel: label ?? data.architectureLabel };
+      const reachabilityLabel = graphDebuggerVisual.mode === "from-start" ? "Statically reachable from Start in current GraphPayload" : graphDebuggerVisual.mode === "to-end" ? "Can statically reach End in current GraphPayload" : undefined;
+      return { ...data, architectureClass: [data.architectureClass, classes].filter(Boolean).join(" "), architectureTitle: [data.architectureTitle, label, reachabilityLabel].filter(Boolean).join(" · "), architectureLabel: label ?? data.architectureLabel };
     };
     return displayNodes.map((node) => {
       const data = node.data as CodeNodeData | FileGroupData | FolderGroupData;

@@ -15,6 +15,9 @@ type Props = {
   showDataflow: boolean;
   selectedRelationIds: string[];
   displayedEdgeIds: ReadonlySet<string>;
+  graphDepth: number;
+  endCandidateIds: ReadonlySet<string>;
+  startCandidateIds: ReadonlySet<string>;
   onSetStart: (id: string | null) => void;
   onSetEnd: (id: string | null) => void;
   onSwap: () => void;
@@ -28,12 +31,13 @@ type Props = {
 };
 
 const labelOf = (node: GraphNode | undefined) => node ? `${node.name}()` : "Choose a graph symbol";
-const supported = (node: GraphNode | null) => Boolean(node && node.kind !== "file" && node.kind !== "interface");
+const supported = (node: GraphNode | null | undefined) => Boolean(node && node.kind !== "file" && node.kind !== "interface");
 
 export function GraphDebuggerControls(props: Props) {
-  const { graph, selectedNode, startId, endId, analysis, hasRun, selectedPathIndex, showDataflow, selectedRelationIds, displayedEdgeIds, onSetStart, onSetEnd, onSwap, onRun, onReset, onShowDataflow, onSelectPath, onSelectRelation, onSelectNode, onOpenNode } = props;
+  const { graph, selectedNode, startId, endId, analysis, hasRun, selectedPathIndex, showDataflow, selectedRelationIds, displayedEdgeIds, graphDepth, endCandidateIds, startCandidateIds, onSetStart, onSetEnd, onSwap, onRun, onReset, onShowDataflow, onSelectPath, onSelectRelation, onSelectNode, onOpenNode } = props;
   const [showAllPaths, setShowAllPaths] = useState(false);
   const [showAllRelations, setShowAllRelations] = useState(false);
+  const [endpointLimit, setEndpointLimit] = useState(8);
   const nodeById = useMemo(() => new Map((graph?.nodes ?? []).map((node) => [node.id, node])), [graph]);
   const relationById = useMemo(() => new Map((analysis?.edges ?? []).map((edge) => [edge.id, edge])), [analysis]);
   const paths = analysis?.representativePaths ?? [];
@@ -41,6 +45,12 @@ export function GraphDebuggerControls(props: Props) {
   const selectedRelations = selectedRelationIds.map((id) => relationById.get(id)).filter((edge): edge is GraphEdge => Boolean(edge));
   const endpointReady = Boolean(startId && endId && hasRun && analysis);
   const errorMessage = !hasRun ? null : !analysis ? "The current GraphPayload no longer contains these endpoints. Choose Start and End again." : null;
+  const candidateGroups = [
+    ...(startId ? [{ direction: "end" as const, ids: endCandidateIds }] : []),
+    ...(endId ? [{ direction: "start" as const, ids: startCandidateIds }] : []),
+  ].map((group) => ({ ...group, nodes: (graph?.nodes ?? []).filter((node) => supported(node) && group.ids.has(node.id)) }));
+  const canSetStart = supported(selectedNode) && (!endId || startCandidateIds.has(selectedNode!.id));
+  const canSetEnd = supported(selectedNode) && (!startId || endCandidateIds.has(selectedNode!.id));
 
   return <div className="graphDebuggerControls">
     <section className="graphDebuggerSection">
@@ -56,9 +66,21 @@ export function GraphDebuggerControls(props: Props) {
         {endId ? <button className="iconBtn subtle" type="button" aria-label="Remove End" title="Remove End" onClick={() => onSetEnd(null)}><X size={14} /></button> : null}
       </div>
       <div className="graphDebuggerEndpointActions">
-        <button className="smallBtn" type="button" disabled={!supported(selectedNode)} onClick={() => selectedNode && onSetStart(selectedNode.id)}>Use selected as Start</button>
-        <button className="smallBtn" type="button" disabled={!supported(selectedNode)} onClick={() => selectedNode && onSetEnd(selectedNode.id)}>Use selected as End</button>
+        <button className="smallBtn" type="button" disabled={!canSetStart} title={selectedNode && !canSetStart && supported(selectedNode) ? "This symbol cannot reach the current End in this GraphPayload." : undefined} onClick={() => selectedNode && onSetStart(selectedNode.id)}>Use selected as Start</button>
+        <button className="smallBtn" type="button" disabled={!canSetEnd} title={selectedNode && !canSetEnd && supported(selectedNode) ? "This symbol is not reachable from the current Start in this GraphPayload." : undefined} onClick={() => selectedNode && onSetEnd(selectedNode.id)}>Use selected as End</button>
       </div>
+      {candidateGroups.length ? <div className="graphDebuggerCandidates">
+        <div className="graphDebuggerHint">Endpoint candidates use directed calls/constructs. They are derived from the current GraphPayload (Graph Depth setting: {graphDepth}) and remain selectable when their canvas group is collapsed.</div>
+        {candidateGroups.map(({ direction, nodes }) => <div className="graphDebuggerCandidateGroup" data-candidate-direction={direction} key={direction}>
+          <div className="graphDebuggerSectionTitle">{direction === "end" ? "REACHABLE END CANDIDATES" : "START CANDIDATES THAT REACH END"}</div>
+          {nodes.length ? <>
+            {nodes.slice(0, endpointLimit).map((candidate) => <button className="graphDebuggerCandidate" type="button" key={candidate.id} aria-label={`Set ${candidate.name} as ${direction === "end" ? "End" : "Start"}`} onClick={() => direction === "end" ? onSetEnd(candidate.id) : onSetStart(candidate.id)}>
+              <span>{candidate.name}</span><small>{candidate.kind} · {direction === "end" ? "Set End" : "Set Start"}</small>
+            </button>)}
+            {nodes.length > 8 ? <button className="graphDebuggerMore" type="button" onClick={() => setEndpointLimit((value) => value >= nodes.length ? 8 : Math.min(nodes.length, value + 8))}>{endpointLimit >= nodes.length ? "Show fewer candidates" : `Show more candidates (${Math.min(endpointLimit, nodes.length)} of ${nodes.length})`}</button> : null}
+          </> : <div className="graphDebuggerHint">No callable symbols are reachable in this direction within the current GraphPayload.</div>}
+        </div>)}
+      </div> : null}
       <div className="graphDebuggerActions">
         <button className="smallBtn" type="button" disabled={!startId || !endId} onClick={onSwap}><ArrowLeftRight size={13} /> Swap</button>
         <button className="btnPrimary" type="button" disabled={!startId || !endId} onClick={onRun}><Play size={13} /> Explore paths</button>
@@ -70,7 +92,7 @@ export function GraphDebuggerControls(props: Props) {
 
     <section className="graphDebuggerSection">
       <div className="graphDebuggerSectionTitle">PATH STATUS</div>
-      {!hasRun ? <div className="graphDebuggerHint">Set both endpoints, then explore the current static call graph.</div> : !analysis ? null : analysis.reachable ? <div className="graphDebuggerStatus graphDebuggerStatus--reachable"><Check size={14} /> Possible call path found in the current graph.</div> : <div className="graphDebuggerStatus graphDebuggerStatus--unknown">No path found in the current graph. This does not establish that no project-wide path exists.</div>}
+      {!hasRun ? <div className="graphDebuggerHint">{startId ? "Choose an End from the reachable candidates, then explore the current static call graph." : endId ? "Choose a Start from the callers that can reach this End, then explore the current static call graph." : "Set Start and End to explore the current static call graph."}</div> : !analysis ? null : analysis.reachable ? <div className="graphDebuggerStatus graphDebuggerStatus--reachable"><Check size={14} /> Possible call path found in the current graph.</div> : <div className="graphDebuggerStatus graphDebuggerStatus--unknown">No path found in the current graph. This does not establish that no project-wide path exists.</div>}
       {endpointReady && analysis ? <>
         <div className="graphDebuggerSummary">
           <span><b>{analysis.nodeIds.length}</b> related symbols</span>

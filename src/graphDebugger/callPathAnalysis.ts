@@ -23,6 +23,18 @@ export type CallPathAnalysisResult =
   | { ok: false; reason: "missing-start" | "missing-end" | "unsupported-start" | "unsupported-end" };
 
 export type CallPathLimits = { maxRepresentativePaths?: number; maxPathLength?: number; maxSearchSteps?: number };
+export type CallPathDirection = "forward" | "reverse";
+export type CallReachability = {
+  endpointId: string;
+  direction: CallPathDirection;
+  graphDepth: number;
+  nodeIds: string[];
+  edges: GraphEdge[];
+  edgeIds: string[];
+};
+export type CallReachabilityResult =
+  | { ok: true; reachability: CallReachability }
+  | { ok: false; reason: "missing-endpoint" | "unsupported-endpoint" };
 
 /** Keep endpoint IDs only while they still exist in the current payload. */
 export function retainCallPathEndpoints(graph: GraphPayload, startId: string | null, endId: string | null) {
@@ -36,6 +48,71 @@ export function retainCallPathEndpoints(graph: GraphPayload, startId: string | n
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const isCallableEndpoint = (node: GraphNode) => node.kind !== "file" && node.kind !== "interface";
 const isCallPathEdge = (edge: GraphEdge) => edge.kind === "calls" || edge.kind === "constructs";
+const isStaticPathEdge = (edge: GraphEdge) => isCallPathEdge(edge) && !(edge.kind === "calls" && (edge.label === "jsx" || edge.jsx));
+
+/** Find all callable symbols reachable from (or able to reach) one endpoint in this GraphPayload. */
+export function analyzeCallReachability(
+  graph: GraphPayload,
+  endpointId: string,
+  direction: CallPathDirection,
+  graphDepth = 0,
+): CallReachabilityResult {
+  const resolved = resolveExternalDuplicates(graph);
+  const analysisGraph = resolved.graph ?? graph;
+  const analysisEndpointId = resolved.resolution.aliases.get(endpointId) ?? endpointId;
+  const nodeById = new Map(analysisGraph.nodes.map((node) => [node.id, node]));
+  const endpoint = nodeById.get(analysisEndpointId);
+  if (!endpoint) return { ok: false, reason: "missing-endpoint" };
+  if (!isCallableEndpoint(endpoint)) return { ok: false, reason: "unsupported-endpoint" };
+
+  const eligibleEdges = analysisGraph.edges.filter((edge) =>
+    isStaticPathEdge(edge) && nodeById.has(edge.source) && nodeById.has(edge.target));
+  const adjacency = new Map<string, GraphEdge[]>();
+  for (const edge of eligibleEdges) {
+    const key = direction === "forward" ? edge.source : edge.target;
+    const list = adjacency.get(key) ?? [];
+    list.push(edge);
+    adjacency.set(key, list);
+  }
+  for (const list of adjacency.values()) {
+    list.sort((a, b) => compare(direction === "forward" ? a.target : a.source, direction === "forward" ? b.target : b.source) || compare(a.kind, b.kind) || compare(a.id, b.id));
+  }
+
+  const nodeIds = new Set([analysisEndpointId]);
+  const queue = [analysisEndpointId];
+  const edges: GraphEdge[] = [];
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    for (const edge of adjacency.get(queue[cursor]) ?? []) {
+      const next = direction === "forward" ? edge.target : edge.source;
+      edges.push(edge);
+      if (!nodeIds.has(next)) { nodeIds.add(next); queue.push(next); }
+    }
+  }
+  edges.sort((a, b) => compare(a.source, b.source) || compare(a.target, b.target) || compare(a.kind, b.kind) || compare(a.id, b.id));
+  return { ok: true, reachability: {
+    endpointId: analysisEndpointId,
+    direction,
+    graphDepth: Math.max(0, Math.floor(graphDepth)),
+    nodeIds: [...nodeIds].sort(compare),
+    edges,
+    edgeIds: edges.map((edge) => edge.id),
+  } };
+}
+
+/** True when `candidateId` is in the endpoint's directed static reachability set. */
+export function isCallPathEndpointReachable(
+  graph: GraphPayload,
+  endpointId: string,
+  candidateId: string,
+  direction: CallPathDirection,
+) {
+  const result = analyzeCallReachability(graph, endpointId, direction);
+  if (!result.ok) return false;
+  const resolved = resolveExternalDuplicates(graph);
+  const candidate = resolved.resolution.aliases.get(candidateId) ?? candidateId;
+  const candidateNode = resolved.graph?.nodes.find((node) => node.id === candidate) ?? graph.nodes.find((node) => node.id === candidate);
+  return Boolean(candidateNode && isCallableEndpoint(candidateNode) && result.reachability.nodeIds.includes(candidate));
+}
 
 /**
  * Find the directed subgraph that can participate in a path from start to end in the current graph.
@@ -63,7 +140,7 @@ export function analyzeCallPaths(
   if (!isCallableEndpoint(end)) return { ok: false, reason: "unsupported-end" };
 
   const edges = analysisGraph.edges.filter((edge) =>
-    isCallPathEdge(edge) && !(edge.kind === "calls" && (edge.label === "jsx" || edge.jsx)) &&
+    isStaticPathEdge(edge) &&
     nodeById.has(edge.source) && nodeById.has(edge.target));
   const edgeOrder = (a: GraphEdge, b: GraphEdge) => compare(a.target, b.target) || compare(a.kind, b.kind) || compare(a.id, b.id);
   const outgoing = new Map<string, GraphEdge[]>(), incoming = new Map<string, GraphEdge[]>();
