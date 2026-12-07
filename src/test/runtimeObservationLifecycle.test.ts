@@ -55,23 +55,29 @@ async function waitFor(predicate: () => boolean | Promise<boolean>, label: strin
 
 async function waitForPausedThread(session: vscode.DebugSession) {
   let resolvedThreadId: number | undefined;
-  await waitFor(async () => {
+  let lastDiagnostic = "No DAP thread response yet";
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
     try {
       const response = await session.customRequest("threads");
       const threads = Array.isArray(response?.threads) ? response.threads : [];
+      lastDiagnostic = `threads=${JSON.stringify(threads)}`;
       for (const thread of threads) {
         if (typeof thread.id !== "number") {continue;}
         const stack = await session.customRequest("stackTrace", { threadId: thread.id, startFrame: 0, levels: 1 });
         if (Array.isArray(stack?.stackFrames) && stack.stackFrames.length > 0) {
           resolvedThreadId = thread.id;
-          return true;
+          break;
         }
+        lastDiagnostic = `thread=${thread.id}; stack=${JSON.stringify(stack)}`;
       }
-    } catch {
-      return false;
+    } catch (error) {
+      lastDiagnostic = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     }
-    return false;
-  }, `DAP paused stack for ${session.id}`);
+    if (resolvedThreadId !== undefined) {break;}
+    await delay(40);
+  }
+  if (resolvedThreadId === undefined) {assert.fail(`Timed out waiting for DAP paused stack for ${session.id}; ${lastDiagnostic}`);}
   assert.notStrictEqual(resolvedThreadId, undefined);
   return resolvedThreadId!;
 }
