@@ -5257,7 +5257,7 @@ async function verifyGraphDebugger(depthChange) {
         if (!current) throw new Error(`node ${node.id} is no longer in the rendered graph`);
         const rect = await positionOf(current);
         if (!rect) throw new Error(`no screen bounds for ${node.id}`);
-        const offset = activeRenderer === "webgl" ? await frameOffset() : { dx: 0, dy: 0 };
+        const offset = await frameOffset();
         await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 30 });
         await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
       };

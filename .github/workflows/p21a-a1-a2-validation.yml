@@ -81,7 +81,7 @@ jobs:
           console.log(`VS Code executable: ${executable}`);
           NODE
       - name: Run P21-A.1 / A.2 WebGL scenario
-        if: github.event_name == 'push' || inputs.renderer != 'reactflow'
+        if: github.event_name != 'push' && inputs.renderer != 'reactflow'
         env:
           MODE: graphDebugger
           RENDERER: webgl
@@ -98,7 +98,7 @@ jobs:
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--js-flags=--expose-gc"]'
         run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p21a-webgl"
       - name: Run P21-A.1 / A.2 React Flow scenario
-        if: github.event_name != 'push' && inputs.renderer != 'webgl'
+        if: github.event_name == 'push' || inputs.renderer != 'webgl'
         env:
           MODE: graphDebugger
           RENDERER: reactflow
