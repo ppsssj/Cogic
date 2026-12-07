@@ -221,6 +221,8 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       await continueOwnThread(session, threadId);
       await waitFor(() => lifecycle.getState().status === "Observing", "Start breakpoint observation");
       assert.strictEqual(lifecycle.getState().start?.breakpoint, "verified");
+      assert.strictEqual(await lifecycle.stepInOnce(), true, "an explicit step request is accepted only while observing");
+      await waitFor(() => lifecycle.getState().captureMode === "user-stepped-stops", "user-requested intermediate step capture");
       await continueOwnThread(session, threadId);
       await waitFor(() => lifecycle.getState().snapshots.length >= 2, "intermediate user breakpoint snapshot");
       assert.strictEqual(lifecycle.getState().status, "Observing");
