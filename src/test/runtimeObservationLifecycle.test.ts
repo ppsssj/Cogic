@@ -139,10 +139,13 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
 
     // First run: a user-owned breakpoint at middle is reused, never removed by Cogic.
     vscode.debug.addBreakpoints([userBreakpoint]);
-    const { session, threadId } = await launch(["end-first"]);
     const bridge = new RuntimeDebugBridge(() => undefined);
     const lifecycle = new RuntimeObservationLifecycle(bridge);
+    let session: vscode.DebugSession | undefined;
     try {
+      const launched = await launch(["end-first"]);
+      session = launched.session;
+      const { threadId } = launched;
       const state = await lifecycle.start({
         graph,
         graphRevision: "fixture-v1",
@@ -177,15 +180,18 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     } finally {
       lifecycle.dispose();
       bridge.dispose();
-      if (currentDebugSessionId() === session.id) {await vscode.debug.stopDebugging(session);}
+      if (session && currentDebugSessionId() === session.id) {await vscode.debug.stopDebugging(session);}
       vscode.debug.removeBreakpoints([userBreakpoint]);
     }
 
     // Second run: End is never reached and session termination is Incomplete, not Completed.
-    const { session: noEndSession, threadId: noEndThreadId } = await launch(["no-end"]);
     const noEndBridge = new RuntimeDebugBridge(() => undefined);
     const noEndLifecycle = new RuntimeObservationLifecycle(noEndBridge);
+    let noEndSession: vscode.DebugSession | undefined;
     try {
+      const launched = await launch(["no-end"]);
+      noEndSession = launched.session;
+      const noEndThreadId = launched.threadId;
       const state = await noEndLifecycle.start({
         graph,
         graphRevision: "fixture-v1-no-end",
@@ -203,14 +209,17 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     } finally {
       noEndLifecycle.dispose();
       noEndBridge.dispose();
-      if (currentDebugSessionId() === noEndSession.id) {await vscode.debug.stopDebugging(noEndSession);}
+      if (noEndSession && currentDebugSessionId() === noEndSession.id) {await vscode.debug.stopDebugging(noEndSession);}
     }
 
     // Third run: Start=End completes at its first verified hit and never auto-resumes.
-    const { session: sameEndpointSession, threadId: sameEndpointThreadId } = await launch();
     const sameEndpointBridge = new RuntimeDebugBridge(() => undefined);
     const sameEndpointLifecycle = new RuntimeObservationLifecycle(sameEndpointBridge);
+    let sameEndpointSession: vscode.DebugSession | undefined;
     try {
+      const launched = await launch();
+      sameEndpointSession = launched.session;
+      const sameEndpointThreadId = launched.threadId;
       const state = await sameEndpointLifecycle.start({
         graph,
         graphRevision: "fixture-v1-same-endpoint",
@@ -226,14 +235,16 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     } finally {
       sameEndpointLifecycle.dispose();
       sameEndpointBridge.dispose();
-      if (currentDebugSessionId() === sameEndpointSession.id) {await vscode.debug.stopDebugging(sameEndpointSession);}
+      if (sameEndpointSession && currentDebugSessionId() === sameEndpointSession.id) {await vscode.debug.stopDebugging(sameEndpointSession);}
     }
 
     // Fourth run: explicit cancellation removes only Cogic breakpoints and leaves the session paused/alive.
-    const { session: cancelSession } = await launch();
     const cancelBridge = new RuntimeDebugBridge(() => undefined);
     const cancelLifecycle = new RuntimeObservationLifecycle(cancelBridge);
+    let cancelSession: vscode.DebugSession | undefined;
     try {
+      const launched = await launch();
+      cancelSession = launched.session;
       const state = await cancelLifecycle.start({
         graph,
         graphRevision: "fixture-v1-cancel",
@@ -252,7 +263,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     } finally {
       cancelLifecycle.dispose();
       cancelBridge.dispose();
-      if (currentDebugSessionId() === cancelSession.id) {await vscode.debug.stopDebugging(cancelSession);}
+      if (cancelSession && currentDebugSessionId() === cancelSession.id) {await vscode.debug.stopDebugging(cancelSession);}
     }
   });
 });
