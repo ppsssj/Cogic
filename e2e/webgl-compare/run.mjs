@@ -5174,6 +5174,10 @@ async function verifyGraphDebugger(depthChange) {
         }, node.id);
       };
       const clickGraphNode = async (node) => {
+        // The previous interaction may leave the target outside the narrowed canvas
+        // viewport. Use the harness's existing graph fit before resolving current pixels.
+        await clickFit();
+        await settle();
         // Opening the Inspector changes the canvas viewport. Always resolve the node and
         // its screen rectangle after that layout change instead of reusing the old snapshot.
         const current = (await nodes()).find((candidate) => candidate.id === node.id);
