@@ -3,6 +3,7 @@ import { resolveExternalDuplicates } from "../shared/semanticProjection";
 import type { CallPathAnalysis, CallReachability, RepresentativeCallPath } from "./callPathAnalysis";
 
 export type CallPathVisualState = {
+  observation?: ReturnType<typeof import("./observationProjection").projectObservation>;
   mode: "between" | "from-start" | "to-end";
   phase: "candidate" | "result";
   startId: string | null;

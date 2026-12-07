@@ -3762,6 +3762,10 @@ export const CanvasPane = memo(function CanvasPane({
     return { id: e.id, kind: e.kind, kindLabel: e.kindLabel, architecture: e.architecture, source: e.source, target: e.target, members: e.members, siblings, overlapping };
   }, [architectureEdgeModel.selections, drawnEdgeById, drawnEdges]);
   const selectEdge = useCallback((id: string, overlappingIds: readonly string[] = []) => {
+    if (graphDebuggerMode && graphDebuggerVisual?.observation?.overlay.some(e => e.id === id)) {
+      onGraphDebuggerRelationSelect?.([id]);
+      return;
+    }
     const sel = edgeSelectionOf(id, overlappingIds);
     pushWebviewDebugEvent("canvas.edge.select", { edgeId: id, members: sel?.members.length ?? null, overlapping: overlappingIds.length });
     if (graphDebuggerMode && sel) {
@@ -3778,7 +3782,7 @@ export const CanvasPane = memo(function CanvasPane({
     return () => { if (edgeSelectorRef.current) edgeSelectorRef.current = null; };
   }, [edgeSelectorRef, selectEdge]);
   // badges hand over their own selection; it gets the same context as a line click
-  const selectAggregateWithContext = useCallback((sel: AggregateSelection) => onSelectAggregate(edgeSelectionOf(sel.id) ?? sel), [edgeSelectionOf, onSelectAggregate]);
+  const selectAggregateWithContext = useCallback((sel: AggregateSelection) => graphDebuggerMode ? selectEdge(sel.id) : onSelectAggregate(edgeSelectionOf(sel.id) ?? sel), [graphDebuggerMode, selectEdge, edgeSelectionOf, onSelectAggregate]);
   const endName = useCallback((id: string) => {
     const n = nodeNameById.get(id);
     if (n) return n;
@@ -3945,19 +3949,27 @@ export const CanvasPane = memo(function CanvasPane({
   const renderedEdges = useMemo(() => {
     if (!graphDebuggerMode || !graphDebuggerVisual) return edges;
     const displayEdgeRole = createCallPathDisplayEdgeRoleResolver(graphDebuggerVisual);
-    return edges.map((edge) => {
+    const projection = graphDebuggerVisual.observation;
+    const overlays: Edge<DataflowEdgeData>[] = (projection?.overlay ?? []).flatMap(e => {
+      const source = resolveVisibleNodeId(e.source), target = resolveVisibleNodeId(e.target);
+      return source && target ? [{ id: e.id, source, target, style: { stroke: "#c091ff", strokeWidth: 3, strokeDasharray: "7 4" } }] : [];
+    });
+    const styled = edges.map((edge) => {
       const members = edge.data?.aggregate?.members ?? [];
       const role = displayEdgeRole({ id: edge.id, members });
+      const ids = [edge.id, ...members.map(m => m.id)];
+      const color = ids.some(id => projection?.observed.has(id)) ? "#43c989" : ids.some(id => projection?.uncertain.has(id)) ? "#ffbd52" : "#4da3ff";
       const call = role === "call";
       const flow = role === "dataflow";
       return {
         ...edge,
         className: [edge.className, graphDebuggerVisual.phase === "candidate" && call ? "cgGraphDebuggerEdge--candidate" : call ? "cgGraphDebuggerEdge--call" : flow ? "cgGraphDebuggerEdge--dataflow" : "cgGraphDebuggerEdge--dim"].filter(Boolean).join(" "),
-        style: { ...edge.style, stroke: call ? "#4da3ff" : flow ? "#b98eff" : "#7d8590", strokeWidth: call || flow ? 2.4 : 1, strokeDasharray: flow ? "6 5" : edge.style?.strokeDasharray, opacity: call || flow ? 1 : 0.14 },
+        style: { ...edge.style, stroke: call ? color : flow ? "#b98eff" : "#7d8590", strokeWidth: call || flow ? 2.4 : 1, strokeDasharray: flow ? "6 5" : edge.style?.strokeDasharray, opacity: call || flow ? 1 : 0.14 },
         data: edge.data ? { ...edge.data, marker: flow ? false : edge.data.marker } : edge.data,
       };
     });
-  }, [edges, graphDebuggerMode, graphDebuggerVisual]);
+    return [...styled, ...overlays];
+  }, [edges, graphDebuggerMode, graphDebuggerVisual, resolveVisibleNodeId]);
   const displayedGraphDebuggerEdgeSignature = useRef("");
   useEffect(() => {
     if (!graphDebuggerMode) { displayedGraphDebuggerEdgeSignature.current = ""; onGraphDebuggerDisplayedEdges?.([]); return; }
@@ -5673,6 +5685,7 @@ export const CanvasPane = memo(function CanvasPane({
               nodes={graphDebuggerDisplayNodes}
               edges={renderedEdges}
               nodeTypes={nodeTypes}
+              onEdgeClick={(_, edge) => { if (graphDebuggerVisual?.observation?.overlay.some(e => e.id === edge.id)) selectEdge(edge.id); }}
               edgeTypes={edgeTypes}
               nodesDraggable={false}
               panOnDrag

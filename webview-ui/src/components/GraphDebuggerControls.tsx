@@ -5,11 +5,11 @@ import type { EndpointPickingMode } from "../../../src/graphDebugger/endpointPic
 import type { GraphEdge, GraphNode, GraphPayload } from "../../../src/shared/protocol";
 import "./GraphDebuggerControls.css";
 
-export type RuntimeObservationView = { status?: string; reason?: string; captureMode?: string; graphRevision?: string; graphDepth?: number; start?: { nodeId: string }; end?: { nodeId: string }; snapshots?: Array<{ snapshot?: { observedAt?: string; frames?: Array<{ name?: string }> }; observation?: { mappings?: Array<{ status: string; nodeId?: string }>; relations?: Array<{ staticEdgeIds?: string[]; classification?: string }> } }> };
-
+import type { projectObservation, RuntimeObservationView } from "../../../src/graphDebugger/observationProjection";
 type Props = {
   mode: "static" | "compare" | "runtime";
   onModeChange: (mode: "static" | "compare" | "runtime") => void;
+  projection: ReturnType<typeof projectObservation> | null;
   runtimeState: RuntimeObservationView | null;
   runtimeDebugState: string;
   onRuntimeStart: () => void;
@@ -72,10 +72,11 @@ export function GraphDebuggerControls(props: Props) {
   const branchCount = reachability?.branchNodeIds.length ?? 0;
   const mergeCount = reachability?.mergeNodeIds.length ?? 0;
 
-  const observedStaticIds = new Set((runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.relations?.flatMap((relation) => relation.staticEdgeIds ?? []) ?? []));
-  const compareCompatible = Boolean(startId && endId && runtimeState?.start?.nodeId === startId && runtimeState?.end?.nodeId === endId && runtimeState?.graphDepth === graphDepth);
-  const runtimeOnlyCount = compareCompatible ? (runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.relations ?? []).filter((relation) => relation.classification === "runtime-only").length : 0;
-  const scopedStaticIds = new Set(relations.map((edge) => edge.id));
+  const projection = props.projection;
+  const observedStaticIds = projection?.observed ?? new Set<string>();
+  const compareCompatible = Boolean(projection);
+  const runtimeOnlyCount = projection?.overlay.length ?? 0;
+  const scopedStaticIds = new Set(relations.map(edge => edge.id));
   return <div className="graphDebuggerControls">
     <nav className="graphDebuggerModeTabs" aria-label="Graph analysis mode">{(["static", "compare", "runtime"] as const).map((item) => <button type="button" key={item} aria-pressed={mode === item} onClick={() => onModeChange(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
     {mode !== "static" ? <section className="graphDebuggerSection graphDebuggerRuntime">
@@ -90,11 +91,15 @@ export function GraphDebuggerControls(props: Props) {
       </> : <>
         <div className="graphDebuggerSectionTitle">STATIC / RUNTIME COMPARISON</div>
         <div className="graphDebuggerHint">Runtime observations are sampled only. “Static only” means not observed in these samples; it does not mean not executed.</div>
-        <div className="graphDebuggerSummary"><span><b>{compareCompatible ? observedStaticIds.size : 0}</b> Static + Runtime</span><span><b>{compareCompatible ? [...scopedStaticIds].filter((id) => !observedStaticIds.has(id)).length : 0}</b> Static Only</span><span><b>{runtimeOnlyCount}</b> Runtime Only</span><span><b>{(runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.mappings ?? []).filter((mapping) => mapping.status !== "mapped").length}</b> Uncertain frames</span></div>
+        <div className="graphDebuggerSummary"><span><b>{compareCompatible ? observedStaticIds.size : 0}</b> Static + Runtime</span><span><b>{compareCompatible ? [...scopedStaticIds].filter((id) => !observedStaticIds.has(id) && !projection?.uncertain.has(id)).length : 0}</b> Static Only</span><span><b>{runtimeOnlyCount}</b> Runtime Only</span><span><b>{projection?.unresolved ?? 0}</b> Uncertain observations</span></div>
         {!compareCompatible ? <div className="graphDebuggerHint">Comparison unavailable: choose the same Start/End and Graph Depth used by the runtime observation.</div> : null}
       </>}
+      {startId && endId && !endCandidateIds.has(endId) && <div className="graphDebuggerHint">No static path connects these endpoints at this depth.</div>}
+      {projection && <div className="graphDebuggerHint">Green · observed static call. Purple dashed · runtime only. Blue · static only. Amber · uncertain candidate. Unmapped frames have no canvas edge.</div>}
+      {projection && graph?.edges.filter(e => selectedRelationIds.includes(e.id)).map(e => <div key={e.id}>{nodeById.get(e.source)?.name} → {nodeById.get(e.target)?.name} · {observedStaticIds.has(e.id) ? "Static + Runtime" : projection.uncertain.has(e.id) ? "Uncertain" : "Static Only"}</div>)}
+      {projection?.overlay.map(e => <button className="smallBtn" key={e.id} aria-pressed={selectedRelationIds.includes(e.id)} onClick={() => onSelectRelation([e.id])}>{nodeById.get(e.source)?.name} → {nodeById.get(e.target)?.name} · Runtime Only</button>)}
     </section> : null}
-    {mode === "static" ? <div className="graphDebuggerStatic">
+    <div className="graphDebuggerStatic">
     <section className="graphDebuggerSection">
       <div className="graphDebuggerSectionTitle">START / END</div>
       <div className="graphDebuggerEndpoint" data-endpoint="start"><span className="graphDebuggerEndpointTag">START</span><span className="graphDebuggerEndpointName" title={nodeById.get(startId ?? "")?.id}>{labelOf(nodeById.get(startId ?? ""))}</span>{startId ? <button className="iconBtn subtle" type="button" aria-label="Remove Start" title="Remove Start" onClick={() => onSetStart(null)}><X size={14} /></button> : null}</div>
@@ -103,7 +108,7 @@ export function GraphDebuggerControls(props: Props) {
         <button className="smallBtn" type="button" aria-pressed={pickingEndpoint === "start"} onClick={() => onTogglePicking("start")}>{pickingEndpoint === "start" ? "Cancel Start pick" : "Pick Start"}</button>
         <button className="smallBtn" type="button" aria-pressed={pickingEndpoint === "end"} onClick={() => onTogglePicking("end")}>{pickingEndpoint === "end" ? "Cancel End pick" : "Pick End"}</button>
       </div>
-      {pickingEndpoint ? <div className="graphDebuggerHint" role="status">Click a valid graph symbol to set {pickingEndpoint.toUpperCase()}. Press Esc to cancel. {pickingEndpoint === "start" && endId ? "Only symbols that can reach the current End are available." : pickingEndpoint === "end" && startId ? "Only symbols reachable from the current Start are available." : "Choose any supported callable symbol in the current graph."}</div> : null}
+      {pickingEndpoint ? <div className="graphDebuggerHint" role="status">Click a valid graph symbol to set {pickingEndpoint.toUpperCase()}. Press Esc to cancel. {mode !== "static" ? "Choose any callable symbol." : pickingEndpoint === "start" && endId ? "Only symbols that can reach the current End are available." : pickingEndpoint === "end" && startId ? "Only symbols reachable from the current Start are available." : "Choose any supported callable symbol in the current graph."}</div> : null}
       {pickError ? <div className="graphDebuggerStatus graphDebuggerStatus--unknown" role="alert">{pickError}</div> : null}
       {candidateGroups.length ? <div className="graphDebuggerCandidates">
         <div className="graphDebuggerHint">Endpoint candidates use directed calls/constructs from the current GraphPayload (Graph Depth: {graphDepth}); collapsed canvas groups do not remove candidates.</div>
@@ -115,14 +120,14 @@ export function GraphDebuggerControls(props: Props) {
       </div> : null}
       <div className="graphDebuggerActions">
         <button className="smallBtn" type="button" disabled={!startId || !endId} onClick={onSwap}><ArrowLeftRight size={13} /> Swap</button>
-        <button className="btnPrimary" type="button" disabled={!startId && !endId} onClick={onRun}><Play size={13} /> {startId && endId ? "Explore paths" : startId ? "Explore forward" : "Explore reverse"}</button>
+        {mode === "static" && <button className="btnPrimary" type="button" disabled={!startId && !endId} onClick={onRun}><Play size={13} /> {startId && endId ? "Explore paths" : startId ? "Explore forward" : "Explore reverse"}</button>}
         <button className="smallBtn" type="button" onClick={onReset}><RotateCcw size={13} /> Reset</button>
       </div>
       {selectedNode && !supported(selectedNode) ? <div className="graphDebuggerHint">Select a function, method, constructor class, or resolved external symbol.</div> : null}
       {errorMessage ? <div className="graphDebuggerStatus graphDebuggerStatus--unknown" role="status">{errorMessage}</div> : null}
     </section>
 
-    <section className="graphDebuggerSection">
+    {mode === "static" && <><section className="graphDebuggerSection">
       <div className="graphDebuggerSectionTitle">PATH STATUS</div>
       {!hasRun ? <div className="graphDebuggerHint">{startId && endId ? "Candidate highlighting is a preview. Explore paths to analyze the current static call graph." : startId ? "Candidate highlighting previews symbols reachable from Start. Explore forward to analyze this region." : endId ? "Candidate highlighting previews callers that can reach End. Explore reverse to analyze this region." : "Set Start, End, or both to explore the current static call graph."}</div> : !analysis && !reachability ? null : analysis ? analysis.reachable ? <div className="graphDebuggerStatus graphDebuggerStatus--reachable"><Check size={14} /> Possible call path found in the current graph.</div> : <div className="graphDebuggerStatus graphDebuggerStatus--unknown">No path found in the current graph. This does not establish that no project-wide path exists.</div> : <div className="graphDebuggerStatus graphDebuggerStatus--reachable"><Check size={14} /> {queryMode === "from-start" ? "Forward exploration complete." : "Reverse exploration complete."} Reachability is limited to the current GraphPayload.</div>}
       {pairReady && analysis ? <><div className="graphDebuggerSummary"><span><b>{analysis.nodeIds.length}</b> related symbols</span><span><b>{analysis.edgeIds.length}</b> original call relations</span><span><b>{analysis.branchNodeIds.length}</b> branch points</span><span><b>{analysis.mergeNodeIds.length}</b> merge points</span><span><b>{analysis.cyclicComponents.length}</b> cyclic components</span></div><div className="graphDebuggerHint">Possible static relations only · Graph Depth {analysis.graphDepth} · current graph, not project-wide.</div>{analysis.truncated ? <div className="graphDebuggerHint">Representative path samples are bounded; shown paths are not a complete enumeration.</div> : null}</> : null}
@@ -155,6 +160,7 @@ export function GraphDebuggerControls(props: Props) {
       </section>
       <section className="graphDebuggerSection graphDebuggerScope"><div className="graphDebuggerSectionTitle">SCOPE &amp; LIMITATIONS</div><p>Static analysis shows possible calls in the current GraphPayload. It does not show runtime execution, call counts, execution order, or call-site positions.</p>{analysis?.truncated ? <p>The representative path search reached a configured limit.</p> : null}{relations.some((edge) => !displayedEdgeIds.has(edge.id)) ? <p>Some analyzed relations are filtered, collapsed, or unavailable in the current projection.</p> : null}</section>
     </> : null}
-    </div> : null}
+    </>}
+    </div>
   </div>;
 }
