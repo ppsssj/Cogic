@@ -28,6 +28,7 @@ import {
   pushPanelDebugEvent,
 } from "./debugLog";
 import { RuntimeDebugBridge } from "./runtimeDebug";
+import { RuntimeObservationLifecycle } from "../runtime/runtimeObservationLifecycle";
 import { activationFingerprint, shouldAutoAnalyzeEditorChange, shouldRetainPendingChange, shouldSuppressActivationAnalysis, shouldSuppressPendingSelectionActivation, shouldSuppressDeliveredActivation } from "./workflowPolicy";
 import { pipelineProfile, pipelineProfileEnabled } from "./pipelineProfile";
 import { SelectionOrder } from "./selectionOrder";
@@ -235,6 +236,7 @@ export class CodeGraphPanel {
   private latestActiveAnalysisSequence = 0;
   private traceHighlightTimer: NodeJS.Timeout | undefined;
   private runtimeDebugBridge: RuntimeDebugBridge | undefined;
+  private runtimeObservation: RuntimeObservationLifecycle | undefined;
   private readonly traceHighlightDecoration =
     vscode.window.createTextEditorDecorationType({
       backgroundColor: "rgba(56, 189, 248, 0.14)",
@@ -346,6 +348,7 @@ export class CodeGraphPanel {
         payload,
       } satisfies ExtToWebviewMessage);
     });
+    this.runtimeObservation = new RuntimeObservationLifecycle(this.runtimeDebugBridge);
 
     this.lastTextEditor = vscode.window.activeTextEditor;
     this.lastSelection = vscode.window.activeTextEditor?.selection;
@@ -464,13 +467,22 @@ export class CodeGraphPanel {
             }
           }
           if (msg.type === "setGraphRoot") {
+            this.runtimeObservation?.invalidate("graph-root-changed");
             this.graphRootEpoch++;
             this.deliveredActivation = undefined;
             this.graphRoot = msg.payload.root;
             return;
           }
           if (msg.type === "setGraphDepth") {
+            this.runtimeObservation?.invalidate("graph-depth-changed");
             this.graphDepth = clampGraphDepth(msg.payload.graphDepth);
+            return;
+          }
+          if (msg.type === "startRuntimeObservation") {
+            return await this.runtimeObservation?.start(msg.payload);
+          }
+          if (msg.type === "cancelRuntimeObservation") {
+            this.runtimeObservation?.cancel(msg.payload?.reason ?? "graph-debugger-mode-ended");
             return;
           }
           if (msg.type === "cancelAnalysis") {
@@ -783,6 +795,8 @@ export class CodeGraphPanel {
       if (this.traceHighlightTimer) {
         clearTimeout(this.traceHighlightTimer);
       }
+      this.runtimeObservation?.dispose();
+      this.runtimeObservation = undefined;
       this.runtimeDebugBridge?.dispose();
       this.runtimeDebugBridge = undefined;
       this.traceHighlightDecoration.dispose();
@@ -1190,6 +1204,7 @@ export class CodeGraphPanel {
   private postSelection() {
     const editor = this.getEditor();
     if (!editor) {
+      this.runtimeObservation?.invalidate("graph-payload-cleared");
       this.panel.webview.postMessage({
         type: "selection",
         payload: null,
@@ -1335,6 +1350,7 @@ export class CodeGraphPanel {
         ...getGraphCounts(traceScopedGraph),
       });
 
+      this.runtimeObservation?.invalidate("graph-payload-changed");
       pipelineProfile("postMessage.call", request.requestId);
       const posted = this.panel.webview.postMessage({
         type: "analysisResult",
@@ -1454,6 +1470,7 @@ export class CodeGraphPanel {
       diagnostics: result.diagnostics.length,
       ...getGraphCounts(result.graph),
     });
+    this.runtimeObservation?.invalidate("graph-payload-changed");
     pipelineProfile("postMessage.call", request.requestId);
     this.panel.webview.postMessage({
       type: "analysisResult",

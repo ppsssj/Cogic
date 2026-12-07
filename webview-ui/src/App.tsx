@@ -1503,6 +1503,11 @@ export default function App() {
   const graphDebuggerBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
   useEffect(() => { if (graphDebuggerBlocked && graphDebuggerMode) setGraphDebuggerMode(false); }, [graphDebuggerBlocked, graphDebuggerMode]);
   useEffect(() => { if (!graphDebuggerMode) { setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null); } }, [graphDebuggerMode]);
+  useEffect(() => {
+    if (!graphDebuggerMode) {
+      vscode.postMessage({ type: "cancelRuntimeObservation", payload: { reason: "graph-debugger-mode-ended" } });
+    }
+  }, [graphDebuggerMode]);
   const graphDebuggerPayloadRef = useRef<GraphPayload | null>(graph);
   useEffect(() => {
     if (!graph) {

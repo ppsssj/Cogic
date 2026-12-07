@@ -31,6 +31,25 @@ async function collectTestFiles(dir) {
   return files.flat().sort((a, b) => a.localeCompare(b));
 }
 
+async function selectTestFiles() {
+  const requested = process.env.COGIC_TEST_FILES;
+  if (!requested) return collectTestFiles(TEST_OUTPUT_DIR);
+
+  const files = JSON.parse(requested);
+  if (!Array.isArray(files) || files.some((file) => typeof file !== "string")) {
+    throw new Error("COGIC_TEST_FILES must be a JSON array of compiled test file paths");
+  }
+  const selected = files.map((file) => path.resolve(ROOT_DIR, file));
+  for (const file of selected) {
+    const relative = path.relative(TEST_OUTPUT_DIR, file);
+    if (!file.endsWith(".test.js") || relative.startsWith("..") || path.isAbsolute(relative)) {
+      throw new Error(`Selected test must be a compiled .test.js file under ${TEST_OUTPUT_DIR}: ${file}`);
+    }
+    await fs.access(file);
+  }
+  return selected.sort((a, b) => a.localeCompare(b));
+}
+
 async function findProductJson(vscodeExecutablePath) {
   const installDir = path.dirname(vscodeExecutablePath);
   const directCandidate = path.join(installDir, "resources", "app", "product.json");
@@ -90,7 +109,7 @@ async function patchWindowsUpdateMutexCheck(vscodeExecutablePath) {
 }
 
 async function main() {
-  const testFiles = await collectTestFiles(TEST_OUTPUT_DIR);
+  const testFiles = await selectTestFiles();
   if (testFiles.length === 0) {
     throw new Error(`No compiled test files found under ${TEST_OUTPUT_DIR}`);
   }

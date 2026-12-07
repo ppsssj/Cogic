@@ -48,6 +48,17 @@ export type WebviewToExtMessage =
   | { type: "setGraphDepth"; payload: { graphDepth: number } }
   | { type: "cancelAnalysis"; payload: { requestId: string } }
   | {
+      type: "startRuntimeObservation";
+      payload: {
+        graph: GraphPayload;
+        graphRevision: string;
+        graphDepth: number;
+        startNodeId: string;
+        endNodeId: string;
+      };
+    }
+  | { type: "cancelRuntimeObservation"; payload?: { reason?: string } }
+  | {
       type: "setAnalysisCacheEnabled";
       payload: { enabled: boolean };
     }
@@ -244,6 +255,9 @@ export type RuntimeDebugStackSnapshot = {
   frames: RuntimeDebugStackFrame[];
   totalFrames?: number;
   requestedFrameLimit: number;
+  stopReason?: string;
+  hitBreakpointIds?: number[];
+  stopEventId?: number;
   /** null means the adapter omitted totalFrames and the request reached its cap. */
   truncated: boolean | null;
 };

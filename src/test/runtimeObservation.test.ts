@@ -1,6 +1,7 @@
 import * as assert from "assert";
 import type { GraphEdge, GraphNode, GraphPayload, RuntimeDebugStackFrame, RuntimeDebugStackSnapshot } from "../shared/protocol";
 import { buildRuntimeObservation, mapRuntimeFrame, normalizeRuntimeSourcePath, RuntimeSyncGuard } from "../runtime/runtimeObservation";
+import { resolveRuntimeSourceLocation } from "../runtime/runtimeSourceLocation";
 
 const node = (id: string, file: string, start: number, end: number, kind: GraphNode["kind"] = "function"): GraphNode => ({
   id, kind, name: id, file,
@@ -96,5 +97,14 @@ suite("Runtime observation foundation", () => {
     assert.strictEqual(guard.isCurrent(oldRequest, "b"), false);
     assert.strictEqual(guard.isCurrent(latestRequest, "b"), true);
     assert.strictEqual(guard.isCurrent(latestRequest, "other"), false);
+  });
+
+  test("resolves executable positions inside the current TS/JS declaration range", () => {
+    const source = "function work() {\n  const value = 1;\n  return value;\n}\n";
+    const current = node("work", "/repo/work.ts", 0, 3);
+    assert.deepStrictEqual(resolveRuntimeSourceLocation(current, source), {
+      line: 1, column: 2, sourceStartLine: 0, sourceStartColumn: 0,
+    });
+    assert.strictEqual(resolveRuntimeSourceLocation({ ...current, range: { start: { line: 10, character: 0 }, end: { line: 11, character: 0 } } }, source), null);
   });
 });

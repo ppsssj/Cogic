@@ -42,6 +42,7 @@ type DapVariable = {
 };
 
 type PostRuntimeDebug = (payload: RuntimeDebugPayload) => void;
+export type RuntimeStackSnapshotListener = (snapshot: RuntimeDebugStackSnapshot) => void;
 
 function isDebugStackFrame(
   item: vscode.DebugThread | vscode.DebugStackFrame | undefined,
@@ -155,8 +156,11 @@ function toStackFrame(frame: DapStackFrame, stackIndex: number): RuntimeDebugSta
 export class RuntimeDebugBridge implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [];
   private readonly stoppedThreadIdBySession = new Map<string, number>();
+  private readonly stoppedInfoBySession = new Map<string, { reason?: string; hitBreakpointIds?: number[]; stopEventId: number }>();
   private readonly syncTimerBySession = new Map<string, NodeJS.Timeout>();
   private readonly syncGuard = new RuntimeSyncGuard();
+  private readonly stackSnapshotListeners = new Set<RuntimeStackSnapshotListener>();
+  private nextStopEventId = 0;
   private lastPayload: RuntimeDebugPayload = {
     state: "inactive",
     updatedAt: new Date().toISOString(),
@@ -184,6 +188,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
           debugType: session.type,
         });
         this.stoppedThreadIdBySession.delete(session.id);
+        this.stoppedInfoBySession.delete(session.id);
         this.syncGuard.invalidateSession(session.id);
         this.clearSyncTimer(session.id);
         if (this.lastPayload.session?.id === session.id) {
@@ -250,6 +255,13 @@ export class RuntimeDebugBridge implements vscode.Disposable {
               if (threadId !== undefined) {
                 this.stoppedThreadIdBySession.set(session.id, threadId);
               }
+              this.stoppedInfoBySession.set(session.id, {
+                reason: typeof message.body?.reason === "string" ? message.body.reason : undefined,
+                hitBreakpointIds: Array.isArray(message.body?.hitBreakpointIds)
+                  ? message.body.hitBreakpointIds.filter((id: unknown): id is number => typeof id === "number")
+                  : undefined,
+                stopEventId: ++this.nextStopEventId,
+              });
               this.scheduleSync(
                 session,
                 "dap.stopped",
@@ -262,12 +274,14 @@ export class RuntimeDebugBridge implements vscode.Disposable {
 
             if (message.event === "continued") {
               this.stoppedThreadIdBySession.delete(session.id);
+              this.stoppedInfoBySession.delete(session.id);
               this.syncGuard.invalidateSession(session.id);
               this.emitRunning(session, "continued");
               return;
             }
 
             if (message.event === "terminated" || message.event === "exited") {
+              this.stoppedInfoBySession.delete(session.id);
               this.syncGuard.invalidateSession(session.id);
               if (this.lastPayload.session?.id === session.id) {
                 this.emitInactive(message.event);
@@ -296,6 +310,8 @@ export class RuntimeDebugBridge implements vscode.Disposable {
     }
     this.syncTimerBySession.clear();
     this.stoppedThreadIdBySession.clear();
+    this.stoppedInfoBySession.clear();
+    this.stackSnapshotListeners.clear();
     for (const disposable of this.disposables) {
       disposable.dispose();
     }
@@ -303,6 +319,11 @@ export class RuntimeDebugBridge implements vscode.Disposable {
 
   getLastPayload() {
     return this.lastPayload;
+  }
+
+  onStackSnapshot(listener: RuntimeStackSnapshotListener): vscode.Disposable {
+    this.stackSnapshotListeners.add(listener);
+    return { dispose: () => this.stackSnapshotListeners.delete(listener) };
   }
 
   private emit(payload: RuntimeDebugPayload) {
@@ -417,10 +438,23 @@ export class RuntimeDebugBridge implements vscode.Disposable {
         frames: snapshotFrames,
         totalFrames,
         requestedFrameLimit: 20,
+        stopReason: this.stoppedInfoBySession.get(session.id)?.reason,
+        hitBreakpointIds: this.stoppedInfoBySession.get(session.id)?.hitBreakpointIds,
+        stopEventId: this.stoppedInfoBySession.get(session.id)?.stopEventId,
         truncated: totalFrames !== undefined
           ? totalFrames > stackFrames.length
           : stackFrames.length >= 20 ? null : false,
       };
+      for (const listener of this.stackSnapshotListeners) {
+        try {
+          listener(stackSnapshot);
+        } catch (error) {
+          pushPanelDebugEvent("runtimeDebug.snapshot.listener.failed", {
+            sessionId: session.id,
+            error: getErrorMessage(error),
+          });
+        }
+      }
 
       const targetFrame =
         (activeFrameId !== undefined
