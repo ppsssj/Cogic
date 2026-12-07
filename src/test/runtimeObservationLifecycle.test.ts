@@ -6,6 +6,7 @@ import { RuntimeDebugBridge } from "../panel/runtimeDebug";
 import { RuntimeObservationLifecycle } from "../runtime/runtimeObservationLifecycle";
 
 const fixtureLine = {
+  entry: 21,
   begin: 0,
   middle: 5,
   finish: 9,
@@ -103,22 +104,30 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     );
 
     const launch = async (args: string[] = []) => {
-      const started = await vscode.debug.startDebugging(undefined, {
-        name: "Cogic isolated runtime observation fixture",
-        type: "node",
-        request: "launch",
-        program: fixture,
-        args,
-        cwd: path.dirname(fixture),
-        console: "internalConsole",
-        stopOnEntry: true,
-        autoAttachChildProcesses: false,
-      });
-      assert.strictEqual(started, true, "VS Code must start the isolated Node debug fixture");
-      const session = vscode.debug.activeDebugSession;
-      assert.ok(session);
-      const threadId = await waitForPausedThread(session);
-      return { session, threadId };
+      const entryBreakpoint = new vscode.SourceBreakpoint(
+        new vscode.Location(vscode.Uri.file(fixture), new vscode.Position(fixtureLine.entry, 0)),
+      );
+      vscode.debug.addBreakpoints([entryBreakpoint]);
+      try {
+        const started = await vscode.debug.startDebugging(undefined, {
+          name: "Cogic isolated runtime observation fixture",
+          type: "node",
+          request: "launch",
+          program: fixture,
+          args,
+          cwd: path.dirname(fixture),
+          console: "internalConsole",
+          stopOnEntry: false,
+          autoAttachChildProcesses: false,
+        });
+        assert.strictEqual(started, true, "VS Code must start the isolated Node debug fixture");
+        const session = vscode.debug.activeDebugSession;
+        assert.ok(session);
+        const threadId = await waitForPausedThread(session);
+        return { session, threadId };
+      } finally {
+        vscode.debug.removeBreakpoints([entryBreakpoint]);
+      }
     };
 
     // First run: a user-owned breakpoint at middle is reused, never removed by Cogic.
