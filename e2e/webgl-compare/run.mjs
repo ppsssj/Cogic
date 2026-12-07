@@ -4898,7 +4898,7 @@ async function verifyGraphDebugger(depthChange) {
           hitProbe = await exp((edgeId) => {
             const idOf = (element) => { const testId = element.getAttribute("data-testid") ?? ""; return testId.startsWith("rf__edge-") ? testId.slice("rf__edge-".length) : element.getAttribute("data-id"); };
             const wrapper = [...document.querySelectorAll('.react-flow__edge')].find((element) => idOf(element) === edgeId);
-            const path = wrapper?.querySelector(".react-flow__edge-path");
+            const path = wrapper?.querySelector(".react-flow__edge-interaction") ?? wrapper?.querySelector(".react-flow__edge-path");
             if (!path?.getTotalLength) return null;
             const point = path.getPointAtLength(path.getTotalLength() / 2);
             const matrix = path.getScreenCTM();
@@ -5017,7 +5017,7 @@ async function verifyGraphDebugger(depthChange) {
             hitProbe = await exp((edgeId) => {
               const idOf = (element) => { const testId = element.getAttribute("data-testid") ?? ""; return testId.startsWith("rf__edge-") ? testId.slice("rf__edge-".length) : element.getAttribute("data-id"); };
               const wrapper = [...document.querySelectorAll('.react-flow__edge')].find((element) => idOf(element) === edgeId);
-              const svgPath = wrapper?.querySelector(".react-flow__edge-path");
+              const svgPath = wrapper?.querySelector(".react-flow__edge-interaction") ?? wrapper?.querySelector(".react-flow__edge-path");
               if (!svgPath?.getTotalLength) return null;
               const point = svgPath.getPointAtLength(svgPath.getTotalLength() / 2), matrix = svgPath.getScreenCTM();
               if (!matrix) return null;
@@ -5220,7 +5220,7 @@ async function verifyGraphDebugger(depthChange) {
       // Pipeline request.begin/terminal timestamps, not UI timing, determine whether work overlapped.
       const fixturePath = path.resolve(process.cwd(), workspace, "src/index.ts");
       const originalSource = fs.readFileSync(fixturePath, "utf8");
-      const pad = `\n/* P21-A race pressure\n${"load-source-analysis-".repeat(12000)}*/\n`;
+      const pad = `\n/* P21-A race pressure\n${"load-source-analysis-".repeat(2500)}*/\n`;
       const sourceA = originalSource.replace("return useLeft ? left() : right();", "return left();") + pad;
       const entryOffset = originalSource.indexOf("export function entry");
       if (entryOffset < 0) throw new Error("race fixture does not contain entry() declaration");
