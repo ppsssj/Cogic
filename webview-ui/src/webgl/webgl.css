@@ -715,9 +715,11 @@ body.vscode-light .cgDesign {
 /* P20 static call path overlay; shared by WebGL and React Flow node components. */
 .cgGraphDebugger--dim { opacity: .24; }
 .cgGraphDebugger--related { outline: 1px solid color-mix(in srgb, var(--vscode-focusBorder, #4da3ff) 60%, transparent); }
+.cgGraphDebugger--candidate { outline-style: dashed; }
 .cgGraphDebugger--start { box-shadow: inset 0 0 0 2px var(--vscode-testing-iconPassed, #73c991); }
 .cgGraphDebugger--end { box-shadow: inset 0 0 0 2px var(--vscode-errorForeground, #f14c4c); }
 .cgGraphDebugger--start.cgGraphDebugger--end { box-shadow: inset 0 0 0 2px var(--vscode-focusBorder, #4da3ff); }
 .cgGraphDebuggerEdge--dim { opacity: .14 !important; }
 .cgGraphDebuggerEdge--call { opacity: 1 !important; }
+.cgGraphDebuggerEdge--candidate { opacity: .56 !important; }
 .cgGraphDebuggerEdge--dataflow { opacity: .9 !important; stroke-dasharray: 6 5; }

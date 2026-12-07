@@ -4,6 +4,7 @@ import type { CallPathAnalysis, CallReachability, RepresentativeCallPath } from 
 
 export type CallPathVisualState = {
   mode: "between" | "from-start" | "to-end";
+  phase: "candidate" | "result";
   startId: string | null;
   endId: string | null;
   nodeIds: string[];
@@ -47,17 +48,32 @@ export function buildCallPathVisualState(
   const dataflowEdgeIds = showDataflow
     ? graph.edges.filter((edge) => edge.kind === "dataflow" && nodeSet.has(displayEndpoint(edge.source)) && nodeSet.has(displayEndpoint(edge.target))).map((edge) => edge.id).sort()
     : [];
-  return { mode: "between", startId: analysis.startId, endId: analysis.endId, nodeIds, edgeIds, dataflowEdgeIds, selectedPath };
+  return { mode: "between", phase: "result", startId: analysis.startId, endId: analysis.endId, nodeIds, edgeIds, dataflowEdgeIds, selectedPath };
 }
 
 /** Shared emphasis model for a one-ended reachable region; no pair/path is inferred. */
-export function buildCallReachabilityVisualState(reachability: CallReachability): CallPathVisualState {
+export function buildCallReachabilityVisualState(
+  reachability: CallReachability,
+  graph?: GraphPayload,
+  selectedRelationIds: readonly string[] = [],
+  phase: "candidate" | "result" = "candidate",
+): CallPathVisualState {
+  const selectedEdges = graph && selectedRelationIds.length
+    ? graph.edges.filter((edge) => selectedRelationIds.includes(edge.id) && reachability.edgeIds.includes(edge.id))
+    : [];
+  const aliases = graph ? resolveExternalDuplicates(graph).resolution.aliases : new Map<string, string>();
+  const displayEndpoint = (id: string) => aliases.get(id) ?? id;
+  const nodeIds = selectedEdges.length
+    ? [...new Set(selectedEdges.flatMap((edge) => [displayEndpoint(edge.source), displayEndpoint(edge.target)]))].sort()
+    : reachability.nodeIds;
+  const edgeIds = selectedEdges.length ? selectedEdges.map((edge) => edge.id) : reachability.edgeIds;
   return {
     mode: reachability.direction === "forward" ? "from-start" : "to-end",
+    phase,
     startId: reachability.direction === "forward" ? reachability.endpointId : null,
     endId: reachability.direction === "reverse" ? reachability.endpointId : null,
-    nodeIds: reachability.nodeIds,
-    edgeIds: reachability.edgeIds,
+    nodeIds,
+    edgeIds,
     dataflowEdgeIds: [],
     selectedPath: null,
   };

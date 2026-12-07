@@ -26,6 +26,12 @@ suite("Graph Debugger visual state", () => {
     assert.strictEqual(reverseVisual.endId, "c");
     assert.deepStrictEqual(reverseVisual.nodeIds, ["a", "b", "c", "x"]);
     assert.deepStrictEqual(reverseVisual.edgeIds, ["ab", "bc", "xa"]);
+    const candidate = buildCallReachabilityVisualState(fromStart.reachability, graph, [], "candidate");
+    const exploredRelation = buildCallReachabilityVisualState(fromStart.reachability, graph, ["bc"], "result");
+    assert.strictEqual(candidate.phase, "candidate");
+    assert.deepStrictEqual(exploredRelation.nodeIds, ["b", "c"]);
+    assert.deepStrictEqual(exploredRelation.edgeIds, ["bc"]);
+    assert.strictEqual(exploredRelation.phase, "result");
   });
 
   test("matches standalone and aggregated displayed edges to original relation IDs", () => {

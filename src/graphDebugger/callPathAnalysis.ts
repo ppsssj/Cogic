@@ -31,6 +31,8 @@ export type CallReachability = {
   nodeIds: string[];
   edges: GraphEdge[];
   edgeIds: string[];
+  branchNodeIds: string[];
+  mergeNodeIds: string[];
 };
 export type CallReachabilityResult =
   | { ok: true; reachability: CallReachability }
@@ -89,6 +91,11 @@ export function analyzeCallReachability(
     }
   }
   edges.sort((a, b) => compare(a.source, b.source) || compare(a.target, b.target) || compare(a.kind, b.kind) || compare(a.id, b.id));
+  const outgoingTargets = new Map<string, Set<string>>(), incomingSources = new Map<string, Set<string>>();
+  for (const edge of edges) {
+    const targets = outgoingTargets.get(edge.source) ?? new Set<string>(); targets.add(edge.target); outgoingTargets.set(edge.source, targets);
+    const sources = incomingSources.get(edge.target) ?? new Set<string>(); sources.add(edge.source); incomingSources.set(edge.target, sources);
+  }
   return { ok: true, reachability: {
     endpointId: analysisEndpointId,
     direction,
@@ -96,6 +103,8 @@ export function analyzeCallReachability(
     nodeIds: [...nodeIds].sort(compare),
     edges,
     edgeIds: edges.map((edge) => edge.id),
+    branchNodeIds: [...outgoingTargets].filter(([, targets]) => targets.size > 1).map(([id]) => id).sort(compare),
+    mergeNodeIds: [...incomingSources].filter(([, sources]) => sources.size > 1).map(([id]) => id).sort(compare),
   } };
 }
 

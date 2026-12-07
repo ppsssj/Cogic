@@ -44,6 +44,29 @@ suite("Static directed call-path analysis", () => {
     assert.strictEqual(isCallPathEndpointReachable(nonCallablePayload, "a", "file", "forward"), false);
   });
 
+  test("forward and reverse explorations preserve branch, merge, cycle, self-call, and isolated-node semantics", () => {
+    const payload = graph(["s", "a", "b", "m", "cycle", "isolated"].map((id) => node(id)), [
+      edge("sa", "s", "a"), edge("sb", "s", "b"), edge("am", "a", "m"), edge("bm", "b", "m"),
+      edge("mc", "m", "cycle"), edge("cm", "cycle", "m"), edge("cc", "cycle", "cycle"),
+    ]);
+    const forward = analyzeCallReachability(payload, "s", "forward", 2);
+    const reverse = analyzeCallReachability(payload, "m", "reverse", 2);
+    assert.strictEqual(forward.ok, true);
+    assert.strictEqual(reverse.ok, true);
+    if (!forward.ok || !reverse.ok) return;
+    assert.deepStrictEqual(forward.reachability.nodeIds, ["a", "b", "cycle", "m", "s"]);
+    assert.deepStrictEqual(forward.reachability.edgeIds, ["am", "bm", "cc", "cm", "mc", "sa", "sb"]);
+    assert.deepStrictEqual(forward.reachability.branchNodeIds, ["cycle", "s"]);
+    assert.deepStrictEqual(forward.reachability.mergeNodeIds, ["cycle", "m"]);
+    assert.deepStrictEqual(reverse.reachability.nodeIds, ["a", "b", "cycle", "m", "s"]);
+    assert.deepStrictEqual(reverse.reachability.edgeIds, ["am", "bm", "cc", "cm", "mc", "sa", "sb"]);
+    assert.deepStrictEqual(reverse.reachability.branchNodeIds, ["cycle", "s"]);
+    assert.deepStrictEqual(reverse.reachability.mergeNodeIds, ["cycle", "m"]);
+    assert.strictEqual(forward.reachability.nodeIds.includes("isolated"), false);
+    const isolated = analyzeCallReachability(payload, "isolated", "forward");
+    assert.deepStrictEqual(isolated.ok && isolated.reachability.nodeIds, ["isolated"]);
+  });
+
   test("refreshing GraphPayload recomputes candidates and stale endpoints can be removed", () => {
     const before = graph([node("a"), node("b"), node("c")], [edge("ab", "a", "b"), edge("bc", "b", "c")]);
     const after = graph([node("a"), node("b"), node("c")], [edge("ac", "a", "c")]);

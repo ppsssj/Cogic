@@ -3511,9 +3511,9 @@ export const CanvasPane = memo(function CanvasPane({
     const startDisplayId = resolveVisibleNodeId(graphDebuggerVisual.startId), endDisplayId = resolveVisibleNodeId(graphDebuggerVisual.endId);
     const decorate = <T extends { architectureClass?: string; architectureTitle?: string; architectureLabel?: string }>(id: string, data: T): T => {
       const isStart = id === graphDebuggerVisual.startId || id === startDisplayId, isEnd = id === graphDebuggerVisual.endId || id === endDisplayId;
-      const classes = [!related.has(id) ? "cgGraphDebugger--dim" : "cgGraphDebugger--related", isStart ? "cgGraphDebugger--start" : "", isEnd ? "cgGraphDebugger--end" : ""].filter(Boolean).join(" ");
+      const classes = [!related.has(id) ? "cgGraphDebugger--dim" : "cgGraphDebugger--related", graphDebuggerVisual.phase === "candidate" ? "cgGraphDebugger--candidate" : "", isStart ? "cgGraphDebugger--start" : "", isEnd ? "cgGraphDebugger--end" : ""].filter(Boolean).join(" ");
       const label = isStart && isEnd ? "START / END" : isStart ? "START" : isEnd ? "END" : undefined;
-      const reachabilityLabel = graphDebuggerVisual.mode === "from-start" ? "Statically reachable from Start in current GraphPayload" : graphDebuggerVisual.mode === "to-end" ? "Can statically reach End in current GraphPayload" : undefined;
+      const reachabilityLabel = graphDebuggerVisual.mode === "from-start" ? `${graphDebuggerVisual.phase === "candidate" ? "Candidate preview: " : ""}Statically reachable from Start in current GraphPayload` : graphDebuggerVisual.mode === "to-end" ? `${graphDebuggerVisual.phase === "candidate" ? "Candidate preview: " : ""}Can statically reach End in current GraphPayload` : undefined;
       return { ...data, architectureClass: [data.architectureClass, classes].filter(Boolean).join(" "), architectureTitle: [data.architectureTitle, label, reachabilityLabel].filter(Boolean).join(" · "), architectureLabel: label ?? data.architectureLabel };
     };
     return displayNodes.map((node) => {
@@ -3895,7 +3895,7 @@ export const CanvasPane = memo(function CanvasPane({
       const flow = role === "dataflow";
       return {
         ...edge,
-        className: [edge.className, call ? "cgGraphDebuggerEdge--call" : flow ? "cgGraphDebuggerEdge--dataflow" : "cgGraphDebuggerEdge--dim"].filter(Boolean).join(" "),
+        className: [edge.className, graphDebuggerVisual.phase === "candidate" && call ? "cgGraphDebuggerEdge--candidate" : call ? "cgGraphDebuggerEdge--call" : flow ? "cgGraphDebuggerEdge--dataflow" : "cgGraphDebuggerEdge--dim"].filter(Boolean).join(" "),
         style: { ...edge.style, stroke: call ? "#4da3ff" : flow ? "#b98eff" : "#7d8590", strokeWidth: call || flow ? 2.4 : 1, strokeDasharray: flow ? "6 5" : edge.style?.strokeDasharray, opacity: call || flow ? 1 : 0.14 },
         data: edge.data ? { ...edge.data, marker: flow ? false : edge.data.marker } : edge.data,
       };
@@ -4343,6 +4343,7 @@ export const CanvasPane = memo(function CanvasPane({
       renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
       semanticZoom: { ...semanticZoom.state, attribute: canvasFlowRef.current?.dataset.semanticLod ?? null },
       graphDebugger: p21aE2EObservability && graphDebuggerMode && graphDebuggerVisual ? {
+        phase: graphDebuggerVisual.phase,
         startId: graphDebuggerVisual.startId,
         endId: graphDebuggerVisual.endId,
         nodeIds: [...graphDebuggerVisual.nodeIds],

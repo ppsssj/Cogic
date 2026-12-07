@@ -1526,7 +1526,8 @@ export default function App() {
     setGraphDebuggerFocusRequest(null);
     setGraphDebuggerDisplayedEdgeIds([]);
   }, [graph, graphDebuggerStartId, graphDebuggerEndId]);
-  const graphDebuggerHasRun = Boolean(graph && graphDebuggerGraphAtRun === graph && graphDebuggerDepthAtRun === graphDepth);
+  const graphDebuggerQueryMode = graphDebuggerStartId && graphDebuggerEndId ? "between" : graphDebuggerStartId ? "from-start" : graphDebuggerEndId ? "to-end" : null;
+  const graphDebuggerHasRun = Boolean(graph && graphDebuggerQueryMode && graphDebuggerGraphAtRun === graph && graphDebuggerDepthAtRun === graphDepth);
   const graphDebuggerAnalysis: CallPathAnalysis | null = useMemo(() => {
     if (!graphDebuggerMode || !graphDebuggerHasRun || !graph || !graphDebuggerStartId || !graphDebuggerEndId) return null;
     const result = analyzeCallPaths(graph, graphDebuggerStartId, graphDebuggerEndId, graphDepth);
@@ -1540,12 +1541,18 @@ export default function App() {
     : null, [graph, graphDebuggerEndId, graphDepth]);
   const graphDebuggerEndCandidates = useMemo(() => new Set(graphDebuggerForwardReachability?.ok ? graphDebuggerForwardReachability.reachability.nodeIds : []), [graphDebuggerForwardReachability]);
   const graphDebuggerStartCandidates = useMemo(() => new Set(graphDebuggerReverseReachability?.ok ? graphDebuggerReverseReachability.reachability.nodeIds : []), [graphDebuggerReverseReachability]);
+  const graphDebuggerReachability = graphDebuggerHasRun && graphDebuggerQueryMode === "from-start" && graphDebuggerForwardReachability?.ok
+    ? graphDebuggerForwardReachability.reachability
+    : graphDebuggerHasRun && graphDebuggerQueryMode === "to-end" && graphDebuggerReverseReachability?.ok
+      ? graphDebuggerReverseReachability.reachability
+      : null;
   const graphDebuggerVisual: CallPathVisualState | null = useMemo(() => {
     if (graphDebuggerAnalysis && graph) return buildCallPathVisualState(graphDebuggerAnalysis, graph, graphDebuggerPathIndex, graphDebuggerShowDataflow, graphDebuggerRelationIds);
-    if (graphDebuggerForwardReachability?.ok) return buildCallReachabilityVisualState(graphDebuggerForwardReachability.reachability);
-    if (graphDebuggerReverseReachability?.ok) return buildCallReachabilityVisualState(graphDebuggerReverseReachability.reachability);
+    if (graphDebuggerReachability) return buildCallReachabilityVisualState(graphDebuggerReachability, graph ?? undefined, graphDebuggerRelationIds, "result");
+    if (graphDebuggerForwardReachability?.ok && graphDebuggerStartId) return buildCallReachabilityVisualState(graphDebuggerForwardReachability.reachability, graph ?? undefined, [], "candidate");
+    if (graphDebuggerReverseReachability?.ok && graphDebuggerEndId && !graphDebuggerStartId) return buildCallReachabilityVisualState(graphDebuggerReverseReachability.reachability, graph ?? undefined, [], "candidate");
     return null;
-  }, [graphDebuggerAnalysis, graph, graphDebuggerPathIndex, graphDebuggerRelationIds, graphDebuggerShowDataflow, graphDebuggerForwardReachability, graphDebuggerReverseReachability]);
+  }, [graphDebuggerAnalysis, graph, graphDebuggerPathIndex, graphDebuggerRelationIds, graphDebuggerShowDataflow, graphDebuggerReachability, graphDebuggerForwardReachability, graphDebuggerReverseReachability, graphDebuggerStartId, graphDebuggerEndId]);
   const graphDebuggerDisplayedEdgeSet = useMemo(() => new Set(graphDebuggerDisplayedEdgeIds), [graphDebuggerDisplayedEdgeIds]);
   const graphDebuggerReset = useCallback(() => {
     setGraphDebuggerStartId(null); setGraphDebuggerEndId(null); setGraphDebuggerGraphAtRun(null); setGraphDebuggerDepthAtRun(null);
@@ -1566,10 +1573,15 @@ export default function App() {
     setGraphDebuggerFocusRequest({ token: graphDebuggerFocusTokenRef.current, graph, nodeIds: [...new Set(nodeIds)], edgeIds: [...new Set(edgeIds)] });
   }, [graph, graphDebuggerMode]);
   const runGraphDebugger = useCallback(() => {
-    if (!graph || !graphDebuggerStartId || !graphDebuggerEndId) return;
+    if (!graph || (!graphDebuggerStartId && !graphDebuggerEndId)) return;
     setGraphDebuggerGraphAtRun(graph); setGraphDebuggerDepthAtRun(graphDepth); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]);
-    const result = analyzeCallPaths(graph, graphDebuggerStartId, graphDebuggerEndId, graphDepth);
-    if (result.ok) requestGraphDebuggerFocus(result.analysis.reachable ? result.analysis.nodeIds : [graphDebuggerStartId, graphDebuggerEndId], result.analysis.edgeIds);
+    if (graphDebuggerStartId && graphDebuggerEndId) {
+      const result = analyzeCallPaths(graph, graphDebuggerStartId, graphDebuggerEndId, graphDepth);
+      if (result.ok) requestGraphDebuggerFocus(result.analysis.reachable ? result.analysis.nodeIds : [graphDebuggerStartId, graphDebuggerEndId], result.analysis.edgeIds);
+      return;
+    }
+    const reachability = analyzeCallReachability(graph, graphDebuggerStartId ?? graphDebuggerEndId!, graphDebuggerStartId ? "forward" : "reverse", graphDepth);
+    if (reachability.ok) requestGraphDebuggerFocus(reachability.reachability.nodeIds, reachability.reachability.edgeIds);
   }, [graph, graphDebuggerEndId, graphDebuggerStartId, graphDepth, requestGraphDebuggerFocus]);
   const selectGraphDebuggerPath = useCallback((index: number | null) => {
     setGraphDebuggerPathIndex(index); setGraphDebuggerRelationIds([]);
@@ -1578,9 +1590,10 @@ export default function App() {
     requestGraphDebuggerFocus(path?.nodeIds ?? (graphDebuggerAnalysis.reachable ? graphDebuggerAnalysis.nodeIds : [graphDebuggerAnalysis.startId, graphDebuggerAnalysis.endId]), path?.edgeIds ?? graphDebuggerAnalysis.edgeIds);
   }, [graphDebuggerAnalysis, requestGraphDebuggerFocus]);
   const selectGraphDebuggerRelations = useCallback((ids: string[] | null) => {
-    const next = ids?.filter((id) => graphDebuggerAnalysis?.edgeIds.includes(id)) ?? [];
+    const available = graphDebuggerAnalysis?.edgeIds ?? graphDebuggerReachability?.edgeIds ?? [];
+    const next = ids?.filter((id) => available.includes(id)) ?? [];
     setGraphDebuggerRelationIds([...new Set(next)]);
-  }, [graphDebuggerAnalysis]);
+  }, [graphDebuggerAnalysis, graphDebuggerReachability]);
   const graphDebuggerDepthRef = useRef(graphDepth);
   useEffect(() => {
     if (graphDebuggerDepthRef.current === graphDepth) return;
@@ -2637,6 +2650,8 @@ export default function App() {
     startId={graphDebuggerStartId}
     endId={graphDebuggerEndId}
     analysis={graphDebuggerAnalysis}
+    reachability={graphDebuggerReachability}
+    queryMode={graphDebuggerQueryMode}
     hasRun={graphDebuggerHasRun}
     selectedPathIndex={graphDebuggerPathIndex}
     showDataflow={graphDebuggerShowDataflow}
