@@ -5282,9 +5282,12 @@ async function verifyGraphDebugger(depthChange) {
         await input.fill("src/index.ts");
         await page.locator(".quick-input-list .monaco-list-row", { hasText: "index.ts" }).first().waitFor({ timeout: 10_000 });
         await page.keyboard.press("Enter");
-        const editor = page.locator(".monaco-editor.focused");
-        await editor.waitFor({ timeout: 10_000 });
-        await editor.locator(".view-lines").first().click();
+        const editorLines = page.locator(".monaco-editor .view-lines").last();
+        await editorLines.waitFor({ timeout: 10_000 });
+        // Opening a Quick Open result does not guarantee Monaco has keyboard focus.
+        // Click the actual source text before using Ctrl+A / insertText in the race.
+        await editorLines.click();
+        await page.locator(".monaco-editor.focused").last().waitFor({ timeout: 5_000 });
       };
       const replaceAndSave = async (source) => {
         await page.keyboard.press("Control+A");
