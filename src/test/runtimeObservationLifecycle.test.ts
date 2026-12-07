@@ -150,7 +150,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         startNodeId: "begin",
         endNodeId: "finish",
       });
-      assert.strictEqual(state.status, "Waiting for Start");
+      assert.strictEqual(state.status, "Waiting for Start", `observation start failed: ${state.reason ?? "no reason supplied"}`);
       assert.strictEqual(state.start?.breakpointOwned, true);
       assert.strictEqual(state.end?.breakpointOwned, true);
       await continueOwnThread(session, threadId);
