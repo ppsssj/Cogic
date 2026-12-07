@@ -345,18 +345,22 @@ body.vscode-high-contrast .logoDark {
 }
 
 .iconBtn--architectureActive,
-.iconBtn--architectureActive:hover {
+.iconBtn--architectureActive:hover,
+.iconBtn--graphDebuggerActive,
+.iconBtn--graphDebuggerActive:hover {
   color: var(--accentStrong, var(--accent));
   background: color-mix(in srgb, var(--accent) 22%, var(--panel));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 68%, var(--border));
 }
 
-.iconBtn--architectureActive:hover {
+.iconBtn--architectureActive:hover,
+.iconBtn--graphDebuggerActive:hover {
   background: color-mix(in srgb, var(--accent) 30%, var(--panel));
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.iconBtn--architectureActive:focus-visible {
+.iconBtn--architectureActive:focus-visible,
+.iconBtn--graphDebuggerActive:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

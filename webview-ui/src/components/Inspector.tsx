@@ -74,6 +74,9 @@ type Props = {
   architectureMode?: boolean;
   architectureContent?: ReactNode;
   onExitArchitecture?: () => void;
+  graphDebuggerMode?: boolean;
+  graphDebuggerContent?: ReactNode;
+  onExitGraphDebugger?: () => void;
   /** P17-D.1 Edge Focus: relation cards can add their other node or the relation itself to the focus. */
   edgeFocus?: { nodes: readonly string[]; edges: readonly string[] };
   /** False while Edge Focus is unavailable (React Flow); the buttons are then hidden. */
@@ -592,8 +595,11 @@ function InspectorNodeIcon({ kind }: { kind: GraphNode["kind"] }) {
 
 export function Inspector({
   architectureMode = false,
+  graphDebuggerMode = false,
+  graphDebuggerContent,
   architectureContent,
   onExitArchitecture,
+  onExitGraphDebugger,
   edgeFocus,
   edgeFocusAvailable = false,
   onToggleFocusNode,
@@ -1549,6 +1555,16 @@ export function Inspector({
         <section className="inspectorSettingsCard"><div className="inspectorSettingsCardHeader"><h2>Display Mode</h2></div><div className="inspectorSettingsOptions">{hostModeOptions.map(([value, label, description]) => <button key={value} className="inspectorMenuOption" type="button" onClick={() => value === "panel" ? onHostModeChange("panel") : onHostModeChange("sidebar", value === "sidebar-right" ? "right" : "left")}><span className="inspectorMenuOptionText"><strong>{label}</strong><small>{description}</small></span></button>)}</div></section>
         <section className="inspectorSettingsCard"><div className="inspectorSettingsCardHeader"><h2>Inspector Position</h2></div><div className="inspectorSettingsOptions">{placementOptions.map(([value, label, description]) => <button key={value} className={["inspectorMenuOption", placement === value ? "isActive" : ""].join(" ")} type="button" onClick={() => onPlacementChange(value)}><span className="inspectorMenuOptionText"><strong>{label}</strong><small>{description}</small></span></button>)}</div></section>
       </div> : architectureContent}</div></div>
+    </aside>;
+  }
+
+  if (graphDebuggerMode) {
+    return <aside className={["inspector", `inspector--${effectivePlacement}`].join(" ")} style={expandedStyle}>
+      <div className="inspectorHeader"><div><h1>Graph Debugger</h1><p>STATIC CALL PATH EXPLORER</p></div><div className="inspectorHeaderActions">
+        <button className="iconBtn subtle" type="button" title="Hide Inspector (I)" aria-label="Hide Inspector" onClick={onToggleCollapsed}>{collapseIcon}</button>
+        <button className="iconBtn subtle architectureExitButton" type="button" title="Exit Graph Debugger" aria-label="Exit Graph Debugger" onClick={onExitGraphDebugger}><X className="icon" aria-hidden="true" /></button>
+      </div></div>
+      <div className="inspectorBody"><div className="inspectorPad">{graphDebuggerContent}</div></div>
     </aside>;
   }
 

@@ -6,6 +6,7 @@ import {
   FileCode2,
   GitBranch,
   Loader2,
+  Network,
   Play,
   Search,
 } from "lucide-react";
@@ -25,6 +26,9 @@ type Props = {
   architectureMode: boolean;
   architectureBlocked: boolean;
   onToggleArchitecture: () => void;
+  graphDebuggerMode: boolean;
+  graphDebuggerBlocked: boolean;
+  onToggleGraphDebugger: () => void;
   projectName: string;
   workspaceRootName: string | null;
   workspaceFiles: WorkspaceFileItem[];
@@ -50,6 +54,9 @@ export function Topbar({
   architectureMode,
   architectureBlocked,
   onToggleArchitecture,
+  graphDebuggerMode,
+  graphDebuggerBlocked,
+  onToggleGraphDebugger,
   projectName,
   workspaceRootName,
   workspaceFiles,
@@ -272,6 +279,7 @@ export function Topbar({
       </div>
 
       <div className="topbarRight">
+        <button className={["iconBtn", graphDebuggerMode ? "iconBtn--graphDebuggerActive" : ""].join(" ")} type="button" aria-label="Graph Debugger" aria-pressed={graphDebuggerMode} title={graphDebuggerBlocked && !graphDebuggerMode ? "Unavailable during Trace or Runtime Debug" : "Graph Debugger · static call paths"} disabled={graphDebuggerBlocked && !graphDebuggerMode} onClick={onToggleGraphDebugger}><Network className="icon" aria-hidden="true" /></button>
         <button className={["iconBtn", architectureMode ? "iconBtn--architectureActive" : ""].join(" ")} type="button" aria-label="Architecture Health" aria-pressed={architectureMode} title={architectureBlocked && !architectureMode ? "Unavailable during Trace or Runtime Debug" : "Architecture Health"} disabled={architectureBlocked && !architectureMode} onClick={onToggleArchitecture}><Activity className="icon" aria-hidden="true" /></button>
         <div className="exportMenuWrap" ref={exportRef}>
           <button

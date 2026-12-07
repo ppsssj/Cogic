@@ -6,7 +6,7 @@
 // Usage:
 //   VSCODE_EXE=... PLAYWRIGHT_CORE=... node e2e/webgl-compare/run.mjs <new output folder>
 // Env:
-//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|semantic|hsz|design|architecture|csp|fault (FAULT=<point>)  VSIX=<file>
+//   MODE=visual|perf|interaction|product|runtime|switch|parity|rapid|e6|semantic|hsz|design|architecture|graphDebugger|csp|fault (FAULT=<point>)  VSIX=<file>
 //   RENDERER=reactflow|webgl   (perf) the session's renderer
 //   WORKSPACE=<folder>    opened as is; FIXTURE=650 writes the P15 650-node project instead
 //   FILE=<relative path>  active file;  DEPTH=0..3
@@ -112,10 +112,16 @@ if (process.env.VSIX) {
   const out = execFileSync("cmd.exe", ["/c", cli, "--install-extension", process.env.VSIX, `--extensions-dir=${path.join(OUT, "extensions")}`, `--user-data-dir=${userData}`, "--force"], { encoding: "utf8" });
   fs.writeFileSync(path.join(OUT, "vsix-install.log"), out);
 }
+const extraElectronArgs = process.env.ELECTRON_EXTRA_ARGS
+  ? JSON.parse(process.env.ELECTRON_EXTRA_ARGS)
+  : [];
+if (!Array.isArray(extraElectronArgs) || extraElectronArgs.some((arg) => typeof arg !== "string")) {
+  throw new Error("ELECTRON_EXTRA_ARGS must be a JSON array of strings");
+}
 const app = (appRef = await electron.launch({
   executablePath: process.env.VSCODE_EXE,
   args: [workspace, ...(process.env.VSIX ? [] : [`--extensionDevelopmentPath=${REPO}`]), `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
-    "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window"],
+    "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window", ...extraElectronArgs],
   env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_PIPELINE_PROFILE: pipelineLog, ...(process.env.FAULT ? { COGIC_WEBGL_FAULT: process.env.FAULT } : {}) },
   timeout: 90_000,
 }));
@@ -138,6 +144,12 @@ async function setup() {
   await page.waitForSelector(".monaco-workbench", { timeout: 90_000 });
   await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; if (w.isMaximized()) w.unmaximize(); w.setBounds({ x: 0, y: 0, width: 1600, height: 1000 }); });
   await sleep(3000);
+  // A fresh isolated Electron window can otherwise lose the first Quick Open keystroke while its startup toast takes focus.
+  await page.bringToFront();
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.focus());
+  await page.keyboard.press("Escape");
+  await page.mouse.click(800, 500);
+  await sleep(250);
   const quick = async (key, text, rowText) => {
     await page.keyboard.press(key);
     const input = page.locator(".quick-input-widget input.input");
@@ -4663,6 +4675,347 @@ async function verifyArchitecture(depthChange) {
   result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
 }
 
+// P20-A~F: compact static-call-path, refresh, Trace ownership and renderer-parity flow using the existing Electron harness.
+async function verifyGraphDebugger(depthChange) {
+  result.checks = {};
+  const check = async (name, action) => {
+    try { result.checks[name] = { ok: true, evidence: await action() }; }
+    catch (error) {
+      const diagnostics = await inspectorDiagnostics().catch(() => null);
+      const screenshot = path.join(OUT, "p20ad-error.png");
+      await frame.locator("#root").screenshot({ path: screenshot }).catch(() => {});
+      result.checks[name] = { ok: false, error: String(error?.stack ?? error).slice(0, 900), diagnostics, screenshot };
+    }
+    save(); log(name, JSON.stringify(result.checks[name]).slice(0, 700));
+  };
+  let activeRenderer = RENDERER;
+  const geometry = () => exp(() => window.__cogicWebglDebug?.geometry?.() ?? null);
+  const nodes = async () => activeRenderer === "webgl"
+    ? (await geometry())?.nodes ?? []
+    : await exp(() => [...document.querySelectorAll(".react-flow__node[data-id]")].map((wrapper) => {
+        const card = wrapper.querySelector(".cgNode");
+        const label = wrapper.querySelector(".cgArchitectureValue")?.textContent?.trim() ?? "";
+        return { id: wrapper.getAttribute("data-id"), title: wrapper.querySelector(".cgNodeTitle")?.textContent?.trim() ?? wrapper.innerText.trim(), kind: wrapper.classList.contains("react-flow__node-code") ? "code" : "group", states: (card?.className ?? "").split(/\s+/), label };
+      }));
+  const semanticZoomSnapshot = async () => exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom ?? null);
+  const refreshSnapshot = async () => {
+    const [camera, state] = await Promise.all([canvasState(), exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null)]);
+    return {
+      renderer: state?.renderer ?? camera.renderer,
+      requestedRenderer: state?.requestedRenderer ?? null,
+      viewport: camera.viewport,
+      semanticZoom: state?.semanticZoom ? { mode: state.semanticZoom.mode, lod: state.semanticZoom.lod, applied: state.semanticZoom.applied, zoom: state.semanticZoom.zoom, selectionLodHeld: state.semanticZoom.selectionLodHeld } : null,
+      projection: state?.projection ? { level: state.projection.level, analyzedNodes: state.projection.analyzed?.nodes ?? null, analyzedEdges: state.projection.analyzed?.edges ?? null, displayNodes: state.projection.display?.nodes ?? null, displayEdges: state.projection.display?.edges ?? null, hiddenBySemanticLevel: state.projection.hiddenBySemanticLevel ?? null } : null,
+      endpoints: await frame.locator(".graphDebuggerEndpointName").allInnerTexts().catch(() => []),
+      pathCount: await frame.locator(".graphDebuggerPath").count().catch(() => 0),
+    };
+  };
+  const viewport = async () => activeRenderer === "webgl" ? (await geometry())?.viewport : (await canvasState())?.viewport;
+  const inspectorDiagnostics = async () => ({
+    text: await frame.locator(".graphDebuggerControls").innerText().catch(() => "<no Graph Debugger inspector>"),
+    canvas: await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null).catch(() => null),
+    endpointNodes: await exp(() => [...document.querySelectorAll(".react-flow__node[data-id]")].map((wrapper) => ({ id: wrapper.getAttribute("data-id"), title: wrapper.querySelector(".cgNodeTitle")?.textContent?.trim() ?? "", className: wrapper.querySelector(".cgNode")?.getAttribute("class") ?? "", label: wrapper.querySelector(".cgArchitectureValue")?.textContent?.trim() ?? "", tooltip: wrapper.querySelector(".cgNode")?.getAttribute("title") ?? "" }))).catch(() => []),
+    reactFlowEdges: await exp(() => [...document.querySelectorAll(".react-flow__edge")].slice(0, 16).map((wrapper) => {
+      const edge = wrapper.querySelector(".react-flow__edge-path");
+      const style = edge ? getComputedStyle(edge) : null;
+      return { className: wrapper.getAttribute("class"), style: edge?.getAttribute("style") ?? null, stroke: style?.stroke ?? null, strokeWidth: style?.strokeWidth ?? null, opacity: style?.opacity ?? null };
+    })).catch(() => []),
+  });
+  const waitFor = async (name, fn, timeout = 20_000) => {
+    const until = Date.now() + timeout;
+    while (Date.now() < until) { if (aborted) throw Object.assign(new Error("memory guard"), { memoryGuard: true }); const value = await fn(); if (value) return value; await sleep(200); }
+    throw new Error(`timeout waiting for ${name}`);
+  };
+  const runtimeModeSmoke = process.env.RUNTIME_MODE_SMOKE !== "0";
+  result.graphDebugger = { renderer: RENDERER, screenshots: [] };
+  await check("Static call path exploration and inspector/canvas synchronization", async () => {
+    await generate(depthChange);
+    await waitRenderer(RENDERER);
+    // Reveal fixture symbols through the existing group headers. React Flow disables
+    // manual semantic View controls, while WebGL can additionally pin Symbol view.
+    await expandAll(RENDERER);
+    const symbolView = frame.locator('.viewOption[data-view="symbol"]');
+    if (await symbolView.isEnabled()) {
+      await symbolView.click();
+      await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.mode === "symbol", { timeout: 10_000 });
+    }
+    await settle();
+    const before = await nodes();
+    const memoryBefore = await memory();
+    if (!before?.length) throw new Error(`${RENDERER} graph has no rendered nodes`);
+    // Runtime Debug is started only from this isolated fixture and test VS Code instance.
+    // While the runtime session is active, Graph Debugger entry must be unavailable.
+    if (runtimeModeSmoke) {
+      await page.keyboard.press("F5");
+      await waitFor("isolated Runtime Debug session blocks Graph Debugger entry", async () =>
+        await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled(), 60_000);
+      await page.keyboard.press("Shift+F5");
+      await waitFor("isolated Runtime Debug session stops", async () =>
+        !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()), 60_000);
+    }
+    const start = before.find((node) => /entry\(/i.test(node.title));
+    const end = before.find((node) => /finish/i.test(node.title) && node.kind === "code");
+    if (!start || !end) throw new Error(`fixture endpoints missing: ${before.map((node) => node.title).join(", ")}`);
+    const select = async (id, fit = true) => {
+      if (fit) await clickFit();
+      await settle();
+      const current = (await nodes()).find((node) => node.id === id);
+      if (!current) throw new Error(`node ${id} is not in the current rendered projection`);
+      let rect;
+      if (activeRenderer === "webgl") rect = current.rect;
+      else rect = await exp((nodeId) => {
+        const wrapper = [...document.querySelectorAll(".react-flow__node[data-id]")].find((element) => element.getAttribute("data-id") === nodeId);
+        const target = wrapper?.querySelector(".cgNodeTitle") ?? wrapper;
+        const box = target?.getBoundingClientRect();
+        return box ? { x: box.x, y: box.y, w: box.width, h: box.height } : null;
+      }, id);
+      if (!rect) throw new Error(`node ${id} has no current screen rectangle`);
+      const offset = await frameOffset();
+      await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 40 });
+      await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8_000 });
+    };
+    const panNodeIntoView = async (id) => {
+      const visible = await exp((nodeId) => Boolean(document.querySelector(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`)), id);
+      if (visible) return;
+      const snapshot = await exp(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.() ?? null);
+      const box = snapshot?.layout?.positions?.[id];
+      if (!box) throw new Error(`React Flow layout has no position for ${id}`);
+      const camera = await canvasState();
+      const canvas = await exp(() => document.querySelector(".canvasFlow")?.getBoundingClientRect().toJSON());
+      if (!camera.viewport || !canvas) throw new Error(`React Flow camera geometry unavailable for ${id}`);
+      const offset = await frameOffset(), pane = await paneBox();
+      const point = {
+        x: canvas.x + camera.viewport.x + (box[0] + box[2] / 2) * camera.viewport.zoom + offset.dx,
+        y: canvas.y + camera.viewport.y + (box[1] + box[3] / 2) * camera.viewport.zoom + offset.dy,
+      };
+      const target = { x: pane.x + pane.width / 2, y: pane.y + pane.height / 2 };
+      const start = { x: pane.x + 18, y: pane.y + pane.height - 18 };
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(start.x + target.x - point.x, start.y + target.y - point.y, { steps: 16 });
+      await page.mouse.up();
+      await waitFor(`React Flow materializes ${id} after pan`, async () =>
+        exp((nodeId) => Boolean(document.querySelector(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`)), id), 8_000);
+    };
+    await select(start.id);
+    await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+    const inspector = frame.locator(".graphDebuggerControls");
+    await inspector.getByRole("button", { name: "Use selected as Start" }).click();
+    await select(end.id);
+    await inspector.getByRole("button", { name: "Use selected as End" }).click();
+    const cameraBefore = await viewport();
+    const analysisStartedAt = Date.now();
+    await inspector.getByRole("button", { name: "Explore paths" }).click();
+    await waitFor("representative paths", async () => (await inspector.locator(".graphDebuggerPath").count()) > 0);
+    const analysisResponseMs = Date.now() - analysisStartedAt;
+    const pathCount = await inspector.locator(".graphDebuggerPath").count();
+    const pathLabel = (await inspector.locator(".graphDebuggerPathText").first().innerText()).replace(/\s+/g, " ");
+    if (!pathLabel.includes("entry") || !pathLabel.includes("finish")) throw new Error(`representative path endpoints are wrong: ${pathLabel}`);
+    // React Flow only materializes nodes in/near the viewport. Exploring paths can leave
+    // one endpoint offscreen, so select the representative path first to request its
+    // dependency-aware camera focus before asserting visible endpoint markers.
+    await inspector.locator(".graphDebuggerPathSelect").first().click();
+    await sleep(600);
+    await waitFor("START/END visual markers", async () => {
+      const current = await nodes();
+      const marked = (node, marker) => node?.states?.includes(`cgGraphDebugger--${marker}`) || node?.label === marker.toUpperCase();
+      return marked(current.find((node) => node.id === start.id), "start") && marked(current.find((node) => node.id === end.id), "end");
+    });
+    const cameraAfter = await viewport();
+    const screenshot = path.join(OUT, "p20ad-call-path.png");
+    await frame.locator("#root").screenshot({ path: screenshot });
+    result.graphDebugger.screenshots.push(screenshot);
+    // Switch the live renderer while the same Graph Debugger state is active. Both renderers
+    // must preserve the same endpoint IDs, representative path, and semantic start/end roles.
+    const rendererParity = [];
+    for (const renderer of [RENDERER === "webgl" ? "reactflow" : "webgl", RENDERER]) {
+      writeRenderer(renderer);
+      await waitRenderer(renderer, 60_000);
+      activeRenderer = renderer;
+      const state = await waitFor(`${renderer} Graph Debugger projection`, async () => {
+        const current = await nodes();
+        const startNode = current.find((node) => node.id === start.id);
+        const endNode = current.find((node) => node.id === end.id);
+        const marked = (node, marker) => node?.states?.includes(`cgGraphDebugger--${marker}`) || node?.label === marker.toUpperCase();
+        return marked(startNode, "start") && marked(endNode, "end")
+          ? { nodes: current.length, start: startNode.id, end: endNode.id, dimmedNodes: current.filter((node) => node.states?.includes("cgGraphDebugger--dim")).length }
+          : null;
+      });
+      const paths = await inspector.locator(".graphDebuggerPath").count();
+      if (!paths) throw new Error(`${renderer} renderer lost representative paths during live switch`);
+      const switchedPathLabel = (await inspector.locator(".graphDebuggerPathText").first().innerText()).replace(/\s+/g, " ");
+      if (paths !== pathCount || switchedPathLabel !== pathLabel) throw new Error(`${renderer} renderer changed the static path model: ${paths} paths, ${switchedPathLabel}`);
+      const callEdges = renderer === "reactflow"
+        ? await exp(() => [...document.querySelectorAll(".react-flow__edge .react-flow__edge-path")]
+          .filter((edge) => {
+            const style = getComputedStyle(edge);
+            return style.stroke === "rgb(77, 163, 255)" || Number.parseFloat(style.strokeWidth) >= 2.4;
+          }).length)
+        : null;
+      if (renderer === "reactflow" && callEdges === 0) throw new Error(`React Flow renderer did not apply call-edge emphasis; edge samples ${JSON.stringify(await inspectorDiagnostics()).slice(0, 2000)}`);
+      rendererParity.push({ renderer, ...state, paths, pathLabel: switchedPathLabel, emphasizedCallEdges: callEdges });
+    }
+    // Move the camera away first so this assertion verifies a real focus result,
+    // instead of assuming a focus request must change an already-fitting viewport.
+    const focusPane = await paneBox();
+    await page.mouse.move(focusPane.x + focusPane.width * 0.78, focusPane.y + focusPane.height * 0.72);
+    await page.mouse.down();
+    await page.mouse.move(focusPane.x + focusPane.width * 0.22, focusPane.y + focusPane.height * 0.28, { steps: 12 });
+    await page.mouse.up();
+    await sleep(250);
+    const pathCameraBefore = await viewport();
+    await inspector.locator(".graphDebuggerPathSelect").first().click();
+    await sleep(600);
+    const pathCameraAfter = await viewport();
+    const cameraFocusApplied = Math.abs(pathCameraAfter.x - pathCameraBefore.x) > 0.1 || Math.abs(pathCameraAfter.y - pathCameraBefore.y) > 0.1 || Math.abs(pathCameraAfter.zoom - pathCameraBefore.zoom) > 0.001;
+    if (!cameraFocusApplied) throw new Error(`selecting a representative path did not refocus the panned viewport: ${JSON.stringify({ before: pathCameraBefore, after: pathCameraAfter })}`);
+    const relationCount = await inspector.locator(".graphDebuggerRelation").count();
+    if (!relationCount) throw new Error("related original call relations are missing");
+    await inspector.locator(".graphDebuggerRelation").first().click();
+    await inspector.locator(".graphDebuggerRelationDetail").waitFor({ state: "visible" });
+    const detail = await inspector.locator(".graphDebuggerRelationDetail").innerText();
+    if (!/calls|constructs/.test(detail)) throw new Error("relation detail did not preserve original relation kind");
+    await inspector.getByRole("button", { name: /Back to path/ }).click();
+    // A fresh payload invalidates the completed path and any selected relation, but valid endpoints survive.
+    // Auto LOD follows the camera: Generate may refit the new payload and legitimately change Symbol to File.
+    const graphRefreshBefore = await refreshSnapshot();
+    result.graphDebugger.graphRefresh = { before: graphRefreshBefore };
+    save();
+    await generate(null);
+    await waitRenderer(RENDERER);
+    await waitFor("stale path cleared after graph refresh", async () => (await inspector.locator(".graphDebuggerPath").count()) === 0);
+    const endpointsAfterRefresh = await inspector.locator(".graphDebuggerEndpoint").allInnerTexts();
+    if (!endpointsAfterRefresh[0]?.includes("entry") || !endpointsAfterRefresh[1]?.includes("finish")) throw new Error(`valid endpoints were not retained after refresh: ${JSON.stringify(endpointsAfterRefresh)}`);
+    const graphRefreshAfter = await refreshSnapshot();
+    result.graphDebugger.graphRefresh.after = graphRefreshAfter;
+    save();
+    await inspector.getByRole("button", { name: "Explore paths" }).click();
+    await waitFor("paths recomputed for refreshed payload", async () => (await inspector.locator(".graphDebuggerPath").count()) > 0);
+    // Pin WebGL to Symbol where available. React Flow has no manual View control, so
+    // use its visible Zoom In control and read the actual SemanticZoomReporter status.
+    const refreshedSymbolView = frame.locator('.viewOption[data-view="symbol"]');
+    if (await refreshedSymbolView.isEnabled()) {
+      await refreshedSymbolView.click();
+      await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.applied === "symbol", { timeout: 10_000 });
+    } else {
+      const zoomIn = frame.locator('button[title="Zoom in"]');
+      for (let i = 0; i < 12; i++) {
+        const before = await canvasState();
+        const semantic = await semanticZoomSnapshot();
+        if (semantic?.applied === "symbol") break;
+        if (!before.viewport) throw new Error(`React Flow viewport unavailable while restoring Symbol LOD: ${JSON.stringify(semantic)}`);
+        await zoomIn.click();
+        await waitFor("React Flow Zoom In camera update", async () => {
+          const after = await canvasState();
+          return after.viewport && after.viewport.zoom > before.viewport.zoom + 0.001 ? after.viewport : null;
+        }, 5_000);
+        await sleep(180);
+      }
+      await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.semanticZoom?.applied === "symbol", { timeout: 10_000 });
+    }
+    await settle();
+    if (RENDERER === "reactflow") {
+      const zoomIn = frame.locator('button[title="Zoom in"]');
+      for (let i = 0; i < 12; i++) {
+        if ((await semanticZoomSnapshot())?.applied === "symbol") {
+          await settle();
+          if ((await semanticZoomSnapshot())?.applied === "symbol") break;
+        }
+        const before = await canvasState();
+        await zoomIn.click();
+        await waitFor("stable React Flow Symbol LOD camera update", async () => {
+          const after = await canvasState();
+          return after.viewport && before.viewport && after.viewport.zoom > before.viewport.zoom + 0.001 ? after.viewport : null;
+        }, 5_000);
+        await settle();
+      }
+      if ((await semanticZoomSnapshot())?.applied !== "symbol") {
+        throw new Error(`React Flow did not retain Symbol LOD after refresh: ${JSON.stringify(await semanticZoomSnapshot())}`);
+      }
+    }
+    result.graphDebugger.graphRefresh.afterSymbolRestore = await refreshSnapshot();
+    save();
+    // Check the unreachable endpoint after all path-focused assertions. Fit the
+    // graph without a node selection so the isolated function is materialized by RF.
+    const fixtureSource = fs.readFileSync(path.join(process.cwd(), workspace, "src/index.ts"), "utf8");
+    const outsideOffset = fixtureSource.indexOf("export function outside");
+    if (outsideOffset < 0) throw new Error("fixture source has no outside() declaration");
+    const outsideId = RENDERER === "reactflow"
+      ? await exp((offset) => {
+        const filePath = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.nodes?.find((node) => node.id.startsWith("function:") && node.id.includes("/src/index.ts:"))?.id;
+        const pathPart = filePath?.slice("function:".length, filePath.lastIndexOf(":"));
+        if (!pathPart) return null;
+        const candidates = (window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.nodes ?? [])
+          .map((node) => node.id)
+          .filter((id) => id.startsWith(`function:${pathPart}:`))
+          .map((id) => ({ id, offset: Number(id.slice(id.lastIndexOf(":") + 1)) }))
+          .filter((candidate) => Number.isFinite(candidate.offset))
+          .sort((a, b) => Math.abs(a.offset - offset) - Math.abs(b.offset - offset) || a.offset - b.offset);
+        return candidates.length && Math.abs(candidates[0].offset - offset) <= 4 ? candidates[0].id : null;
+      }, outsideOffset)
+      : (await nodes()).find((node) => /outside\(/i.test(node.title) && node.kind === "code")?.id;
+    if (!outsideId) throw new Error(`fixture outside() node is missing from the current layout`);
+    if (RENDERER === "reactflow") await panNodeIntoView(outsideId);
+    const outside = (await nodes()).find((node) => node.id === outsideId);
+    if (!outside) throw new Error(`fixture unreachable endpoint ${outsideId} did not render after navigation`);
+    await select(outside.id, false);
+    await inspector.getByRole("button", { name: "Use selected as End" }).click();
+    await inspector.getByRole("button", { name: "Explore paths" }).click();
+    await waitFor("unreachable endpoint status", async () => inspector.locator(".graphDebuggerStatus--unknown").filter({ hasText: "No path found" }).isVisible());
+    if (await inspector.locator(".graphDebuggerPath").count()) throw new Error("unreachable endpoint retained stale representative paths");
+    // Switch to a disconnected source file so the old endpoints disappear from GraphPayload.
+    // The existing graph-refresh policy must clear endpoint IDs and all old visual state.
+    await frame.locator(".projectPicker").click();
+    await frame.locator(".projectMenuSearchInput").fill("isolated.ts");
+    await frame.locator(".projectMenuItem", { hasText: "isolated.ts" }).first().click();
+    await waitRenderer(RENDERER, 60_000);
+    const invalidatedEndpoints = await waitFor("deleted GraphPayload endpoints invalidated", async () => {
+      const labels = await inspector.locator(".graphDebuggerEndpointName").allInnerTexts();
+      const graphNodes = await nodes();
+      return labels.length === 2 && labels.every((label) => label === "Choose a graph symbol") &&
+        !(await inspector.locator(".graphDebuggerPath").count()) &&
+        !graphNodes.some((node) => node.states?.includes("cgGraphDebugger--start") || node.states?.includes("cgGraphDebugger--end"))
+        ? { labels, nodes: graphNodes.length }
+        : null;
+    }, 20_000);
+    // Trace is entered while Graph Debugger owns the Inspector; Runtime Debug is tested separately below.
+    await frame.getByRole("button", { name: "Trace mode" }).click();
+    const debuggerDisabledDuringTrace = await waitFor("Trace takes Inspector ownership", async () =>
+      await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()));
+    await frame.getByRole("button", { name: "Trace mode" }).click();
+    await waitFor("Graph Debugger available after Trace exit", async () => !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()));
+    await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+    await frame.locator(".graphDebuggerControls").waitFor({ state: "visible" });
+    // Use the fixture's dedicated launch config; this is an isolated VS Code debug session.
+    // Starting Runtime Debug must release Graph Debugger ownership; stopping the session must
+    // leave the regular Canvas available and allow Graph Debugger to be entered again.
+    let runtimeLifecycle = { status: "NOT_TESTED", reason: "Runtime Debug session smoke is run in the WebGL job; the React Flow Electron session closes when this fixture is started under CI." };
+    if (runtimeModeSmoke) {
+      await page.keyboard.press("F5");
+      await waitFor("fixture Runtime Debug session to block Graph Debugger", async () =>
+        await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()), 60_000);
+      await page.keyboard.press("Shift+F5");
+      await waitFor("fixture Runtime Debug session to stop", async () =>
+        !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()), 60_000);
+      runtimeLifecycle = { runtimeToGraphDebuggerBlocked: true, graphDebuggerToRuntimeReleased: true, sessionStopped: true };
+    }
+    const modeCycleStartedAt = Date.now();
+    for (let cycle = 0; cycle < 3; cycle++) {
+      const controls = frame.locator(".graphDebuggerControls");
+      if (!(await controls.isVisible().catch(() => false))) {
+        await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+        await controls.waitFor({ state: "visible" });
+      }
+      await frame.getByRole("button", { name: "Exit Graph Debugger" }).click();
+      await frame.getByRole("heading", { name: "Inspector" }).waitFor({ state: "visible" });
+    }
+    const repeatedModeTransitionsMs = Date.now() - modeCycleStartedAt;
+    const memoryAfter = await memory();
+    return { renderer: RENDERER, rendererParity, start: start.title, end: end.title, pathCount, pathLabel, analysisResponseMs, repeatedModeTransitionsMs, nodeCount: before.length, renderedEdgeCount: activeRenderer === "webgl" ? (await geometry())?.edges?.length ?? null : await frame.locator(".react-flow__edge").count(), memoryBefore, memoryAfter, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, graphRefreshBefore, graphRefreshAfter, graphRefreshRetainedValidEndpoints: endpointsAfterRefresh, recomputedAfterRefresh: true, unreachableEndpoint: outside.title, invalidatedEndpoints, traceTookOwnership: debuggerDisabledDuringTrace, runtimeLifecycle, repeatedModeEntryExit: true, screenshot: path.basename(screenshot), exitedToInspector: true };
+  });
+  result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
+}
+
 /** P19-F/G focused integration path. Use ARCHITECTURE_FOCUS=p19fg with MODE=architecture. */
 async function verifyArchitectureP19FG(depthChange) {
   result.checks = {};
@@ -7760,6 +8113,8 @@ try {
     await verifyLayout(depthChange);
   } else if (MODE === "architecture") {
     await verifyArchitecture(depthChange);
+  } else if (MODE === "graphDebugger") {
+    await verifyGraphDebugger(depthChange);
   } else if (MODE === "focus") {
     await verifyFocus(depthChange);
   } else if (MODE === "sz4") {

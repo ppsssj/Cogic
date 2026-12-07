@@ -67,6 +67,7 @@ import type {
 import type { ArchitectureView } from "../../../src/architecture/architectureView";
 import { architectureFocusBounds } from "../../../src/architecture/architectureFocus";
 import type { ArchitectureMetric } from "../../../src/architecture/architectureViewState";
+import { createCallPathDisplayEdgeRoleResolver, type CallPathVisualState } from "../../../src/graphDebugger/callPathVisualization";
 import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureLegendSummary, architectureNodeUnit, architectureNodeVisuals, architectureOverviewEdgeRoles, architecturePairKey, architectureSelectionUnits, type ArchitectureLegendSummary, type ArchitectureNodeVisual, type ArchitecturePairRole } from "../../../src/architecture/architectureVisualization";
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
@@ -2172,6 +2173,11 @@ function FocusBar({ targets, paused, raised, onRemove, onClear }: {
 
 export const CanvasPane = memo(function CanvasPane({
   architectureMode = false,
+  graphDebuggerMode = false,
+  graphDebuggerVisual = null,
+  graphDebuggerFocusRequest = null,
+  onGraphDebuggerDisplayedEdges,
+  onGraphDebuggerRelationSelect,
   architectureMetric = "fanIn",
   architecturePolicy = "default",
   architectureView = null,
@@ -3498,6 +3504,26 @@ export const CanvasPane = memo(function CanvasPane({
       return nextData === data ? node : { ...node, data: nextData };
     });
   }, [architectureActive, architectureCycleContextUnits, architectureCyclePathUnits, architectureEmphasis.units, architectureExplorerSelection, architectureMetric, architectureSelectedUnits, architectureView, architectureVisuals, focusedDisplayNodes, hasArchitectureSelection, resolveVisibleNodeId, validArchitectureSelectedIds, workspaceRoot]);
+  const graphDebuggerDisplayNodes = useMemo(() => {
+    if (!graphDebuggerMode || !graphDebuggerVisual) return displayNodes;
+    const related = new Set(graphDebuggerVisual.nodeIds);
+    for (const id of graphDebuggerVisual.nodeIds) { const representative = resolveVisibleNodeId(id); if (representative) related.add(representative); }
+    const startDisplayId = resolveVisibleNodeId(graphDebuggerVisual.startId), endDisplayId = resolveVisibleNodeId(graphDebuggerVisual.endId);
+    const decorate = <T extends { architectureClass?: string; architectureTitle?: string; architectureLabel?: string }>(id: string, data: T): T => {
+      const isStart = id === graphDebuggerVisual.startId || id === startDisplayId, isEnd = id === graphDebuggerVisual.endId || id === endDisplayId;
+      const classes = [!related.has(id) ? "cgGraphDebugger--dim" : "cgGraphDebugger--related", isStart ? "cgGraphDebugger--start" : "", isEnd ? "cgGraphDebugger--end" : ""].filter(Boolean).join(" ");
+      const label = isStart && isEnd ? "START / END" : isStart ? "START" : isEnd ? "END" : undefined;
+      return { ...data, architectureClass: [data.architectureClass, classes].filter(Boolean).join(" "), architectureTitle: [data.architectureTitle, label].filter(Boolean).join(" · "), architectureLabel: label ?? data.architectureLabel };
+    };
+    return displayNodes.map((node) => {
+      const data = node.data as CodeNodeData | FileGroupData | FolderGroupData;
+      let next = decorate(node.id, data);
+      if (node.type === "code" && (data as CodeNodeData).childItems?.length) {
+        next = { ...next, childItems: (data as CodeNodeData).childItems!.map((child) => decorate(child.id, child)) } as unknown as typeof next;
+      }
+      return { ...node, data: next };
+    });
+  }, [displayNodes, graphDebuggerMode, graphDebuggerVisual, resolveVisibleNodeId]);
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -3680,8 +3706,14 @@ export const CanvasPane = memo(function CanvasPane({
   const selectEdge = useCallback((id: string, overlappingIds: readonly string[] = []) => {
     const sel = edgeSelectionOf(id, overlappingIds);
     pushWebviewDebugEvent("canvas.edge.select", { edgeId: id, members: sel?.members.length ?? null, overlapping: overlappingIds.length });
+    if (graphDebuggerMode && sel) {
+      const activeIds = new Set([...(graphDebuggerVisual?.edgeIds ?? []), ...(graphDebuggerVisual?.dataflowEdgeIds ?? [])]);
+      const ids = sel.members.map((member) => member.id).filter((memberId) => activeIds.has(memberId));
+      if (ids.length) onGraphDebuggerRelationSelect?.(ids);
+      return;
+    }
     if (sel) onSelectAggregate(sel);
-  }, [edgeSelectionOf, onSelectAggregate]);
+  }, [edgeSelectionOf, graphDebuggerMode, graphDebuggerVisual, onGraphDebuggerRelationSelect, onSelectAggregate]);
   useEffect(() => {
     if (!edgeSelectorRef) return;
     edgeSelectorRef.current = (id: string) => selectEdge(id);
@@ -3852,6 +3884,31 @@ export const CanvasPane = memo(function CanvasPane({
       architectureEdgeModel.edges,
     ],
   );
+  const renderedEdges = useMemo(() => {
+    if (!graphDebuggerMode || !graphDebuggerVisual) return edges;
+    const displayEdgeRole = createCallPathDisplayEdgeRoleResolver(graphDebuggerVisual);
+    return edges.map((edge) => {
+      const members = edge.data?.aggregate?.members ?? [];
+      const role = displayEdgeRole({ id: edge.id, members });
+      const call = role === "call";
+      const flow = role === "dataflow";
+      return {
+        ...edge,
+        className: [edge.className, call ? "cgGraphDebuggerEdge--call" : flow ? "cgGraphDebuggerEdge--dataflow" : "cgGraphDebuggerEdge--dim"].filter(Boolean).join(" "),
+        style: { ...edge.style, stroke: call ? "#4da3ff" : flow ? "#b98eff" : "#7d8590", strokeWidth: call || flow ? 2.4 : 1, strokeDasharray: flow ? "6 5" : edge.style?.strokeDasharray, opacity: call || flow ? 1 : 0.14 },
+        data: edge.data ? { ...edge.data, marker: flow ? false : edge.data.marker } : edge.data,
+      };
+    });
+  }, [edges, graphDebuggerMode, graphDebuggerVisual]);
+  const displayedGraphDebuggerEdgeSignature = useRef("");
+  useEffect(() => {
+    if (!graphDebuggerMode) { displayedGraphDebuggerEdgeSignature.current = ""; onGraphDebuggerDisplayedEdges?.([]); return; }
+    const ids = [...new Set(visibleEdges.flatMap((edge) => edge.members.map((member) => member.id)))].sort();
+    const signature = ids.join("\n");
+    if (signature === displayedGraphDebuggerEdgeSignature.current) return;
+    displayedGraphDebuggerEdgeSignature.current = signature;
+    onGraphDebuggerDisplayedEdges?.(ids);
+  }, [graphDebuggerMode, onGraphDebuggerDisplayedEdges, visibleEdges]);
   useEffect(() => {
     const request = architectureFocusRequest;
     if (!request || request.token <= lastArchitectureCameraFocusTokenRef.current) return;
@@ -3960,6 +4017,78 @@ export const CanvasPane = memo(function CanvasPane({
     // A focus is an explicit Inspector selection intent. Metric/filter/camera changes do not create a new token.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [architectureFocusRequest]);
+  const lastGraphDebuggerFocusTokenRef = useRef(0);
+  useEffect(() => {
+    const request = graphDebuggerFocusRequest;
+    if (!request || !graphDebuggerMode || request.token <= lastGraphDebuggerFocusTokenRef.current) return;
+    let cancelled = false;
+    let firstFrame = 0;
+    let secondFrame = 0;
+    firstFrame = requestAnimationFrame(() => {
+      if (cancelled) return;
+      secondFrame = requestAnimationFrame(() => {
+        if (cancelled || request.graph !== graph) return;
+        const inst = rfRef.current, canvas = canvasFlowRef.current;
+        if (!inst || !canvas) return;
+        const targetIds = new Set(request.nodeIds);
+        const targetEdges = visibleEdges.filter((edge) => edge.members.some((member) => request.edgeIds.includes(member.id)));
+        for (const edge of targetEdges) { targetIds.add(edge.source); targetIds.add(edge.target); }
+        const flowNodes = new Map(inst.getNodes().map((node) => [node.id, node]));
+        const screenRects = new Map<string, { x: number; y: number; width: number; height: number }>();
+        const screenRows = new Map<string, { x: number; y: number; width: number; height: number }>();
+        if (activeWebgl) {
+          for (const node of window.__cogicWebglDebug?.geometry()?.nodes ?? []) {
+            screenRects.set(node.id, { x: node.rect.x, y: node.rect.y, width: node.rect.w, height: node.rect.h });
+            for (const child of node.children ?? []) screenRows.set(child.id, { x: child.rect.x, y: child.rect.y, width: child.rect.w, height: child.rect.h });
+          }
+        } else {
+          for (const el of canvas.querySelectorAll<HTMLElement>(".react-flow__node[data-id]")) { const r = el.getBoundingClientRect(); if (el.dataset.id) screenRects.set(el.dataset.id, { x: r.x, y: r.y, width: r.width, height: r.height }); }
+          for (const el of canvas.querySelectorAll<HTMLElement>(".cgChildNode[data-node-id]")) { const r = el.getBoundingClientRect(); if (el.dataset.nodeId) screenRows.set(el.dataset.nodeId, { x: r.x, y: r.y, width: r.width, height: r.height }); }
+        }
+        const canvasRect = canvas.getBoundingClientRect(), viewport = inst.getViewport();
+        const world = (point: { x: number; y: number }) => ({ x: (point.x - canvasRect.left - viewport.x) / viewport.zoom, y: (point.y - canvasRect.top - viewport.y) / viewport.zoom });
+        const worldRects: Array<{ x: number; y: number; width: number; height: number }> = [];
+        for (const node of graphDebuggerDisplayNodes) if (targetIds.has(node.id) && !node.hidden) {
+          const rect = screenRects.get(node.id);
+          if (rect) worldRects.push({ ...world(rect), width: rect.width / viewport.zoom, height: rect.height / viewport.zoom });
+          else {
+            // React Flow virtualizes offscreen nodes. A focus request must still include
+            // their model bounds; otherwise a path can be focused only around its visible
+            // endpoint. Internal positions are absolute even for nodes nested in groups.
+            const flowNode = flowNodes.get(node.id);
+            const position = flowNode?.positionAbsolute ?? flowNode?.position;
+            const width = flowNode?.width ?? Number(flowNode?.style?.width);
+            const height = flowNode?.height ?? Number(flowNode?.style?.height);
+            if (position && Number.isFinite(width) && Number.isFinite(height) && width! > 0 && height! > 0) {
+              worldRects.push({ x: position.x, y: position.y, width: width!, height: height! });
+            }
+          }
+          for (const child of (node.data as CodeNodeData).childItems ?? []) if (request.nodeIds.includes(child.id)) {
+            const row = screenRows.get(child.id); if (row) worldRects.push({ ...world(row), width: row.width / viewport.zoom, height: row.height / viewport.zoom });
+          }
+        }
+        const targetDrawnIds = new Set(targetEdges.map((edge) => edge.id)), worldPoints: Array<{ x: number; y: number }> = [];
+        if (activeWebgl) for (const edge of window.__cogicWebglDebug?.geometry()?.edges ?? []) if (targetDrawnIds.has(edge.id)) for (const point of edge.points) worldPoints.push(world(point));
+        else for (const path of canvas.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction")) {
+          const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, ""), matrix = path.getScreenCTM();
+          if (!id || !targetDrawnIds.has(id) || !matrix) continue;
+          try { const length = path.getTotalLength(); for (let i = 0; i <= 24; i++) worldPoints.push(world(path.getPointAtLength(length * i / 24).matrixTransform(matrix))); } catch { /* Edge route is being replaced. */ }
+        }
+        const bounds = architectureFocusBounds(worldRects, worldPoints);
+        if (!bounds || cancelled) return;
+        const target = getViewportForBounds(bounds, Math.max(1, canvasRect.width), Math.max(1, canvasRect.height), 0.1, 1.05, 0.18);
+        cameraIntentUntilRef.current = Date.now() + 500;
+        architectureCameraAnimationRef.current = true;
+        lastGraphDebuggerFocusTokenRef.current = request.token;
+        void inst.setViewport(target, { duration: 360 });
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(firstFrame);
+      if (secondFrame) cancelAnimationFrame(secondFrame);
+    };
+  }, [graphDebuggerFocusRequest, graphDebuggerMode, graph, graphDebuggerDisplayNodes, visibleEdges, activeWebgl]);
   // ---------- P17-G.1b layout profile ----------
   const hasNodesForProfile = nodes.length > 0;
   // Taken once, before paint, as soon as the canvas has a usable size; never replaced by a resize, an Inspector change
@@ -5416,8 +5545,8 @@ export const CanvasPane = memo(function CanvasPane({
                 pushWebviewDebugEvent("canvas.webgl.fallback", { error: String(error), stack: error instanceof Error ? (error.stack ?? null)?.slice(0, 2000) : null, contextLost: window.__cogicWebglStats?.contextLost ?? null, transitions: window.__cogicWebglStats?.transitions ?? null, retry: Boolean(retryRef.current) });
                 failWebgl(error, /did not recover/.test(String(error)) ? "context" : retryRef.current && !window.__cogicWebglStats ? "init" : "render");
               }}
-              nodes={displayNodes}
-              edges={edges}
+              nodes={graphDebuggerDisplayNodes}
+              edges={renderedEdges}
               semanticZoom={semanticZoom}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onNodeDoubleClick={(event, node) => handleNodeDoubleClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
@@ -5456,8 +5585,8 @@ export const CanvasPane = memo(function CanvasPane({
               // P17-G.1c: React Flow is the compatibility renderer: the WebGL graph design (webgl.css .cgDesign), its
               // symbol icons and captions; no transition engine, Edge Focus rendering or View UI here.
               className="cgDesign cgCompat"
-              nodes={displayNodes}
-              edges={edges}
+              nodes={graphDebuggerDisplayNodes}
+              edges={renderedEdges}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
               nodesDraggable={false}
@@ -5550,8 +5679,8 @@ export const CanvasPane = memo(function CanvasPane({
             >
               <ReactFlowProvider>
                 <ReactFlow
-                  nodes={displayNodes}
-                  edges={edges}
+                  nodes={graphDebuggerDisplayNodes}
+                  edges={renderedEdges}
                   nodeTypes={nodeTypes}
                   edgeTypes={edgeTypes}
                   onInit={exportFlow.onInit}
@@ -5571,6 +5700,11 @@ export const CanvasPane = memo(function CanvasPane({
 
 type Props = {
   architectureMode?: boolean;
+  graphDebuggerMode?: boolean;
+  graphDebuggerVisual?: CallPathVisualState | null;
+  graphDebuggerFocusRequest?: { token: number; graph: GraphPayload; nodeIds: string[]; edgeIds: string[] } | null;
+  onGraphDebuggerDisplayedEdges?: (ids: string[]) => void;
+  onGraphDebuggerRelationSelect?: (ids: string[]) => void;
   architectureMetric?: ArchitectureMetric;
   architecturePolicy?: "default" | "value" | "type";
   architectureView?: ArchitectureView | null;
