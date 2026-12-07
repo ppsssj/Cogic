@@ -38,6 +38,7 @@ const P21A_SCOPE = process.env.P21A_SCOPE ?? (process.env.P21A_EXTENDED === "1" 
 const P21A_RUN_CONCURRENCY = ["all", "concurrency", "concurrency-and-edges"].includes(P21A_SCOPE);
 const P21A_RUN_EDGES = ["all", "edges", "concurrency-and-edges"].includes(P21A_SCOPE);
 const P21A_RUN_SOAK = ["all", "soak"].includes(P21A_SCOPE);
+const P21A_SCOPED = ["concurrency", "edges", "concurrency-and-edges", "soak"].includes(P21A_SCOPE);
 const PAN_MS = Number(process.env.PAN_MS ?? 5000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -4986,6 +4987,12 @@ async function verifyGraphDebugger(depthChange) {
         : null;
       if (renderer === "reactflow" && callEdges === 0) throw new Error(`React Flow renderer did not apply call-edge emphasis; edge samples ${JSON.stringify(await inspectorDiagnostics()).slice(0, 2000)}`);
       rendererParity.push({ renderer, ...state, paths, pathLabel: switchedPathLabel, emphasizedCallEdges: callEdges });
+    }
+    // Scoped P21-A runs stop after the requested edge/lifecycle baseline and
+    // renderer handoff; the unrelated P20 lifecycle tail is not needed here.
+    if (P21A_SCOPED) {
+      save();
+      return { renderer: RENDERER, start: start.title, end: end.title, pathCount, pathLabel, rendererParity, edgeObservation: result.graphDebugger.edgeObservation ?? null, scoped: P21A_SCOPE };
     }
     // Move the camera away first so this assertion verifies a real focus result,
     // instead of assuming a focus request must change an already-fitting viewport.

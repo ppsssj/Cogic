@@ -1,6 +1,12 @@
 name: P21-A.1 and A.2 Targeted Validation
 
 on:
+  push:
+    branches:
+      - feat/p21a-system-stability
+    paths:
+      - .github/workflows/p21a-a1-a2-validation.yml
+      - e2e/webgl-compare/run.mjs
   workflow_dispatch:
     inputs:
       commit:
@@ -40,7 +46,7 @@ jobs:
           persist-credentials: false
       - name: Verify requested commit
         env:
-          EXPECTED_COMMIT: ${{ inputs.commit }}
+          EXPECTED_COMMIT: ${{ inputs.commit || github.sha }}
         run: |
           test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -87,7 +93,7 @@ jobs:
           MIN_FREE_ABORT: '500'
           RUNTIME_MODE_SMOKE: '0'
           P21A_EXTENDED: '1'
-          P21A_SCOPE: ${{ inputs.scope }}
+          P21A_SCOPE: ${{ inputs.scope || 'concurrency-and-edges' }}
           COGIC_E2E_OBSERVABILITY: '1'
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--js-flags=--expose-gc"]'
         run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p21a-webgl"
@@ -104,7 +110,7 @@ jobs:
           MIN_FREE_ABORT: '500'
           RUNTIME_MODE_SMOKE: '0'
           P21A_EXTENDED: '1'
-          P21A_SCOPE: ${{ inputs.scope }}
+          P21A_SCOPE: ${{ inputs.scope || 'concurrency-and-edges' }}
           COGIC_E2E_OBSERVABILITY: '1'
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--js-flags=--expose-gc"]'
         run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p21a-reactflow"
