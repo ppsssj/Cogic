@@ -7,11 +7,11 @@ import { RuntimeObservationLifecycle } from "../runtime/runtimeObservationLifecy
 
 const fixtureLine = {
   entry: 0,
-  begin: 1,
-  middle: 6,
-  finish: 10,
-  beginWithoutEnd: 14,
-  middleWithoutEnd: 18,
+  begin: 2,
+  middle: 7,
+  finish: 11,
+  beginWithoutEnd: 15,
+  middleWithoutEnd: 19,
 };
 
 function symbol(id: string, file: string, start: number, end: number): GraphNode {
