@@ -45,13 +45,13 @@ function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitFor(predicate: () => boolean | Promise<boolean>, label: string, timeoutMs = 10_000) {
+async function waitFor(predicate: () => boolean | Promise<boolean>, label: string | (() => string), timeoutMs = 10_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await predicate()) {return;}
     await delay(40);
   }
-  assert.fail(`Timed out waiting for ${label}`);
+  assert.fail(`Timed out waiting for ${typeof label === "function" ? label() : label}`);
 }
 
 async function waitForPausedSession(getSessions: () => vscode.DebugSession[]) {
@@ -201,7 +201,10 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       });
       assert.strictEqual(state.status, "Waiting for Start");
       await continueOwnThread(noEndSession, noEndThreadId);
-      await waitFor(() => noEndLifecycle.getState().status === "Observing", "Start in no-End fixture path");
+      await waitFor(
+        () => noEndLifecycle.getState().status === "Observing",
+        () => `Start in no-End fixture path; observation=${JSON.stringify({ status: noEndLifecycle.getState().status, reason: noEndLifecycle.getState().reason, start: noEndLifecycle.getState().start, end: noEndLifecycle.getState().end, snapshots: noEndLifecycle.getState().snapshots.length })}; debug=${JSON.stringify(noEndBridge.getLastPayload())}`,
+      );
       await continueOwnThread(noEndSession, noEndThreadId);
       await waitFor(() => noEndLifecycle.getState().status === "Incomplete", "session termination before End");
       assert.notStrictEqual(noEndLifecycle.getState().status, "Completed");
