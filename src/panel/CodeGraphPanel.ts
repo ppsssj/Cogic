@@ -349,6 +349,9 @@ export class CodeGraphPanel {
       } satisfies ExtToWebviewMessage);
     });
     this.runtimeObservation = new RuntimeObservationLifecycle(this.runtimeDebugBridge);
+    this.runtimeObservation.onDidChangeState((payload) => {
+      void this.panel.webview.postMessage({ type: "runtimeObservation", payload } satisfies ExtToWebviewMessage);
+    });
 
     this.lastTextEditor = vscode.window.activeTextEditor;
     this.lastSelection = vscode.window.activeTextEditor?.selection;

@@ -442,4 +442,8 @@ export type ExtToWebviewMessage =
   | {
       type: "runtimeDebug";
       payload: RuntimeDebugPayload;
+    }
+  | {
+      type: "runtimeObservation";
+      payload: unknown;
     };

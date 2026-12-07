@@ -125,6 +125,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
   private sourceWatchers: vscode.FileSystemWatcher[] = [];
   private sourceWatchDisposables: vscode.Disposable[] = [];
   private readonly disposables: vscode.Disposable[] = [];
+  private readonly stateListeners = new Set<(state: RuntimeObservationState) => void>();
 
   constructor(private readonly bridge: RuntimeDebugBridge) {
     this.disposables.push(
@@ -151,6 +152,18 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
     return this.state;
   }
 
+  onDidChangeState(listener: (state: RuntimeObservationState) => void): vscode.Disposable {
+    this.stateListeners.add(listener);
+    listener(this.state);
+    return { dispose: () => this.stateListeners.delete(listener) };
+  }
+
+  private emitState() {
+    for (const listener of this.stateListeners) {
+      try { listener(this.state); } catch { /* State observers must not disrupt DAP handling. */ }
+    }
+  }
+
   /** Explicit user action only: request one step-into while an observation is active. */
   async stepInOnce(): Promise<boolean> {
     const state = this.state;
@@ -161,6 +174,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
     try {
       await session.customRequest("stepIn", { threadId: state.threadId, singleThread: true });
       this.state = { ...this.state, captureMode: "user-stepped-stops" };
+      this.emitState();
       return true;
     } catch {
       return false;
@@ -230,6 +244,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
         captureMode: "breakpoint-stops",
         endBeforeStartCount: 0,
       };
+      this.emitState();
       this.watchSource(start.filePath);
       if (end.filePath !== start.filePath) {this.watchSource(end.filePath);}
       return this.state;
@@ -281,6 +296,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
     this.endNodeId = undefined;
     this.targetSessionId = undefined;
     this.state = emptyState("Error", reason);
+    this.emitState();
     return this.state;
   }
 
@@ -308,6 +324,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
         completedAt: this.startNodeId === this.endNodeId ? snapshot.observedAt : undefined,
         snapshots: [startObservation],
       };
+      this.emitState();
       this.markEndpointVerified("start");
       if (this.startNodeId === this.endNodeId) {this.markEndpointVerified("end");}
       if (!this.isActive()) {this.cleanupResources();}
@@ -317,6 +334,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
     const nextSnapshots = [...state.snapshots, { snapshot, observation }];
     if (nextSnapshots.length > MAX_OBSERVATION_SNAPSHOTS) {
       this.state = { ...state, snapshots: nextSnapshots.slice(-MAX_OBSERVATION_SNAPSHOTS) };
+      this.emitState();
       this.finish("Incomplete", "snapshot-limit-reached");
       return;
     }
@@ -327,17 +345,20 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
         completedAt: snapshot.observedAt,
         snapshots: nextSnapshots,
       };
+      this.emitState();
       this.markEndpointVerified("end");
       this.cleanupResources();
       return;
     }
     this.state = { ...state, snapshots: nextSnapshots };
+    this.emitState();
   }
 
   private markEndpointVerified(which: "start" | "end") {
     const endpoint = this.state[which];
     if (!endpoint) {return;}
     this.state = { ...this.state, [which]: { ...endpoint, breakpoint: "verified" } };
+    this.emitState();
   }
 
   private onSourceChanged(uri: vscode.Uri) {
@@ -376,6 +397,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
         ? { ...endpoints[1], breakpoint: endpoints[1].breakpoint === "pending" ? "unverified" : "reused-existing-unverified" }
         : endpoints[1],
     };
+    this.emitState();
     this.cleanupResources();
     this.graph = undefined;
     this.startNodeId = undefined;
