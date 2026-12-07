@@ -59,6 +59,7 @@ export type Viewport = { x: number; y: number; zoom: number };
 
 export type SceneCallbacks = {
   onNodeClick: (event: MouseEvent, node: FlowNode) => void;
+  onNodeHover?: (nodeId: string | null) => void;
   onNodeDoubleClick: (event: MouseEvent, node: FlowNode) => void;
   onNodeContextMenu: (event: MouseEvent, node: FlowNode) => void;
   onPaneClick: (event: MouseEvent) => void;
@@ -273,6 +274,7 @@ export class GraphScene {
   private overviewBadges = createOverviewBadgeMode();
   private dpr = window.devicePixelRatio || 1;
   private hover: { kind: "child" | "header" | "badge" | "card" | "edge"; id: string; others?: string[] } | null = null;
+  private pickingHoverId: string | null = null;
   /** P18-E: drawn edges by id, the hit index over their drawn centrelines, its pending sync and the hover outline */
   private edgeById = new Map<string, FlowEdge>();
   private edgeHit = new EdgeHitIndex();
@@ -2061,6 +2063,7 @@ export class GraphScene {
 
   private onPointerLeave = () => {
     this.pointer = null;
+    if (this.pickingHoverId !== null) { this.pickingHoverId = null; this.cb.onNodeHover?.(null); }
     if (!this.drag && this.hover) {
       if (this.hover.kind === "edge") this.setEdgeHover(null);
       this.hover = null;
@@ -2071,6 +2074,8 @@ export class GraphScene {
 
   private updateHover(clientX: number, clientY: number) {
     const hit = this.hitTest(clientX, clientY);
+    const pickingHoverId = hit.type === "child" ? hit.item.id : hit.type === "node" && hit.node.kind === "code" ? hit.node.id : null;
+    if (pickingHoverId !== this.pickingHoverId) { this.pickingHoverId = pickingHoverId; this.cb.onNodeHover?.(pickingHoverId); }
     let next: GraphScene["hover"] = null;
     if (hit.type === "child" && (hit.item.onClick || hit.item.onDoubleClick)) next = { kind: "child", id: hit.item.id };
     else if (hit.type === "header") next = { kind: "header", id: hit.node.id };

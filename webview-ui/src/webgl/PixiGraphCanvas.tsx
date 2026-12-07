@@ -15,6 +15,7 @@ type Props = {
   nodes: Node[];
   edges: Edge[];
   onNodeClick: (event: MouseEvent, node: Node) => void;
+  onNodeHover?: (nodeId: string | null) => void;
   onNodeDoubleClick: (event: MouseEvent, node: Node) => void;
   onNodeContextMenu: (event: MouseEvent, node: Node) => void;
   onPaneClick: () => void;
@@ -97,6 +98,7 @@ export function PixiGraphCanvas(props: Props) {
     let scene: GraphScene | null = null;
     GraphScene.create(host, {
       onNodeClick: (e, n) => propsRef.current.onNodeClick(e, n as unknown as Node),
+      onNodeHover: (id) => propsRef.current.onNodeHover?.(id),
       onNodeDoubleClick: (e, n) => propsRef.current.onNodeDoubleClick(e, n as unknown as Node),
       onNodeContextMenu: (e, n) => propsRef.current.onNodeContextMenu(e, n as unknown as Node),
       onPaneClick: () => propsRef.current.onPaneClick(),

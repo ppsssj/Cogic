@@ -8,6 +8,7 @@
 .graphDebuggerEndpoint[data-endpoint="end"] .graphDebuggerEndpointTag { color: var(--vscode-terminal-ansiMagenta, var(--vscode-textLink-foreground)); }
 .graphDebuggerEndpointName { min-width: 0; flex: 1; overflow: hidden; color: var(--vscode-foreground); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .graphDebuggerEndpointActions, .graphDebuggerActions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.graphDebuggerEndpointActions button[aria-pressed="true"] { border-color: var(--vscode-focusBorder); background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-foreground); }
 .graphDebuggerCandidates { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; margin-top: 7px; }
 .graphDebuggerCandidateGroup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; }
 .graphDebuggerCandidateGroup .graphDebuggerSectionTitle { margin: 7px 0 2px; }

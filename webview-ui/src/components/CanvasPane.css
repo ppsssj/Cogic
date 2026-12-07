@@ -19,6 +19,32 @@
   isolation: isolate;
 }
 
+.cgEndpointPickStamp {
+  position: absolute;
+  z-index: 10000;
+  display: grid;
+  gap: 1px;
+  min-width: 74px;
+  padding: 5px 8px;
+  border: 1px solid var(--vscode-focusBorder);
+  border-radius: 4px;
+  background: var(--vscode-editorWidget-background, var(--vscode-sideBar-background));
+  color: var(--vscode-foreground);
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .3));
+  pointer-events: none;
+  visibility: hidden;
+  white-space: nowrap;
+}
+.cgEndpointPickStamp strong { font-size: 10px; letter-spacing: .06em; }
+.cgEndpointPickStamp small { color: var(--vscode-descriptionForeground); font-size: 9px; }
+.cgEndpointPickStamp--start strong { color: var(--vscode-terminal-ansiGreen, var(--vscode-textLink-foreground)); }
+.cgEndpointPickStamp--end strong { color: var(--vscode-terminal-ansiMagenta, var(--vscode-textLink-foreground)); }
+.cgEndpointPickStamp.is-invalid { border-color: var(--vscode-editorWarning-foreground); }
+.cgEndpointPickStamp.is-invalid small { color: var(--vscode-editorWarning-foreground); }
+.cgEndpointPick--hover { outline: 2px solid var(--vscode-focusBorder) !important; outline-offset: 1px; }
+.cgChildNode.cgEndpointPick--hover { background: var(--vscode-list-activeSelectionBackground) !important; }
+@media (prefers-reduced-motion: reduce) { .cgEndpointPickStamp { transition: none; animation: none; } }
+
 .canvasFlow .react-flow {
   width: 100%;
   height: 100%;

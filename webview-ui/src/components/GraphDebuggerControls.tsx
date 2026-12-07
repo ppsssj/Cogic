@@ -1,6 +1,7 @@
 import { ArrowLeftRight, Check, ChevronDown, ChevronUp, ExternalLink, Play, RotateCcw, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { CallPathAnalysis, CallReachability } from "../../../src/graphDebugger/callPathAnalysis";
+import type { EndpointPickingMode } from "../../../src/graphDebugger/endpointPicking";
 import type { GraphEdge, GraphNode, GraphPayload } from "../../../src/shared/protocol";
 import "./GraphDebuggerControls.css";
 
@@ -12,6 +13,8 @@ type Props = {
   analysis: CallPathAnalysis | null;
   reachability: CallReachability | null;
   queryMode: "between" | "from-start" | "to-end" | null;
+  pickingEndpoint: EndpointPickingMode | null;
+  pickError: string | null;
   hasRun: boolean;
   selectedPathIndex: number | null;
   showDataflow: boolean;
@@ -22,6 +25,7 @@ type Props = {
   startCandidateIds: ReadonlySet<string>;
   onSetStart: (id: string | null) => void;
   onSetEnd: (id: string | null) => void;
+  onTogglePicking: (endpoint: EndpointPickingMode) => void;
   onSwap: () => void;
   onRun: () => void;
   onReset: () => void;
@@ -36,7 +40,7 @@ const labelOf = (node: GraphNode | undefined) => node ? `${node.name}()` : "Choo
 const supported = (node: GraphNode | null | undefined) => Boolean(node && node.kind !== "file" && node.kind !== "interface");
 
 export function GraphDebuggerControls(props: Props) {
-  const { graph, selectedNode, startId, endId, analysis, reachability, queryMode, hasRun, selectedPathIndex, showDataflow, selectedRelationIds, displayedEdgeIds, graphDepth, endCandidateIds, startCandidateIds, onSetStart, onSetEnd, onSwap, onRun, onReset, onShowDataflow, onSelectPath, onSelectRelation, onSelectNode, onOpenNode } = props;
+  const { graph, selectedNode, startId, endId, analysis, reachability, queryMode, pickingEndpoint, pickError, hasRun, selectedPathIndex, showDataflow, selectedRelationIds, displayedEdgeIds, graphDepth, endCandidateIds, startCandidateIds, onSetStart, onSetEnd, onTogglePicking, onSwap, onRun, onReset, onShowDataflow, onSelectPath, onSelectRelation, onSelectNode, onOpenNode } = props;
   const [showAllPaths, setShowAllPaths] = useState(false);
   const [showAllRelations, setShowAllRelations] = useState(false);
   const [showAllSymbols, setShowAllSymbols] = useState(false);
@@ -53,8 +57,6 @@ export function GraphDebuggerControls(props: Props) {
     ...(startId ? [{ direction: "end" as const, ids: endCandidateIds }] : []),
     ...(endId ? [{ direction: "start" as const, ids: startCandidateIds }] : []),
   ].map((group) => ({ ...group, nodes: (graph?.nodes ?? []).filter((node) => supported(node) && group.ids.has(node.id)) }));
-  const canSetStart = supported(selectedNode) && (!endId || startCandidateIds.has(selectedNode!.id));
-  const canSetEnd = supported(selectedNode) && (!startId || endCandidateIds.has(selectedNode!.id));
   const branchCount = reachability?.branchNodeIds.length ?? 0;
   const mergeCount = reachability?.mergeNodeIds.length ?? 0;
 
@@ -64,9 +66,11 @@ export function GraphDebuggerControls(props: Props) {
       <div className="graphDebuggerEndpoint" data-endpoint="start"><span className="graphDebuggerEndpointTag">START</span><span className="graphDebuggerEndpointName" title={nodeById.get(startId ?? "")?.id}>{labelOf(nodeById.get(startId ?? ""))}</span>{startId ? <button className="iconBtn subtle" type="button" aria-label="Remove Start" title="Remove Start" onClick={() => onSetStart(null)}><X size={14} /></button> : null}</div>
       <div className="graphDebuggerEndpoint" data-endpoint="end"><span className="graphDebuggerEndpointTag">END</span><span className="graphDebuggerEndpointName" title={nodeById.get(endId ?? "")?.id}>{labelOf(nodeById.get(endId ?? ""))}</span>{endId ? <button className="iconBtn subtle" type="button" aria-label="Remove End" title="Remove End" onClick={() => onSetEnd(null)}><X size={14} /></button> : null}</div>
       <div className="graphDebuggerEndpointActions">
-        <button className="smallBtn" type="button" disabled={!canSetStart} title={selectedNode && !canSetStart && supported(selectedNode) ? "This symbol cannot reach the current End in this GraphPayload." : undefined} onClick={() => selectedNode && onSetStart(selectedNode.id)}>Use selected as Start</button>
-        <button className="smallBtn" type="button" disabled={!canSetEnd} title={selectedNode && !canSetEnd && supported(selectedNode) ? "This symbol is not reachable from the current Start in this GraphPayload." : undefined} onClick={() => selectedNode && onSetEnd(selectedNode.id)}>Use selected as End</button>
+        <button className="smallBtn" type="button" aria-pressed={pickingEndpoint === "start"} onClick={() => onTogglePicking("start")}>{pickingEndpoint === "start" ? "Cancel Start pick" : "Pick Start"}</button>
+        <button className="smallBtn" type="button" aria-pressed={pickingEndpoint === "end"} onClick={() => onTogglePicking("end")}>{pickingEndpoint === "end" ? "Cancel End pick" : "Pick End"}</button>
       </div>
+      {pickingEndpoint ? <div className="graphDebuggerHint" role="status">Click a valid graph symbol to set {pickingEndpoint.toUpperCase()}. Press Esc to cancel. {pickingEndpoint === "start" && endId ? "Only symbols that can reach the current End are available." : pickingEndpoint === "end" && startId ? "Only symbols reachable from the current Start are available." : "Choose any supported callable symbol in the current graph."}</div> : null}
+      {pickError ? <div className="graphDebuggerStatus graphDebuggerStatus--unknown" role="alert">{pickError}</div> : null}
       {candidateGroups.length ? <div className="graphDebuggerCandidates">
         <div className="graphDebuggerHint">Endpoint candidates use directed calls/constructs from the current GraphPayload (Graph Depth: {graphDepth}); collapsed canvas groups do not remove candidates.</div>
         {candidateGroups.map(({ direction, nodes }) => <div className="graphDebuggerCandidateGroup" data-candidate-direction={direction} key={direction}>

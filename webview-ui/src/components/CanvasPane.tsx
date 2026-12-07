@@ -18,6 +18,7 @@ import {
   type MutableRefObject,
   type RefObject,
   type MouseEvent as ReactDomMouseEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import ReactFlow, {
   Background,
@@ -68,6 +69,7 @@ import type { ArchitectureView } from "../../../src/architecture/architectureVie
 import { architectureFocusBounds } from "../../../src/architecture/architectureFocus";
 import type { ArchitectureMetric } from "../../../src/architecture/architectureViewState";
 import { createCallPathDisplayEdgeRoleResolver, type CallPathVisualState } from "../../../src/graphDebugger/callPathVisualization";
+import { endpointPickDecision, type EndpointPickingMode } from "../../../src/graphDebugger/endpointPicking";
 import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureLegendSummary, architectureNodeUnit, architectureNodeVisuals, architectureOverviewEdgeRoles, architecturePairKey, architectureSelectionUnits, type ArchitectureLegendSummary, type ArchitectureNodeVisual, type ArchitecturePairRole } from "../../../src/architecture/architectureVisualization";
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
@@ -2175,6 +2177,12 @@ export const CanvasPane = memo(function CanvasPane({
   architectureMode = false,
   graphDebuggerMode = false,
   graphDebuggerVisual = null,
+  graphDebuggerPickingEndpoint = null,
+  graphDebuggerPickableNodeIds,
+  graphDebuggerPickHoverId = null,
+  onGraphDebuggerPickHover,
+  onGraphDebuggerPickEndpoint,
+  onGraphDebuggerPickRejected,
   graphDebuggerFocusRequest = null,
   onGraphDebuggerDisplayedEdges,
   onGraphDebuggerRelationSelect,
@@ -2361,12 +2369,57 @@ export const CanvasPane = memo(function CanvasPane({
   const profileTimes = useRef({ nodesMs: 0, drawnEdgesMs: 0, edgesMs: 0 });
   const explorationViewportRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
   const canvasFlowRef = useRef<HTMLDivElement | null>(null);
+  const graphDebuggerPickStampRef = useRef<HTMLDivElement | null>(null);
+  const graphDebuggerPickHoverRef = useRef<string | null>(null);
   const lastVisibleHasDataRef = useRef<boolean | null>(null);
   const lastRecoveryAtRef = useRef(0);
   const snapshotTimersRef = useRef<number[]>([]);
   const [renderAllForExport, setRenderAllForExport] = useState(false);
   // P17-A: export draws the complete representation; trace and runtime debug never hide information.
   const semanticSuspension = renderAllForExport ? "export" : traceVisible ? "trace" : runtimeSessionActive ? "runtime" : null;
+  const reportGraphDebuggerPickHover = useCallback((nodeId: string | null) => {
+    const next = graphDebuggerPickingEndpoint ? nodeId : null;
+    if (graphDebuggerPickHoverRef.current === next) return;
+    graphDebuggerPickHoverRef.current = next;
+    onGraphDebuggerPickHover?.(next);
+  }, [graphDebuggerPickingEndpoint, onGraphDebuggerPickHover]);
+  const handleGraphDebuggerPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!graphDebuggerPickingEndpoint) return;
+    const host = canvasFlowRef.current, stamp = graphDebuggerPickStampRef.current;
+    if (!host || !stamp) return;
+    const rect = host.getBoundingClientRect();
+    const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    const inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+    if (!inside) { stamp.style.visibility = "hidden"; reportGraphDebuggerPickHover(null); return; }
+    const left = Math.max(0, Math.min(rect.width - stamp.offsetWidth, x + 16));
+    const top = Math.max(0, Math.min(rect.height - stamp.offsetHeight, y + 16));
+    stamp.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+    stamp.style.visibility = "visible";
+    if (activeWebgl) return;
+    const target = event.target as HTMLElement | null;
+    const child = target?.closest<HTMLElement>(".cgChildNode[data-node-id]");
+    const node = target?.closest<HTMLElement>(".react-flow__node[data-id]");
+    reportGraphDebuggerPickHover(child?.dataset.nodeId ?? node?.dataset.id ?? null);
+  }, [activeWebgl, graphDebuggerPickingEndpoint, reportGraphDebuggerPickHover]);
+  const handleGraphDebuggerPointerLeave = useCallback(() => {
+    if (graphDebuggerPickStampRef.current) graphDebuggerPickStampRef.current.style.visibility = "hidden";
+    reportGraphDebuggerPickHover(null);
+  }, [reportGraphDebuggerPickHover]);
+  const handleGraphDebuggerPickClick = useCallback((nodeId: string, event?: { preventDefault?: () => void; stopPropagation?: () => void }) => {
+    const decision = endpointPickDecision(graphDebuggerPickingEndpoint, nodeId, graphDebuggerPickableNodeIds ?? new Set<string>());
+    if (decision.kind === "ignore") return false;
+    if (decision.kind === "reject") { onGraphDebuggerPickRejected?.(decision.endpoint, decision.nodeId); return false; }
+    event?.preventDefault?.(); event?.stopPropagation?.();
+    onGraphDebuggerPickEndpoint?.(decision.endpoint, decision.nodeId);
+    return true;
+  }, [graphDebuggerPickableNodeIds, graphDebuggerPickingEndpoint, onGraphDebuggerPickEndpoint, onGraphDebuggerPickRejected]);
+  useEffect(() => {
+    if (graphDebuggerPickingEndpoint) return;
+    graphDebuggerPickHoverRef.current = null;
+    if (graphDebuggerPickStampRef.current) graphDebuggerPickStampRef.current.style.visibility = "hidden";
+    onGraphDebuggerPickHover?.(null);
+  }, [graphDebuggerPickingEndpoint, onGraphDebuggerPickHover]);
+  useEffect(() => { reportGraphDebuggerPickHover(null); }, [activeWebgl, reportGraphDebuggerPickHover]);
   useLayoutEffect(() => {
     semanticZoom.setEnabled(semanticZoomEnabled);
     semanticZoom.setSuspended(semanticSuspension);
@@ -3182,6 +3235,7 @@ export const CanvasPane = memo(function CanvasPane({
         runtimeActiveNodeId,
         focusPulseRequests,
         (nodeId, visibleNodeId, options) => {
+          if (handleGraphDebuggerPickClick(nodeId)) return;
           const target = graph?.nodes.find((node) => node.id === nodeId);
           pushWebviewDebugEvent("canvas.embedded-node.click", {
             nodeId,
@@ -3245,6 +3299,7 @@ export const CanvasPane = memo(function CanvasPane({
       expandingFolderPathSet,
       filteredGraph,
       graph,
+      handleGraphDebuggerPickClick,
       handleToggleFileGroup,
       handleToggleFolderGroup,
       onOpenNode,
@@ -3505,15 +3560,17 @@ export const CanvasPane = memo(function CanvasPane({
     });
   }, [architectureActive, architectureCycleContextUnits, architectureCyclePathUnits, architectureEmphasis.units, architectureExplorerSelection, architectureMetric, architectureSelectedUnits, architectureView, architectureVisuals, focusedDisplayNodes, hasArchitectureSelection, resolveVisibleNodeId, validArchitectureSelectedIds, workspaceRoot]);
   const graphDebuggerDisplayNodes = useMemo(() => {
-    if (!graphDebuggerMode || !graphDebuggerVisual) return displayNodes;
-    const related = new Set(graphDebuggerVisual.nodeIds);
-    for (const id of graphDebuggerVisual.nodeIds) { const representative = resolveVisibleNodeId(id); if (representative) related.add(representative); }
-    const startDisplayId = resolveVisibleNodeId(graphDebuggerVisual.startId), endDisplayId = resolveVisibleNodeId(graphDebuggerVisual.endId);
+    if ((!graphDebuggerMode || !graphDebuggerVisual) && !graphDebuggerPickingEndpoint) return displayNodes;
+    const visual = graphDebuggerMode ? graphDebuggerVisual : null;
+    const related = new Set(visual?.nodeIds ?? []);
+    for (const id of visual?.nodeIds ?? []) { const representative = resolveVisibleNodeId(id); if (representative) related.add(representative); }
+    const startDisplayId = resolveVisibleNodeId(visual?.startId ?? null), endDisplayId = resolveVisibleNodeId(visual?.endId ?? null);
     const decorate = <T extends { architectureClass?: string; architectureTitle?: string; architectureLabel?: string }>(id: string, data: T): T => {
-      const isStart = id === graphDebuggerVisual.startId || id === startDisplayId, isEnd = id === graphDebuggerVisual.endId || id === endDisplayId;
-      const classes = [!related.has(id) ? "cgGraphDebugger--dim" : "cgGraphDebugger--related", graphDebuggerVisual.phase === "candidate" ? "cgGraphDebugger--candidate" : "", isStart ? "cgGraphDebugger--start" : "", isEnd ? "cgGraphDebugger--end" : ""].filter(Boolean).join(" ");
+      const isStart = id === visual?.startId || id === startDisplayId, isEnd = id === visual?.endId || id === endDisplayId;
+      const pickingHover = Boolean(graphDebuggerPickingEndpoint && graphDebuggerPickHoverId === id && graphDebuggerPickableNodeIds?.has(id));
+      const classes = [visual ? !related.has(id) ? "cgGraphDebugger--dim" : "cgGraphDebugger--related" : "", visual?.phase === "candidate" ? "cgGraphDebugger--candidate" : "", pickingHover ? "cgEndpointPick--hover" : "", isStart ? "cgGraphDebugger--start" : "", isEnd ? "cgGraphDebugger--end" : ""].filter(Boolean).join(" ");
       const label = isStart && isEnd ? "START / END" : isStart ? "START" : isEnd ? "END" : undefined;
-      const reachabilityLabel = graphDebuggerVisual.mode === "from-start" ? `${graphDebuggerVisual.phase === "candidate" ? "Candidate preview: " : ""}Statically reachable from Start in current GraphPayload` : graphDebuggerVisual.mode === "to-end" ? `${graphDebuggerVisual.phase === "candidate" ? "Candidate preview: " : ""}Can statically reach End in current GraphPayload` : undefined;
+      const reachabilityLabel = visual?.mode === "from-start" ? `${visual.phase === "candidate" ? "Candidate preview: " : ""}Statically reachable from Start in current GraphPayload` : visual?.mode === "to-end" ? `${visual.phase === "candidate" ? "Candidate preview: " : ""}Can statically reach End in current GraphPayload` : undefined;
       return { ...data, architectureClass: [data.architectureClass, classes].filter(Boolean).join(" "), architectureTitle: [data.architectureTitle, label, reachabilityLabel].filter(Boolean).join(" · "), architectureLabel: label ?? data.architectureLabel };
     };
     return displayNodes.map((node) => {
@@ -3524,7 +3581,7 @@ export const CanvasPane = memo(function CanvasPane({
       }
       return { ...node, data: next };
     });
-  }, [displayNodes, graphDebuggerMode, graphDebuggerVisual, resolveVisibleNodeId]);
+  }, [displayNodes, graphDebuggerMode, graphDebuggerVisual, graphDebuggerPickingEndpoint, graphDebuggerPickHoverId, graphDebuggerPickableNodeIds, resolveVisibleNodeId]);
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -4701,6 +4758,7 @@ export const CanvasPane = memo(function CanvasPane({
     event: ReactMouseEvent,
     node: Node<CanvasNodeData>,
   ) => {
+    if (handleGraphDebuggerPickClick(node.id, event)) return;
     const toggle = isMultiSelectEvent(event);
     const graphNode = graph?.nodes.find((n) => n.id === node.id);
     pushWebviewDebugEvent("canvas.node.click", {
@@ -5540,13 +5598,14 @@ export const CanvasPane = memo(function CanvasPane({
       {!hasData ? (
         loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
       ) : (
-        <div className={`canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`} ref={canvasFlowRef} onWheelCapture={(event) => {
+        <div className={`canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`} ref={canvasFlowRef} onPointerMove={handleGraphDebuggerPointerMove} onPointerLeave={handleGraphDebuggerPointerLeave} onWheelCapture={(event) => {
           if (activeWebgl) return;
           const target = event.target;
           if (!(target instanceof Element) || !target.closest(".react-flow__renderer, .react-flow__pane")) return;
           const token = semanticZoom.noteWheelInput("reactflow", event.altKey);
           requestAnimationFrame(() => semanticZoom.clearPendingWheel(token));
         }}>
+          {graphDebuggerPickingEndpoint ? <div ref={graphDebuggerPickStampRef} className={`cgEndpointPickStamp cgEndpointPickStamp--${graphDebuggerPickingEndpoint}${graphDebuggerPickHoverId ? graphDebuggerPickableNodeIds?.has(graphDebuggerPickHoverId) ? " is-valid" : " is-invalid" : ""}`} aria-hidden="true"><strong>{graphDebuggerPickingEndpoint.toUpperCase()}</strong><small>{graphDebuggerPickHoverId ? graphDebuggerPickableNodeIds?.has(graphDebuggerPickHoverId) ? "Select this symbol" : "Unavailable" : "Choose a symbol"}</small></div> : null}
           {loadingState?.active ? renderLoadingState("inline") : null}
           {activeWebgl && !PixiGraphCanvas ? (
             <div className="cgWebgl" data-renderer="webgl" data-loading="true">
@@ -5574,6 +5633,7 @@ export const CanvasPane = memo(function CanvasPane({
               edges={renderedEdges}
               semanticZoom={semanticZoom}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
+              onNodeHover={reportGraphDebuggerPickHover}
               onNodeDoubleClick={(event, node) => handleNodeDoubleClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onNodeContextMenu={(event, node) => handleNodeContextMenu(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onPaneClick={onClearSelection}
@@ -5727,6 +5787,12 @@ type Props = {
   architectureMode?: boolean;
   graphDebuggerMode?: boolean;
   graphDebuggerVisual?: CallPathVisualState | null;
+  graphDebuggerPickingEndpoint?: EndpointPickingMode | null;
+  graphDebuggerPickableNodeIds?: ReadonlySet<string>;
+  graphDebuggerPickHoverId?: string | null;
+  onGraphDebuggerPickHover?: (nodeId: string | null) => void;
+  onGraphDebuggerPickEndpoint?: (endpoint: EndpointPickingMode, nodeId: string) => void;
+  onGraphDebuggerPickRejected?: (endpoint: EndpointPickingMode, nodeId: string) => void;
   graphDebuggerFocusRequest?: { token: number; graph: GraphPayload; nodeIds: string[]; edgeIds: string[] } | null;
   onGraphDebuggerDisplayedEdges?: (ids: string[]) => void;
   onGraphDebuggerRelationSelect?: (ids: string[]) => void;

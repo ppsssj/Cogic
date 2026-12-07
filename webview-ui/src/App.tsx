@@ -1,5 +1,6 @@
 import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
 import { analyzeCallPaths, analyzeCallReachability, isCallPathEndpointReachable, retainCallPathEndpoints, type CallPathAnalysis } from "../../src/graphDebugger/callPathAnalysis";
+import { endpointPickDecision, toggleEndpointPicking, type EndpointPickingMode } from "../../src/graphDebugger/endpointPicking";
 import { buildCallPathVisualState, buildCallReachabilityVisualState, type CallPathVisualState } from "../../src/graphDebugger/callPathVisualization";
 import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
 import type { ArchitectureView } from "../../src/architecture/architectureView";
@@ -1486,6 +1487,9 @@ export default function App() {
   const workspaceRoot = workspaceFiles?.rootPath ?? null;
   const [architectureMode, setArchitectureMode] = useState(false);
   const [graphDebuggerMode, setGraphDebuggerMode] = useState(false);
+  const [graphDebuggerPickingEndpoint, setGraphDebuggerPickingEndpoint] = useState<EndpointPickingMode | null>(null);
+  const [graphDebuggerPickHoverId, setGraphDebuggerPickHoverId] = useState<string | null>(null);
+  const [graphDebuggerPickError, setGraphDebuggerPickError] = useState<string | null>(null);
   const [graphDebuggerStartId, setGraphDebuggerStartId] = useState<string | null>(null);
   const [graphDebuggerEndId, setGraphDebuggerEndId] = useState<string | null>(null);
   const [graphDebuggerGraphAtRun, setGraphDebuggerGraphAtRun] = useState<GraphPayload | null>(null);
@@ -1498,9 +1502,11 @@ export default function App() {
   const [graphDebuggerDisplayedEdgeIds, setGraphDebuggerDisplayedEdgeIds] = useState<string[]>([]);
   const graphDebuggerBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
   useEffect(() => { if (graphDebuggerBlocked && graphDebuggerMode) setGraphDebuggerMode(false); }, [graphDebuggerBlocked, graphDebuggerMode]);
+  useEffect(() => { if (!graphDebuggerMode) { setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null); } }, [graphDebuggerMode]);
   const graphDebuggerPayloadRef = useRef<GraphPayload | null>(graph);
   useEffect(() => {
     if (!graph) {
+      setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
       setGraphDebuggerStartId(null);
       setGraphDebuggerEndId(null);
       setGraphDebuggerGraphAtRun(null);
@@ -1513,6 +1519,7 @@ export default function App() {
     }
     if (graphDebuggerPayloadRef.current === graph) return;
     graphDebuggerPayloadRef.current = graph;
+    setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
     const retained = retainCallPathEndpoints(graph, graphDebuggerStartId, graphDebuggerEndId);
     const nextEndId = retained.startId && retained.endId && !isCallPathEndpointReachable(graph, retained.startId, retained.endId, "forward")
       ? null
@@ -1541,6 +1548,13 @@ export default function App() {
     : null, [graph, graphDebuggerEndId, graphDepth]);
   const graphDebuggerEndCandidates = useMemo(() => new Set(graphDebuggerForwardReachability?.ok ? graphDebuggerForwardReachability.reachability.nodeIds : []), [graphDebuggerForwardReachability]);
   const graphDebuggerStartCandidates = useMemo(() => new Set(graphDebuggerReverseReachability?.ok ? graphDebuggerReverseReachability.reachability.nodeIds : []), [graphDebuggerReverseReachability]);
+  const graphDebuggerPickableNodeIds = useMemo(() => {
+    if (!graph || !graphDebuggerPickingEndpoint) return new Set<string>();
+    const candidates = graphDebuggerPickingEndpoint === "start"
+      ? graphDebuggerEndId ? graphDebuggerStartCandidates : null
+      : graphDebuggerStartId ? graphDebuggerEndCandidates : null;
+    return new Set(graph.nodes.filter((node) => node.kind !== "file" && node.kind !== "interface" && (!candidates || candidates.has(node.id))).map((node) => node.id));
+  }, [graph, graphDebuggerPickingEndpoint, graphDebuggerEndId, graphDebuggerStartId, graphDebuggerStartCandidates, graphDebuggerEndCandidates]);
   const graphDebuggerReachability = graphDebuggerHasRun && graphDebuggerQueryMode === "from-start" && graphDebuggerForwardReachability?.ok
     ? graphDebuggerForwardReachability.reachability
     : graphDebuggerHasRun && graphDebuggerQueryMode === "to-end" && graphDebuggerReverseReachability?.ok
@@ -1556,6 +1570,7 @@ export default function App() {
   const graphDebuggerDisplayedEdgeSet = useMemo(() => new Set(graphDebuggerDisplayedEdgeIds), [graphDebuggerDisplayedEdgeIds]);
   const graphDebuggerReset = useCallback(() => {
     setGraphDebuggerStartId(null); setGraphDebuggerEndId(null); setGraphDebuggerGraphAtRun(null); setGraphDebuggerDepthAtRun(null);
+    setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
     setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); setGraphDebuggerShowDataflow(false);
     setGraphDebuggerFocusRequest(null); setGraphDebuggerDisplayedEdgeIds([]);
   }, []);
@@ -1565,8 +1580,23 @@ export default function App() {
       if (endpoint === "end" && graphDebuggerStartId && !isCallPathEndpointReachable(graph, graphDebuggerStartId, id, "forward")) return;
     }
     if (endpoint === "start") setGraphDebuggerStartId(id); else setGraphDebuggerEndId(id);
+    setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
     setGraphDebuggerGraphAtRun(null); setGraphDebuggerDepthAtRun(null); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); setGraphDebuggerFocusRequest(null); setGraphDebuggerDisplayedEdgeIds([]);
   }, [graph, graphDebuggerEndId, graphDebuggerStartId]);
+  const toggleGraphDebuggerPicking = useCallback((endpoint: EndpointPickingMode) => {
+    setGraphDebuggerPickingEndpoint((current) => toggleEndpointPicking(current, endpoint));
+    setGraphDebuggerPickHoverId(null);
+    setGraphDebuggerPickError(null);
+  }, []);
+  const completeGraphDebuggerPick = useCallback((endpoint: EndpointPickingMode, id: string) => {
+    const decision = endpointPickDecision(endpoint, id, graphDebuggerPickableNodeIds);
+    if (decision.kind === "pick") setGraphDebuggerEndpoint(endpoint, id);
+    else if (decision.kind === "reject") setGraphDebuggerPickError(`This symbol cannot be used as ${endpoint.toUpperCase()} in the current GraphPayload.`);
+  }, [graphDebuggerPickableNodeIds, setGraphDebuggerEndpoint]);
+  const handleGraphDebuggerPickHover = useCallback((id: string | null) => {
+    setGraphDebuggerPickHoverId(id);
+    if (id && graphDebuggerPickableNodeIds.has(id)) setGraphDebuggerPickError(null);
+  }, [graphDebuggerPickableNodeIds]);
   const requestGraphDebuggerFocus = useCallback((nodeIds: string[], edgeIds: string[]) => {
     if (!graphDebuggerMode || !graph) return;
     graphDebuggerFocusTokenRef.current++;
@@ -2049,6 +2079,11 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (graphDebuggerPickingEndpoint) {
+        setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
+        event.preventDefault();
+        return;
+      }
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       const action = escapeAction(Boolean(aggregateStateRef.current || inspectorLensCloseRef.current), selectedNodeIds.length);
@@ -2068,7 +2103,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [clearSelectedNodes, requestEdgeFocus, selectedNodeIds.length]);
+  }, [clearSelectedNodes, graphDebuggerPickingEndpoint, requestEdgeFocus, selectedNodeIds.length]);
 
   const handleCanvasClearSelection = useCallback(() => {
     setArchitectureCycleSelection(null);
@@ -2652,6 +2687,8 @@ export default function App() {
     analysis={graphDebuggerAnalysis}
     reachability={graphDebuggerReachability}
     queryMode={graphDebuggerQueryMode}
+    pickingEndpoint={graphDebuggerPickingEndpoint}
+    pickError={graphDebuggerPickError}
     hasRun={graphDebuggerHasRun}
     selectedPathIndex={graphDebuggerPathIndex}
     showDataflow={graphDebuggerShowDataflow}
@@ -2662,6 +2699,7 @@ export default function App() {
     startCandidateIds={graphDebuggerStartCandidates}
     onSetStart={(id) => setGraphDebuggerEndpoint("start", id)}
     onSetEnd={(id) => setGraphDebuggerEndpoint("end", id)}
+    onTogglePicking={toggleGraphDebuggerPicking}
     onSwap={() => {
       if (!graph || !graphDebuggerStartId || !graphDebuggerEndId || !isCallPathEndpointReachable(graph, graphDebuggerEndId, graphDebuggerStartId, "forward")) return;
       setGraphDebuggerStartId(graphDebuggerEndId); setGraphDebuggerEndId(graphDebuggerStartId);
@@ -2822,6 +2860,12 @@ export default function App() {
           architectureMode={architectureMode}
           graphDebuggerMode={graphDebuggerMode}
           graphDebuggerVisual={graphDebuggerVisual}
+          graphDebuggerPickingEndpoint={graphDebuggerPickingEndpoint}
+          graphDebuggerPickableNodeIds={graphDebuggerPickableNodeIds}
+          graphDebuggerPickHoverId={graphDebuggerPickHoverId}
+          onGraphDebuggerPickHover={handleGraphDebuggerPickHover}
+          onGraphDebuggerPickEndpoint={(endpoint, id) => completeGraphDebuggerPick(endpoint, id)}
+          onGraphDebuggerPickRejected={(endpoint) => setGraphDebuggerPickError(`This symbol cannot be used as ${endpoint.toUpperCase()} in the current GraphPayload.`)}
           graphDebuggerFocusRequest={graphDebuggerFocusRequest}
           onGraphDebuggerDisplayedEdges={setGraphDebuggerDisplayedEdgeIds}
           onGraphDebuggerRelationSelect={(ids) => { selectGraphDebuggerRelations(ids); setInspectorOpen(true); }}
