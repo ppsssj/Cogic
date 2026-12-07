@@ -4337,9 +4337,24 @@ export const CanvasPane = memo(function CanvasPane({
     if (!pipelineEnabled) return;
     const store = window.__CODEGRAPH_WEBVIEW_DEBUG__;
     if (!store) return;
+    const p21aE2EObservability = document.querySelector('meta[name="cogic-e2e-observability"][content="on"]') !== null;
     const snapshot = () => ({
       renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
       semanticZoom: { ...semanticZoom.state, attribute: canvasFlowRef.current?.dataset.semanticLod ?? null },
+      graphDebugger: p21aE2EObservability && graphDebuggerMode && graphDebuggerVisual ? {
+        startId: graphDebuggerVisual.startId,
+        endId: graphDebuggerVisual.endId,
+        nodeIds: [...graphDebuggerVisual.nodeIds],
+        edgeIds: [...graphDebuggerVisual.edgeIds],
+        dataflowEdgeIds: [...graphDebuggerVisual.dataflowEdgeIds],
+        selectedPathEdgeIds: graphDebuggerVisual.selectedPath?.edgeIds ?? null,
+      } : null,
+      graphDebuggerFocusRequest: p21aE2EObservability && graphDebuggerFocusRequest ? {
+        token: graphDebuggerFocusRequest.token,
+        graphIsCurrent: graphDebuggerFocusRequest.graph === graph,
+        nodeIds: [...graphDebuggerFocusRequest.nodeIds],
+        edgeIds: [...graphDebuggerFocusRequest.edgeIds],
+      } : null,
       projection: (() => {
         const projected = projectNodes(filteredGraph, displayCollapsedFilePathSet, displayCollapsedFolderPathSet, workspaceRoot);
         const hidden = semanticallyHidden(userProjection, projected);
@@ -4350,7 +4365,15 @@ export const CanvasPane = memo(function CanvasPane({
           level: semanticLod,
           // The analyzer's graph (after the user's filter), as exported; the display graph may resolve external
           // duplicates (P18-B), counted separately.
-          analyzed: { nodes: analyzedGraph?.nodes.length ?? 0, edges: analyzedGraph?.edges.length ?? 0, distinctEdges: new Set(analyzedGraph?.edges.map((e) => e.id)).size, resolvedDuplicates: externalResolution?.aliases.size ?? 0 },
+          analyzed: {
+            nodes: analyzedGraph?.nodes.length ?? 0,
+            edges: analyzedGraph?.edges.length ?? 0,
+            distinctEdges: new Set(analyzedGraph?.edges.map((e) => e.id)).size,
+            resolvedDuplicates: externalResolution?.aliases.size ?? 0,
+            // P21-A lifecycle evidence only: bounded identity snapshot, read on demand by the E2E harness.
+            nodeIds: p21aE2EObservability && analyzedGraph && analyzedGraph.nodes.length <= 5000 ? analyzedGraph.nodes.map((n) => ({ id: n.id, kind: n.kind, name: n.name })) : null,
+            edgeIds: p21aE2EObservability && analyzedGraph && analyzedGraph.edges.length <= 5000 ? analyzedGraph.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, kind: e.kind })) : null,
+          },
           display: { nodes: displayNodes.length, edges: edges.length, codeNodes: displayNodes.filter((n) => n.type === "code").length },
           drawnEdges: edgeProjection.drawn.length,
           aggregated: edgeProjection.drawn.filter((e) => e.aggregated).length,

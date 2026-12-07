@@ -13,6 +13,11 @@ export function getWebviewHtml(
   if (process.env.COGIC_PIPELINE_PROFILE) {
     html = html.replace("</head>", '<meta name="cogic-pipeline-profile" content="on"></head>');
   }
+  // P21-A E2E-only renderer observation. This adds read-only edge diagnostics to the
+  // WebGL bridge; normal extension sessions do not receive the observation API.
+  if (process.env.COGIC_E2E_OBSERVABILITY === "1") {
+    html = html.replace("</head>", '<meta name="cogic-e2e-observability" content="on"></head>');
+  }
   // P16-E test hook (guarded harness only): controlled WebGL failures; see webview-ui/src/webgl/fault.ts.
   const fault = process.env.COGIC_WEBGL_FAULT;
   if (fault && /^[a-z,-]+$/.test(fault)) {

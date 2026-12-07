@@ -1741,6 +1741,27 @@ export class GraphScene {
     });
   }
 
+  /** Read-only edge input/style snapshot exposed only by the harness-gated E2E bridge. */
+  debugEdgePresentation() {
+    return this.edges.map((edge) => {
+      const route = this.routes.get(edge.id);
+      const aggregate = (edge.data as { aggregate?: { members?: Array<{ id: string }> } } | undefined)?.aggregate;
+      return {
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        className: edge.className ?? "",
+        stroke: edge.style?.stroke ?? null,
+        styleAlpha: Number(edge.style?.opacity ?? 1),
+        strokeWidth: Number(edge.style?.strokeWidth ?? 1),
+        animated: Boolean(edge.animated),
+        memberIds: aggregate?.members?.map((member) => member.id) ?? [edge.id],
+        routeDrawn: Boolean(route?.path.length),
+        hitIndexContainsEdge: this.edgeById.has(edge.id),
+      };
+    });
+  }
+
   /** P18-C1 (for P18-C2 / C3): geometry metrics of the drawn routes in world space (src/shared/geometryMetrics.ts). */
   debugMetrics() {
     const obstacles: Obstacle[] = [];
