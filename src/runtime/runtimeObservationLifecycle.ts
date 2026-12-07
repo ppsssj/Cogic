@@ -101,7 +101,9 @@ function reachedEndpoint(
 ) {
   if (!endpoint) {return false;}
   return observation.mappings.some((mapping) => {
-    if (mapping.status !== "mapped" || mapping.nodeId !== endpoint.nodeId) {return false;}
+    // DAP stack frames include callers. A caller paused at an unrelated breakpoint
+    // may have a call-site on the endpoint line; only the top frame proves a hit.
+    if (mapping.stackIndex !== 0 || mapping.status !== "mapped" || mapping.nodeId !== endpoint.nodeId) {return false;}
     const frame = snapshot.frames[mapping.stackIndex];
     return normalizeRuntimeSourcePath(frame?.filePath) === normalizeRuntimeSourcePath(endpoint.filePath) &&
       frame?.line === endpoint.line;
