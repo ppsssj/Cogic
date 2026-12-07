@@ -1,6 +1,11 @@
 name: P22-D.2 Runtime Observation Fixture
 
 on:
+  push:
+    branches:
+      - feat/p22-unified-graph-debugger
+    paths:
+      - .github/workflows/p22d2-runtime-observation.yml
   workflow_dispatch:
     inputs:
       commit:
