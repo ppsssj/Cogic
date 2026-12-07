@@ -672,7 +672,7 @@ async function panStart(gesture = false) {
   return await exp(({ cands, o }) => cands.find((p) => {
     const x = p.x - o.dx, y = p.y - o.dy;
     const el = document.elementFromPoint(x, y);
-    if (!el || el.closest(".react-flow__node-code, .cgGroupHeader, .cgFolderHeader, .cgAggregateBadge, .canvasOverlay")) return false;
+    if (!el || !el.closest(".react-flow__pane") || el.closest(".react-flow__node, .cgAggregateBadge, .canvasOverlay")) return false;
     // Edge paths are pointer-transparent and therefore invisible to elementFromPoint.
     // The canvas pane performs its own isPointInStroke hit-test, so avoid selecting a
     // point that would resolve to an edge when this helper needs a true blank-canvas click.
