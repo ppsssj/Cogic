@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Verify requested commit
         env:
-          EXPECTED_COMMIT: ${{ inputs.commit }}
+          EXPECTED_COMMIT: ${{ inputs.commit || github.sha }}
         run: |
           test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
