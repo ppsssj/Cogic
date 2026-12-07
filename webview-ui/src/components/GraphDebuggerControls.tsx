@@ -5,7 +5,19 @@ import type { EndpointPickingMode } from "../../../src/graphDebugger/endpointPic
 import type { GraphEdge, GraphNode, GraphPayload } from "../../../src/shared/protocol";
 import "./GraphDebuggerControls.css";
 
+export type RuntimeObservationView = { status?: string; reason?: string; captureMode?: string; snapshots?: Array<{ snapshot?: { observedAt?: string; frames?: Array<{ name?: string }> }; observation?: { mappings?: Array<{ status: string }>; relations?: Array<{ staticEdgeIds?: string[]; classification?: string }> } }> };
+
 type Props = {
+  mode: "static" | "compare" | "runtime";
+  onModeChange: (mode: "static" | "compare" | "runtime") => void;
+  runtimeState: RuntimeObservationView | null;
+  runtimeDebugState: string;
+  onRuntimeStart: () => void;
+  onRuntimeStep: () => void;
+  onRuntimeCancel: () => void;
+  followExecution: boolean;
+  onToggleFollowExecution: () => void;
+  onReturnToExecution: () => void;
   graph?: GraphPayload;
   selectedNode: GraphNode | null;
   startId: string | null;
@@ -40,7 +52,7 @@ const labelOf = (node: GraphNode | undefined) => node ? `${node.name}()` : "Choo
 const supported = (node: GraphNode | null | undefined) => Boolean(node && node.kind !== "file" && node.kind !== "interface");
 
 export function GraphDebuggerControls(props: Props) {
-  const { graph, selectedNode, startId, endId, analysis, reachability, queryMode, pickingEndpoint, pickError, hasRun, selectedPathIndex, showDataflow, selectedRelationIds, displayedEdgeIds, graphDepth, endCandidateIds, startCandidateIds, onSetStart, onSetEnd, onTogglePicking, onSwap, onRun, onReset, onShowDataflow, onSelectPath, onSelectRelation, onSelectNode, onOpenNode } = props;
+  const { mode, onModeChange, runtimeState, runtimeDebugState, onRuntimeStart, onRuntimeStep, onRuntimeCancel, followExecution, onToggleFollowExecution, onReturnToExecution, graph, selectedNode, startId, endId, analysis, reachability, queryMode, pickingEndpoint, pickError, hasRun, selectedPathIndex, showDataflow, selectedRelationIds, displayedEdgeIds, graphDepth, endCandidateIds, startCandidateIds, onSetStart, onSetEnd, onTogglePicking, onSwap, onRun, onReset, onShowDataflow, onSelectPath, onSelectRelation, onSelectNode, onOpenNode } = props;
   const [showAllPaths, setShowAllPaths] = useState(false);
   const [showAllRelations, setShowAllRelations] = useState(false);
   const [showAllSymbols, setShowAllSymbols] = useState(false);
@@ -60,7 +72,27 @@ export function GraphDebuggerControls(props: Props) {
   const branchCount = reachability?.branchNodeIds.length ?? 0;
   const mergeCount = reachability?.mergeNodeIds.length ?? 0;
 
+  const observedStaticIds = new Set((runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.relations?.flatMap((relation) => relation.staticEdgeIds ?? []) ?? []));
+  const runtimeOnlyCount = (runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.relations ?? []).filter((relation) => relation.classification === "runtime-only").length;
   return <div className="graphDebuggerControls">
+    <nav className="graphDebuggerModeTabs" aria-label="Graph analysis mode">{(["static", "compare", "runtime"] as const).map((item) => <button type="button" key={item} aria-pressed={mode === item} onClick={() => onModeChange(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
+    {mode !== "static" ? <section className="graphDebuggerSection graphDebuggerRuntime">
+      {mode === "runtime" ? <>
+        <div className="graphDebuggerSectionTitle">RUNTIME OBSERVATION</div>
+        <div className="graphDebuggerHint">Debug session: {runtimeDebugState}. DAP stops are sampled snapshots, not a complete execution trace.</div>
+        <div className="graphDebuggerStatus" role="status">{runtimeState?.status ?? "Ready"}{runtimeState?.reason ? ` · ${runtimeState.reason}` : ""}</div>
+        <div className="graphDebuggerActions"><button className="btnPrimary" type="button" disabled={!startId || !endId || runtimeDebugState !== "paused"} onClick={onRuntimeStart}>Observe Start–End</button><button className="smallBtn" type="button" disabled={runtimeState?.status !== "Observing"} onClick={onRuntimeStep}>Step and sample</button><button className="smallBtn" type="button" disabled={!runtimeState || !["Observing", "Waiting for Start"].includes(runtimeState.status ?? "")} onClick={onRuntimeCancel}>Cancel</button></div>
+        <div className="graphDebuggerActions"><button className="smallBtn" type="button" aria-pressed={followExecution} onClick={onToggleFollowExecution}>Follow Execution {followExecution ? "On" : "Off"}</button><button className="smallBtn" type="button" onClick={onReturnToExecution}>Return to current frame</button></div>
+        <div className="graphDebuggerSummary"><span><b>{runtimeState?.snapshots?.length ?? 0}</b> stack samples</span><span><b>{runtimeState?.captureMode ?? "—"}</b> capture mode</span><span><b>{runtimeOnlyCount}</b> runtime-only observations</span></div>
+        {(runtimeState?.snapshots ?? []).slice(-12).map((entry, index) => <div className="graphDebuggerRelationMember" key={`${entry.snapshot?.observedAt}:${index}`}><strong>{entry.snapshot?.frames?.[0]?.name ?? "Unmapped frame"}</strong><small>{entry.snapshot?.observedAt ?? ""} · {entry.observation?.mappings?.[0]?.status ?? "unmapped"}</small></div>)}
+      </> : <>
+        <div className="graphDebuggerSectionTitle">STATIC / RUNTIME COMPARISON</div>
+        <div className="graphDebuggerHint">Runtime observations are sampled only. “Static only” means not observed in these samples; it does not mean not executed.</div>
+        <div className="graphDebuggerSummary"><span><b>{observedStaticIds.size}</b> Static + Runtime</span><span><b>{(graph?.edges ?? []).filter((edge) => (edge.kind === "calls" || edge.kind === "constructs") && !observedStaticIds.has(edge.id)).length}</b> Static Only</span><span><b>{runtimeOnlyCount}</b> Runtime Only</span><span><b>{(runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.mappings ?? []).filter((mapping) => mapping.status !== "mapped").length}</b> Uncertain frames</span></div>
+        {!runtimeState?.snapshots?.length ? <div className="graphDebuggerHint">No compatible runtime observation is available yet.</div> : null}
+      </>}
+    </section> : null}
+    {mode === "static" ? <div className="graphDebuggerStatic">
     <section className="graphDebuggerSection">
       <div className="graphDebuggerSectionTitle">START / END</div>
       <div className="graphDebuggerEndpoint" data-endpoint="start"><span className="graphDebuggerEndpointTag">START</span><span className="graphDebuggerEndpointName" title={nodeById.get(startId ?? "")?.id}>{labelOf(nodeById.get(startId ?? ""))}</span>{startId ? <button className="iconBtn subtle" type="button" aria-label="Remove Start" title="Remove Start" onClick={() => onSetStart(null)}><X size={14} /></button> : null}</div>
@@ -121,5 +153,6 @@ export function GraphDebuggerControls(props: Props) {
       </section>
       <section className="graphDebuggerSection graphDebuggerScope"><div className="graphDebuggerSectionTitle">SCOPE &amp; LIMITATIONS</div><p>Static analysis shows possible calls in the current GraphPayload. It does not show runtime execution, call counts, execution order, or call-site positions.</p>{analysis?.truncated ? <p>The representative path search reached a configured limit.</p> : null}{relations.some((edge) => !displayedEdgeIds.has(edge.id)) ? <p>Some analyzed relations are filtered, collapsed, or unavailable in the current projection.</p> : null}</section>
     </> : null}
+    </div> : null}
   </div>;
 }

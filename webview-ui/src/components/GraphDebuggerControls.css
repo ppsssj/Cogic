@@ -1,4 +1,9 @@
 .graphDebuggerControls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.graphDebuggerModeTabs { display: flex; gap: 3px; border-bottom: 1px solid var(--vscode-panel-border); }
+.graphDebuggerModeTabs button { flex: 1; min-width: 0; padding: 5px 4px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--vscode-descriptionForeground); cursor: pointer; }
+.graphDebuggerModeTabs button[aria-pressed="true"] { border-bottom-color: var(--vscode-focusBorder); color: var(--vscode-foreground); }
+.graphDebuggerStatic { display: flex; flex-direction: column; gap: 10px; }
+.graphDebuggerRuntime { overflow-wrap: anywhere; }
 .graphDebuggerSection { min-width: 0; padding: 0 0 9px; border-bottom: 1px solid var(--vscode-panel-border); }
 .graphDebuggerSection:last-child { border-bottom: 0; }
 .graphDebuggerSectionTitle { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: var(--vscode-descriptionForeground); font-size: 10px; font-weight: 700; letter-spacing: .07em; }
