@@ -4783,7 +4783,7 @@ async function verifyGraphDebugger(depthChange) {
   };
   const runtimeModeSmoke = process.env.RUNTIME_MODE_SMOKE !== "0";
   result.graphDebugger = { renderer: RENDERER, screenshots: [] };
-  await check("Static call path exploration and inspector/canvas synchronization", async () => {
+  if (!P21A_SCOPED || P21A_RUN_EDGES) await check("Static call path exploration and inspector/canvas synchronization", async () => {
     await generate(depthChange);
     await waitRenderer(RENDERER);
     // Reveal fixture symbols through the existing group headers. React Flow disables
@@ -5206,6 +5206,13 @@ async function verifyGraphDebugger(depthChange) {
       writeRenderer(RENDERER);
       await waitRenderer(RENDERER);
       activeRenderer = RENDERER;
+      if (P21A_SCOPE === "concurrency") {
+        // Run A1 in its own short scenario instead of carrying the A2 path and renderer
+        // observation state into the memory-intensive overlapping-edit workload.
+        await generate(depthChange);
+        await waitRenderer(RENDERER);
+        activeRenderer = RENDERER;
+      }
       const pipelineEvents = () => pipeline().filter((row) => row.source === "extension");
       const terminals = new Set(["request.cancelled", "request.dropped", "postMessage.resolved", "postMessage.failed", "request.failed", "request.empty"]);
       const overlapPairs = [];
