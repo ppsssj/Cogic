@@ -54,33 +54,35 @@ async function waitFor(predicate: () => boolean | Promise<boolean>, label: strin
   assert.fail(`Timed out waiting for ${label}`);
 }
 
-async function waitForPausedThread(session: vscode.DebugSession) {
-  let resolvedThreadId: number | undefined;
+async function waitForPausedSession(getSessions: () => vscode.DebugSession[]) {
+  let paused: { session: vscode.DebugSession; threadId: number } | undefined;
   let lastDiagnostic = "No DAP thread response yet";
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
-    try {
-      const response = await session.customRequest("threads");
-      const threads = Array.isArray(response?.threads) ? response.threads : [];
-      lastDiagnostic = `threads=${JSON.stringify(threads)}`;
-      for (const thread of threads) {
-        if (typeof thread.id !== "number") {continue;}
-        const stack = await session.customRequest("stackTrace", { threadId: thread.id, startFrame: 0, levels: 1 });
-        if (Array.isArray(stack?.stackFrames) && stack.stackFrames.length > 0) {
-          resolvedThreadId = thread.id;
-          break;
+    for (const session of [...getSessions()].reverse()) {
+      try {
+        const response = await session.customRequest("threads");
+        const threads = Array.isArray(response?.threads) ? response.threads : [];
+        lastDiagnostic = `session=${session.id}; threads=${JSON.stringify(threads)}`;
+        for (const thread of threads) {
+          if (typeof thread.id !== "number") {continue;}
+          const stack = await session.customRequest("stackTrace", { threadId: thread.id, startFrame: 0, levels: 1 });
+          if (Array.isArray(stack?.stackFrames) && stack.stackFrames.length > 0) {
+            paused = { session, threadId: thread.id };
+            break;
+          }
+          lastDiagnostic = `session=${session.id}; thread=${thread.id}; stack=${JSON.stringify(stack)}`;
         }
-        lastDiagnostic = `thread=${thread.id}; stack=${JSON.stringify(stack)}`;
+      } catch (error) {
+        lastDiagnostic = `session=${session.id}; ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`;
       }
-    } catch (error) {
-      lastDiagnostic = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      if (paused) {break;}
     }
-    if (resolvedThreadId !== undefined) {break;}
+    if (paused) {break;}
     await delay(40);
   }
-  if (resolvedThreadId === undefined) {assert.fail(`Timed out waiting for DAP paused stack for ${session.id}; ${lastDiagnostic}`);}
-  assert.notStrictEqual(resolvedThreadId, undefined);
-  return resolvedThreadId!;
+  if (!paused) {assert.fail(`Timed out waiting for DAP paused stack; ${lastDiagnostic}`);}
+  return paused!;
 }
 
 async function continueOwnThread(session: vscode.DebugSession, threadId: number) {
@@ -107,11 +109,13 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       const entryBreakpoint = new vscode.SourceBreakpoint(
         new vscode.Location(vscode.Uri.file(fixture), new vscode.Position(fixtureLine.entry, 0)),
       );
+      const observedSessions: vscode.DebugSession[] = [];
+      const startListener = vscode.debug.onDidStartDebugSession((session) => observedSessions.push(session));
       vscode.debug.addBreakpoints([entryBreakpoint]);
       try {
         const started = await vscode.debug.startDebugging(undefined, {
           name: "Cogic isolated runtime observation fixture",
-          type: "node",
+          type: "pwa-node",
           request: "launch",
           program: fixture,
           args,
@@ -121,11 +125,14 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
           autoAttachChildProcesses: false,
         });
         assert.strictEqual(started, true, "VS Code must start the isolated Node debug fixture");
-        const session = vscode.debug.activeDebugSession;
-        assert.ok(session);
-        const threadId = await waitForPausedThread(session);
-        return { session, threadId };
+        const paused = await waitForPausedSession(() => {
+          const active = vscode.debug.activeDebugSession;
+          return [...observedSessions, ...(active ? [active] : [])]
+            .filter((session, index, all) => all.findIndex((item) => item.id === session.id) === index);
+        });
+        return paused;
       } finally {
+        startListener.dispose();
         vscode.debug.removeBreakpoints([entryBreakpoint]);
       }
     };
