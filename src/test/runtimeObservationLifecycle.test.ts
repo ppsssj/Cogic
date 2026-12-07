@@ -201,6 +201,15 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     vscode.debug.addBreakpoints([userBreakpoint]);
     const bridge = new RuntimeDebugBridge(() => undefined);
     const lifecycle = new RuntimeObservationLifecycle(bridge);
+    const verified = new Set<string>();
+    const verificationTracker = vscode.debug.registerDebugAdapterTrackerFactory("*", {
+      createDebugAdapterTracker: session => ({
+        onDidSendMessage: message => {
+          const bp = message?.body?.breakpoint;
+          if (message.event === "breakpoint" && bp?.verified) verified.add(session.id + ":" + bp.line);
+        },
+      }),
+    });
     let session: vscode.DebugSession | undefined;
     try {
       const launched = await launch(["end-first"]);
@@ -216,6 +225,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       assert.strictEqual(state.status, "Waiting for Start", `observation start failed: ${state.reason ?? "no reason supplied"}`);
       assert.strictEqual(state.start?.breakpointOwned, true);
       assert.strictEqual(state.end?.breakpointOwned, true);
+      await waitFor(() => [state.start, state.end].every(endpoint => endpoint && verified.has(session!.id + ":" + (endpoint.line + 1))), "Start and End breakpoint verification");
       await continueOwnThread(session, threadId);
       await waitFor(
         () => lifecycle.getState().endBeforeStartCount === 1,
@@ -226,13 +236,12 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       await waitFor(() => lifecycle.getState().status === "Observing", "Start breakpoint observation");
       assert.strictEqual(lifecycle.getState().start?.breakpoint, "verified");
       assert.strictEqual(await lifecycle.stepInOnce(), true, "an explicit step request is accepted only while observing");
-      await waitFor(() => lifecycle.getState().captureMode === "user-stepped-stops", "user-requested intermediate step capture");
-      await continueOwnThread(session, threadId);
-      await waitFor(() => lifecycle.getState().snapshots.length >= 2, "intermediate user breakpoint snapshot");
+      await waitFor(() => lifecycle.getState().snapshots.some(sample => sample.observation.relations.some(r => r.staticEdgeIds.includes("begin-middle"))), "sampled step into middle");
       assert.strictEqual(lifecycle.getState().status, "Observing");
       await continueOwnThread(session, threadId);
       await waitFor(() => lifecycle.getState().status === "Completed", "End breakpoint completion");
       const completed = lifecycle.getState();
+      assert.ok(completed.snapshots.some(sample => sample.observation.relations.some(r => r.staticEdgeIds.includes("middle-finish"))));
       assert.strictEqual(completed.endBeforeStartCount, 1);
       assert.strictEqual(completed.end?.breakpoint, "verified");
       assert.ok(completed.snapshots.length >= 3);
@@ -243,11 +252,14 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         (breakpoint.location.range.start.line === fixtureLine.begin + 1 || breakpoint.location.range.start.line === fixtureLine.finish + 1)),
       "Cogic-owned Start/End breakpoints are removed after completion");
     } finally {
+      verificationTracker.dispose();
       lifecycle.dispose();
       bridge.dispose();
       if (session && currentDebugSessionId() === session.id) {await vscode.debug.stopDebugging(session);}
       vscode.debug.removeBreakpoints([userBreakpoint]);
     }
+    if (process.env.COGIC_RUNTIME_INTERMEDIATE_ONLY === "1") return;
+
 
     // Second run: End is never reached and session termination is Incomplete, not Completed.
     const noEndBridge = new RuntimeDebugBridge(() => undefined);

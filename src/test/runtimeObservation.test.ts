@@ -108,3 +108,46 @@ suite("Runtime observation foundation", () => {
     assert.strictEqual(resolveRuntimeSourceLocation({ ...current, range: { start: { line: 10, character: 0 }, end: { line: 11, character: 0 } } }, source), null);
   });
 });
+import { projectObservation, compatibleObservation } from "../graphDebugger/observationProjection";
+import { createHoverPreview, shouldFocusFrame } from "../graphDebugger/interaction";
+
+suite("Scoped observation display", () => {
+  const payload = graph(["a","b","c","d"].map(id => node(id, "/" + id, 0, 9)), [
+    {id:"ab", source:"a", target:"b", kind:"calls"},
+    {id:"bc", source:"b", target:"c", kind:"calls"},
+    {id:"ad", source:"a", target:"d", kind:"calls"},
+  ]);
+  test("classifies same-snapshot evidence, merges repeated overlays and preserves static topology", () => {
+    const original = JSON.stringify(payload);
+    const sample = (files: string[]) => ({ observation: buildRuntimeObservation(snapshot(files.map((file,i) => frame(i, file, 1,i))), payload) });
+    const repeated = sample(["/c","/a"]);
+    const ambiguous = sample(["/d","/a"]);
+    Object.assign(ambiguous.observation.relations[0], {status:"ambiguous", classification:"unresolved", staticEdgeIds:[]});
+    const projection = projectObservation(payload, payload.edges, { snapshots:[sample(["/b","/a"]), repeated, repeated, ambiguous, sample(["/unknown","/a"])] });
+    assert.deepStrictEqual([...projection.observed], ["ab"]);
+    assert.deepStrictEqual([...projection.uncertain], ["ad"]);
+    assert.deepStrictEqual(projection.overlay.map(e => [e.source,e.target]), [["a","c"]]);
+    assert.strictEqual(projection.unresolved, 2);
+    assert.strictEqual(JSON.stringify(payload), original);
+  });
+  test("scope changes invalidate observation overlays", () => {
+    const state = {graphRevision:"r",graphDepth:2,start:{nodeId:"a"},end:{nodeId:"b"}};
+    assert.strictEqual(compatibleObservation(state,"r",2,"a","b"),state);
+    for (const [revision,depth,start,end] of [["s",2,"a","b"],["r",3,"a","b"],["r",2,"b","a"]] as const)
+      assert.strictEqual(compatibleObservation(state,revision,depth,start,end),null);
+  });
+  test("hover revisits reuse analysis and leaving a candidate clears the preview", () => {
+    const preview = createHoverPreview(payload,2);
+    const first = preview("a","b");
+    assert.ok(first);
+    assert.strictEqual(preview("a",null),null);
+    assert.strictEqual(preview("a","b"),first);
+    assert.notStrictEqual(createHoverPreview(payload,3)("a","b"),first);
+  });
+  test("return while follow is off targets only the requested frame", () => {
+    assert.ok(shouldFocusFrame("a",false,"a"));
+    assert.ok(!shouldFocusFrame("b",false,"a"));
+    assert.ok(shouldFocusFrame("b",true,null));
+    assert.ok(!shouldFocusFrame(null,true,"a"));
+  });
+});
