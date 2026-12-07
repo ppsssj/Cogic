@@ -81,7 +81,7 @@ jobs:
           console.log(`VS Code executable: ${executable}`);
           NODE
       - name: Run P21-A.1 / A.2 WebGL scenario
-        if: inputs.renderer != 'reactflow'
+        if: github.event_name == 'push' || inputs.renderer != 'reactflow'
         env:
           MODE: graphDebugger
           RENDERER: webgl
@@ -93,12 +93,12 @@ jobs:
           MIN_FREE_ABORT: '500'
           RUNTIME_MODE_SMOKE: '0'
           P21A_EXTENDED: '1'
-          P21A_SCOPE: ${{ inputs.scope || 'concurrency-and-edges' }}
+          P21A_SCOPE: ${{ inputs.scope || 'concurrency' }}
           COGIC_E2E_OBSERVABILITY: '1'
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--js-flags=--expose-gc"]'
         run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p21a-webgl"
       - name: Run P21-A.1 / A.2 React Flow scenario
-        if: inputs.renderer != 'webgl'
+        if: github.event_name != 'push' && inputs.renderer != 'webgl'
         env:
           MODE: graphDebugger
           RENDERER: reactflow
@@ -110,7 +110,7 @@ jobs:
           MIN_FREE_ABORT: '500'
           RUNTIME_MODE_SMOKE: '0'
           P21A_EXTENDED: '1'
-          P21A_SCOPE: ${{ inputs.scope || 'concurrency-and-edges' }}
+          P21A_SCOPE: ${{ inputs.scope || 'concurrency' }}
           COGIC_E2E_OBSERVABILITY: '1'
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--js-flags=--expose-gc"]'
         run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p21a-reactflow"

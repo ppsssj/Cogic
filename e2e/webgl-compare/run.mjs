@@ -4749,7 +4749,7 @@ async function verifyGraphDebugger(depthChange) {
     reactFlowEdges: await exp(() => [...document.querySelectorAll(".react-flow__edge")].slice(0, 16).map((wrapper) => {
       const edge = wrapper.querySelector(".react-flow__edge-path");
       const style = edge ? getComputedStyle(edge) : null;
-      return { className: wrapper.getAttribute("class"), style: edge?.getAttribute("style") ?? null, stroke: style?.stroke ?? null, strokeWidth: style?.strokeWidth ?? null, opacity: style?.opacity ?? null };
+      return { className: wrapper.getAttribute("class"), testId: wrapper.getAttribute("data-testid"), dataId: wrapper.getAttribute("data-id"), style: edge?.getAttribute("style") ?? null, stroke: style?.stroke ?? null, strokeWidth: style?.strokeWidth ?? null, opacity: style?.opacity ?? null };
     })).catch(() => []),
   });
   const edgePresentationSnapshot = async (renderer = activeRenderer) => renderer === "webgl"
@@ -4763,12 +4763,18 @@ async function verifyGraphDebugger(depthChange) {
       const snapshot = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.();
       const members = new Map((snapshot?.projection?.aggregates ?? []).map((edge) => [edge.id, edge.members ?? [edge.id]]));
       const callIds = new Set(snapshot?.graphDebugger?.edgeIds ?? []), dataflowIds = new Set(snapshot?.graphDebugger?.dataflowEdgeIds ?? []);
-      return [...document.querySelectorAll(".react-flow__edge[data-id]")].map((wrapper) => {
+      const edgeIdOf = (wrapper) => {
+        const testId = wrapper.getAttribute("data-testid") ?? "";
+        return testId.startsWith("rf__edge-") ? testId.slice("rf__edge-".length) : wrapper.getAttribute("data-id");
+      };
+      return [...document.querySelectorAll(".react-flow__edge")].map((wrapper) => {
         const path = wrapper.querySelector(".react-flow__edge-path");
         const style = path ? getComputedStyle(path) : null;
-        const id = wrapper.getAttribute("data-id"), memberIds = members.get(id) ?? [id];
+        const id = edgeIdOf(wrapper);
+        if (!id) return null;
+        const memberIds = members.get(id) ?? [id];
         return { id, className: wrapper.getAttribute("class") ?? "", stroke: style?.stroke ?? null, styleAlpha: Number(style?.opacity ?? 1), strokeWidth: Number(style?.strokeWidth ?? 0), memberIds, memberRoles: memberIds.map((memberId) => ({ id: memberId, role: callIds.has(memberId) ? "call" : dataflowIds.has(memberId) ? "dataflow" : "dim" })) };
-      });
+      }).filter(Boolean);
     });
   const waitFor = async (name, fn, timeout = 20_000) => {
     const until = Date.now() + timeout;
@@ -4890,15 +4896,16 @@ async function verifyGraphDebugger(depthChange) {
         let hitProbe = null;
         for (const edge of pathEdges) {
           hitProbe = await exp((edgeId) => {
-            const wrapper = [...document.querySelectorAll('.react-flow__edge[data-id]')].find((element) => element.getAttribute("data-id") === edgeId);
+            const idOf = (element) => { const testId = element.getAttribute("data-testid") ?? ""; return testId.startsWith("rf__edge-") ? testId.slice("rf__edge-".length) : element.getAttribute("data-id"); };
+            const wrapper = [...document.querySelectorAll('.react-flow__edge')].find((element) => idOf(element) === edgeId);
             const path = wrapper?.querySelector(".react-flow__edge-path");
             if (!path?.getTotalLength) return null;
             const point = path.getPointAtLength(path.getTotalLength() / 2);
             const matrix = path.getScreenCTM();
             if (!matrix) return null;
             const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
-            const hit = document.elementFromPoint(screen.x, screen.y)?.closest('.react-flow__edge[data-id]');
-            return { edgeId, hitEdgeId: hit?.getAttribute("data-id") ?? null, point: { x: screen.x, y: screen.y } };
+            const hit = document.elementFromPoint(screen.x, screen.y)?.closest('.react-flow__edge');
+            return { edgeId, hitEdgeId: hit ? idOf(hit) : null, point: { x: screen.x, y: screen.y } };
           }, edge.id);
           if (hitProbe?.hitEdgeId === edge.id) break;
           hitProbe = null;
@@ -5008,14 +5015,15 @@ async function verifyGraphDebugger(depthChange) {
         } else {
           for (const edge of selectedEdges) {
             hitProbe = await exp((edgeId) => {
-              const wrapper = [...document.querySelectorAll('.react-flow__edge[data-id]')].find((element) => element.getAttribute("data-id") === edgeId);
+              const idOf = (element) => { const testId = element.getAttribute("data-testid") ?? ""; return testId.startsWith("rf__edge-") ? testId.slice("rf__edge-".length) : element.getAttribute("data-id"); };
+              const wrapper = [...document.querySelectorAll('.react-flow__edge')].find((element) => idOf(element) === edgeId);
               const svgPath = wrapper?.querySelector(".react-flow__edge-path");
               if (!svgPath?.getTotalLength) return null;
               const point = svgPath.getPointAtLength(svgPath.getTotalLength() / 2), matrix = svgPath.getScreenCTM();
               if (!matrix) return null;
               const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
-              const hit = document.elementFromPoint(screen.x, screen.y)?.closest('.react-flow__edge[data-id]');
-              return { edgeId, hitEdgeId: hit?.getAttribute("data-id") ?? null, point: { x: screen.x, y: screen.y } };
+              const hit = document.elementFromPoint(screen.x, screen.y)?.closest('.react-flow__edge');
+              return { edgeId, hitEdgeId: hit ? idOf(hit) : null, point: { x: screen.x, y: screen.y } };
             }, edge.id);
             if (hitProbe?.hitEdgeId === edge.id) break;
             hitProbe = null;
@@ -5193,6 +5201,11 @@ async function verifyGraphDebugger(depthChange) {
   });
   if (P21A_RUN_CONCURRENCY && !aborted) {
     await check("P21-A.1 overlapping requests preserve final source state", async () => {
+      // A preceding renderer-parity assertion may fail while React Flow is active.
+      // Keep this scoped lifecycle scenario independent and use its configured renderer.
+      writeRenderer(RENDERER);
+      await waitRenderer(RENDERER);
+      activeRenderer = RENDERER;
       const pipelineEvents = () => pipeline().filter((row) => row.source === "extension");
       const terminals = new Set(["request.cancelled", "request.dropped", "postMessage.resolved", "postMessage.failed", "request.failed", "request.empty"]);
       const overlapPairs = [];
