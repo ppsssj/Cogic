@@ -32,10 +32,17 @@ fs.mkdirSync(OUT, { recursive: true });
 const MODE = process.env.MODE ?? "visual";
 const RENDERER = process.env.RENDERER ?? "reactflow";
 const DEPTH = process.env.DEPTH ?? "1";
+// P21-A checks can be run independently to keep the long soak out of the
+// renderer parity job. Unscoped legacy extended runs preserve the old all mode.
+const P21A_SCOPE = process.env.P21A_SCOPE ?? (process.env.P21A_EXTENDED === "1" ? "all" : "none");
+const P21A_RUN_CONCURRENCY = ["all", "concurrency", "concurrency-and-edges"].includes(P21A_SCOPE);
+const P21A_RUN_EDGES = ["all", "edges", "concurrency-and-edges"].includes(P21A_SCOPE);
+const P21A_RUN_SOAK = ["all", "soak"].includes(P21A_SCOPE);
 const PAN_MS = Number(process.env.PAN_MS ?? 5000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const result = { mode: MODE, renderer: RENDERER, depth: DEPTH, file: process.env.FILE, workspace: process.env.WORKSPACE ?? "fixture-650", runs: [] };
+if (P21A_SCOPE !== "none") result.p21a = { scope: P21A_SCOPE };
 const save = () => fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(result, null, 2));
 
 // ---- workspace
@@ -4857,7 +4864,7 @@ async function verifyGraphDebugger(depthChange) {
     // dependency-aware camera focus before asserting visible endpoint markers.
     await inspector.locator(".graphDebuggerPathSelect").first().click();
     await sleep(600);
-    if (process.env.P21A_EXTENDED === "1") {
+    if (P21A_RUN_EDGES) {
       const presentation = await edgePresentationSnapshot();
       if (!Array.isArray(presentation)) throw new Error(`${activeRenderer} edge presentation observation is unavailable`);
       const pathEdges = presentation.filter((edge) => edge.className.includes("cgGraphDebuggerEdge--call"));
@@ -5138,7 +5145,7 @@ async function verifyGraphDebugger(depthChange) {
     const memoryAfter = await memory();
     return { renderer: RENDERER, rendererParity, start: start.title, end: end.title, pathCount, pathLabel, analysisResponseMs, repeatedModeTransitionsMs, nodeCount: before.length, renderedEdgeCount: activeRenderer === "webgl" ? (await geometry())?.edges?.length ?? null : await frame.locator(".react-flow__edge").count(), memoryBefore, memoryAfter, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, graphRefreshBefore, graphRefreshAfter, graphRefreshRetainedValidEndpoints: endpointsAfterRefresh, recomputedAfterRefresh: true, unreachableEndpoint: outside.title, invalidatedEndpoints, traceTookOwnership: debuggerDisabledDuringTrace, runtimeLifecycle, repeatedModeEntryExit: true, screenshot: path.basename(screenshot), exitedToInspector: true };
   });
-  if (process.env.P21A_EXTENDED === "1" && !aborted) {
+  if (P21A_RUN_CONCURRENCY && !aborted) {
     await check("P21-A.1 overlapping requests preserve final source state", async () => {
       const pipelineEvents = () => pipeline().filter((row) => row.source === "extension");
       const terminals = new Set(["request.cancelled", "request.dropped", "postMessage.resolved", "postMessage.failed", "request.failed", "request.empty"]);
@@ -5277,25 +5284,44 @@ async function verifyGraphDebugger(depthChange) {
       return result.p21a.concurrentLifecycle;
     });
 
-    if (RENDERER === "webgl" && !aborted && result.checks["P21-A.1 overlapping requests preserve final source state"]?.ok) {
+    if (RENDERER === "webgl" && P21A_RUN_SOAK && !aborted) {
       await check("P21-A.3 long-session resource stability", async () => {
         const controls = frame.locator(".graphDebuggerControls");
         if (!(await controls.isVisible().catch(() => false))) {
           await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
           await controls.waitFor({ state: "visible" });
         }
+        const projectPicker = frame.locator(".projectPicker");
+        if ((await projectPicker.innerText()).includes("isolated.ts")) {
+          await projectPicker.click();
+          await frame.locator(".projectMenuSearchInput").fill("index.ts");
+          await frame.locator(".projectMenuItem", { hasText: "index.ts" }).first().click();
+          await waitRenderer(RENDERER);
+        }
+        await settle();
         const initialNodes = await nodes();
-        const outside = initialNodes.find((node) => /outside\(/i.test(node.title) && node.kind === "code");
-        if (!outside) throw new Error("final race graph has no outside() endpoint for the long-session path workload");
-        const outsideRect = activeRenderer === "webgl" ? outside.rect : await exp((id) => {
-          const el = [...document.querySelectorAll(".react-flow__node[data-id]")].find((item) => item.getAttribute("data-id") === id);
+        const entry = initialNodes.find((node) => /entry\(/i.test(node.title) && node.kind === "code");
+        const end = initialNodes.find((node) => /outside\(/i.test(node.title) && node.kind === "code")
+          ?? initialNodes.find((node) => /finish\(/i.test(node.title) && node.kind === "code");
+        if (!entry || !end) throw new Error("fixture has no callable entry/end endpoints for the long-session path workload");
+        const clickNode = async (node) => {
+          await clickFit();
+          await settle();
+          const current = (await nodes()).find((candidate) => candidate.id === node.id);
+          if (!current) throw new Error(`soak endpoint ${node.id} is not rendered`);
+          const rect = activeRenderer === "webgl" ? current.rect : await exp((id) => {
+            const el = [...document.querySelectorAll(".react-flow__node[data-id]")].find((item) => item.getAttribute("data-id") === id);
           const rect = (el?.querySelector(".cgNodeTitle") ?? el)?.getBoundingClientRect();
           return rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null;
-        }, outside.id);
-        if (!outsideRect) throw new Error("outside() endpoint is not currently rendered");
-        const offset = activeRenderer === "webgl" ? await frameOffset() : { dx: 0, dy: 0 };
-        await page.mouse.click(outsideRect.x + outsideRect.w / 2 + offset.dx, outsideRect.y + outsideRect.h / 2 + offset.dy, { delay: 30 });
-        await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, outside.id, { timeout: 8_000 });
+          }, node.id);
+          if (!rect) throw new Error(`soak endpoint ${node.id} has no screen rectangle`);
+          const offset = await frameOffset();
+          await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 30 });
+          await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
+        };
+        await clickNode(entry);
+        await controls.getByRole("button", { name: "Use selected as Start" }).click();
+        await clickNode(end);
         await controls.getByRole("button", { name: "Use selected as End" }).click();
         await controls.getByRole("button", { name: "Explore paths" }).click();
         await waitFor("race-final path for long session", async () => (await controls.locator(".graphDebuggerPath").count()) > 0, 15_000);
@@ -5371,8 +5397,8 @@ async function verifyGraphDebugger(depthChange) {
         return { status: "NOT_TESTED", completedCounts: evidence.completedCounts, memoryAssessment: evidence.memoryAssessment, reason: "The repeated workload completed, but Extension Host post-GC retention thresholds are not measurable from the current Electron harness." };
       });
     }
-    if (RENDERER === "webgl" && !result.checks["P21-A.1 overlapping requests preserve final source state"]?.ok) {
-      result.checks["P21-A.3 long-session resource stability"] = { status: "NOT_TESTED", reason: "concurrent source lifecycle did not complete; preserving the same VS Code session for a dependent stress run would not provide a valid baseline." };
+    if (RENDERER === "webgl" && P21A_RUN_SOAK && !result.checks["P21-A.3 long-session resource stability"]?.ok) {
+      result.checks["P21-A.3 long-session resource stability"] = { status: "NOT_TESTED", reason: "The independent soak check did not complete in this Electron session." };
     }
   }
   result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);

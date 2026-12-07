@@ -1,0 +1,127 @@
+name: P21-A.1 and A.2 Targeted Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA to validate (must match the selected ref HEAD)
+        required: true
+        type: string
+      renderer:
+        description: Renderer(s) to run sequentially
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - webgl
+          - reactflow
+      scope:
+        description: Targeted P21-A coverage
+        required: true
+        type: choice
+        default: concurrency-and-edges
+        options:
+          - concurrency-and-edges
+          - concurrency
+          - edges
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify requested commit
+        env:
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+        run: |
+          test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install display server
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb
+      - name: Install locked dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+      - name: Build extension and webview for Electron harness
+        run: npm run build:all
+      - name: Install pinned Playwright Core
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+          printf 'PLAYWRIGHT_CORE=%s\n' "$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
+      - name: Download stable VS Code
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+          const executable = await downloadAndUnzipVSCode('stable');
+          appendFileSync(process.env.GITHUB_ENV, `VSCODE_EXE=${executable}\n`);
+          console.log(`VS Code executable: ${executable}`);
+          NODE
+      - name: Run P21-A.1 / A.2 WebGL scenario
+        if: inputs.renderer != 'reactflow'
+        env:
+          MODE: graphDebugger
+          RENDERER: webgl
+          WORKSPACE: e2e/p20-graph-debugger-fixture
+          FILE: src/index.ts
+          DEPTH: '3'
+          MAXIMIZE_EDITOR_GROUP: '0'
+          MIN_FREE_START: '1500'
+          MIN_FREE_ABORT: '500'
+          RUNTIME_MODE_SMOKE: '0'
+          P21A_EXTENDED: '1'
+          P21A_SCOPE: ${{ inputs.scope }}
+          COGIC_E2E_OBSERVABILITY: '1'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--js-flags=--expose-gc"]'
+        run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p21a-webgl"
+      - name: Run P21-A.1 / A.2 React Flow scenario
+        if: inputs.renderer != 'webgl'
+        env:
+          MODE: graphDebugger
+          RENDERER: reactflow
+          WORKSPACE: e2e/p20-graph-debugger-fixture
+          FILE: src/index.ts
+          DEPTH: '3'
+          MAXIMIZE_EDITOR_GROUP: '0'
+          MIN_FREE_START: '1500'
+          MIN_FREE_ABORT: '500'
+          RUNTIME_MODE_SMOKE: '0'
+          P21A_EXTENDED: '1'
+          P21A_SCOPE: ${{ inputs.scope }}
+          COGIC_E2E_OBSERVABILITY: '1'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--js-flags=--expose-gc"]'
+        run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p21a-reactflow"
+      - name: Record run metadata
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/p21a-meta"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/p21a-meta/COMMIT.txt"
+          printf 'runner=ubuntu-24.04\nwebgl=SwiftShader software renderer, not hardware GPU\n' > "$RUNNER_TEMP/p21a-meta/ENVIRONMENT.txt"
+          free -h > "$RUNNER_TEMP/p21a-meta/MEMORY.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p21a-a1-a2-${{ inputs.scope }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/p21a-webgl/
+            ${{ runner.temp }}/p21a-reactflow/
+            ${{ runner.temp }}/p21a-meta/
+          retention-days: 14
+          if-no-files-found: warn
