@@ -670,8 +670,18 @@ async function panStart(gesture = false) {
   }
   const o = await frameOffset();
   return await exp(({ cands, o }) => cands.find((p) => {
-    const el = document.elementFromPoint(p.x - o.dx, p.y - o.dy);
-    return el && !el.closest(".react-flow__node-code, .cgGroupHeader, .cgFolderHeader, .cgAggregateBadge, .canvasOverlay");
+    const x = p.x - o.dx, y = p.y - o.dy;
+    const el = document.elementFromPoint(x, y);
+    if (!el || el.closest(".react-flow__node-code, .cgGroupHeader, .cgFolderHeader, .cgAggregateBadge, .canvasOverlay")) return false;
+    // Edge paths are pointer-transparent and therefore invisible to elementFromPoint.
+    // The canvas pane performs its own isPointInStroke hit-test, so avoid selecting a
+    // point that would resolve to an edge when this helper needs a true blank-canvas click.
+    return ![...document.querySelectorAll(".react-flow__edge-interaction")].some((path) => {
+      const matrix = path.getScreenCTM();
+      if (!matrix) return false;
+      try { return path.isPointInStroke(new DOMPoint(x, y).matrixTransform(matrix.inverse())); }
+      catch { return false; }
+    });
   }), { cands, o }) ?? cands[0];
 }
 
