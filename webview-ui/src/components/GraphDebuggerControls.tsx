@@ -5,7 +5,7 @@ import type { EndpointPickingMode } from "../../../src/graphDebugger/endpointPic
 import type { GraphEdge, GraphNode, GraphPayload } from "../../../src/shared/protocol";
 import "./GraphDebuggerControls.css";
 
-export type RuntimeObservationView = { status?: string; reason?: string; captureMode?: string; snapshots?: Array<{ snapshot?: { observedAt?: string; frames?: Array<{ name?: string }> }; observation?: { mappings?: Array<{ status: string }>; relations?: Array<{ staticEdgeIds?: string[]; classification?: string }> } }> };
+export type RuntimeObservationView = { status?: string; reason?: string; captureMode?: string; graphRevision?: string; graphDepth?: number; start?: { nodeId: string }; end?: { nodeId: string }; snapshots?: Array<{ snapshot?: { observedAt?: string; frames?: Array<{ name?: string }> }; observation?: { mappings?: Array<{ status: string; nodeId?: string }>; relations?: Array<{ staticEdgeIds?: string[]; classification?: string }> } }> };
 
 type Props = {
   mode: "static" | "compare" | "runtime";
@@ -73,7 +73,9 @@ export function GraphDebuggerControls(props: Props) {
   const mergeCount = reachability?.mergeNodeIds.length ?? 0;
 
   const observedStaticIds = new Set((runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.relations?.flatMap((relation) => relation.staticEdgeIds ?? []) ?? []));
-  const runtimeOnlyCount = (runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.relations ?? []).filter((relation) => relation.classification === "runtime-only").length;
+  const compareCompatible = Boolean(startId && endId && runtimeState?.start?.nodeId === startId && runtimeState?.end?.nodeId === endId && runtimeState?.graphDepth === graphDepth);
+  const runtimeOnlyCount = compareCompatible ? (runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.relations ?? []).filter((relation) => relation.classification === "runtime-only").length : 0;
+  const scopedStaticIds = new Set(relations.map((edge) => edge.id));
   return <div className="graphDebuggerControls">
     <nav className="graphDebuggerModeTabs" aria-label="Graph analysis mode">{(["static", "compare", "runtime"] as const).map((item) => <button type="button" key={item} aria-pressed={mode === item} onClick={() => onModeChange(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
     {mode !== "static" ? <section className="graphDebuggerSection graphDebuggerRuntime">
@@ -88,8 +90,8 @@ export function GraphDebuggerControls(props: Props) {
       </> : <>
         <div className="graphDebuggerSectionTitle">STATIC / RUNTIME COMPARISON</div>
         <div className="graphDebuggerHint">Runtime observations are sampled only. “Static only” means not observed in these samples; it does not mean not executed.</div>
-        <div className="graphDebuggerSummary"><span><b>{observedStaticIds.size}</b> Static + Runtime</span><span><b>{(graph?.edges ?? []).filter((edge) => (edge.kind === "calls" || edge.kind === "constructs") && !observedStaticIds.has(edge.id)).length}</b> Static Only</span><span><b>{runtimeOnlyCount}</b> Runtime Only</span><span><b>{(runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.mappings ?? []).filter((mapping) => mapping.status !== "mapped").length}</b> Uncertain frames</span></div>
-        {!runtimeState?.snapshots?.length ? <div className="graphDebuggerHint">No compatible runtime observation is available yet.</div> : null}
+        <div className="graphDebuggerSummary"><span><b>{compareCompatible ? observedStaticIds.size : 0}</b> Static + Runtime</span><span><b>{compareCompatible ? [...scopedStaticIds].filter((id) => !observedStaticIds.has(id)).length : 0}</b> Static Only</span><span><b>{runtimeOnlyCount}</b> Runtime Only</span><span><b>{(runtimeState?.snapshots ?? []).flatMap((entry) => entry.observation?.mappings ?? []).filter((mapping) => mapping.status !== "mapped").length}</b> Uncertain frames</span></div>
+        {!compareCompatible ? <div className="graphDebuggerHint">Comparison unavailable: choose the same Start/End and Graph Depth used by the runtime observation.</div> : null}
       </>}
     </section> : null}
     {mode === "static" ? <div className="graphDebuggerStatic">

@@ -1583,12 +1583,26 @@ export default function App() {
       : null;
   const graphDebuggerVisual: CallPathVisualState | null = useMemo(() => {
     if (graphDebuggerHoverPreview && graph) return buildCallPathVisualState(graphDebuggerHoverPreview, graph, null, false, []);
+    if ((graphDebuggerAnalysisMode === "runtime" || graphDebuggerAnalysisMode === "compare") && graph && runtimeObservation?.graphRevision && runtimeObservation.graphDepth === graphDepth) {
+      const snapshotRelations = runtimeObservation.snapshots?.flatMap((sample) => sample.observation?.relations ?? []) ?? [];
+      const compatibleScope = graphDebuggerStartId && graphDebuggerEndId && runtimeObservation.start?.nodeId === graphDebuggerStartId && runtimeObservation.end?.nodeId === graphDebuggerEndId;
+      if (compatibleScope) {
+        const runtimeNodes = runtimeObservation.snapshots?.flatMap((sample) => sample.observation?.mappings?.filter((mapping) => mapping.status === "mapped").map((mapping) => mapping.nodeId ?? "") ?? []) ?? [];
+        const runtimeEdgeIds = snapshotRelations.flatMap((relation) => relation.staticEdgeIds ?? []);
+        const base = graphDebuggerAnalysis ? buildCallPathVisualState(graphDebuggerAnalysis, graph, graphDebuggerPathIndex, false, graphDebuggerRelationIds) : null;
+        return {
+          mode: "between", phase: "result", startId: graphDebuggerStartId, endId: graphDebuggerEndId,
+          nodeIds: [...new Set([...(base?.nodeIds ?? []), ...runtimeNodes])],
+          edgeIds: [...new Set([...(base?.edgeIds ?? []), ...runtimeEdgeIds])], dataflowEdgeIds: [], selectedPath: base?.selectedPath ?? null,
+        };
+      }
+    }
     if (graphDebuggerAnalysis && graph) return buildCallPathVisualState(graphDebuggerAnalysis, graph, graphDebuggerPathIndex, graphDebuggerShowDataflow, graphDebuggerRelationIds);
     if (graphDebuggerReachability) return buildCallReachabilityVisualState(graphDebuggerReachability, graph ?? undefined, graphDebuggerRelationIds, "result");
     if (graphDebuggerForwardReachability?.ok && graphDebuggerStartId) return buildCallReachabilityVisualState(graphDebuggerForwardReachability.reachability, graph ?? undefined, [], "candidate");
     if (graphDebuggerReverseReachability?.ok && graphDebuggerEndId && !graphDebuggerStartId) return buildCallReachabilityVisualState(graphDebuggerReverseReachability.reachability, graph ?? undefined, [], "candidate");
     return null;
-  }, [graphDebuggerAnalysis, graphDebuggerHoverPreview, graph, graphDebuggerPathIndex, graphDebuggerRelationIds, graphDebuggerShowDataflow, graphDebuggerReachability, graphDebuggerForwardReachability, graphDebuggerReverseReachability, graphDebuggerStartId, graphDebuggerEndId]);
+  }, [graphDebuggerAnalysis, graphDebuggerAnalysisMode, runtimeObservation, graphDepth, graphDebuggerHoverPreview, graph, graphDebuggerPathIndex, graphDebuggerRelationIds, graphDebuggerShowDataflow, graphDebuggerReachability, graphDebuggerForwardReachability, graphDebuggerReverseReachability, graphDebuggerStartId, graphDebuggerEndId]);
   const graphDebuggerDisplayedEdgeSet = useMemo(() => new Set(graphDebuggerDisplayedEdgeIds), [graphDebuggerDisplayedEdgeIds]);
   const graphDebuggerReset = useCallback(() => {
     setGraphDebuggerStartId(null); setGraphDebuggerEndId(null); setGraphDebuggerGraphAtRun(null); setGraphDebuggerDepthAtRun(null);
@@ -1640,7 +1654,7 @@ export default function App() {
   const runRuntimeObservation = useCallback(() => {
     if (!graph || !graphDebuggerStartId || !graphDebuggerEndId) return;
     vscode.postMessage({ type: "startRuntimeObservation", payload: {
-      graph, graphRevision: `webview-${Date.now()}`, graphDepth,
+      graph, graphRevision: `g${graphDepth}-${hashString(JSON.stringify({ nodes: graph.nodes.map((node) => [node.id, node.file, node.range]), edges: graph.edges.map((edge) => [edge.id, edge.source, edge.target, edge.kind]) }))}`, graphDepth,
       startNodeId: graphDebuggerStartId, endNodeId: graphDebuggerEndId,
     } });
   }, [graph, graphDebuggerEndId, graphDebuggerStartId, graphDepth]);
