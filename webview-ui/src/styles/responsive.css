@@ -53,12 +53,8 @@
   }
 }
 
-/* Extra small: hide brand title, tighten buttons */
+/* Extra small: tighten controls */
 @media (max-width: 420px) {
-  .brandTitle {
-    display: none;
-  }
-
   .projectName {
     max-width: 140px;
   }
@@ -133,10 +129,6 @@
 
 /* 초소형 폭: 타이틀/버튼 압축 */
 @container app (max-width: 420px) {
-  .brandTitle {
-    display: none;
-  }
-
   .projectPicker {
     max-width: 70cqw;
   }

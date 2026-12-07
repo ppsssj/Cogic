@@ -1377,6 +1377,10 @@ export class CodeGraphPanel {
           this.postAnalysisLifecycle(request.requestId, "failed");
         },
       );
+    } catch (error) {
+      // Host-initiated analyses have no webview request handler to publish failure.
+      if (!profileRequestId) {this.postAnalysisLifecycle(request.requestId, "failed");}
+      throw error;
     } finally {
       if (this.explicitAnalysis?.sequence === request.sequence) {this.explicitAnalysis = undefined;}
       if (this.activeRequestId === request.requestId) {this.activeRequestId = undefined;}

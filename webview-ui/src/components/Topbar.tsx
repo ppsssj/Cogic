@@ -11,8 +11,6 @@ import {
   Search,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import logoLightUrl from "../../../assets/logo.svg";
-import logoDarkUrl from "../../../assets/logo2.svg";
 import "./Topbar.css";
 
 type WorkspaceFileItem = {
@@ -23,6 +21,7 @@ type WorkspaceFileItem = {
 type TraceScope = "single-file" | "current-depth";
 
 type Props = {
+  analysisRunning: boolean;
   architectureMode: boolean;
   architectureBlocked: boolean;
   onToggleArchitecture: () => void;
@@ -51,6 +50,7 @@ type Props = {
 };
 
 export function Topbar({
+  analysisRunning,
   architectureMode,
   architectureBlocked,
   onToggleArchitecture,
@@ -166,11 +166,7 @@ export function Topbar({
         traceMode ? `topbar--trace-${traceScope}` : "",
       ].join(" ")}
     >
-      {/* P17-G.1d header, exactly: logo, file, depth, search (the free width), Download, Trace, Generate. */}
-      <div className="brand" title="Cogic">
-        <img className="brandLogoIcon logoLight" src={logoLightUrl} alt="Cogic" />
-        <img className="brandLogoIcon logoDark" src={logoDarkUrl} alt="Cogic" />
-      </div>
+      <div className="brand" role="img" aria-label="Cogic" title="Cogic" data-analyzing={analysisRunning} />
 
       <div className="projectPickerWrap" ref={pickerRef}>
         <button
@@ -281,6 +277,17 @@ export function Topbar({
       <div className="topbarRight">
         <button className={["iconBtn", graphDebuggerMode ? "iconBtn--graphDebuggerActive" : ""].join(" ")} type="button" aria-label="Graph Debugger" aria-pressed={graphDebuggerMode} title={graphDebuggerBlocked && !graphDebuggerMode ? "Unavailable during Trace" : "Graph Debugger"} disabled={graphDebuggerBlocked && !graphDebuggerMode} onClick={onToggleGraphDebugger}><Network className="icon" aria-hidden="true" /></button>
         <button className={["iconBtn", architectureMode ? "iconBtn--architectureActive" : ""].join(" ")} type="button" aria-label="Architecture Health" aria-pressed={architectureMode} title={architectureBlocked && !architectureMode ? "Unavailable during Trace or Runtime Debug" : "Architecture Health"} disabled={architectureBlocked && !architectureMode} onClick={onToggleArchitecture}><Activity className="icon" aria-hidden="true" /></button>
+        <button
+          className={["iconBtn", "traceBtn", traceMode ? "traceBtn--on" : ""].join(" ")}
+          title={traceMode ? "Trace mode ON" : "Trace mode OFF"}
+          aria-label="Trace mode"
+          type="button"
+          onClick={onToggleTraceMode}
+          aria-pressed={traceMode}
+        >
+          <GitBranch className="icon" />
+        </button>
+
         <div className="exportMenuWrap" ref={exportRef}>
           <button
             className={[
@@ -349,17 +356,6 @@ export function Topbar({
             </div>
           ) : null}
         </div>
-
-        <button
-          className={["iconBtn", "traceBtn", traceMode ? "traceBtn--on" : ""].join(" ")}
-          title={traceMode ? "Trace mode ON" : "Trace mode OFF"}
-          aria-label="Trace mode"
-          type="button"
-          onClick={onToggleTraceMode}
-          aria-pressed={traceMode}
-        >
-          <GitBranch className="icon" />
-        </button>
 
         <button className="primaryBtn" type="button" onClick={onGenerate}>
           <Play className="icon primaryBtnIcon" />

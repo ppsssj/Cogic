@@ -7355,7 +7355,7 @@ async function verifyMotion(depthChange) {
     const walk = (el) => { for (const c of el.children) {
       const cl = c.classList;
       if (cl.contains("topbarRight")) { walk(c); continue; }
-      roles.push(cl.contains("brand") ? "logo" : cl.contains("projectPickerWrap") ? "file" : cl.contains("depthControl") ? "depth" : cl.contains("searchWrap") ? "search" : cl.contains("exportMenuWrap") ? "download" : cl.contains("traceBtn") ? "trace" : cl.contains("primaryBtn") ? "generate" : `other:${c.tagName.toLowerCase()}.${c.className}`);
+      roles.push(cl.contains("brand") ? "logo" : cl.contains("projectPickerWrap") ? "file" : cl.contains("depthControl") ? "depth" : cl.contains("searchWrap") ? "search" : c.getAttribute("aria-label") === "Graph Debugger" ? "debugger" : c.getAttribute("aria-label") === "Architecture Health" ? "architecture" : cl.contains("exportMenuWrap") ? "download" : cl.contains("traceBtn") ? "trace" : cl.contains("primaryBtn") ? "generate" : `other:${c.tagName.toLowerCase()}.${c.className}`);
     } };
     walk(h);
     const parts = { file: h.querySelector(".projectPickerWrap"), depth: h.querySelector(".depthControl"), search: h.querySelector(".searchWrap"), download: h.querySelector(".exportMenuWrap > button"), trace: h.querySelector(".traceBtn"), generate: h.querySelector(".primaryBtn") };
@@ -7373,7 +7373,7 @@ async function verifyMotion(depthChange) {
     };
   });
 
-  await check("28. header: seven controls in order, file and depth dropdowns, Root banner, narrow widths", async () => {
+  await check("28. header: toolbar controls in order, file and depth dropdowns, Root banner, narrow widths", async () => {
     await choose("symbol"); await page.keyboard.press("Escape"); await idle();
     const h0 = await headerState();
     const root = await exp(() => {
@@ -7412,7 +7412,7 @@ async function verifyMotion(depthChange) {
     shots.push(await shot("header-narrow", "header"));
     await windowBounds(1600, 1000);
     const p = [];
-    const want = ["logo", "file", "depth", "search", "download", "trace", "generate"];
+    const want = ["logo", "file", "depth", "search", "debugger", "architecture", "trace", "download", "generate"];
     if (JSON.stringify(h0.roles) !== JSON.stringify(want)) p.push(`header roles ${JSON.stringify(h0.roles)}`);
     if (h0.brandText || h0.refresh || h0.autoLayout) p.push(`header extras ${JSON.stringify({ brand: h0.brandText, refresh: h0.refresh, autoLayout: h0.autoLayout })}`);
     if (h0.trace.text || h0.trace.label !== "Trace mode" || !h0.trace.pressed || !h0.trace.title) p.push(`trace button ${JSON.stringify(h0.trace)}`);

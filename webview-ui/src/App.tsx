@@ -739,6 +739,8 @@ export default function App() {
   });
   const [canvasNotice, setCanvasNotice] = useState<UINotice | null>(null);
   const [inspectorNotice, setInspectorNotice] = useState<UINotice | null>(null);
+  const runningAnalysisIds = useRef(new Set<string>());
+  const [analysisRunning, setAnalysisRunning] = useState(false);
   const [analysisLoading, setAnalysisLoading] =
     useState<AnalysisLoadingState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -1087,6 +1089,11 @@ export default function App() {
       }
 
       if (msg.type === "analysisLifecycle") {
+        const running = runningAnalysisIds.current;
+        const wasRunning = running.size > 0;
+        if (msg.state === "running") running.add(msg.requestId);
+        else running.delete(msg.requestId);
+        if (wasRunning !== (running.size > 0)) setAnalysisRunning(running.size > 0);
         if (msg.state === "running" && latestUserActiveRef.current === msg.requestId) userSequenceRef.current = msg.sequence;
         if (msg.state === "running" && msg.sequence !== undefined) {
           maxStartedSequenceRef.current = Math.max(maxStartedSequenceRef.current, msg.sequence);
@@ -2786,6 +2793,7 @@ export default function App() {
   return (
     <div className="appRoot" ref={appRootRef}>
       <Topbar
+        analysisRunning={analysisRunning}
         architectureMode={architectureMode}
         architectureBlocked={architectureBlocked}
         onToggleArchitecture={toggleArchitectureMode}

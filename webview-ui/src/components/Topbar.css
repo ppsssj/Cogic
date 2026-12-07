@@ -1,35 +1,3 @@
-/* Topbar component styles */
-
-.logoDark {
-  display: none;
-}
-
-/* 다크 테마면 다크 로고로 */
-body.vscode-dark .logoLight {
-  display: none;
-}
-
-body.vscode-dark .logoDark {
-  display: block;
-}
-
-/* 고대비도 다크 로고로 쓰고 싶으면 */
-body.vscode-high-contrast .logoLight {
-  display: none;
-}
-
-body.vscode-high-contrast .logoDark {
-  display: block;
-}
-
-/* 공통 크기 */
-.brandLogoIcon {
-  height: 24px;
-  width: auto;
-  display: block;
-  flex: 0 0 auto;
-}
-
 .topbar {
   height: 44px;
   display: flex;
@@ -44,14 +12,24 @@ body.vscode-high-contrast .logoDark {
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--primary);
-  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  --brand-static: url("../../../assets/logo.svg");
+  --brand-loader: url("../../../assets/cogic-loader.svg");
+  background: center / contain no-repeat var(--brand-static);
 }
 
+body:is(.vscode-dark, .vscode-high-contrast) .brand {
+  --brand-static: url("../../../assets/logo2.svg");
+  --brand-loader: url("../../../assets/cogic-loader-white.svg");
+}
 
+@media (prefers-reduced-motion: no-preference) {
+  .brand[data-analyzing="true"] {
+    background-image: var(--brand-loader);
+  }
+}
 
 .projectPicker {
   height: 32px;
@@ -392,10 +370,6 @@ body.vscode-high-contrast .logoDark {
   gap: 8px;
   padding: 0 12px;
   min-width: 0;
-}
-
-.topbar .brand {
-  flex: 0 0 auto;
 }
 
 .topbar .projectPickerWrap {
