@@ -4986,7 +4986,46 @@ async function verifyGraphDebugger(depthChange) {
           }).length)
         : null;
       if (renderer === "reactflow" && callEdges === 0) throw new Error(`React Flow renderer did not apply call-edge emphasis; edge samples ${JSON.stringify(await inspectorDiagnostics()).slice(0, 2000)}`);
-      rendererParity.push({ renderer, ...state, paths, pathLabel: switchedPathLabel, emphasizedCallEdges: callEdges });
+      let edgeSnapshot = null;
+      if (P21A_RUN_EDGES) {
+        const presentation = await edgePresentationSnapshot(renderer);
+        const selectedEdges = presentation?.filter((edge) => edge.className.includes("cgGraphDebuggerEdge--call")) ?? [];
+        const dimEdges = presentation?.filter((edge) => edge.className.includes("cgGraphDebuggerEdge--dim")) ?? [];
+        if (!selectedEdges.length || !dimEdges.length) throw new Error(`${renderer} presentation omitted selected or dimmed relations: ${JSON.stringify({ selected: selectedEdges.length, dimmed: dimEdges.length })}`);
+        if (selectedEdges.some((edge) => edge.styleAlpha < 0.95) || dimEdges.some((edge) => edge.styleAlpha > 0.2)) throw new Error(`${renderer} path/dim edge alpha differs from policy`);
+        if (presentation.some((edge) => !edge.memberIds?.length || !edge.memberRoles?.length)) throw new Error(`${renderer} edge snapshot lost original relation members`);
+        let hitProbe = null;
+        if (renderer === "webgl") {
+          const geometryEdges = (await geometry())?.edges ?? [];
+          for (const edge of selectedEdges) {
+            const route = geometryEdges.find((candidate) => candidate.id === edge.id);
+            for (const point of route?.points?.slice(2, -2) ?? []) {
+              const hit = await exp(({ x, y }) => window.__cogicWebglDebug?.hitAt?.(x, y) ?? null, point);
+              if (hit?.type === "edge" && (hit.id === edge.id || hit.others?.includes(edge.id))) { hitProbe = { edgeId: edge.id, point, hit }; break; }
+            }
+            if (hitProbe) break;
+          }
+        } else {
+          for (const edge of selectedEdges) {
+            hitProbe = await exp((edgeId) => {
+              const wrapper = [...document.querySelectorAll('.react-flow__edge[data-id]')].find((element) => element.getAttribute("data-id") === edgeId);
+              const svgPath = wrapper?.querySelector(".react-flow__edge-path");
+              if (!svgPath?.getTotalLength) return null;
+              const point = svgPath.getPointAtLength(svgPath.getTotalLength() / 2), matrix = svgPath.getScreenCTM();
+              if (!matrix) return null;
+              const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+              const hit = document.elementFromPoint(screen.x, screen.y)?.closest('.react-flow__edge[data-id]');
+              return { edgeId, hitEdgeId: hit?.getAttribute("data-id") ?? null, point: { x: screen.x, y: screen.y } };
+            }, edge.id);
+            if (hitProbe?.hitEdgeId === edge.id) break;
+            hitProbe = null;
+          }
+        }
+        if (!hitProbe || (renderer === "reactflow" && hitProbe.hitEdgeId !== hitProbe.edgeId)) throw new Error(`${renderer} hit-test did not resolve a selected path edge`);
+        edgeSnapshot = { selectedEdges, dimEdges, hitProbe };
+        fs.writeFileSync(path.join(OUT, `p21a-edges-${renderer}.json`), JSON.stringify({ renderer, edgeSnapshot }, null, 2));
+      }
+      rendererParity.push({ renderer, ...state, paths, pathLabel: switchedPathLabel, emphasizedCallEdges: callEdges, edgeSnapshot });
     }
     // Scoped P21-A runs stop after the requested edge/lifecycle baseline and
     // renderer handoff; the unrelated P20 lifecycle tail is not needed here.
@@ -5207,7 +5246,9 @@ async function verifyGraphDebugger(depthChange) {
       const finish = rendered.find((node) => /finish\(/i.test(node.title) && node.kind === "code");
       if (!entry || !finish) throw new Error(`source race needs entry/finish nodes; rendered=${rendered.map((node) => node.title).join(", ")}`);
       await clickGraphNode(entry);
-      await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+      if (!(await frame.locator(".graphDebuggerControls").isVisible().catch(() => false))) {
+        await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+      }
       const controls = frame.locator(".graphDebuggerControls");
       await controls.getByRole("button", { name: "Use selected as Start" }).click();
       await clickGraphNode(finish);
