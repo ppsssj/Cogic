@@ -1024,6 +1024,8 @@ async function verifyRuntime(depthChange) {
   // P17-G.2: the Inspector's runtime frame and key variables, a pin (click on a variable card), Step Into, Continue.
   const showIns = frame.locator('button[title="Show Inspector (I)"]');
   if (await showIns.count()) { await showIns.first().click(); await sleep(700); }
+  await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+  await frame.getByRole("button", { name: "Runtime", exact: true }).click();
   const vars = await exp(() => ({ cards: document.querySelectorAll(".runtimeVarCard").length, names: [...document.querySelectorAll(".runtimeVarCardName")].slice(0, 6).map((e) => e.textContent.trim()) }));
   let pinned = null;
   if (vars.cards) { await frame.locator(".runtimeVarCard").first().click(); await sleep(400); pinned = await exp(() => document.querySelectorAll(".runtimeVarCard.isPinned").length); }
@@ -4809,14 +4811,17 @@ async function verifyGraphDebugger(depthChange) {
     const memoryBefore = await memory();
     if (!before?.length) throw new Error(`${RENDERER} graph has no rendered nodes`);
     // Runtime Debug is started only from this isolated fixture and test VS Code instance.
-    // While the runtime session is active, Graph Debugger entry must be unavailable.
+    const debuggerEntry = frame.getByRole("button", { name: "Graph Debugger", exact: true });
+    const runtimeTab = frame.getByRole("button", { name: "Runtime", exact: true });
     if (runtimeModeSmoke) {
       await page.keyboard.press("F5");
-      await waitFor("isolated Runtime Debug session blocks Graph Debugger entry", async () =>
-        await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled(), 60_000);
+      await debuggerEntry.click();
+      await runtimeTab.click();
+      await frame.locator(".panel--runtime").waitFor({ state: "visible", timeout: 60_000 });
       await page.keyboard.press("Shift+F5");
-      await waitFor("isolated Runtime Debug session stops", async () =>
-        !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()), 60_000);
+      await frame.locator(".panel--runtime").waitFor({ state: "detached" });
+      await frame.getByRole("button", { name: "Static", exact: true }).click();
+      await frame.getByRole("button", { name: "Exit Graph Debugger" }).click();
     }
     const start = before.find((node) => /entry\(/i.test(node.title));
     const end = before.find((node) => /finish/i.test(node.title) && node.kind === "code");
@@ -5223,17 +5228,15 @@ async function verifyGraphDebugger(depthChange) {
     await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
     await frame.locator(".graphDebuggerControls").waitFor({ state: "visible" });
     // Use the fixture's dedicated launch config; this is an isolated VS Code debug session.
-    // Starting Runtime Debug must release Graph Debugger ownership; stopping the session must
-    // leave the regular Canvas available and allow Graph Debugger to be entered again.
     let runtimeLifecycle = { status: "NOT_TESTED", reason: "Runtime Debug session smoke is run in the WebGL job; the React Flow Electron session closes when this fixture is started under CI." };
     if (runtimeModeSmoke) {
       await page.keyboard.press("F5");
-      await waitFor("fixture Runtime Debug session to block Graph Debugger", async () =>
-        await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()), 60_000);
+      await runtimeTab.click();
+      await frame.locator(".panel--runtime").waitFor({ state: "visible", timeout: 60_000 });
       await page.keyboard.press("Shift+F5");
-      await waitFor("fixture Runtime Debug session to stop", async () =>
-        !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()), 60_000);
-      runtimeLifecycle = { runtimeToGraphDebuggerBlocked: true, graphDebuggerToRuntimeReleased: true, sessionStopped: true };
+      await frame.locator(".panel--runtime").waitFor({ state: "detached" });
+      await frame.getByRole("button", { name: "Static", exact: true }).click();
+      runtimeLifecycle = { accessibleDuringSession: true, debuggerStayedOpen: true, sessionStopped: true };
     }
     const modeCycleStartedAt = Date.now();
     for (let cycle = 0; cycle < 3; cycle++) {

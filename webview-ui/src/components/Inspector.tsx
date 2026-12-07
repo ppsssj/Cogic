@@ -76,6 +76,7 @@ type Props = {
   onExitArchitecture?: () => void;
   graphDebuggerMode?: boolean;
   graphDebuggerContent?: ReactNode;
+  graphDebuggerRuntime?: boolean;
   onExitGraphDebugger?: () => void;
   /** P17-D.1 Edge Focus: relation cards can add their other node or the relation itself to the focus. */
   edgeFocus?: { nodes: readonly string[]; edges: readonly string[] };
@@ -201,7 +202,7 @@ const SECTION_DEFS: Array<{
 }> = [
   { key: "snapshot", title: "Active File Snapshot", summary: "Current file preview and refresh." },
   { key: "root", title: "Root", summary: "Current graph root file and lock status." },
-  { key: "runtime", title: "Runtime Frame", summary: "Debugger frame and key variables." },
+  { key: "runtime", title: "Runtime Frame", summary: "Debugger frame and key variables during Trace." },
   { key: "selected", title: "Selected Node", summary: "Selected graph node details." },
   { key: "selection", title: "Selection", summary: "Current editor selection range and text." },
   { key: "flow", title: "Param Flow", summary: "Focused parameter flow and flow list." },
@@ -597,6 +598,7 @@ export function Inspector({
   architectureMode = false,
   graphDebuggerMode = false,
   graphDebuggerContent,
+  graphDebuggerRuntime = false,
   architectureContent,
   onExitArchitecture,
   onExitGraphDebugger,
@@ -1509,8 +1511,10 @@ export function Inspector({
       />
     </>),
   };
+  // Trace owns its Inspector and temporarily excludes Graph Debugger.
+  const showTraceFrame = traceMode && runtimeDebug && runtimeDebug.state !== "inactive";
   const areaSections: Record<typeof inspectorArea, SectionKey[]> = {
-    inspect: selectedAggregate ? [] : ["selected", "flow", ...(runtimeDebug && runtimeDebug.state !== "inactive" ? ["runtime" as const] : [])],
+    inspect: selectedAggregate ? [] : ["selected", "flow", ...(showTraceFrame ? ["runtime" as const] : [])],
     context: ["root", "snapshot", ...(selection?.selectionText ? ["selection" as const] : [])],
     analysis: ["analysis"],
   };
@@ -1560,11 +1564,11 @@ export function Inspector({
 
   if (graphDebuggerMode) {
     return <aside className={["inspector", `inspector--${effectivePlacement}`].join(" ")} style={expandedStyle}>
-      <div className="inspectorHeader"><div><h1>Graph Debugger</h1><p>STATIC CALL PATH EXPLORER</p></div><div className="inspectorHeaderActions">
+      <div className="inspectorHeader"><div><h1>Graph Debugger</h1></div><div className="inspectorHeaderActions">
         <button className="iconBtn subtle" type="button" title="Hide Inspector (I)" aria-label="Hide Inspector" onClick={onToggleCollapsed}>{collapseIcon}</button>
         <button className="iconBtn subtle architectureExitButton" type="button" title="Exit Graph Debugger" aria-label="Exit Graph Debugger" onClick={onExitGraphDebugger}><X className="icon" aria-hidden="true" /></button>
       </div></div>
-      <div className="inspectorBody"><div className="inspectorPad">{graphDebuggerContent}</div></div>
+      <div className="inspectorBody"><div className="inspectorPad">{graphDebuggerContent}{graphDebuggerRuntime && runtimeDebug && runtimeDebug.state !== "inactive" ? sectionNodes.runtime : null}</div></div>
     </aside>;
   }
 
@@ -1913,7 +1917,7 @@ export function Inspector({
             </div>
           ) : (selectedAggregate || inlineRelation) && inspectorArea === "inspect" ? null : selectedNodeIds.length > 1 && inspectorArea === "inspect" ? (<>
             <MultiSelectionInspector graph={graph} getInitialDirection={() => multiDirectionRef.current} onDirectionChange={(direction) => { multiDirectionRef.current = direction; }} onLensSelectionChange={onLensSelectionChange} onRegisterLensClose={onRegisterLensClose} selectedIds={selectedNodeIds} onRemove={onRemoveSelectedNode} onClear={onClearSelectedNodes} onOpenMember={onOpenAggregateMember} onOpenSite={onOpenRelationSite} edgeFocus={edgeFocus} edgeFocusAvailable={edgeFocusAvailable} onToggleFocusEdge={onToggleFocusEdge} onPreview={onPreviewRelation} onFocus={onFocusParamFlow} />
-            {runtimeDebug && runtimeDebug.state !== "inactive" && sectionVisible.runtime ? sectionNodes.runtime : null}
+            {showTraceFrame && sectionVisible.runtime ? sectionNodes.runtime : null}
           </>) : visibleOrderedSections.length > 0 ? (
             visibleOrderedSections.map((key) => (
               <Fragment key={key}>{sectionNodes[key]}</Fragment>
