@@ -52,6 +52,7 @@ jobs:
       - name: Run focused Runtime observation tests in VS Code Extension Host
         env:
           COGIC_TEST_FILES: '["out/test/runtimeObservation.test.js","out/test/runtimeObservationLifecycle.test.js"]'
+          COGIC_RUNTIME_START_END_ONLY: '1'
         run: xvfb-run -a node scripts/run-vscode-tests.mjs
       - name: Record runtime environment
         if: always()

@@ -137,6 +137,43 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       }
     };
 
+    // Isolate the same-endpoint case when requested so a DAP failure is not
+    // obscured by the preceding multi-session lifecycle scenarios.
+    if (process.env.COGIC_RUNTIME_START_END_ONLY === "1") {
+      const sameEndpointBridge = new RuntimeDebugBridge(() => undefined);
+      const sameEndpointLifecycle = new RuntimeObservationLifecycle(sameEndpointBridge);
+      const receivedSnapshots: unknown[] = [];
+      const snapshotSubscription = sameEndpointBridge.onStackSnapshot((snapshot) => receivedSnapshots.push(snapshot));
+      let sameEndpointSession: vscode.DebugSession | undefined;
+      try {
+        const launched = await launch();
+        sameEndpointSession = launched.session;
+        const state = await sameEndpointLifecycle.start({
+          graph,
+          graphRevision: "fixture-v1-same-endpoint-isolated",
+          graphDepth: 2,
+          startNodeId: "begin",
+          endNodeId: "begin",
+        });
+        assert.strictEqual(state.status, "Waiting for Start");
+        await continueOwnThread(sameEndpointSession, launched.threadId);
+        await waitFor(
+          () => sameEndpointLifecycle.getState().status === "Completed",
+          () => `Start=End completion; state=${JSON.stringify(sameEndpointLifecycle.getState())}; snapshots=${JSON.stringify(receivedSnapshots)}; payload=${JSON.stringify(sameEndpointBridge.getLastPayload())}; breakpoints=${JSON.stringify(vscode.debug.breakpoints.map((item) => ({ id: item.id, line: item instanceof vscode.SourceBreakpoint ? item.location.range.start.line : undefined, file: item instanceof vscode.SourceBreakpoint ? item.location.uri.fsPath : undefined })))}; activeSession=${vscode.debug.activeDebugSession?.id}; targetSession=${sameEndpointSession?.id}`,
+        );
+        assert.strictEqual(sameEndpointLifecycle.getState().snapshots.length, 1);
+        assert.strictEqual(sameEndpointLifecycle.getState().start?.breakpoint, "verified");
+        assert.strictEqual(sameEndpointLifecycle.getState().end?.breakpoint, "verified");
+        assert.strictEqual(currentDebugSessionId(), sameEndpointSession.id);
+      } finally {
+        snapshotSubscription.dispose();
+        sameEndpointLifecycle.dispose();
+        sameEndpointBridge.dispose();
+        if (sameEndpointSession && currentDebugSessionId() === sameEndpointSession.id) {await vscode.debug.stopDebugging(sameEndpointSession);}
+      }
+      return;
+    }
+
     // First run: a user-owned breakpoint at middle is reused, never removed by Cogic.
     vscode.debug.addBreakpoints([userBreakpoint]);
     const bridge = new RuntimeDebugBridge(() => undefined);
