@@ -4895,20 +4895,41 @@ async function verifyGraphDebugger(depthChange) {
       } else {
         let hitProbe = null;
         for (const edge of pathEdges) {
-          hitProbe = await exp((edgeId) => {
+          const candidatePoints = await exp((edgeId) => {
             const idOf = (element) => { const testId = element.getAttribute("data-testid") ?? ""; return testId.startsWith("rf__edge-") ? testId.slice("rf__edge-".length) : element.getAttribute("data-id"); };
             const wrapper = [...document.querySelectorAll('.react-flow__edge')].find((element) => idOf(element) === edgeId);
             const path = wrapper?.querySelector(".react-flow__edge-interaction") ?? wrapper?.querySelector(".react-flow__edge-path");
             if (!path?.getTotalLength) return null;
-            const point = path.getPointAtLength(path.getTotalLength() / 2);
             const matrix = path.getScreenCTM();
             if (!matrix) return null;
-            const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
-            const hit = document.elementFromPoint(screen.x, screen.y)?.closest('.react-flow__edge');
-            return { edgeId, hitEdgeId: hit ? idOf(hit) : null, point: { x: screen.x, y: screen.y } };
+            const length = path.getTotalLength();
+            return [0.2, 0.35, 0.5, 0.65, 0.8].map((fraction) => {
+              const point = path.getPointAtLength(length * fraction);
+              const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+              return { x: screen.x, y: screen.y, fraction };
+            });
           }, edge.id);
-          if (hitProbe?.hitEdgeId === edge.id) break;
-          hitProbe = null;
+          if (!candidatePoints?.length) continue;
+          const offset = await frameOffset();
+          for (const point of candidatePoints) {
+            // React Flow edge SVG paths intentionally have pointer-events:none. Cogic
+            // resolves edge hover from pane pointer events using isPointInStroke, so
+            // elementFromPoint() cannot represent the product hit-test contract.
+            await page.mouse.move(point.x + offset.dx, point.y + offset.dy);
+            try {
+              await frame.waitForFunction((expectedEdgeId) => {
+                const edge = [...document.querySelectorAll('.react-flow__edge')].find((element) => {
+                  const testId = element.getAttribute('data-testid') ?? "";
+                  const id = testId.startsWith("rf__edge-") ? testId.slice("rf__edge-".length) : element.getAttribute("data-id");
+                  return id === expectedEdgeId;
+                });
+                return Boolean(edge?.classList.contains("cgEdgeHover"));
+              }, edge.id, { timeout: 350 });
+              hitProbe = { edgeId: edge.id, point, hitEdgeId: edge.id, resolvedBy: "pane-pointer-hover" };
+              break;
+            } catch { /* Try another visible point when routes overlap or are occluded. */ }
+          }
+          if (hitProbe) break;
         }
         if (!hitProbe) throw new Error("React Flow hit-test did not resolve a selected call edge at its rendered route");
         result.graphDebugger.edgeObservation = { renderer: activeRenderer, pathEdges, dimEdges, hitProbe };
@@ -5014,19 +5035,38 @@ async function verifyGraphDebugger(depthChange) {
           }
         } else {
           for (const edge of selectedEdges) {
-            hitProbe = await exp((edgeId) => {
+            const candidatePoints = await exp((edgeId) => {
               const idOf = (element) => { const testId = element.getAttribute("data-testid") ?? ""; return testId.startsWith("rf__edge-") ? testId.slice("rf__edge-".length) : element.getAttribute("data-id"); };
               const wrapper = [...document.querySelectorAll('.react-flow__edge')].find((element) => idOf(element) === edgeId);
               const svgPath = wrapper?.querySelector(".react-flow__edge-interaction") ?? wrapper?.querySelector(".react-flow__edge-path");
               if (!svgPath?.getTotalLength) return null;
-              const point = svgPath.getPointAtLength(svgPath.getTotalLength() / 2), matrix = svgPath.getScreenCTM();
+              const matrix = svgPath.getScreenCTM();
               if (!matrix) return null;
-              const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
-              const hit = document.elementFromPoint(screen.x, screen.y)?.closest('.react-flow__edge');
-              return { edgeId, hitEdgeId: hit ? idOf(hit) : null, point: { x: screen.x, y: screen.y } };
+              const length = svgPath.getTotalLength();
+              return [0.2, 0.35, 0.5, 0.65, 0.8].map((fraction) => {
+                const point = svgPath.getPointAtLength(length * fraction);
+                const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+                return { x: screen.x, y: screen.y, fraction };
+              });
             }, edge.id);
-            if (hitProbe?.hitEdgeId === edge.id) break;
-            hitProbe = null;
+            if (!candidatePoints?.length) continue;
+            const offset = await frameOffset();
+            for (const point of candidatePoints) {
+              await page.mouse.move(point.x + offset.dx, point.y + offset.dy);
+              try {
+                await frame.waitForFunction((expectedEdgeId) => {
+                  const edge = [...document.querySelectorAll('.react-flow__edge')].find((element) => {
+                    const testId = element.getAttribute("data-testid") ?? "";
+                    const id = testId.startsWith("rf__edge-") ? testId.slice("rf__edge-".length) : element.getAttribute("data-id");
+                    return id === expectedEdgeId;
+                  });
+                  return Boolean(edge?.classList.contains("cgEdgeHover"));
+                }, edge.id, { timeout: 350 });
+                hitProbe = { edgeId: edge.id, point, hitEdgeId: edge.id, resolvedBy: "pane-pointer-hover" };
+                break;
+              } catch { /* Try another visible point when routes overlap or are occluded. */ }
+            }
+            if (hitProbe) break;
           }
         }
         if (!hitProbe || (renderer === "reactflow" && hitProbe.hitEdgeId !== hitProbe.edgeId)) throw new Error(`${renderer} hit-test did not resolve a selected path edge`);

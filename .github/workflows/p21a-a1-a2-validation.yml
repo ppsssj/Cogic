@@ -1,12 +1,6 @@
 name: P21-A.1 and A.2 Targeted Validation
 
 on:
-  push:
-    branches:
-      - feat/p21a-system-stability
-    paths:
-      - .github/workflows/p21a-a1-a2-validation.yml
-      - e2e/webgl-compare/run.mjs
   workflow_dispatch:
     inputs:
       commit:
