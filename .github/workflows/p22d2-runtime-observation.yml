@@ -7,6 +7,7 @@ on:
     paths:
       - .github/workflows/p22d2-runtime-observation.yml
       - src/test/runtimeObservationLifecycle.test.ts
+      - e2e/p22-runtime-observation/fixture.cjs
   workflow_dispatch:
     inputs:
       commit:

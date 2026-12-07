@@ -6,12 +6,12 @@ import { RuntimeDebugBridge } from "../panel/runtimeDebug";
 import { RuntimeObservationLifecycle } from "../runtime/runtimeObservationLifecycle";
 
 const fixtureLine = {
-  entry: 21,
-  begin: 0,
-  middle: 5,
-  finish: 9,
-  beginWithoutEnd: 13,
-  middleWithoutEnd: 17,
+  entry: 0,
+  begin: 1,
+  middle: 6,
+  finish: 10,
+  beginWithoutEnd: 14,
+  middleWithoutEnd: 18,
 };
 
 function symbol(id: string, file: string, start: number, end: number): GraphNode {
@@ -26,11 +26,11 @@ function symbol(id: string, file: string, start: number, end: number): GraphNode
 
 function fixtureGraph(file: string): GraphPayload {
   const nodes = [
-    symbol("begin", file, 0, 3),
-    symbol("middle", file, 5, 7),
-    symbol("finish", file, 9, 11),
-    symbol("beginWithoutEnd", file, 13, 15),
-    symbol("middleWithoutEnd", file, 17, 19),
+    symbol("begin", file, fixtureLine.begin, fixtureLine.begin + 3),
+    symbol("middle", file, fixtureLine.middle, fixtureLine.middle + 2),
+    symbol("finish", file, fixtureLine.finish, fixtureLine.finish + 2),
+    symbol("beginWithoutEnd", file, fixtureLine.beginWithoutEnd, fixtureLine.beginWithoutEnd + 2),
+    symbol("middleWithoutEnd", file, fixtureLine.middleWithoutEnd, fixtureLine.middleWithoutEnd + 2),
   ];
   return {
     nodes,

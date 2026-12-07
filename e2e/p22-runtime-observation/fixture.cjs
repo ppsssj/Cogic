@@ -1,3 +1,5 @@
+const entryMarker = 1;
+
 function begin() {
   const value = middle(1);
   return value;
