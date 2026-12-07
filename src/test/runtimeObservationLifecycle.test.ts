@@ -44,25 +44,40 @@ function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitFor(predicate: () => boolean, label: string, timeoutMs = 10_000) {
+async function waitFor(predicate: () => boolean | Promise<boolean>, label: string, timeoutMs = 10_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (predicate()) {return;}
+    if (await predicate()) {return;}
     await delay(40);
   }
   assert.fail(`Timed out waiting for ${label}`);
 }
 
-async function waitForActiveFrame(sessionId: string) {
-  await waitFor(() => {
-    const item = vscode.debug.activeStackItem as vscode.DebugStackFrame | undefined;
-    return item?.session.id === sessionId && typeof item.frameId === "number";
-  }, `paused frame for ${sessionId}`);
+async function waitForPausedThread(session: vscode.DebugSession) {
+  let resolvedThreadId: number | undefined;
+  await waitFor(async () => {
+    try {
+      const response = await session.customRequest("threads");
+      const threads = Array.isArray(response?.threads) ? response.threads : [];
+      for (const thread of threads) {
+        if (typeof thread.id !== "number") {continue;}
+        const stack = await session.customRequest("stackTrace", { threadId: thread.id, startFrame: 0, levels: 1 });
+        if (Array.isArray(stack?.stackFrames) && stack.stackFrames.length > 0) {
+          resolvedThreadId = thread.id;
+          return true;
+        }
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }, `DAP paused stack for ${session.id}`);
+  assert.notStrictEqual(resolvedThreadId, undefined);
+  return resolvedThreadId!;
 }
 
-async function continueOwnThread(session: vscode.DebugSession) {
-  const item = vscode.debug.activeStackItem as vscode.DebugStackFrame | undefined;
-  await session.customRequest("continue", { threadId: item?.threadId ?? 1 });
+async function continueOwnThread(session: vscode.DebugSession, threadId: number) {
+  await session.customRequest("continue", { threadId });
 }
 
 function currentDebugSessionId() {
@@ -96,13 +111,13 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       assert.strictEqual(started, true, "VS Code must start the isolated Node debug fixture");
       const session = vscode.debug.activeDebugSession;
       assert.ok(session);
-      await waitForActiveFrame(session.id);
-      return session;
+      const threadId = await waitForPausedThread(session);
+      return { session, threadId };
     };
 
     // First run: a user-owned breakpoint at middle is reused, never removed by Cogic.
     vscode.debug.addBreakpoints([userBreakpoint]);
-    const session = await launch(["end-first"]);
+    const { session, threadId } = await launch(["end-first"]);
     const bridge = new RuntimeDebugBridge(() => undefined);
     const lifecycle = new RuntimeObservationLifecycle(bridge);
     try {
@@ -116,16 +131,16 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       assert.strictEqual(state.status, "Waiting for Start");
       assert.strictEqual(state.start?.breakpointOwned, true);
       assert.strictEqual(state.end?.breakpointOwned, true);
-      await continueOwnThread(session);
+      await continueOwnThread(session, threadId);
       await waitFor(() => lifecycle.getState().endBeforeStartCount === 1, "End hit before Start is ignored");
       assert.strictEqual(lifecycle.getState().status, "Waiting for Start");
-      await continueOwnThread(session);
+      await continueOwnThread(session, threadId);
       await waitFor(() => lifecycle.getState().status === "Observing", "Start breakpoint observation");
       assert.strictEqual(lifecycle.getState().start?.breakpoint, "verified");
-      await continueOwnThread(session);
+      await continueOwnThread(session, threadId);
       await waitFor(() => lifecycle.getState().snapshots.length >= 2, "intermediate user breakpoint snapshot");
       assert.strictEqual(lifecycle.getState().status, "Observing");
-      await continueOwnThread(session);
+      await continueOwnThread(session, threadId);
       await waitFor(() => lifecycle.getState().status === "Completed", "End breakpoint completion");
       const completed = lifecycle.getState();
       assert.strictEqual(completed.endBeforeStartCount, 1);
@@ -145,7 +160,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     }
 
     // Second run: End is never reached and session termination is Incomplete, not Completed.
-    const noEndSession = await launch(["no-end"]);
+    const { session: noEndSession, threadId: noEndThreadId } = await launch(["no-end"]);
     const noEndBridge = new RuntimeDebugBridge(() => undefined);
     const noEndLifecycle = new RuntimeObservationLifecycle(noEndBridge);
     try {
@@ -157,9 +172,9 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         endNodeId: "finish",
       });
       assert.strictEqual(state.status, "Waiting for Start");
-      await continueOwnThread(noEndSession);
+      await continueOwnThread(noEndSession, noEndThreadId);
       await waitFor(() => noEndLifecycle.getState().status === "Observing", "Start in no-End fixture path");
-      await continueOwnThread(noEndSession);
+      await continueOwnThread(noEndSession, noEndThreadId);
       await waitFor(() => noEndLifecycle.getState().status === "Incomplete", "session termination before End");
       assert.notStrictEqual(noEndLifecycle.getState().status, "Completed");
       assert.strictEqual(noEndLifecycle.getState().end?.breakpoint, "unverified");
@@ -170,7 +185,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     }
 
     // Third run: Start=End completes at its first verified hit and never auto-resumes.
-    const sameEndpointSession = await launch();
+    const { session: sameEndpointSession, threadId: sameEndpointThreadId } = await launch();
     const sameEndpointBridge = new RuntimeDebugBridge(() => undefined);
     const sameEndpointLifecycle = new RuntimeObservationLifecycle(sameEndpointBridge);
     try {
@@ -182,7 +197,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         endNodeId: "begin",
       });
       assert.strictEqual(state.status, "Waiting for Start");
-      await continueOwnThread(sameEndpointSession);
+      await continueOwnThread(sameEndpointSession, sameEndpointThreadId);
       await waitFor(() => sameEndpointLifecycle.getState().status === "Completed", "Start=End completion");
       assert.strictEqual(sameEndpointLifecycle.getState().snapshots.length, 1);
       assert.strictEqual(currentDebugSessionId(), sameEndpointSession.id, "completion must leave the user's paused session alive");
@@ -193,7 +208,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
     }
 
     // Fourth run: explicit cancellation removes only Cogic breakpoints and leaves the session paused/alive.
-    const cancelSession = await launch();
+    const { session: cancelSession } = await launch();
     const cancelBridge = new RuntimeDebugBridge(() => undefined);
     const cancelLifecycle = new RuntimeObservationLifecycle(cancelBridge);
     try {
