@@ -3,9 +3,12 @@ import * as vscode from "vscode";
 import type {
   RuntimeDebugFrame,
   RuntimeDebugPayload,
+  RuntimeDebugStackFrame,
+  RuntimeDebugStackSnapshot,
   RuntimeDebugVariablePreview,
 } from "../shared/protocol";
 import { pushPanelDebugEvent } from "./debugLog";
+import { RuntimeSyncGuard } from "../runtime/runtimeObservation";
 
 type DapSource = {
   name?: string;
@@ -20,6 +23,7 @@ type DapStackFrame = {
   column?: number;
   endLine?: number;
   endColumn?: number;
+  presentationHint?: string;
 };
 
 type DapScope = {
@@ -143,10 +147,16 @@ function toFrame(frame: DapStackFrame | undefined): RuntimeDebugFrame | null {
   };
 }
 
+function toStackFrame(frame: DapStackFrame, stackIndex: number): RuntimeDebugStackFrame | null {
+  const normalized = toFrame(frame);
+  return normalized ? { ...normalized, stackIndex, presentationHint: frame.presentationHint } : null;
+}
+
 export class RuntimeDebugBridge implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [];
   private readonly stoppedThreadIdBySession = new Map<string, number>();
   private readonly syncTimerBySession = new Map<string, NodeJS.Timeout>();
+  private readonly syncGuard = new RuntimeSyncGuard();
   private lastPayload: RuntimeDebugPayload = {
     state: "inactive",
     updatedAt: new Date().toISOString(),
@@ -174,6 +184,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
           debugType: session.type,
         });
         this.stoppedThreadIdBySession.delete(session.id);
+        this.syncGuard.invalidateSession(session.id);
         this.clearSyncTimer(session.id);
         if (this.lastPayload.session?.id === session.id) {
           const active = vscode.debug.activeDebugSession;
@@ -191,6 +202,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
           sessionName: session?.name ?? null,
           debugType: session?.type ?? null,
         });
+        this.syncGuard.invalidateAll();
         if (!session) {
           this.emitInactive("no-active-session");
           return;
@@ -209,6 +221,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
         if (!item) {
           const active = vscode.debug.activeDebugSession;
           if (active) {
+            this.syncGuard.invalidateSession(active.id);
             this.emitRunning(active, "stack-cleared");
           } else {
             this.emitInactive("no-active-stack-item");
@@ -219,6 +232,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
           this.scheduleSync(item.session, "active-stack-item");
           return;
         }
+        this.syncGuard.invalidateSession(item.session.id);
         this.emitRunning(item.session, "active-thread");
       }),
       vscode.debug.registerDebugAdapterTrackerFactory("*", {
@@ -248,11 +262,13 @@ export class RuntimeDebugBridge implements vscode.Disposable {
 
             if (message.event === "continued") {
               this.stoppedThreadIdBySession.delete(session.id);
+              this.syncGuard.invalidateSession(session.id);
               this.emitRunning(session, "continued");
               return;
             }
 
             if (message.event === "terminated" || message.event === "exited") {
+              this.syncGuard.invalidateSession(session.id);
               if (this.lastPayload.session?.id === session.id) {
                 this.emitInactive(message.event);
               }
@@ -274,6 +290,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
   }
 
   dispose() {
+    this.syncGuard.invalidateAll();
     for (const timer of this.syncTimerBySession.values()) {
       clearTimeout(timer);
     }
@@ -325,9 +342,10 @@ export class RuntimeDebugBridge implements vscode.Disposable {
     reason?: string,
   ) {
     this.clearSyncTimer(session.id);
+    const token = this.syncGuard.begin(session.id);
     const timer = setTimeout(() => {
       this.syncTimerBySession.delete(session.id);
-      void this.syncPausedState(session, origin, reason);
+      void this.syncPausedState(session, token, origin, reason);
     }, 30);
     this.syncTimerBySession.set(session.id, timer);
   }
@@ -342,6 +360,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
 
   private async syncPausedState(
     session: vscode.DebugSession,
+    token: ReturnType<RuntimeSyncGuard["begin"]>,
     origin: string,
     reason?: string,
   ) {
@@ -357,6 +376,9 @@ export class RuntimeDebugBridge implements vscode.Disposable {
         activeThreadId ?? this.stoppedThreadIdBySession.get(session.id);
 
       if (threadId === undefined) {
+        if (!this.isCurrentSync(token)) {
+          return;
+        }
         this.emitRunning(session, reason ?? origin);
         return;
       }
@@ -377,6 +399,28 @@ export class RuntimeDebugBridge implements vscode.Disposable {
       const stackFrames = Array.isArray(stack?.stackFrames)
         ? (stack.stackFrames as DapStackFrame[])
         : [];
+      if (!this.isCurrentSync(token)) {
+        return;
+      }
+
+      const observedAt = new Date().toISOString();
+      const snapshotFrames = stackFrames
+        .map((frame, stackIndex) => toStackFrame(frame, stackIndex))
+        .filter((frame): frame is RuntimeDebugStackFrame => frame !== null);
+      const totalFrames = typeof stack?.totalFrames === "number" && Number.isFinite(stack.totalFrames)
+        ? stack.totalFrames
+        : undefined;
+      const stackSnapshot: RuntimeDebugStackSnapshot = {
+        sessionId: session.id,
+        threadId,
+        observedAt,
+        frames: snapshotFrames,
+        totalFrames,
+        requestedFrameLimit: 20,
+        truncated: totalFrames !== undefined
+          ? totalFrames > stackFrames.length
+          : stackFrames.length >= 20 ? null : false,
+      };
 
       const targetFrame =
         (activeFrameId !== undefined
@@ -387,6 +431,9 @@ export class RuntimeDebugBridge implements vscode.Disposable {
       const variables = runtimeFrame
         ? await this.loadVariables(session, runtimeFrame.id)
         : [];
+      if (!this.isCurrentSync(token)) {
+        return;
+      }
 
       this.emit({
         state: "paused",
@@ -394,6 +441,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
         reason: reason ?? "paused",
         threadId,
         frame: runtimeFrame,
+        stack: stackSnapshot,
         variables,
         updatedAt: new Date().toISOString(),
       });
@@ -407,6 +455,9 @@ export class RuntimeDebugBridge implements vscode.Disposable {
         variableCount: variables.length,
       });
     } catch (error) {
+      if (!this.isCurrentSync(token)) {
+        return;
+      }
       pushPanelDebugEvent("runtimeDebug.sync.failed", {
         sessionId: session.id,
         origin,
@@ -423,6 +474,10 @@ export class RuntimeDebugBridge implements vscode.Disposable {
         updatedAt: new Date().toISOString(),
       });
     }
+  }
+
+  private isCurrentSync(token: ReturnType<RuntimeSyncGuard["begin"]>) {
+    return this.syncGuard.isCurrent(token, vscode.debug.activeDebugSession?.id);
   }
 
   private async loadVariables(

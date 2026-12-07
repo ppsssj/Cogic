@@ -230,12 +230,31 @@ export type RuntimeDebugFrame = {
   endColumn?: number;
 };
 
+/** One frame returned by a bounded DAP stackTrace request. `presentationHint` is retained so virtual/label frames are not treated as ordinary calls. */
+export type RuntimeDebugStackFrame = RuntimeDebugFrame & {
+  stackIndex: number;
+  presentationHint?: string;
+};
+
+/** A point-in-time DAP stack snapshot; it is not an execution history or complete call trace. */
+export type RuntimeDebugStackSnapshot = {
+  sessionId: string;
+  threadId: number;
+  observedAt: string;
+  frames: RuntimeDebugStackFrame[];
+  totalFrames?: number;
+  requestedFrameLimit: number;
+  /** null means the adapter omitted totalFrames and the request reached its cap. */
+  truncated: boolean | null;
+};
+
 export type RuntimeDebugPayload = {
   state: "inactive" | "running" | "paused";
   session?: RuntimeDebugSessionInfo;
   reason?: string;
   threadId?: number;
   frame?: RuntimeDebugFrame | null;
+  stack?: RuntimeDebugStackSnapshot;
   variables?: RuntimeDebugVariablePreview[];
   updatedAt: string;
 };
