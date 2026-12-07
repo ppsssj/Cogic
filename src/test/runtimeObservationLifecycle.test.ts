@@ -143,7 +143,25 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       const sameEndpointBridge = new RuntimeDebugBridge(() => undefined);
       const sameEndpointLifecycle = new RuntimeObservationLifecycle(sameEndpointBridge);
       const receivedSnapshots: unknown[] = [];
+      const dapEvents: unknown[] = [];
       const snapshotSubscription = sameEndpointBridge.onStackSnapshot((snapshot) => receivedSnapshots.push(snapshot));
+      const trackerRegistration = vscode.debug.registerDebugAdapterTrackerFactory("*", {
+        createDebugAdapterTracker: (debugSession) => ({
+          onWillReceiveMessage: (message: any) => {
+            if (message?.type === "request" && message.command === "setBreakpoints") {
+              dapEvents.push({ direction: "request", sessionId: debugSession.id, command: message.command, source: message.arguments?.source, breakpoints: message.arguments?.breakpoints });
+            }
+          },
+          onDidSendMessage: (message: any) => {
+            if (message?.type === "event" && ["stopped", "continued", "exited", "terminated", "breakpoint"].includes(message.event)) {
+              dapEvents.push({ direction: "event", sessionId: debugSession.id, event: message.event, body: message.body });
+            }
+            if (message?.type === "response" && message.command === "setBreakpoints") {
+              dapEvents.push({ direction: "response", sessionId: debugSession.id, command: message.command, body: message.body, success: message.success });
+            }
+          },
+        }),
+      });
       let sameEndpointSession: vscode.DebugSession | undefined;
       try {
         const launched = await launch();
@@ -159,7 +177,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         await continueOwnThread(sameEndpointSession, launched.threadId);
         await waitFor(
           () => sameEndpointLifecycle.getState().status === "Completed",
-          () => `Start=End completion; state=${JSON.stringify(sameEndpointLifecycle.getState())}; snapshots=${JSON.stringify(receivedSnapshots)}; payload=${JSON.stringify(sameEndpointBridge.getLastPayload())}; breakpoints=${JSON.stringify(vscode.debug.breakpoints.map((item) => ({ id: item.id, line: item instanceof vscode.SourceBreakpoint ? item.location.range.start.line : undefined, file: item instanceof vscode.SourceBreakpoint ? item.location.uri.fsPath : undefined })))}; activeSession=${vscode.debug.activeDebugSession?.id}; targetSession=${sameEndpointSession?.id}`,
+          () => `Start=End completion; state=${JSON.stringify(sameEndpointLifecycle.getState())}; snapshots=${JSON.stringify(receivedSnapshots)}; dap=${JSON.stringify(dapEvents)}; payload=${JSON.stringify(sameEndpointBridge.getLastPayload())}; breakpoints=${JSON.stringify(vscode.debug.breakpoints.map((item) => ({ id: item.id, line: item instanceof vscode.SourceBreakpoint ? item.location.range.start.line : undefined, file: item instanceof vscode.SourceBreakpoint ? item.location.uri.fsPath : undefined })))}; activeSession=${vscode.debug.activeDebugSession?.id}; targetSession=${sameEndpointSession?.id}`,
         );
         assert.strictEqual(sameEndpointLifecycle.getState().snapshots.length, 1);
         assert.strictEqual(sameEndpointLifecycle.getState().start?.breakpoint, "verified");
@@ -167,6 +185,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         assert.strictEqual(currentDebugSessionId(), sameEndpointSession.id);
       } finally {
         snapshotSubscription.dispose();
+        trackerRegistration.dispose();
         sameEndpointLifecycle.dispose();
         sameEndpointBridge.dispose();
         if (sameEndpointSession && currentDebugSessionId() === sameEndpointSession.id) {await vscode.debug.stopDebugging(sameEndpointSession);}
