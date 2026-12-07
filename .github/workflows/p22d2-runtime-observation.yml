@@ -8,6 +8,7 @@ on:
       - .github/workflows/p22d2-runtime-observation.yml
       - src/test/runtimeObservationLifecycle.test.ts
       - e2e/p22-runtime-observation/fixture.cjs
+      - src/runtime/runtimeObservationLifecycle.ts
   workflow_dispatch:
     inputs:
       commit:
