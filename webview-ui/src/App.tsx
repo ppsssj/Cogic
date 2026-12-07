@@ -673,6 +673,7 @@ export default function App() {
     useState<InspectorFocusRequest | null>(null);
   const [runtimeDebug, setRuntimeDebug] = useState<RuntimeDebugState | null>(null);
   const [followExecution, setFollowExecution] = useState(false);
+  const [runtimeReturnToken, setRuntimeReturnToken] = useState(0);
 
   const [rootTarget, setRootTarget] = useState<GraphRootTarget>(null);
 
@@ -1453,9 +1454,9 @@ export default function App() {
     }
     return {
       nodeId: runtimeActiveNodeId,
-      token: hashString(runtimeFocusKey),
+      token: hashString(`${runtimeFocusKey}|return:${runtimeReturnToken}`),
     };
-  }, [followExecution, runtimeActiveNodeId, runtimeFocusKey]);
+  }, [followExecution, runtimeActiveNodeId, runtimeFocusKey, runtimeReturnToken]);
 
   const selectedNode: GraphNode | null = useMemo(() => {
     return findNodeById(graph, selectedNodeId);
@@ -2734,7 +2735,7 @@ export default function App() {
     onRuntimeCancel={() => vscode.postMessage({ type: "cancelRuntimeObservation", payload: { reason: "user-cancelled" } })}
     followExecution={followExecution}
     onToggleFollowExecution={() => setFollowExecution((value) => !value)}
-    onReturnToExecution={() => setFollowExecution(true)}
+    onReturnToExecution={() => { setFollowExecution(true); setRuntimeReturnToken((value) => value + 1); }}
     graph={graph}
     selectedNode={selectedNode}
     startId={graphDebuggerStartId}
