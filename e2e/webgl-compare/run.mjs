@@ -5174,7 +5174,11 @@ async function verifyGraphDebugger(depthChange) {
         }, node.id);
       };
       const clickGraphNode = async (node) => {
-        const rect = await positionOf(node);
+        // Opening the Inspector changes the canvas viewport. Always resolve the node and
+        // its screen rectangle after that layout change instead of reusing the old snapshot.
+        const current = (await nodes()).find((candidate) => candidate.id === node.id);
+        if (!current) throw new Error(`node ${node.id} is no longer in the rendered graph`);
+        const rect = await positionOf(current);
         if (!rect) throw new Error(`no screen bounds for ${node.id}`);
         const offset = activeRenderer === "webgl" ? await frameOffset() : { dx: 0, dy: 0 };
         await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 30 });
