@@ -143,6 +143,14 @@ export function buildRuntimeObservation(
 
 export type RuntimeSyncToken = { sessionId: string; revision: number; epoch: number };
 
+export function selectRuntimeSyncThread(origin: string, active: number | undefined, stopped: number | undefined) {
+  return origin === "dap.stopped" ? stopped ?? active : active ?? stopped;
+}
+
+export function stopEventForThread<T>(threadId: number, stoppedThreadId: number | undefined, event: T | undefined): T | undefined {
+  return stoppedThreadId !== undefined && threadId === stoppedThreadId ? event : undefined;
+}
+
 /** Small monotonic guard for asynchronous DAP responses. */
 export class RuntimeSyncGuard {
   private epoch = 0;

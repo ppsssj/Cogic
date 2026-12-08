@@ -1,6 +1,6 @@
 import * as assert from "assert";
 import type { GraphEdge, GraphNode, GraphPayload, RuntimeDebugStackFrame, RuntimeDebugStackSnapshot } from "../shared/protocol";
-import { buildRuntimeObservation, mapRuntimeFrame, normalizeRuntimeSourcePath, RuntimeSyncGuard } from "../runtime/runtimeObservation";
+import { buildRuntimeObservation, mapRuntimeFrame, normalizeRuntimeSourcePath, RuntimeSyncGuard, selectRuntimeSyncThread, stopEventForThread } from "../runtime/runtimeObservation";
 import { resolveRuntimeSourceLocation } from "../runtime/runtimeSourceLocation";
 import { isReusableObservationBreakpoint, isRuntimeEndpointCandidate } from "../runtime/runtimeObservationPolicy";
 
@@ -124,6 +124,14 @@ suite("Runtime observation foundation", () => {
     assert.strictEqual(guard.isCurrent(oldRequest, "b"), false);
     assert.strictEqual(guard.isCurrent(latestRequest, "b"), true);
     assert.strictEqual(guard.isCurrent(latestRequest, "other"), false);
+  });
+  test("keeps stop metadata attached to the stopped thread", () => {
+    const event = { stopEventId: 7 };
+    assert.strictEqual(selectRuntimeSyncThread("dap.stopped", 1, 2), 2);
+    assert.strictEqual(selectRuntimeSyncThread("active-stack-item", 1, 2), 1);
+    assert.strictEqual(stopEventForThread(1, 2, event), undefined);
+    assert.strictEqual(stopEventForThread(2, 2, event), event);
+    assert.strictEqual(stopEventForThread(1, undefined, event), undefined);
   });
 
   test("resolves executable positions inside the current TS/JS declaration range", () => {

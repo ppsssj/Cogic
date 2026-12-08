@@ -314,9 +314,9 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
   private onStackSnapshot(snapshot: RuntimeDebugStackSnapshot) {
     if (!this.isActive() || snapshot.sessionId !== this.targetSessionId || !this.graph) {return;}
     if (snapshot.stopEventId === undefined || snapshot.stopEventId === this.lastStopEventId) {return;}
-    this.lastStopEventId = snapshot.stopEventId;
     const state = this.state;
     if (state.status === "Observing" && snapshot.threadId !== state.threadId) {return;}
+    this.lastStopEventId = snapshot.stopEventId;
     const observation = buildRuntimeObservation(snapshot, this.graph);
     const isBreakpointStop = snapshot.stopReason === "breakpoint";
 

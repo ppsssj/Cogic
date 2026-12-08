@@ -8,7 +8,7 @@ import type {
   RuntimeDebugVariablePreview,
 } from "../shared/protocol";
 import { pushPanelDebugEvent } from "./debugLog";
-import { RuntimeSyncGuard } from "../runtime/runtimeObservation";
+import { RuntimeSyncGuard, selectRuntimeSyncThread, stopEventForThread } from "../runtime/runtimeObservation";
 
 type DapSource = {
   name?: string;
@@ -254,7 +254,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
                   : undefined;
               if (threadId !== undefined) {
                 this.stoppedThreadIdBySession.set(session.id, threadId);
-              }
+              } else { this.stoppedThreadIdBySession.delete(session.id); }
               this.stoppedInfoBySession.set(session.id, {
                 reason: typeof message.body?.reason === "string" ? message.body.reason : undefined,
                 hitBreakpointIds: Array.isArray(message.body?.hitBreakpointIds)
@@ -393,8 +393,8 @@ export class RuntimeDebugBridge implements vscode.Disposable {
         activeItem?.session.id === session.id && isDebugStackFrame(activeItem)
           ? activeItem.frameId
           : undefined;
-      const threadId =
-        activeThreadId ?? this.stoppedThreadIdBySession.get(session.id);
+      const stoppedThreadId = this.stoppedThreadIdBySession.get(session.id);
+      const threadId = selectRuntimeSyncThread(origin, activeThreadId, stoppedThreadId);
 
       if (threadId === undefined) {
         if (!this.isCurrentSync(token)) {
@@ -431,6 +431,7 @@ export class RuntimeDebugBridge implements vscode.Disposable {
       const totalFrames = typeof stack?.totalFrames === "number" && Number.isFinite(stack.totalFrames)
         ? stack.totalFrames
         : undefined;
+      const stopInfo = stopEventForThread(threadId, stoppedThreadId, this.stoppedInfoBySession.get(session.id));
       const stackSnapshot: RuntimeDebugStackSnapshot = {
         sessionId: session.id,
         threadId,
@@ -438,9 +439,9 @@ export class RuntimeDebugBridge implements vscode.Disposable {
         frames: snapshotFrames,
         totalFrames,
         requestedFrameLimit: 20,
-        stopReason: this.stoppedInfoBySession.get(session.id)?.reason,
-        hitBreakpointIds: this.stoppedInfoBySession.get(session.id)?.hitBreakpointIds,
-        stopEventId: this.stoppedInfoBySession.get(session.id)?.stopEventId,
+        stopReason: stopInfo?.reason,
+        hitBreakpointIds: stopInfo?.hitBreakpointIds,
+        stopEventId: stopInfo?.stopEventId,
         truncated: totalFrames !== undefined
           ? totalFrames > stackFrames.length
           : stackFrames.length >= 20 ? null : false,
