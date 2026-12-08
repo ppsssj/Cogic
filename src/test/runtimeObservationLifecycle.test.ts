@@ -224,6 +224,24 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       const launched = await launch(["end-first"]);
       session = launched.session;
       const { threadId } = launched;
+      const location = new vscode.Location(vscode.Uri.file(fixture), new vscode.Position(fixtureLine.begin + 1, 2));
+      const conflicting = [
+        new vscode.SourceBreakpoint(location, false),
+        new vscode.SourceBreakpoint(location, true, "false"),
+        new vscode.SourceBreakpoint(location, true, undefined, "2"),
+        new vscode.SourceBreakpoint(location, true, undefined, undefined, "log"),
+      ];
+      for (const breakpoint of conflicting) {
+        vscode.debug.addBreakpoints([breakpoint]);
+        try {
+          const rejected = await lifecycle.start({ graph, graphRevision: "fixture-v1", graphDepth: 2, startNodeId: "begin", endNodeId: "finish", requestId: "conflict" });
+          assert.strictEqual(rejected.status, "Error");
+          assert.match(rejected.reason ?? "", /conflicting-user-breakpoint/);
+          assert.strictEqual(rejected.requestId, "conflict");
+          assert.strictEqual(rejected.sessionId, session.id);
+          assert.ok(vscode.debug.breakpoints.includes(breakpoint), "the user's conflicting breakpoint remains installed");
+        } finally { vscode.debug.removeBreakpoints([breakpoint]); }
+      }
       const state = await lifecycle.start({
         graph,
         graphRevision: "fixture-v1",

@@ -1575,7 +1575,7 @@ export default function App() {
   const observationForSession = observationForRequest(runtimeObservation, runtimeObservationRequestRef.current, activeSessionId);
   const scopedObservation = compatibleObservation(observationForSession, graphRevision, graphDepth, graphDebuggerStartId, graphDebuggerEndId);
   const projection = useMemo(() => graph && scopedObservation && graphDebuggerAnalysisMode !== "static"
-    ? projectObservation(graph, graphDebuggerAnalysis?.edges ?? [], scopedObservation) : null, [graph, scopedObservation, graphDebuggerAnalysis, graphDebuggerAnalysisMode]);
+    ? projectObservation(graph, graphDebuggerAnalysisMode === "compare" ? graphDebuggerAnalysis?.edges ?? [] : graph.edges, scopedObservation) : null, [graph, scopedObservation, graphDebuggerAnalysis, graphDebuggerAnalysisMode]);
   useEffect(() => () => {
     runtimeObservationRequestRef.current = null;
     vscode.postMessage({ type: "cancelRuntimeObservation", payload: { reason: "observation-scope-changed" } });
