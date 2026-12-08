@@ -1,5 +1,8 @@
 ﻿name: P22 DAP Canvas
 on:
+  push:
+    branches: [feat/p22-unified-graph-debugger]
+    paths: [.github/workflows/p22-dap-canvas.yml, e2e/webgl-compare/run.mjs]
   workflow_dispatch:
     inputs:
       commit:
@@ -18,7 +21,7 @@ jobs:
           persist-credentials: false
       - name: Check revision
         env:
-          EXPECTED: ${{ inputs.commit }}
+          EXPECTED: ${{ inputs.commit || github.sha }}
         run: test "$EXPECTED" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
