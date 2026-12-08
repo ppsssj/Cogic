@@ -77,8 +77,8 @@ try {
   await button("Runtime").click();
   await emit({ type: "runtimeDebug", payload: { state: "paused", session: { id: "s", name: "fixture" }, frame: { name: "middle" }, variables: [{ name: "counter", value: "2", scope: "Local" }] } });
   await page.locator(".runtimeVarCardName").filter({ hasText: "counter" }).waitFor();
-  await emit({ type: "runtimeObservation", payload: { status: "Error", sessionId: "s", reason: "fixture-observation" } });
-  await page.getByText(/fixture-observation/).waitFor();
+  await emit({ type: "runtimeObservation", payload: { status: "Error", requestId: "old-request", sessionId: "s", reason: "fixture-observation" } });
+  assert.equal(await page.getByText(/fixture-observation/).count(), 0, "an unsolicited observation error must not appear");
   await button("Compare").click();
   assert.equal(await page.locator(".panel--runtime").count(), 0);
   await button("Runtime").click();

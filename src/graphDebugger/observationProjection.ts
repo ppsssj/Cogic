@@ -8,7 +8,7 @@ export type RuntimeObservationView = {
 };
 
 export function observationForRequest(state: RuntimeObservationView | null, requestId: string | null, sessionId: string | undefined) {
-  if (!state || !requestId || state.requestId !== requestId) return null;
+  if (!state || !requestId || state.requestId !== requestId) { return null; }
   return state.sessionId === sessionId ? state : null;
 }
 
