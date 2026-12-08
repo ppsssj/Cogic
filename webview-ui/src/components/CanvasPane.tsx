@@ -3582,6 +3582,16 @@ export const CanvasPane = memo(function CanvasPane({
       return { ...node, data: next };
     });
   }, [displayNodes, graphDebuggerMode, graphDebuggerVisual, graphDebuggerPickingEndpoint, graphDebuggerPickHoverId, graphDebuggerPickableNodeIds, resolveVisibleNodeId]);
+  // React Flow rebuilds controlled node internals on decoration updates. Preserve the
+  // last measured box: unchanged DOM sizes do not trigger a new ResizeObserver event.
+  const compatibilityNodes = useMemo(() => {
+    if (activeWebgl || !graphDebuggerMode || !rfRef.current) return graphDebuggerDisplayNodes;
+    const measured = new Map(rfRef.current.getNodes().map(node => [node.id, node]));
+    return graphDebuggerDisplayNodes.map(node => {
+      const box = measured.get(node.id);
+      return box?.width && box.height ? { ...node, width: box.width, height: box.height } : node;
+    });
+  }, [activeWebgl, graphDebuggerMode, graphDebuggerDisplayNodes]);
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -4138,8 +4148,11 @@ export const CanvasPane = memo(function CanvasPane({
           }
         }
         const targetDrawnIds = new Set(targetEdges.map((edge) => edge.id)), worldPoints: Array<{ x: number; y: number }> = [];
-        if (activeWebgl) for (const edge of window.__cogicWebglDebug?.geometry()?.edges ?? []) if (targetDrawnIds.has(edge.id)) for (const point of edge.points) worldPoints.push(world(point));
-        else for (const path of canvas.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction")) {
+        if (activeWebgl) {
+          for (const edge of window.__cogicWebglDebug?.geometry()?.edges ?? []) {
+            if (targetDrawnIds.has(edge.id)) for (const point of edge.points) worldPoints.push(world(point));
+          }
+        } else for (const path of canvas.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction")) {
           const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, ""), matrix = path.getScreenCTM();
           if (!id || !targetDrawnIds.has(id) || !matrix) continue;
           try { const length = path.getTotalLength(); for (let i = 0; i <= 24; i++) worldPoints.push(world(path.getPointAtLength(length * i / 24).matrixTransform(matrix))); } catch { /* Edge route is being replaced. */ }
@@ -5686,7 +5699,7 @@ export const CanvasPane = memo(function CanvasPane({
               // P17-G.1c: React Flow is the compatibility renderer: the WebGL graph design (webgl.css .cgDesign), its
               // symbol icons and captions; no transition engine, Edge Focus rendering or View UI here.
               className="cgDesign cgCompat"
-              nodes={graphDebuggerDisplayNodes}
+              nodes={compatibilityNodes}
               edges={renderedEdges}
               nodeTypes={nodeTypes}
               onEdgeClick={(_, edge) => { if (graphDebuggerVisual?.observation?.overlay.some(e => e.id === edge.id)) selectEdge(edge.id); }}

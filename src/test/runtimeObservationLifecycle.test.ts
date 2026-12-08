@@ -354,10 +354,10 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         assert.strictEqual(cancelLifecycle.getState().status, "Cancelled");
         assert.strictEqual(currentDebugSessionId(), cancelSession.id, "cancellation must not terminate the user's debug session");
         assert.ok(vscode.debug.activeStackItem, "cancellation must not resume the paused debug session");
-        assert.ok(!vscode.debug.breakpoints.some((breakpoint) => breakpoint instanceof vscode.SourceBreakpoint &&
-          breakpoint.location.uri.fsPath === fixture &&
-          (breakpoint.location.range.start.line === fixtureLine.begin + 1 || breakpoint.location.range.start.line === fixtureLine.finish + 1)));
-        assert.deepStrictEqual(vscode.debug.breakpoints.map(bp => bp.id).sort(), baselineIds);
+        await waitFor(
+          () => JSON.stringify(vscode.debug.breakpoints.map(bp => bp.id).sort()) === JSON.stringify(baselineIds),
+          () => `breakpoint cleanup after cycle ${cycle + 1}; baseline=${JSON.stringify(baselineIds)} current=${JSON.stringify(vscode.debug.breakpoints.map(bp => bp.id))}`,
+        );
       }
     } finally {
       cancelLifecycle.dispose();

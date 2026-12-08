@@ -4958,7 +4958,12 @@ async function verifyGraphDebugger(depthChange) {
         result.graphDebugger.edgeObservation = { renderer: activeRenderer, pathEdges, dimEdges, hitProbe };
       }
       await select(start.id);
-      await clearGraphSelection(activeRenderer);
+      if (activeRenderer === "reactflow") {
+        await clearGraphSelection(activeRenderer);
+      } else {
+        const point = await panStart();
+        await page.mouse.click(point.x, point.y);
+      }
       await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId == null, { timeout: 8_000 });
       await settle();
       const fileView = frame.locator('.viewOption[data-view="file"]');
