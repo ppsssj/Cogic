@@ -74,6 +74,15 @@ if (process.env.P21A_EXTENDED === "1") {
   result.p21aFixture = { isolatedCopy: isolatedRoot, aggregateMemberScenario: "index.ts -> join.ts has path callers (left/right) plus unrelatedCaller", sourceSha256: require("node:crypto").createHash("sha256").update(indexSource).digest("hex") };
 }
 
+if (MODE === "dapCanvas") {
+  const isolated = path.join(OUT, "dap-fixture");
+  fs.mkdirSync(path.join(isolated, ".vscode"), { recursive: true });
+  fs.copyFileSync(path.join(REPO, "e2e/p22-runtime-observation/fixture.cjs"), path.join(isolated, "fixture.cjs"));
+  fs.writeFileSync(path.join(isolated, ".vscode/launch.json"), JSON.stringify({ version: "0.2.0", configurations: [{ name: "P22 DAP Canvas", type: "node", request: "launch", program: "${workspaceFolder}/fixture.cjs", stopOnEntry: true, console: "internalConsole" }] }));
+  workspace = isolated;
+  FILE = "fixture.cjs";
+}
+
 // ---- profile
 const userData = path.join(OUT, "user-data");
 const settingsFile = path.join(userData, "User", "settings.json");
@@ -4736,6 +4745,85 @@ async function verifyArchitecture(depthChange) {
   result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
 }
 
+async function verifyDapCanvas(depthChange) {
+  result.checks = {};
+  try {
+    await generate(depthChange);
+    await waitRenderer("webgl");
+    await expandAll("webgl");
+    await exp(() => {
+      window.__dapCanvasEvents = [];
+      window.addEventListener("message", event => {
+        if (["runtimeDebug", "runtimeObservation"].includes(event.data?.type)) window.__dapCanvasEvents.push(event.data);
+      });
+    });
+    const events = () => exp(() => window.__dapCanvasEvents);
+    const latest = async type => (await events()).filter(e => e.type === type).at(-1)?.payload;
+    const wait = async (label, predicate, timeout = 30000) => {
+      const deadline = Date.now() + timeout;
+      while (Date.now() < deadline) {
+        if (aborted) throw new Error("memory guard");
+        const value = await predicate();
+        if (value) return value;
+        await sleep(150);
+      }
+      throw new Error("Timed out: " + label + "; events=" + JSON.stringify((await events()).slice(-8)));
+    };
+    const pick = async (kind, name) => {
+      await frame.getByRole("button", { name: "Pick " + kind }).click();
+      await clickFit();
+      const node = (await exp(() => window.__cogicWebglDebug.geometry().nodes)).find(n => n.title?.includes(name + "("));
+      if (!node) throw new Error("Missing node " + name);
+      const offset = await frameOffset();
+      await page.mouse.click(node.rect.x + node.rect.w / 2 + offset.dx, node.rect.y + node.rect.h / 2 + offset.dy, { delay: 50 });
+      await frame.locator('.graphDebuggerEndpoint[data-endpoint="' + kind.toLowerCase() + '"]').getByText(name + "()", { exact: true }).waitFor();
+    };
+    await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+    await pick("Start", "begin");
+    await pick("End", "finish");
+    await frame.getByRole("button", { name: "Runtime", exact: true }).click();
+    await page.keyboard.press("F5");
+    await wait("paused debug session", async () => (await latest("runtimeDebug"))?.state === "paused");
+    await frame.getByRole("button", { name: "Observe Start–End" }).click();
+    const started = await wait("observation armed", async () => {
+      const state = await latest("runtimeObservation");
+      return state?.status === "Waiting for Start" && state;
+    });
+    await sleep(2500);
+    await page.keyboard.press("F5");
+    await wait("Start observed", async () => (await latest("runtimeObservation"))?.status === "Observing");
+    await frame.getByRole("button", { name: "Follow Execution Off" }).click();
+    await frame.getByRole("button", { name: "Step and sample" }).click();
+    const middle = await wait("middle stack relation", async () => {
+      const state = await latest("runtimeObservation");
+      return state?.snapshots?.some(s => s.observation.relations.some(r => r.sourceNodeId === started.start.nodeId && r.targetNodeId && r.targetNodeId !== started.end.nodeId)) && state;
+    });
+    const relation = middle.snapshots.flatMap(s => s.observation.relations).find(r => r.sourceNodeId === started.start.nodeId && r.targetNodeId && r.targetNodeId !== started.end.nodeId);
+    const visual = await wait("runtime canvas relation", () => exp(ids => {
+      const v = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.graphDebugger;
+      return v && ids.every(id => v.nodeIds.includes(id)) && v.edgeIds.length && v;
+    }, [relation.sourceNodeId, relation.targetNodeId]));
+    await frame.getByRole("button", { name: "Compare", exact: true }).click();
+    await frame.getByText("Static + Runtime", { exact: false }).first().waitFor();
+    const summary = await frame.locator(".graphDebuggerSummary").first().innerText();
+    writeRenderer("reactflow");
+    await waitRenderer("reactflow");
+    const afterSwitch = await wait("relation survives renderer switch", () => exp(ids => {
+      const v = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.graphDebugger;
+      return v && ids.every(id => v.nodeIds.includes(id)) && v;
+    }, [relation.sourceNodeId, relation.targetNodeId]));
+    await page.keyboard.press("F5");
+    const done = await wait("End completed", async () => { const state = await latest("runtimeObservation"); return state?.status === "Completed" && state; });
+    result.checks.dapCanvas = { ok: true, relation, visual, afterSwitch, summary, snapshots: done.snapshots.length };
+  } catch (error) {
+    result.checks.dapCanvas = { ok: false, error: String(error?.stack ?? error) };
+    await frame.locator("#root").screenshot({ path: path.join(OUT, "dap-canvas-error.png") }).catch(() => {});
+  }
+  result.ok = Object.values(result.checks).every(c => c.ok);
+  save();
+  log("DAP Canvas", JSON.stringify(result.checks.dapCanvas).slice(0, 1200));
+}
+
 // P20-A~F: compact static-call-path, refresh, Trace ownership and renderer-parity flow using the existing Electron harness.
 async function verifyGraphDebugger(depthChange) {
   result.checks = {};
@@ -8656,7 +8744,9 @@ try {
   const depthSelect = frame.locator('select[aria-label="Graph depth"]');
   const depthChange = await depthSelect.inputValue() === DEPTH ? null : { prior: sentRequests(), at: Date.now() };
   if (depthChange) await depthSelect.selectOption(DEPTH);
-  if (MODE === "runtime") {
+  if (MODE === "dapCanvas") {
+    await verifyDapCanvas(depthChange);
+  } else if (MODE === "runtime") {
     await verifyRuntime(depthChange);
   } else if (MODE === "product") {
     await verifyProduct(depthChange);
