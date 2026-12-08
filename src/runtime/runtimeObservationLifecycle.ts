@@ -4,6 +4,7 @@ import type { GraphPayload, RuntimeDebugStackSnapshot } from "../shared/protocol
 import { buildRuntimeObservation, normalizeRuntimeSourcePath } from "./runtimeObservation";
 import type { RuntimeDebugBridge } from "../panel/runtimeDebug";
 import { resolveRuntimeSourceLocation } from "./runtimeSourceLocation";
+import { isReusableObservationBreakpoint, isRuntimeEndpointCandidate } from "./runtimeObservationPolicy";
 
 export type RuntimeObservationStatus =
   | "Ready"
@@ -29,6 +30,9 @@ export type RuntimeObservationEndpoint = {
 export type RuntimeObservationState = {
   status: RuntimeObservationStatus;
   reason?: string;
+  requestId?: string;
+  startNodeId?: string;
+  endNodeId?: string;
   sessionId?: string;
   threadId?: number;
   graphRevision?: string;
@@ -44,6 +48,7 @@ export type RuntimeObservationState = {
 };
 
 export type StartRuntimeObservationRequest = {
+  requestId?: string;
   graph: GraphPayload;
   graphRevision: string;
   graphDepth: number;
@@ -54,7 +59,6 @@ export type StartRuntimeObservationRequest = {
 type ResolvedEndpoint = RuntimeObservationEndpoint & { uri: vscode.Uri; key: string };
 
 const MAX_OBSERVATION_SNAPSHOTS = 1_000;
-const EXECUTABLE_SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
 
 function emptyState(status: RuntimeObservationStatus = "Ready", reason?: string): RuntimeObservationState {
   return { status, reason, snapshots: [], endBeforeStartCount: 0 };
@@ -69,9 +73,9 @@ function sameSourceBreakpoint(breakpoint: vscode.Breakpoint, endpoint: ResolvedE
 
 async function resolveEndpoint(graph: GraphPayload, nodeId: string): Promise<ResolvedEndpoint | null> {
   const node = graph.nodes.find((item) => item.id === nodeId);
-  if (!node || (node.kind !== "function" && node.kind !== "method")) {return null;}
+  if (!node || !isRuntimeEndpointCandidate(node)) {return null;}
   const filePath = node.file;
-  if (!path.isAbsolute(filePath) || !EXECUTABLE_SOURCE_EXTENSIONS.has(path.extname(filePath).toLowerCase())) {return null;}
+  if (!path.isAbsolute(filePath)) {return null;}
   const uri = vscode.Uri.file(filePath);
   const sourceBytes = await vscode.workspace.fs.readFile(uri);
   const executable = resolveRuntimeSourceLocation(node, new TextDecoder("utf-8").decode(sourceBytes));
@@ -187,7 +191,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
     this.cancel("replaced-by-new-observation");
     const revision = ++this.revision;
     const session = vscode.debug.activeDebugSession;
-    if (!session) {return this.setError("no-active-debug-session");}
+    if (!session) {return this.setError("no-active-debug-session", request);}
     let start: ResolvedEndpoint | null;
     let end: ResolvedEndpoint | null;
     try {
@@ -197,19 +201,23 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
       ]);
     } catch {
       if (revision !== this.revision) {return this.state;}
-      return this.setError("endpoint-source-file-unavailable");
+      return this.setError("endpoint-source-file-unavailable", request, session.id);
     }
     if (revision !== this.revision) {return this.state;}
     if (vscode.debug.activeDebugSession?.id !== session.id) {
-      return this.setError("debug-session-changed-while-resolving-endpoints");
+      return this.setError("debug-session-changed-while-resolving-endpoints", request, session.id);
     }
-    if (!start || !end) {return this.setError("start-or-end-has-no-executable-source-position");}
+    if (!start || !end) {return this.setError("start-or-end-has-no-executable-source-position", request, session.id);}
 
     try {
       const created = new Map<string, vscode.SourceBreakpoint>();
       for (const endpoint of [start, end]) {
-        const existing = vscode.debug.breakpoints.find((breakpoint) => sameSourceBreakpoint(breakpoint, endpoint));
+        const matches = vscode.debug.breakpoints.filter((breakpoint) => sameSourceBreakpoint(breakpoint, endpoint));
+        const existing = matches[0];
         if (existing) {
+          if (matches.some(bp => !(bp instanceof vscode.SourceBreakpoint) || !isReusableObservationBreakpoint(bp, bp.location.range.start.character, endpoint.column))) {
+            return this.setError("conflicting-user-breakpoint: remove or move the disabled, conditional, log, hit-count, or different-column breakpoint before observing", request, session.id);
+          }
           endpoint.breakpoint = "reused-existing";
           endpoint.breakpointOwned = false;
           continue;
@@ -237,6 +245,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
       this.targetSessionId = session.id;
       this.state = {
         status: "Waiting for Start",
+        requestId: request.requestId,
         sessionId: session.id,
         graphRevision: request.graphRevision,
         graphDepth: request.graphDepth,
@@ -252,7 +261,7 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
       return this.state;
     } catch (error) {
       this.cleanupResources();
-      return this.setError(error instanceof Error ? error.message : "breakpoint-registration-failed");
+      return this.setError(error instanceof Error ? error.message : "breakpoint-registration-failed", request, session.id);
     }
   }
 
@@ -291,13 +300,13 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
     return this.state.status === "Waiting for Start" || this.state.status === "Observing";
   }
 
-  private setError(reason: string) {
+  private setError(reason: string, request: StartRuntimeObservationRequest, sessionId?: string) {
     this.cleanupResources();
     this.graph = undefined;
     this.startNodeId = undefined;
     this.endNodeId = undefined;
     this.targetSessionId = undefined;
-    this.state = emptyState("Error", reason);
+    this.state = { ...emptyState("Error", reason), requestId: request.requestId, sessionId, graphRevision: request.graphRevision, graphDepth: request.graphDepth, startNodeId: request.startNodeId, endNodeId: request.endNodeId };
     this.emitState();
     return this.state;
   }

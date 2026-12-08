@@ -1,5 +1,6 @@
 ﻿import { createHoverPreview, shouldFocusFrame } from "../../src/graphDebugger/interaction";
-import { compatibleObservation, projectObservation, type RuntimeObservationView } from "../../src/graphDebugger/observationProjection";
+import { compatibleObservation, observationForRequest, projectObservation, type RuntimeObservationView } from "../../src/graphDebugger/observationProjection";
+import { isRuntimeEndpointCandidate } from "../../src/runtime/runtimeObservationPolicy";
 import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
 import { analyzeCallPaths, analyzeCallReachability, isCallPathEndpointReachable, retainCallPathEndpoints, type CallPathAnalysis } from "../../src/graphDebugger/callPathAnalysis";
 import { endpointPickDecision, toggleEndpointPicking, type EndpointPickingMode } from "../../src/graphDebugger/endpointPicking";
@@ -1034,7 +1035,8 @@ export default function App() {
       }
 
       if (msg.type === "runtimeObservation") {
-        setRuntimeObservation(msg.payload as RuntimeObservationView);
+        const state = msg.payload as RuntimeObservationView;
+        if (state?.requestId && state.requestId === runtimeObservationRequestRef.current) setRuntimeObservation(state);
         return;
       }
 
@@ -1481,6 +1483,7 @@ export default function App() {
   const workspaceRoot = workspaceFiles?.rootPath ?? null;
   const [architectureMode, setArchitectureMode] = useState(false);
   const [runtimeObservation, setRuntimeObservation] = useState<RuntimeObservationView | null>(null);
+  const runtimeObservationRequestRef = useRef<string | null>(null);
   const [graphDebuggerPickingEndpoint, setGraphDebuggerPickingEndpoint] = useState<EndpointPickingMode | null>(null);
   const [graphDebuggerPickHoverId, setGraphDebuggerPickHoverId] = useState<string | null>(null);
   const [graphDebuggerPickError, setGraphDebuggerPickError] = useState<string | null>(null);
@@ -1560,7 +1563,7 @@ export default function App() {
     const candidates = graphDebuggerAnalysisMode !== "static" ? null : graphDebuggerPickingEndpoint === "start"
       ? graphDebuggerEndId ? graphDebuggerStartCandidates : null
       : graphDebuggerStartId ? graphDebuggerEndCandidates : null;
-    return new Set(graph.nodes.filter((node) => node.kind !== "file" && node.kind !== "interface" && (!candidates || candidates.has(node.id))).map((node) => node.id));
+    return new Set(graph.nodes.filter((node) => (graphDebuggerAnalysisMode === "static" ? node.kind !== "file" && node.kind !== "interface" : isRuntimeEndpointCandidate(node)) && (!candidates || candidates.has(node.id))).map((node) => node.id));
   }, [graph, graphDebuggerAnalysisMode, graphDebuggerPickingEndpoint, graphDebuggerEndId, graphDebuggerStartId, graphDebuggerStartCandidates, graphDebuggerEndCandidates]);
   const graphDebuggerReachability = graphDebuggerHasRun && graphDebuggerQueryMode === "from-start" && graphDebuggerForwardReachability?.ok
     ? graphDebuggerForwardReachability.reachability
@@ -1569,11 +1572,12 @@ export default function App() {
       : null;
   const graphRevision = useMemo(() => graph ? crypto.randomUUID() : "", [graph]);
   const activeSessionId = runtimeDebug?.session?.id;
-  const observationForSession = activeSessionId && runtimeObservation?.sessionId !== activeSessionId ? null : runtimeObservation;
+  const observationForSession = observationForRequest(runtimeObservation, runtimeObservationRequestRef.current, activeSessionId);
   const scopedObservation = compatibleObservation(observationForSession, graphRevision, graphDepth, graphDebuggerStartId, graphDebuggerEndId);
   const projection = useMemo(() => graph && scopedObservation && graphDebuggerAnalysisMode !== "static"
     ? projectObservation(graph, graphDebuggerAnalysis?.edges ?? [], scopedObservation) : null, [graph, scopedObservation, graphDebuggerAnalysis, graphDebuggerAnalysisMode]);
   useEffect(() => () => {
+    runtimeObservationRequestRef.current = null;
     vscode.postMessage({ type: "cancelRuntimeObservation", payload: { reason: "observation-scope-changed" } });
     setRuntimeObservation(null);
   }, [graphRevision, graphDepth, graphDebuggerStartId, graphDebuggerEndId]);
@@ -1601,6 +1605,7 @@ export default function App() {
   }, []);
   const setGraphDebuggerEndpoint = useCallback((endpoint: "start" | "end", id: string | null) => {
     if (id && graph) {
+      if (graphDebuggerAnalysisMode !== "static" && !graph.nodes.some(node => node.id === id && isRuntimeEndpointCandidate(node))) return;
       if (graphDebuggerAnalysisMode === "static") {
         if (endpoint === "start" && graphDebuggerEndId && !isCallPathEndpointReachable(graph, graphDebuggerEndId, id, "reverse")) return;
         if (endpoint === "end" && graphDebuggerStartId && !isCallPathEndpointReachable(graph, graphDebuggerStartId, id, "forward")) return;
@@ -1642,9 +1647,12 @@ export default function App() {
   }, [graph, graphDebuggerEndId, graphDebuggerStartId, graphDepth, requestGraphDebuggerFocus]);
   const runRuntimeObservation = useCallback(() => {
     if (!graph || !graphDebuggerStartId || !graphDebuggerEndId) return;
+    if (!graph.nodes.some(node => node.id === graphDebuggerStartId && isRuntimeEndpointCandidate(node)) || !graph.nodes.some(node => node.id === graphDebuggerEndId && isRuntimeEndpointCandidate(node))) return;
+    const requestId = crypto.randomUUID();
+    runtimeObservationRequestRef.current = requestId;
     setGraphDebuggerFocusRequest(null); setGraphDebuggerRelationIds([]); setRuntimeObservation(null);
     vscode.postMessage({ type: "startRuntimeObservation", payload: {
-      graph, graphRevision, graphDepth,
+      requestId, graph, graphRevision, graphDepth,
       startNodeId: graphDebuggerStartId, endNodeId: graphDebuggerEndId,
     } });
   }, [graph, graphRevision, graphDebuggerEndId, graphDebuggerStartId, graphDepth]);
@@ -2466,7 +2474,7 @@ export default function App() {
     mode={graphDebuggerAnalysisMode}
     onModeChange={mode => { setGraphDebuggerAnalysisMode(mode); setGraphDebuggerFocusRequest(null); setGraphDebuggerRelationIds([]); setFollowExecution(false); setReturnFrame(null); }}
     projection={projection}
-    runtimeState={scopedObservation ?? (observationForSession?.graphRevision ? null : observationForSession)}
+    runtimeState={scopedObservation ?? (observationForSession?.status === "Error" && observationForSession.graphRevision === graphRevision && observationForSession.graphDepth === graphDepth && observationForSession.startNodeId === graphDebuggerStartId && observationForSession.endNodeId === graphDebuggerEndId ? observationForSession : null)}
     runtimeDebugState={runtimeDebug?.state ?? "inactive"}
     onRuntimeStart={runRuntimeObservation}
     onRuntimeStep={() => vscode.postMessage({ type: "stepRuntimeObservation" })}

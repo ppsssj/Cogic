@@ -2,10 +2,15 @@ import type { GraphEdge, GraphPayload } from "../shared/protocol";
 import type { RuntimeObservation } from "../shared/runtimeObservationTypes";
 
 export type RuntimeObservationView = {
-  sessionId?: string; status?: string; reason?: string; captureMode?: string; graphRevision?: string; graphDepth?: number;
+  requestId?: string; sessionId?: string; status?: string; reason?: string; captureMode?: string; graphRevision?: string; graphDepth?: number; startNodeId?: string; endNodeId?: string;
   start?: { nodeId: string }; end?: { nodeId: string };
   snapshots?: Array<{ snapshot?: { observedAt?: string; frames?: Array<{ name?: string }> }; observation?: RuntimeObservation }>;
 };
+
+export function observationForRequest(state: RuntimeObservationView | null, requestId: string | null, sessionId: string | undefined) {
+  if (!state || !requestId || state.requestId !== requestId) return null;
+  return state.sessionId === sessionId ? state : null;
+}
 
 export function compatibleObservation(state: RuntimeObservationView | null, revision: string, depth: number, start: string | null, end: string | null) {
   return start && end && state?.graphRevision === revision && state.graphDepth === depth &&

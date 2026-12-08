@@ -50,6 +50,7 @@ export type WebviewToExtMessage =
   | {
       type: "startRuntimeObservation";
       payload: {
+        requestId?: string;
         graph: GraphPayload;
         graphRevision: string;
         graphDepth: number;

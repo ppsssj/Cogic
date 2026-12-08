@@ -2,6 +2,7 @@ import * as assert from "assert";
 import type { GraphEdge, GraphNode, GraphPayload, RuntimeDebugStackFrame, RuntimeDebugStackSnapshot } from "../shared/protocol";
 import { buildRuntimeObservation, mapRuntimeFrame, normalizeRuntimeSourcePath, RuntimeSyncGuard } from "../runtime/runtimeObservation";
 import { resolveRuntimeSourceLocation } from "../runtime/runtimeSourceLocation";
+import { isReusableObservationBreakpoint, isRuntimeEndpointCandidate } from "../runtime/runtimeObservationPolicy";
 
 const node = (id: string, file: string, start: number, end: number, kind: GraphNode["kind"] = "function"): GraphNode => ({
   id, kind, name: id, file,
@@ -17,6 +18,17 @@ const snapshot = (frames: RuntimeDebugStackFrame[]): RuntimeDebugStackSnapshot =
 });
 
 suite("Runtime observation foundation", () => {
+  test("accepts only executable source candidates and unconditional matching breakpoints", () => {
+    assert.ok(isRuntimeEndpointCandidate(node("a", "/repo/a.ts", 0, 3)));
+    for (const candidate of [node("c", "/repo/a.ts", 0, 3, "class"), node("x", "/repo/a.ts", 0, 3, "external"), node("a", "relative.ts", 0, 3), node("a", "/repo/a.py", 0, 3)]) {
+      assert.strictEqual(isRuntimeEndpointCandidate(candidate), false);
+    }
+    assert.ok(isReusableObservationBreakpoint({ enabled: true }, 2, 2));
+    for (const bp of [{ enabled: false }, { enabled: true, condition: "x" }, { enabled: true, hitCondition: "2" }, { enabled: true, logMessage: "x" }]) {
+      assert.strictEqual(isReusableObservationBreakpoint(bp, 2, 2), false);
+    }
+    assert.strictEqual(isReusableObservationBreakpoint({ enabled: true }, 0, 2), false);
+  });
   test("maps functions and class methods by normalized file path and source range", () => {
     const payload = graph([
       node("fn", "C:\\repo\\src\\service.ts", 2, 8),
@@ -123,7 +135,7 @@ suite("Runtime observation foundation", () => {
     assert.strictEqual(resolveRuntimeSourceLocation({ ...current, range: { start: { line: 10, character: 0 }, end: { line: 11, character: 0 } } }, source), null);
   });
 });
-import { projectObservation, compatibleObservation } from "../graphDebugger/observationProjection";
+import { projectObservation, compatibleObservation, observationForRequest } from "../graphDebugger/observationProjection";
 import { createHoverPreview, shouldFocusFrame } from "../graphDebugger/interaction";
 
 suite("Scoped observation display", () => {
@@ -151,6 +163,13 @@ suite("Scoped observation display", () => {
     assert.strictEqual(compatibleObservation(state,"r",2,"a","b"),state);
     for (const [revision,depth,start,end] of [["s",2,"a","b"],["r",3,"a","b"],["r",2,"b","a"]] as const)
       {assert.strictEqual(compatibleObservation(state,revision,depth,start,end),null);}
+  });
+  test("accepts an error only for its current request and debug session", () => {
+    const error = { requestId: "current", sessionId: "s", status: "Error", reason: "conflict" };
+    assert.strictEqual(observationForRequest(error, "current", "s"), error);
+    assert.strictEqual(observationForRequest(error, "old", "s"), null);
+    assert.strictEqual(observationForRequest(error, "current", "other"), null);
+    assert.strictEqual(observationForRequest(error, "current", undefined), null);
   });
   test("excludes out-of-scope static observations without inventing runtime-only edges", () => {
     const samples = ["/b", "/a"].map((file, i) => frame(i, file, 1, i));

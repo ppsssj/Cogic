@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { CallPathAnalysis, CallReachability } from "../../../src/graphDebugger/callPathAnalysis";
 import type { EndpointPickingMode } from "../../../src/graphDebugger/endpointPicking";
 import type { GraphEdge, GraphNode, GraphPayload } from "../../../src/shared/protocol";
+import { isRuntimeEndpointCandidate } from "../../../src/runtime/runtimeObservationPolicy";
 import "./GraphDebuggerControls.css";
 
 import type { projectObservation, RuntimeObservationView } from "../../../src/graphDebugger/observationProjection";
@@ -68,7 +69,8 @@ export function GraphDebuggerControls(props: Props) {
   const candidateGroups = [
     ...(startId ? [{ direction: "end" as const, ids: endCandidateIds }] : []),
     ...(endId ? [{ direction: "start" as const, ids: startCandidateIds }] : []),
-  ].map((group) => ({ ...group, nodes: (graph?.nodes ?? []).filter((node) => supported(node) && group.ids.has(node.id)) }));
+  ].map((group) => ({ ...group, nodes: (graph?.nodes ?? []).filter((node) => (mode === "static" ? supported(node) : isRuntimeEndpointCandidate(node)) && group.ids.has(node.id)) }));
+  const runtimeEndpointsReady = [startId, endId].every(id => Boolean(id && nodeById.get(id) && isRuntimeEndpointCandidate(nodeById.get(id)!)));
   const branchCount = reachability?.branchNodeIds.length ?? 0;
   const mergeCount = reachability?.mergeNodeIds.length ?? 0;
 
@@ -84,7 +86,8 @@ export function GraphDebuggerControls(props: Props) {
         <div className="graphDebuggerSectionTitle">RUNTIME OBSERVATION</div>
         <div className="graphDebuggerHint">Debug session: {runtimeDebugState}. DAP stops are sampled snapshots, not a complete execution trace.</div>
         <div className="graphDebuggerStatus" role="status">{runtimeState?.status ?? "Ready"}{runtimeState?.reason ? ` · ${runtimeState.reason}` : ""}</div>
-        <div className="graphDebuggerActions"><button className="btnPrimary" type="button" disabled={!startId || !endId || runtimeDebugState !== "paused"} onClick={onRuntimeStart}>Observe Start–End</button><button className="smallBtn" type="button" disabled={runtimeState?.status !== "Observing"} onClick={onRuntimeStep}>Step and sample</button><button className="smallBtn" type="button" disabled={!runtimeState || !["Observing", "Waiting for Start"].includes(runtimeState.status ?? "")} onClick={onRuntimeCancel}>Cancel</button></div>
+        <div className="graphDebuggerActions"><button className="btnPrimary" type="button" disabled={!runtimeEndpointsReady || runtimeDebugState !== "paused"} onClick={onRuntimeStart}>Observe Start–End</button><button className="smallBtn" type="button" disabled={runtimeState?.status !== "Observing"} onClick={onRuntimeStep}>Step and sample</button><button className="smallBtn" type="button" disabled={!runtimeState || !["Observing", "Waiting for Start"].includes(runtimeState.status ?? "")} onClick={onRuntimeCancel}>Cancel</button></div>
+        <div className="graphDebuggerHint">Choose functions or methods in absolute TypeScript or JavaScript source files. Executable source positions are checked when observation starts.</div>
         <div className="graphDebuggerActions"><button className="smallBtn" type="button" aria-pressed={followExecution} onClick={onToggleFollowExecution}>Follow Execution {followExecution ? "On" : "Off"}</button><button className="smallBtn" type="button" onClick={onReturnToExecution}>Return to current frame</button></div>
         <div className="graphDebuggerSummary"><span><b>{runtimeState?.snapshots?.length ?? 0}</b> stack samples</span><span><b>{runtimeState?.captureMode ?? "—"}</b> capture mode</span><span><b>{runtimeOnlyCount}</b> runtime-only observations</span></div>
         {(runtimeState?.snapshots ?? []).slice(-12).map((entry, index) => <div className="graphDebuggerRelationMember" key={`${entry.snapshot?.observedAt}:${index}`}><strong>{entry.snapshot?.frames?.[0]?.name ?? "Unmapped frame"}</strong><small>{entry.snapshot?.observedAt ?? ""} · {entry.observation?.mappings?.[0]?.status ?? "unmapped"}</small></div>)}
