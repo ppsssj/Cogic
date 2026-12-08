@@ -64,7 +64,7 @@ source).
 ## Graph exploration
 
 The header holds everything you need to build a graph: the **file** to analyze, the **depth**, **search**,
-**Download** (export), the **Trace** toggle and **Generate**. The canvas toolbar zooms, fits the graph, focuses the
+**Graph Debugger**, **Architecture Health**, **Download** (export) and **Generate**. The canvas toolbar zooms, fits the graph, focuses the
 selection and re-lays out the graph for the current canvas shape.
 
 - **Groups:** folders and files are nested containers. Collapse or expand a group from its header; the group keeps its
@@ -129,17 +129,6 @@ afterwards. Frames outside the current root are offered with an explicit **Expan
 **Diagnostics** shows TypeScript errors and warnings for the analyzed file: a badge with the count on each affected
 symbol (class members included), a summary chip on the canvas, and the full list in the Inspector — each row opens the
 source line.
-
-## Trace
-
-![Trace (static analysis): select placeOrder(), turn Trace on, Load Trace and step through how the analyzer added each symbol and call, with the matching source range highlighted; turning Trace off restores the graph](docs/media/trace.gif)
-
-Trace replays **how the analyzer built the current graph**, step by step: which file and symbol it visited and which
-relations it added. It is a visualization of the static analysis — **not** a recording of your program running.
-
-Turn it on with the **Trace** icon in the header, press **Load Trace**, then step with **←** / **→** and finish with
-**끝** (Finish). Scope: **Single File** (the current file) or **Current Depth** (everything the current depth reaches). Leaving
-Trace restores the graph exactly as it was.
 
 ## Export
 

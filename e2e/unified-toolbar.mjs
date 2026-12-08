@@ -59,7 +59,7 @@ try {
   }
   assert.deepEqual(await logo.boundingBox(), layout);
   assert.deepEqual(await page.locator(".topbarRight > button, .exportMenuWrap > button").evaluateAll(items => items.map(e => e.getAttribute("aria-label") || e.textContent.trim())),
-    ["Graph Debugger", "Architecture Health", "Trace mode", "Download", "Generate"]);
+    ["Graph Debugger", "Architecture Health", "Download", "Generate"]);
   await button("File").click();
   await page.getByRole("listbox").waitFor();
   await page.keyboard.press("Escape");
@@ -84,12 +84,7 @@ try {
   await button("Runtime").click();
   await emit({ type: "runtimeDebug", payload: { state: "inactive" } });
   await page.locator(".panel--runtime").waitFor({ state: "detached" });
-  await page.evaluate(() => { window.sent.length = 0; });
-  await button("Trace mode").click();
-  await page.waitForFunction(() => window.sent.some(m => m.type === "cancelRuntimeObservation"));
-  await page.getByRole("button", { name: "Load Trace" }).waitFor();
-  assert.ok(await button("Graph Debugger").isDisabled());
-  await button("Trace mode").click();
+  assert.equal(await page.getByRole("button", { name: "Trace mode" }).count(), 0);
   assert.ok(await button("Graph Debugger").isEnabled());
   await page.setViewportSize({ width: 740, height: 800 });
   assert.ok(await page.locator(".topbar").evaluate(e => e.scrollWidth <= e.clientWidth + 1));

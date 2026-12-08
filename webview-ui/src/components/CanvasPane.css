@@ -1415,41 +1415,6 @@ body.vscode-light .canvas {
   background: var(--cg-ov-hover);
 }
 
-/* Trace scope (moved from the header, P17-G.1d) and the hint before a trace is loaded */
-.cgTraceScope select {
-  height: 26px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--vscode-editor-foreground, #ccc);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cgTraceScope select:hover {
-  background: var(--cg-ov-hover);
-}
-
-.cgTraceScope select option {
-  background: var(--vscode-editor-background, #1e1e1e);
-  color: var(--vscode-editor-foreground, #ccc);
-}
-
-.cgTraceControls .cgTraceScope {
-  padding-right: 4px;
-  margin-right: 2px;
-  box-shadow: 1px 0 0 var(--cg-ov-ring);
-}
-
-.cgTraceHint {
-  padding: 0 8px;
-  font-size: 12px;
-  color: var(--cg-ov-muted);
-  white-space: nowrap;
-}
-
 /* shared compact buttons on the canvas */
 .canvas .btnGhost {
   padding: 4px 10px;
@@ -1536,41 +1501,6 @@ body.vscode-light .canvas {
 
 .canvasLoadingTitle {
   font-weight: 600;
-}
-
-/* trace stepper */
-.cgTraceDock {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  padding: 3px;
-  border-radius: 8px;
-  background: var(--cg-ov-surface);
-  box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
-}
-
-.cgTraceControls {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.canvas .cgTraceStep {
-  padding: 4px 10px;
-  box-shadow: none;
-  background: transparent;
-}
-
-.canvas .cgTraceStep:hover:not(:disabled) {
-  background: var(--cg-ov-hover);
-}
-
-.cgTraceCount {
-  min-width: 72px;
-  font-size: 12px;
-  text-align: center;
-  color: var(--vscode-editor-foreground, #ccc);
 }
 
 /* compatibility mode (WebGL failed; never shown for a chosen React Flow) */

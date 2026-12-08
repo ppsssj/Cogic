@@ -83,7 +83,6 @@ import {
 } from "../../../src/shared/dataflowMotion";
 import { withTemporaryStyles } from "../../../src/shared/temporaryStyles";
 import { selectExportStyleProperties, type ExportStyleSelection } from "../../../src/shared/exportStyles";
-import { classifyTraceStep } from "../../../src/shared/traceSteps";
 import {
   classifyFocusEdge,
   computeFocusNeighborhood,
@@ -2222,15 +2221,8 @@ export const CanvasPane = memo(function CanvasPane({
   notice,
   traceVisible,
   traceCursor,
-  traceTotal,
   traceFocusEvent,
-  onTracePrev,
-  onTraceNext,
-  onTraceFinish,
   onShowDiagnostics,
-  traceMode = false,
-  traceScope = "single-file",
-  onTraceScopeChange,
   workspaceRoot,
   onRegisterSnapshotExporter,
   selectedAggregate,
@@ -2519,11 +2511,6 @@ export const CanvasPane = memo(function CanvasPane({
     const r = resolveExternalDuplicates(filtered);
     return { filteredGraph: r.graph, analyzedGraph: filtered, externalResolution: r.resolution };
   }, [graph, activeFilter, traceVisible]);
-  // Tells an intended empty trace step (before the first event, or only the file so far) apart
-  // from a filter that hides the step and from a real rendering problem.
-  const traceStepView = traceVisible
-    ? classifyTraceStep(traceTotal, traceCursor, graph, filteredGraph)
-    : "none";
   const visibleFilePathSet = useMemo(() => {
     if (!filteredGraph) return new Set<string>();
     return new Set(filteredGraph.nodes.map((node) => normalizePath(node.file)));
@@ -5310,55 +5297,8 @@ export const CanvasPane = memo(function CanvasPane({
     handledGroupFollowTokenRef.current = groupFollowRequest.token;
   }, [groupFollowRequest, nodeTopologyKey]);
 
-  const isTraceAtEnd = traceCursor >= traceTotal;
-  const renderTraceEmptyState = (mode: "no-graph" | "no-visible") => {
-    const step = `${traceCursor} / ${traceTotal}`;
-    const fileNames = (graph?.nodes ?? [])
-      .filter((node) => node.kind === "file")
-      .map((node) => node.name)
-      .join(", ");
-    const text =
-      traceStepView === "ready"
-        ? {
-            title: "Trace ready",
-            sub: "Press -> (Next) to show the first analyzed step.",
-          }
-        : traceStepView === "file-only"
-          ? {
-              title: `Trace step ${step}: ${fileNames || "file"} added`,
-              sub: "The trace adds the file first. Its declarations appear from the next step.",
-            }
-          : {
-              title: `Trace step ${step} is hidden by the filter`,
-              sub: "The nodes of this step do not match the current filter. Choose All to see them.",
-            };
-    return (
-      <div
-        className={["emptyState", mode === "no-visible" ? "emptyState--overlay" : ""].join(" ")}
-        data-trace-state={traceStepView}
-      >
-        {notice && mode === "no-graph" ? (
-          <div
-            className={["canvasNotice", "canvasNotice--inline", `canvasNotice--${notice.severity}`].join(" ")}
-          >
-            <div className="canvasNoticeTitle">{notice.message}</div>
-            {notice.detail ? <div className="canvasNoticeDetail">{notice.detail}</div> : null}
-          </div>
-        ) : null}
-        <div className="emptyIcon">
-          <Sigma size={20} />
-        </div>
-        <div className="emptyTitle">{text.title}</div>
-        <div className="emptySub">{text.sub}</div>
-        <div style={{ marginTop: 8 }}>{renderTraceControls()}</div>
-      </div>
-    );
-  };
-
   const renderEmptyState = (mode: "no-graph" | "no-visible") =>
-    traceStepView === "ready" || traceStepView === "file-only" || traceStepView === "filtered" ? (
-      renderTraceEmptyState(mode)
-    ) : (
+    (
       <div className={["emptyState", mode === "no-visible" ? "emptyState--overlay" : ""].join(" ")}>
         {notice && mode === "no-graph" ? (
           <div
@@ -5390,43 +5330,8 @@ export const CanvasPane = memo(function CanvasPane({
             Generate from active file
           </button>
         </div>
-        {traceVisible || traceMode ? (
-          <div style={{ marginTop: 8 }}>{renderTraceControls()}</div>
-        ) : null}
       </div>
     );
-
-  // P17-G.1c: the trace stepper on the shared overlay surface (no inline colours). The button texts stay ("<-", "->",
-  // "끝"): they are its accessible names.
-  // P17-G.1d: the scope selector moved here from the header (same handler and options); the stepper is unchanged.
-  const renderTraceScope = () => (
-    <label className="cgTraceScope" title="Choose how far trace mode can expand">
-      <select value={traceScope} onChange={(e) => onTraceScopeChange?.(e.target.value as "single-file" | "current-depth")} aria-label="Trace scope">
-        <option value="single-file">Single File</option>
-        <option value="current-depth">Current Depth</option>
-      </select>
-    </label>
-  );
-  const renderTraceControls = () => (
-    <div className="cgTraceControls">
-      {traceMode ? renderTraceScope() : null}
-      <button className="btnGhost cgTraceStep" onClick={onTracePrev} disabled={traceCursor <= 0}>
-        {"<-"}
-      </button>
-      <div className="mono cgTraceCount">
-        {traceCursor} / {traceTotal}
-      </div>
-      {isTraceAtEnd ? (
-        <button className="btnGhost cgTraceStep" onClick={onTraceFinish}>
-          끝
-        </button>
-      ) : (
-        <button className="btnGhost cgTraceStep" onClick={onTraceNext} disabled={traceCursor >= traceTotal}>
-          {"->"}
-        </button>
-      )}
-    </div>
-  );
 
   const renderLoadingState = (mode: "overlay" | "inline") => (
     <div
@@ -5606,18 +5511,7 @@ export const CanvasPane = memo(function CanvasPane({
                 />
               ) : null}
 
-              {traceVisible ? (
-                <div className="cgTraceDock canvasOverlay">
-                  {renderTraceControls()}
-                </div>
-              ) : traceMode ? (
-                <div className="cgTraceDock canvasOverlay">
-                  <div className="cgTraceControls">
-                    {renderTraceScope()}
-                    <span className="cgTraceHint">Load Trace to start</span>
-                  </div>
-                </div>
-              ) : null}
+
 
     </>
   );
@@ -5880,13 +5774,6 @@ type Props = {
   traceCursor: number;
   traceTotal: number;
   traceFocusEvent: GraphTraceEvent | null;
-  onTracePrev: () => void;
-  onTraceNext: () => void;
-  onTraceFinish: () => void;
-  /** P17-G.1d: Trace mode and its scope; the scope is chosen in the canvas trace controls (not the header). */
-  traceMode?: boolean;
-  traceScope?: "single-file" | "current-depth";
-  onTraceScopeChange?: (scope: "single-file" | "current-depth") => void;
   workspaceRoot?: string | null;
   selectedAggregate: AggregateSelection | null;
   onSelectAggregate: (selection: AggregateSelection) => void;

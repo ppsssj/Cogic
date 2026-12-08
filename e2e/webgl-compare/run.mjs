@@ -5351,14 +5351,7 @@ async function verifyGraphDebugger(depthChange) {
         ? { labels, nodes: graphNodes.length }
         : null;
     }, 20_000);
-    // Trace is entered while Graph Debugger owns the Inspector; Runtime Debug is tested separately below.
-    await frame.getByRole("button", { name: "Trace mode" }).click();
-    const debuggerDisabledDuringTrace = await waitFor("Trace takes Inspector ownership", async () =>
-      await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()));
-    await frame.getByRole("button", { name: "Trace mode" }).click();
-    await waitFor("Graph Debugger available after Trace exit", async () => !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()));
-    await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
-    await frame.locator(".graphDebuggerControls").waitFor({ state: "visible" });
+    if (await frame.getByRole("button", { name: "Trace mode" }).count()) throw new Error("Legacy Trace entry remains visible");
     // Use the fixture's dedicated launch config; this is an isolated VS Code debug session.
     let runtimeLifecycle = { status: "NOT_TESTED", reason: "Runtime Debug session smoke is run in the WebGL job; the React Flow Electron session closes when this fixture is started under CI." };
     if (runtimeModeSmoke) {
@@ -5382,7 +5375,7 @@ async function verifyGraphDebugger(depthChange) {
     }
     const repeatedModeTransitionsMs = Date.now() - modeCycleStartedAt;
     const memoryAfter = await memory();
-    return { renderer: RENDERER, rendererParity, start: start.title, end: end.title, pathCount, pathLabel, analysisResponseMs, repeatedModeTransitionsMs, nodeCount: before.length, renderedEdgeCount: activeRenderer === "webgl" ? (await geometry())?.edges?.length ?? null : await frame.locator(".react-flow__edge").count(), memoryBefore, memoryAfter, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, graphRefreshBefore, graphRefreshAfter, graphRefreshRetainedValidEndpoints: endpointsAfterRefresh, recomputedAfterRefresh: true, unreachableEndpoint: outside.title, invalidatedEndpoints, traceTookOwnership: debuggerDisabledDuringTrace, runtimeLifecycle, repeatedModeEntryExit: true, screenshot: path.basename(screenshot), exitedToInspector: true };
+    return { renderer: RENDERER, rendererParity, start: start.title, end: end.title, pathCount, pathLabel, analysisResponseMs, repeatedModeTransitionsMs, nodeCount: before.length, renderedEdgeCount: activeRenderer === "webgl" ? (await geometry())?.edges?.length ?? null : await frame.locator(".react-flow__edge").count(), memoryBefore, memoryAfter, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, graphRefreshBefore, graphRefreshAfter, graphRefreshRetainedValidEndpoints: endpointsAfterRefresh, recomputedAfterRefresh: true, unreachableEndpoint: outside.title, invalidatedEndpoints, runtimeLifecycle, repeatedModeEntryExit: true, screenshot: path.basename(screenshot), exitedToInspector: true };
   });
   if (P21A_RUN_CONCURRENCY && !aborted) {
     await check("P21-A.1 overlapping requests preserve final source state", async () => {

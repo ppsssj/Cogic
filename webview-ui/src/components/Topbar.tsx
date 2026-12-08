@@ -4,7 +4,6 @@ import {
   ChevronDown,
   Download,
   FileCode2,
-  GitBranch,
   Loader2,
   Network,
   Play,
@@ -17,8 +16,6 @@ type WorkspaceFileItem = {
   path: string;
   label: string;
 };
-
-type TraceScope = "single-file" | "current-depth";
 
 type Props = {
   analysisRunning: boolean;
@@ -36,9 +33,6 @@ type Props = {
   onPickFile: (filePath: string) => void;
   onGraphDepthChange: (depth: number) => void;
   onGenerate: () => void;
-  traceMode: boolean;
-  traceScope: TraceScope;
-  onToggleTraceMode: () => void;
   onExportJson: () => void;
   onExportJpg: () => void;
   onExportSvg: () => void;
@@ -65,9 +59,6 @@ export function Topbar({
   onPickFile,
   onGraphDepthChange,
   onGenerate,
-  traceMode,
-  traceScope,
-  onToggleTraceMode,
   onExportJson,
   onExportJpg,
   onExportSvg,
@@ -159,13 +150,7 @@ export function Topbar({
   }, [exportMenuOpen, pickerOpen]);
 
   return (
-    <header
-      className={[
-        "topbar",
-        traceMode ? "topbar--traceOn" : "",
-        traceMode ? `topbar--trace-${traceScope}` : "",
-      ].join(" ")}
-    >
+    <header className="topbar">
       <div className="brand" role="img" aria-label="Cogic" title="Cogic" data-analyzing={analysisRunning} />
 
       <div className="projectPickerWrap" ref={pickerRef}>
@@ -241,16 +226,9 @@ export function Topbar({
         <select
           className="depthSelect"
           value={String(graphDepth)}
-          disabled={traceMode && traceScope === "single-file"}
           onChange={(e) => onGraphDepthChange(Number(e.target.value))}
           aria-label="Graph depth"
-          title={
-            traceMode
-              ? traceScope === "single-file"
-                ? "Single-file trace ignores graph depth."
-                : "Trace follows the current graph depth."
-              : "How many additional external hops to preload into the graph"
-          }
+          title="How many additional external hops to preload into the graph"
         >
           <option value="0">0 · file only</option>
           <option value="1">1 · direct</option>
@@ -275,19 +253,8 @@ export function Topbar({
       </div>
 
       <div className="topbarRight">
-        <button className={["iconBtn", graphDebuggerMode ? "iconBtn--graphDebuggerActive" : ""].join(" ")} type="button" aria-label="Graph Debugger" aria-pressed={graphDebuggerMode} title={graphDebuggerBlocked && !graphDebuggerMode ? "Unavailable during Trace" : "Graph Debugger"} disabled={graphDebuggerBlocked && !graphDebuggerMode} onClick={onToggleGraphDebugger}><Network className="icon" aria-hidden="true" /></button>
-        <button className={["iconBtn", architectureMode ? "iconBtn--architectureActive" : ""].join(" ")} type="button" aria-label="Architecture Health" aria-pressed={architectureMode} title={architectureBlocked && !architectureMode ? "Unavailable during Trace or Runtime Debug" : "Architecture Health"} disabled={architectureBlocked && !architectureMode} onClick={onToggleArchitecture}><Activity className="icon" aria-hidden="true" /></button>
-        <button
-          className={["iconBtn", "traceBtn", traceMode ? "traceBtn--on" : ""].join(" ")}
-          title={traceMode ? "Trace mode ON" : "Trace mode OFF"}
-          aria-label="Trace mode"
-          type="button"
-          onClick={onToggleTraceMode}
-          aria-pressed={traceMode}
-        >
-          <GitBranch className="icon" />
-        </button>
-
+        <button className={["iconBtn", graphDebuggerMode ? "iconBtn--graphDebuggerActive" : ""].join(" ")} type="button" aria-label="Graph Debugger" aria-pressed={graphDebuggerMode} title="Graph Debugger" disabled={graphDebuggerBlocked && !graphDebuggerMode} onClick={onToggleGraphDebugger}><Network className="icon" aria-hidden="true" /></button>
+        <button className={["iconBtn", architectureMode ? "iconBtn--architectureActive" : ""].join(" ")} type="button" aria-label="Architecture Health" aria-pressed={architectureMode} title={architectureBlocked && !architectureMode ? "Unavailable during Runtime Debug" : "Architecture Health"} disabled={architectureBlocked && !architectureMode} onClick={onToggleArchitecture}><Activity className="icon" aria-hidden="true" /></button>
         <div className="exportMenuWrap" ref={exportRef}>
           <button
             className={[
@@ -359,7 +326,7 @@ export function Topbar({
 
         <button className="primaryBtn" type="button" onClick={onGenerate}>
           <Play className="icon primaryBtnIcon" />
-          {traceMode ? "Load Trace" : "Generate"}
+          Generate
         </button>
       </div>
     </header>

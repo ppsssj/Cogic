@@ -162,7 +162,6 @@ type Props = {
   onRefreshActive: () => void;
   onResetGraph: () => void;
   onExpandExternal: (filePath: string) => void;
-  traceMode?: boolean;
   rootTarget?:
     | {
         kind: "file" | "folder";
@@ -202,7 +201,7 @@ const SECTION_DEFS: Array<{
 }> = [
   { key: "snapshot", title: "Active File Snapshot", summary: "Current file preview and refresh." },
   { key: "root", title: "Root", summary: "Current graph root file and lock status." },
-  { key: "runtime", title: "Runtime Frame", summary: "Debugger frame and key variables during Trace." },
+  { key: "runtime", title: "Runtime Frame", summary: "Debugger frame and key variables." },
   { key: "selected", title: "Selected Node", summary: "Selected graph node details." },
   { key: "selection", title: "Selection", summary: "Current editor selection range and text." },
   { key: "flow", title: "Param Flow", summary: "Focused parameter flow and flow list." },
@@ -637,7 +636,6 @@ export function Inspector({
   onRefreshActive,
   onResetGraph,
   onExpandExternal,
-  traceMode = false,
   rootTarget = null,
   onClearRoot,
   collapsed = false,
@@ -1511,10 +1509,8 @@ export function Inspector({
       />
     </>),
   };
-  // Trace owns its Inspector and temporarily excludes Graph Debugger.
-  const showTraceFrame = traceMode && runtimeDebug && runtimeDebug.state !== "inactive";
   const areaSections: Record<typeof inspectorArea, SectionKey[]> = {
-    inspect: selectedAggregate ? [] : ["selected", "flow", ...(showTraceFrame ? ["runtime" as const] : [])],
+    inspect: selectedAggregate ? [] : ["selected", "flow"],
     context: ["root", "snapshot", ...(selection?.selectionText ? ["selection" as const] : [])],
     analysis: ["analysis"],
   };
@@ -1639,7 +1635,7 @@ export function Inspector({
           <button className="smallBtn" type="button" onClick={onResetGraph}>
             Reset Graph
           </button>
-          {selectedNode && selectedNode.kind === "external" && !traceMode ? (
+          {selectedNode && selectedNode.kind === "external" ? (
             <button
               className="smallBtn"
               type="button"
@@ -1917,7 +1913,6 @@ export function Inspector({
             </div>
           ) : (selectedAggregate || inlineRelation) && inspectorArea === "inspect" ? null : selectedNodeIds.length > 1 && inspectorArea === "inspect" ? (<>
             <MultiSelectionInspector graph={graph} getInitialDirection={() => multiDirectionRef.current} onDirectionChange={(direction) => { multiDirectionRef.current = direction; }} onLensSelectionChange={onLensSelectionChange} onRegisterLensClose={onRegisterLensClose} selectedIds={selectedNodeIds} onRemove={onRemoveSelectedNode} onClear={onClearSelectedNodes} onOpenMember={onOpenAggregateMember} onOpenSite={onOpenRelationSite} edgeFocus={edgeFocus} edgeFocusAvailable={edgeFocusAvailable} onToggleFocusEdge={onToggleFocusEdge} onPreview={onPreviewRelation} onFocus={onFocusParamFlow} />
-            {showTraceFrame && sectionVisible.runtime ? sectionNodes.runtime : null}
           </>) : visibleOrderedSections.length > 0 ? (
             visibleOrderedSections.map((key) => (
               <Fragment key={key}>{sectionNodes[key]}</Fragment>

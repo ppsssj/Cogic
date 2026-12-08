@@ -343,13 +343,6 @@ body:is(.vscode-dark, .vscode-high-contrast) .brand {
   outline-offset: 2px;
 }
 
-.topbar--traceOn {
-  border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-}
-
-
-
-
 .spin {
   animation: cgSpin 0.9s linear infinite;
 }
@@ -402,17 +395,6 @@ body:is(.vscode-dark, .vscode-high-contrast) .brand {
 .topbarRight {
   gap: 4px;
   flex: 0 0 auto;
-}
-
-.traceBtn {
-  position: relative;
-}
-
-.traceBtn--on,
-.traceBtn--on:hover {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
-  color: color-mix(in srgb, var(--accent) 75%, var(--fg));
 }
 
 .topbar .primaryBtn {
