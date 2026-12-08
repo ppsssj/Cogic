@@ -55,6 +55,7 @@ jobs:
           WORKSPACE: e2e/p22-runtime-observation
           FILE: fixture.cjs
           DEPTH: '0'
+          SEMANTIC_ZOOM: '0'
           MIN_FREE_START: '1500'
           MIN_FREE_ABORT: '500'
           COGIC_E2E_OBSERVABILITY: '1'
