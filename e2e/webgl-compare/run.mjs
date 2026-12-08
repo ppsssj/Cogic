@@ -4799,22 +4799,29 @@ async function verifyDapCanvas(depthChange) {
       return state?.snapshots?.some(s => s.observation.relations.some(r => r.sourceNodeId === started.start.nodeId && r.targetNodeId && r.targetNodeId !== started.end.nodeId)) && state;
     });
     const relation = middle.snapshots.flatMap(s => s.observation.relations).find(r => r.sourceNodeId === started.start.nodeId && r.targetNodeId && r.targetNodeId !== started.end.nodeId);
+    if (!middle.snapshots.some(s => s.snapshot.frames[0]?.name === "middle" && s.observation.mappings[0]?.nodeId === relation.targetNodeId)) throw new Error("Middle frame was not mapped to the observed callee");
     const visual = await wait("runtime canvas relation", () => exp(ids => {
       const v = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.graphDebugger;
       return v && ids.every(id => v.nodeIds.includes(id)) && v.edgeIds.length && v;
     }, [relation.sourceNodeId, relation.targetNodeId]));
+    const drawn = await wait("WebGL observed edge drawn", () => exp(ids => window.__cogicWebglDebug?.edgePresentation?.().find(e => e.routeDrawn && e.stroke === "#43c989" && e.memberIds.some(id => ids.includes(id))), relation.staticEdgeIds));
     await frame.getByRole("button", { name: "Compare", exact: true }).click();
     await frame.getByText("Static + Runtime", { exact: false }).first().waitFor();
     const summary = await frame.locator(".graphDebuggerSummary").first().innerText();
+    if (!/[1-9]\d*\s+Static \+ Runtime/.test(summary)) throw new Error("Compare Inspector did not count the observed static relation: " + summary);
     writeRenderer("reactflow");
     await waitRenderer("reactflow");
     const afterSwitch = await wait("relation survives renderer switch", () => exp(ids => {
       const v = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.graphDebugger;
       return v && ids.every(id => v.nodeIds.includes(id)) && v;
     }, [relation.sourceNodeId, relation.targetNodeId]));
+    await wait("React Flow observed edge drawn", () => exp(ids => [...document.querySelectorAll(".react-flow__edge")].some(e => {
+      const id = (e.getAttribute("data-testid") ?? "").replace(/^rf__edge-/, "");
+      return ids.includes(id) && e.querySelector(".react-flow__edge-path")?.style.stroke === "rgb(67, 201, 137)";
+    }), relation.staticEdgeIds));
     await page.keyboard.press("F5");
     const done = await wait("End completed", async () => { const state = await latest("runtimeObservation"); return state?.status === "Completed" && state; });
-    result.checks.dapCanvas = { ok: true, relation, visual, afterSwitch, summary, snapshots: done.snapshots.length };
+    result.checks.dapCanvas = { ok: true, relation, drawn, visual, afterSwitch, summary, snapshots: done.snapshots.length };
   } catch (error) {
     result.checks.dapCanvas = { ok: false, error: String(error?.stack ?? error) };
     await frame.locator("#root").screenshot({ path: path.join(OUT, "dap-canvas-error.png") }).catch(() => {});
