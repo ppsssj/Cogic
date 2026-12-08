@@ -205,11 +205,11 @@
 
 | 항목 | 상태 및 검증 |
 | --- | --- |
-| P23-01 | 수정: `runtimeObservationLifecycle.ts`와 `runtimeObservationPolicy.ts`가 같은 줄의 모든 사용자 중단점을 검사하고 비활성·조건·hit count·logpoint·다른 열 충돌을 오류로 처리한다. 사용자 소유 중단점은 변경하지 않는다. 정책 단위 테스트 통과; 실제 DAP 충돌 E2E는 미검증. |
+| P23-01 | 수정: `runtimeObservationLifecycle.ts`와 `runtimeObservationPolicy.ts`가 같은 줄의 모든 사용자 중단점을 검사하고 비활성·조건·hit count·logpoint·다른 열 충돌을 오류로 처리한다. 사용자 소유 중단점은 변경하지 않는다. 정책 단위 테스트 및 실제 VS Code Extension Host 충돌 테스트 통과. |
 | P23-02 | 수정: `observationProjection.ts`에서 Static + Runtime을 동일 `scopedEdges` ID에 제한하고 범위 밖 정적 관측을 Runtime Only로 바꾸지 않는다. 범위 밖 관계 단위 테스트 통과. |
 | P23-03 | 수정: Runtime 후보에 함수/메서드, 절대 경로 및 지원 확장자 정책을 공유한다. 실제 파일 내용과 실행 위치는 호스트가 검증하며 실패 사유를 표시한다. Static 후보 규칙은 유지한다. |
 | P23-04 | 유지/측정 필요: 매번 전체 누적 state를 전송하고 투영하므로 n개 snapshot에 대한 총 방문량은 최대 n(n+1)/2, n=1000이면 500,500건이다. 이는 복잡도 근거이며 실제 latency 측정이 아니다. 변경 전 대규모 실측과 예산이 없어 성능 결함이나 출시 차단 해소를 선언하지 않는다. |
-| P23-05 | Harness 보강: `e2e/webgl-compare/run.mjs`는 Fit 후 헤더를 찾지 못할 때 사용자와 같은 wheel 확대를 시도한 후 기존 hit-test와 실패 assertion을 유지한다. 실제 제품 결함의 배제와 수정 성공은 원격 React Flow CI 결과가 필요하다. |
+| P23-05 | Harness 수정 및 원격 React Flow lifecycle 통과. 아래 artifact 근거 및 적용된 사용자 wheel 확대·hit-test 참조. 다른 환경 전체의 동작 보증은 아니다. |
 | P23-06 | 미해결 검증 공백: 실제 양 renderer의 Follow/Return과 수동 pan 조합은 이번 경량 로컬 테스트에 포함되지 않는다. |
 | P23-07 | 수정: `runtimeObservation.ts`가 Static과 동일한 증명된 외부 alias를 사용해 정적 edge를 조회하되 원래 edge ID와 payload를 보존한다. cross-file 및 ambiguous frame 단위 테스트 통과. |
 | P23-08 | 수정: 관측 요청 ID 및 오류 session/scope를 전송하고 webview가 현재 요청·세션·scope만 표시한다. 오래된 요청 및 다른 세션에 대한 단위 테스트 통과. 실제 Inspector/DAP 오류 통합 검증 필요. |
@@ -218,3 +218,10 @@
 | P23-11 | 수정: README에 Graph Debugger → Runtime 진입 경로, Follow 및 샘플의 한계를 명시했다. 기존 이미지 갱신 여부는 시각 검증이 필요하다. |
 
 로컬 검증: `npm run compile`, `npx tsc -p webview-ui/tsconfig.app.json --noEmit`, `npx mocha --ui tdd out/test/runtimeObservation.test.js` 18개 통과, `npm run lint:all` 성공(기존 curly 경고 포함). 무거운 로컬 E2E, 전체 빌드, 스트레스 테스트, soak는 수행하지 않았다. 위 수정은 제품 Freeze 승인 또는 배포를 의미하지 않는다.
+
+### 원격 검증과 후속 조사
+
+- `e53a0c3`의 [Runtime Extension Host](https://github.com/ppsssj/Cogic/actions/runs/48001832896)는 실제 사용자 소유 disabled/conditional/hit-count/logpoint 충돌을 포함하여 19개 테스트를 통과했다. 해당 실행은 workflow의 축약 옵션 때문에 Incomplete/반복 취소 시나리오 전체를 실행하지 않는다.
+- `de35dbe`의 [DAP-to-Canvas](https://github.com/ppsssj/Cogic/actions/runs/48035719452)는 실제 DAP 관측, WebGL/Compare 및 React Flow 전환을 통과했다. 이후 변경은 React Flow 테스트 Harness에 한정된다. 이전 실행 `48001654537`은 VS Code 다운로드 네트워크 시간 초과로 테스트 시작 전에 실패했다.
+- [React Flow 진단 실행](https://github.com/ppsssj/Cogic/actions/runs/48036384500)은 기존 오류를 재현했다. 최종 Fit의 파일 헤더 중앙 hit-test 결과는 헤더 자식 `.cgGroupCount`였으므로 당시 헤더 자체의 불가시성은 입증되지 않았다. Harness는 가상화로 접힌 DOM이 없는 시점에 확대를 건너뛰고, Fit 뒤 hit-test 없이 실패할 수 있었다. `expandAll`이 먼저 사용자 wheel 동작으로 Symbol 줌에 도달하고, React Flow 확장 뒤 자동 재축소를 유발하는 반복 Fit을 피하며, 최종 Fit 후 실제 hit-test를 다시 수행하도록 변경했다. `696bc17`의 후속 [React Flow lifecycle 검증](https://github.com/ppsssj/Cogic/actions/runs/48036972838)은 Runtime smoke를 포함해 통과했다. 이 증거는 해당 fixture에서 Harness 순서가 원인임을 뒷받침하지만 모든 크기와 레이아웃에서의 접근성을 보장하지 않는다.
+- P23-04는 이차 누적 처리량의 정적 근거만 있으며 사용자 지연을 실측하지 않았다. 현재 단독으로 확정 성능 결함이나 즉시 차단 항목으로 분류하지 않되, 장시간 실제 관측의 응답성과 메모리 측정은 출시 판단의 잔여 위험이다.
