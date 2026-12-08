@@ -120,8 +120,10 @@ The Inspector (right, bottom or left of the canvas; resizable) shows for the sel
 ![Runtime Debug: a breakpoint in checkout(), F5, Step Into calculateSubtotal() and Step Over the loop — the graph highlight follows the frame and the Inspector shows subtotal growing; Step Out and Continue](docs/media/runtime-debug.gif)
 
 **Runtime Debug** connects Cogic to the VS Code debugger. When execution pauses (a breakpoint, `debugger;`, Step Over /
-Into / Out), the current frame is mapped to its graph node and highlighted, and the Inspector shows the frame and its
-key variables (pin the ones you want to keep an eye on). Semantic Zoom and focus pause while you debug and are restored
+Into / Out), the current frame is mapped to its graph node and highlighted. Open **Graph Debugger → Runtime** in the
+Inspector to see the frame and its key variables (pin the ones you want to keep an eye on). **Follow Execution**
+controls camera following in that view. Runtime observation samples debugger stops; it is not a complete execution trace.
+Semantic Zoom and focus pause while you debug and are restored
 afterwards. Frames outside the current root are offered with an explicit **Expand frame file** action.
 
 ![Diagnostics: two type errors shown in the editor, as badges on the affected functions and in the Inspector](docs/media/diagnostics.png)
