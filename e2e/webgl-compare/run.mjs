@@ -483,6 +483,18 @@ async function expandAll(renderer, clicks = []) {
 /** Fit can hit the 0.1 zoom floor. Pan across clipped graph bounds to reach the remaining headers. */
 async function findClippedGroup(renderer, visibleTarget) {
   const box = await paneBox();
+  if (renderer === "reactflow" && (await canvasState()).collapsed > 0) {
+    // Fit can move Auto semantic zoom back to File level after expansion. A user can
+    // zoom in before looking for the remaining header; keep the normal hit test and
+    // still fail below if no header can actually be reached.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let attempt = 0; attempt < 5 && (await canvasState()).viewport.zoom < 0.7; attempt++) {
+      await page.mouse.wheel(0, -300);
+      await sleep(200);
+      const target = await visibleTarget();
+      if (target) return target;
+    }
+  }
   if (renderer === "webgl") {
     // The renderer already exposes all headers, including those outside the fitted viewport.
     const headers = await exp(() => window.__cogicWebglDebug.geometry().nodes
