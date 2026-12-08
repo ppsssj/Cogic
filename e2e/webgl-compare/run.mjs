@@ -492,6 +492,7 @@ async function findClippedGroup(renderer, visibleTarget) {
       await page.mouse.wheel(0, -300);
       await sleep(200);
       const target = await visibleTarget();
+      log("reactflow expand zoom", JSON.stringify({ attempt, state: await canvasState(), target }));
       if (target) return target;
       // Zoom alone can reveal all groups at Symbol level. Do not Fit again:
       // that would immediately re-collapse them in Auto mode.
@@ -558,7 +559,14 @@ async function findClippedGroup(renderer, visibleTarget) {
     }
   }
   await clickFit();
-  if ((await canvasState()).collapsed > 0) throw new Error("collapsed group headers remain occluded");
+  if ((await canvasState()).collapsed > 0) {
+    const headers = await exp(() => [...document.querySelectorAll(".cgFolder--collapsed .cgFolderHeader, .cgGroup--collapsed .cgGroupHeader")].map(header => {
+      const rect = header.getBoundingClientRect();
+      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return { rect: rect.toJSON(), top: top?.outerHTML.slice(0, 300), id: header.closest(".react-flow__node")?.getAttribute("data-id") };
+    }));
+    throw new Error("collapsed group headers remain occluded: " + JSON.stringify(headers));
+  }
   return null;
 }
 
