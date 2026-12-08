@@ -4935,6 +4935,12 @@ async function verifyGraphDebugger(depthChange) {
       await frame.locator(".panel--runtime").waitFor({ state: "detached" });
       await frame.getByRole("button", { name: "Static", exact: true }).click();
       await frame.getByRole("button", { name: "Exit Graph Debugger" }).click();
+      // The debugger opened runtime.cjs. Restore the source graph before static checks.
+      await frame.locator(".projectPicker").click();
+      await frame.locator(".projectMenuSearchInput").fill(path.basename(FILE));
+      await frame.locator(".projectMenuItem", { hasText: path.basename(FILE) }).first().click();
+      await waitRenderer(RENDERER);
+      await expandAll(RENDERER);
     }
     const start = before.find((node) => /entry\(/i.test(node.title));
     const end = before.find((node) => /finish/i.test(node.title) && node.kind === "code");
