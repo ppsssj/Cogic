@@ -4942,7 +4942,11 @@ async function verifyGraphDebugger(depthChange) {
     const select = async (id, fit = true, picking = false) => {
       if (fit) await clickFit();
       await settle();
-      const current = (await nodes()).find((node) => node.id === id);
+      let current = (await nodes()).find((node) => node.id === id);
+      if (!current && activeRenderer === "reactflow") {
+        await panNodeIntoView(id);
+        current = (await nodes()).find((node) => node.id === id);
+      }
       if (!current) throw new Error(`node ${id} is not in the current rendered projection`);
       let rect;
       if (activeRenderer === "webgl") rect = current.rect;
