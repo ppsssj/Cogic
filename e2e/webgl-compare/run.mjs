@@ -373,6 +373,14 @@ async function clickFit(expected) {
 async function expandAll(renderer, clicks = []) {
   const missed = new Map();
   await clickFit();
+  if (renderer === "reactflow") {
+    const box = await paneBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let attempt = 0; attempt < 8 && (await canvasState()).viewport.zoom < 0.7; attempt++) {
+      await page.mouse.wheel(0, -300);
+      await sleep(200);
+    }
+  }
   const visibleTarget = () => exp((renderer) => {
       if (renderer === "webgl") {
         const debug = window.__cogicWebglDebug;
@@ -468,7 +476,7 @@ async function expandAll(renderer, clicks = []) {
       await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
       await page.mouse.wheel(0, 2400);
       await sleep(230);
-    } else {
+    } else if (renderer !== "reactflow") {
       await frame.locator('button[title="Fit Graph"]').press("Enter");
       await sleep(510);
     }
@@ -559,6 +567,8 @@ async function findClippedGroup(renderer, visibleTarget) {
     }
   }
   await clickFit();
+  const fittedTarget = await visibleTarget();
+  if (fittedTarget) return fittedTarget;
   if ((await canvasState()).collapsed > 0) {
     const headers = await exp(() => [...document.querySelectorAll(".cgFolder--collapsed .cgFolderHeader, .cgGroup--collapsed .cgGroupHeader")].map(header => {
       const rect = header.getBoundingClientRect();
