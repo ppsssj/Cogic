@@ -2868,7 +2868,7 @@ export default function App() {
           });
         }}
         onGenerate={() => {
-          resetGraph();
+          if (!graphDebuggerMode) resetGraph();
           if (!traceMode && graphFilePath) {
             syncGraphRoot({ kind: "file", path: graphFilePath });
           }
