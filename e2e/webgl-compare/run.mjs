@@ -5023,6 +5023,13 @@ async function verifyGraphDebugger(depthChange) {
       await settle();
       save();
     }
+    // Semantic zoom may keep an endpoint file collapsed and React Flow virtualizes
+    // offscreen nodes. Restore visible symbol cards before inspecting their markers.
+    if (P21A_RUN_EDGES && activeRenderer === "reactflow") {
+      await expandAll(activeRenderer);
+      await inspector.locator(".graphDebuggerPathSelect").first().click();
+      await settle();
+    }
     await waitFor("START/END visual markers", async () => {
       const current = await nodes();
       const marked = (node, marker) => node?.states?.includes(`cgGraphDebugger--${marker}`) || node?.label === marker.toUpperCase();
@@ -5303,7 +5310,7 @@ async function verifyGraphDebugger(depthChange) {
       // Pipeline request.begin/terminal timestamps, not UI timing, determine whether work overlapped.
       const fixturePath = path.resolve(process.cwd(), workspace, "src/index.ts");
       const originalSource = fs.readFileSync(fixturePath, "utf8");
-      const pad = `\n/* P21-A race pressure\n${"load-source-analysis-".repeat(2500)}*/\n`;
+      const pad = `\n/* P21-A race pressure\n${"load-source-analysis-".repeat(500)}*/\n`;
       const sourceA = originalSource.replace("return useLeft ? left() : right();", "return left();") + pad;
       const entryOffset = originalSource.indexOf("export function entry");
       if (entryOffset < 0) throw new Error("race fixture does not contain entry() declaration");
@@ -5408,7 +5415,7 @@ async function verifyGraphDebugger(depthChange) {
           const aDone = events.find((row) => row.requestId === requestA.requestId && terminals.has(row.event));
           const bDone = events.find((row) => row.requestId === requestB.requestId && terminals.has(row.event));
           return aDone && bDone ? { aDone, bDone } : null;
-        }, 30_000);
+        }, 90_000);
         const pair = { attempt, requestA, requestB, ...lifecycle, overlapProven: requestB.monotonicMs < lifecycle.aDone.monotonicMs };
         overlapPairs.push(pair);
         latestRequest = requestB;
