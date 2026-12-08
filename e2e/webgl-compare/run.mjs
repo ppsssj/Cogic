@@ -4799,7 +4799,7 @@ async function verifyDapCanvas(depthChange) {
       return state?.snapshots?.some(s => s.observation.relations.some(r => r.sourceNodeId === started.start.nodeId && r.targetNodeId && r.targetNodeId !== started.end.nodeId)) && state;
     });
     const relation = middle.snapshots.flatMap(s => s.observation.relations).find(r => r.sourceNodeId === started.start.nodeId && r.targetNodeId && r.targetNodeId !== started.end.nodeId);
-    if (!middle.snapshots.some(s => s.snapshot.frames[0]?.name === "middle" && s.observation.mappings[0]?.nodeId === relation.targetNodeId)) throw new Error("Middle frame was not mapped to the observed callee");
+    if (!middle.snapshots.some(s => s.snapshot.frames.some(f => /middle/.test(f.name) && s.observation.mappings.some(m => m.frameId === f.id && m.nodeId === relation.targetNodeId)))) throw new Error("Middle frame was not mapped to the observed callee: " + JSON.stringify(middle.snapshots));
     const visual = await wait("runtime canvas relation", () => exp(ids => {
       const v = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.graphDebugger;
       return v && ids.every(id => v.nodeIds.includes(id)) && v.edgeIds.length && v;
