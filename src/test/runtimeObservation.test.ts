@@ -67,6 +67,21 @@ suite("Runtime observation foundation", () => {
     assert.strictEqual(observed.relations[0].targetNodeId, "callee");
   });
 
+  test("matches cross-file external aliases without changing original graph or relation IDs", () => {
+    const payload = graph([node("function:/a:0", "/a", 0, 10), node("function:/b:0", "/b", 0, 10), node("external:/b:0", "/b", 0, 10, "external")], [
+      { id: "original", source: "function:/a:0", target: "external:/b:0", kind: "calls" },
+    ]);
+    const before = JSON.stringify(payload);
+    const result = buildRuntimeObservation(snapshot([frame(2, "/b", 1, 0), frame(1, "/a", 1, 1)]), payload);
+    assert.strictEqual(result.relations[0].classification, "matches-static");
+    assert.deepStrictEqual(result.relations[0].staticEdgeIds, ["original"]);
+    assert.strictEqual(JSON.stringify(payload), before);
+    const ambiguous = graph([...payload.nodes, node("method:/b:0", "/b", 0, 10, "method")], payload.edges);
+    const uncertain = buildRuntimeObservation(snapshot([frame(2, "/b", 1, 0), frame(1, "/a", 1, 1)]), ambiguous);
+    assert.strictEqual(uncertain.relations[0].classification, "unresolved");
+    assert.deepStrictEqual(uncertain.relations[0].staticEdgeIds, []);
+  });
+
   test("does not infer a synchronous relation across a virtual frame", () => {
     const payload = graph([node("a", "/repo/a.ts", 0, 20), node("b", "/repo/b.ts", 0, 20)]);
     const observed = buildRuntimeObservation(snapshot([
@@ -136,6 +151,14 @@ suite("Scoped observation display", () => {
     assert.strictEqual(compatibleObservation(state,"r",2,"a","b"),state);
     for (const [revision,depth,start,end] of [["s",2,"a","b"],["r",3,"a","b"],["r",2,"b","a"]] as const)
       {assert.strictEqual(compatibleObservation(state,revision,depth,start,end),null);}
+  });
+  test("excludes out-of-scope static observations without inventing runtime-only edges", () => {
+    const samples = ["/b", "/a"].map((file, i) => frame(i, file, 1, i));
+    const observation = buildRuntimeObservation(snapshot(samples), payload);
+    const result = projectObservation(payload, [payload.edges[1]], { snapshots: [{ observation }] });
+    assert.deepStrictEqual([...result.observed], []);
+    assert.deepStrictEqual(result.staticOnly, ["bc"]);
+    assert.deepStrictEqual(result.overlay, []);
   });
   test("hover revisits reuse analysis and leaving a candidate clears the preview", () => {
     const preview = createHoverPreview(payload,2);

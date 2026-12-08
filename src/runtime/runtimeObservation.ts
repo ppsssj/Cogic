@@ -7,6 +7,7 @@ import type {
 } from "../shared/protocol";
 
 import type { RuntimeFrameMapping, RuntimeObservation, RuntimeObservedRelation } from "../shared/runtimeObservationTypes";
+import { resolveExternalDuplicates } from "../shared/semanticProjection";
 export type { RuntimeFrameMapping, RuntimeObservation, RuntimeObservedRelation } from "../shared/runtimeObservationTypes";
 
 /** Canonicalizes paths without applying Windows case-folding to POSIX paths. */
@@ -86,12 +87,13 @@ export function buildRuntimeObservation(
   graph: GraphPayload,
 ): RuntimeObservation {
   const mappings = snapshot.frames.map((frame) => mapRuntimeFrame(frame, graph));
+  const aliases = resolveExternalDuplicates(graph).resolution.aliases;
   const edgesByPair = new Map<string, string[]>();
   for (const edge of graph.edges) {
     if ((edge.kind !== "calls" && edge.kind !== "constructs") || edge.jsx || edge.label?.toLowerCase() === "jsx") {
       continue;
     }
-    const key = `${edge.source}\0${edge.target}`;
+    const key = `${aliases.get(edge.source) ?? edge.source}\0${aliases.get(edge.target) ?? edge.target}`;
     const ids = edgesByPair.get(key) ?? [];
     ids.push(edge.id);
     edgesByPair.set(key, ids);

@@ -19,6 +19,7 @@ export function projectObservation(graph: GraphPayload, scopedEdges: readonly Gr
   const uncertain = new Set<string>();
   const overlay = new Map<string, GraphEdge>();
   const scopedByCaller = new Map<string, GraphEdge[]>();
+  const scopedIds = new Set(scopedEdges.map(edge => edge.id));
   for (const edge of scopedEdges) {
     const outgoing = scopedByCaller.get(edge.source);
     if (outgoing) {
@@ -55,7 +56,7 @@ export function projectObservation(graph: GraphPayload, scopedEdges: readonly Gr
         const id = "runtime:" + JSON.stringify([source, target]);
         overlay.set(id, { id, source, target, kind: "calls" });
       } else {
-        for (const id of r.staticEdgeIds) { observed.add(id); }
+        for (const id of r.staticEdgeIds) { if (scopedIds.has(id)) { observed.add(id); } }
       }
     }
   }
