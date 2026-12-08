@@ -557,7 +557,7 @@ async function panToOffset(box, origin, x, y) {
 
 async function clearGraphSelection(renderer) {
   await clickFit();
-  const point = await exp((renderer) => {
+  let point = await exp((renderer) => {
     const r = document.querySelector(".canvasFlow").getBoundingClientRect();
     const nodes = renderer === "webgl" ? window.__cogicWebglDebug.geometry().nodes.map((n) => n.rect) : [];
     for (const fy of [0.95, 0.85, 0.75, 0.55, 0.35, 0.2]) {
@@ -571,6 +571,24 @@ async function clearGraphSelection(renderer) {
     }
     return null;
   }, renderer);
+  if (!point && renderer === "reactflow") {
+    for (let i = 0; i < 4; i++) await frame.locator('button[title="Zoom out"]').click();
+    await settle();
+    point = await exp(() => {
+      const pane = document.querySelector(".react-flow__pane");
+      const r = pane?.getBoundingClientRect();
+      if (!r) return null;
+      for (let y = r.top + 10; y < r.bottom - 10; y += 20) for (let x = r.left + 10; x < r.right - 10; x += 20) {
+        if (document.elementFromPoint(x, y) !== pane) continue;
+        const intersects = [...document.querySelectorAll(".react-flow__edge-interaction")].some(path => {
+          const matrix = path.getScreenCTM();
+          return matrix && path.isPointInStroke(new DOMPoint(x, y).matrixTransform(matrix.inverse()));
+        });
+        if (!intersects) return { x, y };
+      }
+      return null;
+    });
+  }
   if (!point) throw new Error("no empty canvas point to clear group selection");
   const o = await frameOffset();
   await page.mouse.click(point.x + o.dx, point.y + o.dy, { delay: 55 });
