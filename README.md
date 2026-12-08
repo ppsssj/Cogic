@@ -15,7 +15,10 @@
   <a href="https://github.com/ppsssj/Cogic">GitHub</a>
 </p>
 
-![Cogic: generate a graph from checkout.ts, zoom into CheckoutService, inspect priceCart(), jump to its source, follow an edge to calculateSubtotal(), Ctrl+click a second focus, zoom out to folders and back in](docs/media/cogic-demo.gif)
+> **Development branch:** This README describes the features in this branch. The Marketplace release may not yet
+> include Graph Debugger or Architecture Health. The demonstrations below show this development branch.
+
+![Cogic: generate a graph, inspect priceCart, open source, explore related calls and focus two nodes](docs/media/cogic-demo-p23.gif)
 
 ---
 
@@ -30,6 +33,8 @@
 - **Understand a symbol** in the Inspector: where it is, what it calls, what it receives, how arguments map to
   parameters.
 - **Connect to the debugger:** a paused stack frame is located in the graph, with its key variables.
+- **Explore call paths:** Graph Debugger compares possible static calls with sampled debugger stops.
+- **Inspect architecture:** examine dependency direction, cycles and other metrics in the current graph.
 - **See problems in context:** TypeScript errors and warnings as badges on the affected symbols.
 - **Export** the graph as JSON, SVG or JPG.
 
@@ -37,7 +42,7 @@ Framework-aware analysis adds React hooks, Vue reactivity, Express routes and Ne
 
 ## Quick start
 
-1. Install **Cogic** from the VS Code Marketplace.
+1. Install **Cogic** from the VS Code Marketplace, or build this development branch to try its unreleased features.
 2. Open a TypeScript or JavaScript project and **trust the folder** (Cogic does not run in Restricted Mode).
 3. Open a source file and run **Cogic: Open Editor Panel** from the Command Palette (or use the Cogic icon in the
    Activity Bar for the sidebar view).
@@ -75,9 +80,41 @@ selection and re-lays out the graph for the current canvas shape.
   not replace it.
 - **Filters:** show only functions, classes, files, interfaces or variables.
 
+## Graph Debugger
+
+![Graph Debugger Static: pick Start and End, preview candidates and explore a call path](docs/media/graph-debugger-static.gif)
+
+Open **Graph Debugger** from the toolbar and pick a Start or End symbol in the graph. In **Static**, a single
+endpoint explores forward or reverse reachability; choose both endpoints and **Explore paths** to inspect possible
+calls between them. Candidate highlighting and hover previews use the current graph and Depth. Static paths describe
+possible relationships, not an execution order or every path in the project.
+
+In **Runtime**, start a VS Code debug session, select supported function or method endpoints and choose **Observe
+Start–End**. Cogic samples stack frames at debugger stops; **Step and sample** requests a step into the selected
+thread. Existing breakpoints remain yours, and incompatible breakpoint conflicts are reported. Runtime observations
+can be incomplete when code runs between stops, frames cannot be mapped, or the selected graph does not contain them.
+
+![Runtime observation: a real debug session reaches Start, samples a step, shows the current frame and variables, and reaches End](docs/media/graph-debugger-runtime.gif)
+
+**Compare** joins those samples with the static Start–End analysis for the same graph and endpoints. **Static +
+Runtime** marks static relations seen in the samples; **Static Only** means a static relation was not seen in those
+samples, not that it did not execute. **Runtime Only** identifies mapped stack adjacency without a matching static
+relation; uncertain or unmapped observations do not establish a definite relation.
+
+![Compare: sampled observations are compared with the current static path](docs/media/graph-debugger-compare.gif)
+
+## Architecture Health
+
+![Architecture Health: explore fan-out and select a file to inspect its dependencies](docs/media/architecture-health.gif)
+
+Open **Architecture Health** to inspect dependencies in the current graph. Choose **Fan-in**, **Fan-out**, **Cycles**
+or **Instability**, then select a file, folder, symbol or dependency to explore its context in the Inspector and
+canvas. Instability is available for file and folder units. Results reflect the selected graph, analysis unit and
+dependency policy rather than a complete project-wide audit.
+
 ## Semantic Zoom
 
-![Semantic Zoom: zooming out collapses symbols into files and folders; zooming back in brings the symbols back](docs/media/semantic-zoom.gif)
+![Semantic Zoom: zooming out collapses symbols into files and folders; zooming back in brings the symbols back](docs/media/semantic-zoom-p23.gif)
 
 Zoom changes what the graph shows, not just its size:
 
@@ -94,7 +131,7 @@ to stay on one level while you zoom. Your own collapsed / expanded groups are ke
 
 ## Multi-Focus
 
-![Multi-Focus: with calculateSubtotal() focused, Ctrl+click applyDiscount() to combine both focuses](docs/media/multi-focus.gif)
+![Multi-Focus: with calculateSubtotal() focused, Ctrl+click applyDiscount() to combine both focuses](docs/media/multi-focus-p23.gif)
 
 - Click a node: only its direct incoming and outgoing relations stay highlighted; everything else fades.
 - **Ctrl / Cmd + click** adds more nodes — the focus becomes the union of their relations.
@@ -105,7 +142,7 @@ to stay on one level while you zoom. Your own collapsed / expanded groups are ke
 
 | relations of the selected node | argument → parameter mapping (Param Flow) |
 |---|---|
-| ![Inspector with the selected function and its relations](docs/media/inspector.png) | ![Param Flow: how arguments map to parameters](docs/media/param-flow.png) |
+| ![Inspector with a selected function](docs/media/inspector-p23.png) | ![Param Flow: how arguments map to parameters](docs/media/param-flow-p23.png) |
 
 The Inspector (right, bottom or left of the canvas; resizable) shows for the selected node:
 
@@ -117,8 +154,6 @@ The Inspector (right, bottom or left of the canvas; resizable) shows for the sel
 
 ## Runtime Debug & Diagnostics
 
-![Runtime Debug: a breakpoint in checkout(), F5, Step Into calculateSubtotal() and Step Over the loop — the graph highlight follows the frame and the Inspector shows subtotal growing; Step Out and Continue](docs/media/runtime-debug.gif)
-
 **Runtime Debug** connects Cogic to the VS Code debugger. When execution pauses (a breakpoint, `debugger;`, Step Over /
 Into / Out), the current frame is mapped to its graph node and highlighted. Open **Graph Debugger → Runtime** in the
 Inspector to see the frame and its key variables (pin the ones you want to keep an eye on). **Follow Execution**
@@ -126,7 +161,7 @@ controls camera following in that view. Runtime observation samples debugger sto
 Semantic Zoom and focus pause while you debug and are restored
 afterwards. Frames outside the current root are offered with an explicit **Expand frame file** action.
 
-![Diagnostics: two type errors shown in the editor, as badges on the affected functions and in the Inspector](docs/media/diagnostics.png)
+![Diagnostics: two type errors shown in the editor, as badges on the affected functions and in the Inspector](docs/media/diagnostics-p23.png)
 
 **Diagnostics** shows TypeScript errors and warnings for the analyzed file: a badge with the count on each affected
 symbol (class members included), a summary chip on the canvas, and the full list in the Inspector — each row opens the
@@ -136,7 +171,7 @@ source line.
 
 | the Download menu | exports follow the theme (dark / light) |
 |---|---|
-| ![Download menu: JSON export, SVG snapshot, JPG snapshot](docs/media/export-menu.png) | ![The same graph exported in a dark and a light theme](docs/media/export-themes.png) |
+| ![Download menu: JSON export, SVG snapshot, JPG snapshot](docs/media/export-menu-p23.png) | ![The same graph exported in a dark and a light theme](docs/media/export-themes.png) |
 
 - **JSON** — the graph with metadata, filters, search, selection, root and Inspector state.
 - **SVG** / **JPG** — a snapshot of the full graph in your current group state, at 2× resolution for JPG.
@@ -156,8 +191,6 @@ These are single measurements on those graphs; other projects and machines will 
 
 ## Rendering & compatibility
 
-![Renderer recovery: a WebGL context loss (forced for the demo) switches to React Flow with the same graph, camera and selection; the graph still pans and zooms; Retry WebGL returns to WebGL with the same state](docs/media/renderer-recovery.gif)
-
 Cogic draws the graph with a **WebGL renderer** (PixiJS) for smooth pan, zoom and animated transitions on large graphs.
 **React Flow** remains as the compatibility renderer.
 
@@ -167,8 +200,6 @@ Cogic draws the graph with a **WebGL renderer** (PixiJS) for smooth pan, zoom an
   failing, Cogic stays in compatibility mode.
 - To use React Flow on purpose, set `"cogic.experimental.renderer": "reactflow"`.
 - Semantic Zoom levels and Edge Focus fading are WebGL features; in React Flow the View control is disabled.
-
-![Cogic on a larger real project (Hono): file, depth and filters in the header, the graph beside the source](docs/media/large-graph.png)
 
 ## Known limitations
 
