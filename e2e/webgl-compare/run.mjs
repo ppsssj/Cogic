@@ -493,6 +493,9 @@ async function findClippedGroup(renderer, visibleTarget) {
       await sleep(200);
       const target = await visibleTarget();
       if (target) return target;
+      // Zoom alone can reveal all groups at Symbol level. Do not Fit again:
+      // that would immediately re-collapse them in Auto mode.
+      if ((await canvasState()).collapsed === 0) return null;
     }
   }
   if (renderer === "webgl") {
