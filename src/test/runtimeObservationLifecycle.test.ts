@@ -107,6 +107,11 @@ function watchBreakpointBinding() {
       onDidSendMessage: message => {
         const bp = message?.body?.breakpoint;
         if (message.event === "breakpoint" && bp?.verified) {verified.add(session.id + ":" + bp.line);}
+        // The adapter may report an already-resolvable location as verified in the setBreakpoints response, with no later
+        // "breakpoint" event; both are the same fact (the breakpoint is bound), so both count.
+        if (message.type === "response" && message.command === "setBreakpoints" && Array.isArray(message.body?.breakpoints)) {
+          for (const item of message.body.breakpoints) {if (item?.verified && typeof item.line === "number") {verified.add(session.id + ":" + item.line);}}
+        }
       },
     }),
   });
@@ -232,6 +237,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       session = launched.session;
       const { threadId } = launched;
       const location = new vscode.Location(vscode.Uri.file(fixture), new vscode.Position(fixtureLine.begin + 1, 2));
+      const preConflictIds = vscode.debug.breakpoints.map((bp) => bp.id).sort();
       const conflicting = [
         new vscode.SourceBreakpoint(location, false),
         new vscode.SourceBreakpoint(location, true, "false"),
@@ -248,6 +254,11 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
           assert.strictEqual(rejected.sessionId, session.id);
           assert.ok(vscode.debug.breakpoints.includes(breakpoint), "the user's conflicting breakpoint remains installed");
         } finally { vscode.debug.removeBreakpoints([breakpoint]); }
+        // VS Code applies a removal to vscode.debug.breakpoints asynchronously (the host echoes the earlier add): wait until the
+        // list is back to what it was before the next start reads it. The lifecycle's response is what is asserted above.
+        await waitFor(() => !vscode.debug.breakpoints.includes(breakpoint) && JSON.stringify(vscode.debug.breakpoints.map((bp) => bp.id).sort()) === JSON.stringify(preConflictIds), () => `removal of the conflicting breakpoint; baseline=${JSON.stringify(preConflictIds)} current=${bpDump()}`);
+        await delay(200); // a late host echo of the earlier add would reappear within this window
+        await waitFor(() => JSON.stringify(vscode.debug.breakpoints.map((bp) => bp.id).sort()) === JSON.stringify(preConflictIds), () => `late echo of the conflicting breakpoint; baseline=${JSON.stringify(preConflictIds)} current=${bpDump()}`);
       }
       const state = await lifecycle.start({
         graph,
