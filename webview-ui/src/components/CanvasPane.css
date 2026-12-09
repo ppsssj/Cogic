@@ -1660,3 +1660,8 @@ body.vscode-light .canvas {
 .canvasFlow .react-flow__edge.cgEdgeHover .react-flow__edge-path {
   stroke-width: 3.2;
 }
+
+/* P23-QA-F6: in a narrow canvas the Diagnostics chip leaves the top row (root banner, zoom controls) for the bottom-left corner. */
+@media (max-width: 520px) {
+  .cgDiagSummary { right: auto; top: auto; left: 12px; bottom: 12px; }
+}

@@ -1300,9 +1300,10 @@ export default function App() {
       const tag = el?.tagName?.toLowerCase();
       // ✅ no-explicit-any 해결: any 제거
       const isTyping =
-        tag === "input" || tag === "textarea" || Boolean(el?.isContentEditable);
+        tag === "input" || tag === "textarea" || tag === "select" || Boolean(el?.isContentEditable);
 
-      if (!isTyping && (e.key === "i" || e.key === "I")) {
+      // P23-QA-F6: the plain "I" key only (Ctrl/Cmd/Alt+I belong to the host), not while typing, not on key repeat.
+      if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && (e.key === "i" || e.key === "I")) {
         e.preventDefault();
         setInspectorOpen((v) => !v);
       }

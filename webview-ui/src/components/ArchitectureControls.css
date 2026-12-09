@@ -51,7 +51,7 @@
 .architectureCycleUnits { columns: 2; color: var(--vscode-foreground); font-size: 11px; overflow-wrap: anywhere; }
 .architectureSelfLoops { margin-top: 8px; color: var(--vscode-descriptionForeground); font-size: 11px; }
 .architectureSelfLoops ul { margin: 4px 0; padding-left: 16px; }
-.inspector--bottom .inspectorPad > .architectureControls { flex: 0 0 clamp(280px, 24vw, 360px); overflow-y: auto; }
+.inspector--bottom .inspectorPad > .architectureControls { flex: 0 0 min(clamp(280px, 24vw, 360px), calc(100vw - 32px)); overflow-y: auto; }
 
 .architectureControls { gap: 7px; }
 .architectureSection { padding-bottom: 6px; }

@@ -413,3 +413,15 @@ body:is(.vscode-dark, .vscode-high-contrast) .brand {
     padding-bottom: 6px;
   }
 }
+
+/* P23-QA-F6: in a very narrow webview the rows are search, then depth + actions (one row fewer than before). */
+@media (max-width: 420px) {
+  .topbar .searchWrap { order: 3; flex: 1 1 100%; }
+  .topbar .depthControl { order: 4; }
+  .topbar .topbarRight { order: 5; margin-left: auto; }
+}
+
+/* Below ~340 px the depth selector and the actions no longer fit on one row: the actions take their own row. */
+@media (max-width: 340px) {
+  .topbar .topbarRight { flex: 1 1 100%; margin-left: 0; }
+}
