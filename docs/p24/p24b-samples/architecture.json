@@ -1,12 +1,12 @@
 {
   "schema": "cogic.export.v2",
   "title": "Cogic graph — main.ts",
-  "exportedAt": "2026-12-09T12:33:56.679Z",
+  "exportedAt": "2026-12-09T13:00:53.271Z",
   "cogicVersion": "0.1.0",
   "identity": {
-    "graphRevision": "858dc29c-9681-40a9-a724-7d518ed52023",
+    "graphRevision": "89924ddb-86aa-4ec6-89f3-90e7251361cf",
     "graphDepth": 2,
-    "analysisAt": "2026-12-09T12:31:52.957Z"
+    "analysisAt": "2026-12-09T12:58:48.612Z"
   },
   "scope": {
     "mode": "architecture",
@@ -18,8 +18,8 @@
     "rootTarget": "src/main.ts",
     "roots": 1,
     "analysisKind": "architecture",
-    "nodes": 35,
-    "edges": 96
+    "nodes": 38,
+    "edges": 98
   },
   "graph": {
     "nodes": [
@@ -29,15 +29,15 @@
         "name": "main.ts",
         "file": "src/main.ts",
         "startLine": 1,
-        "endLine": 5
+        "endLine": 8
       },
       {
-        "id": "function:src/main.ts:97",
+        "id": "function:src/main.ts:172",
         "kind": "function",
         "name": "main",
         "file": "src/main.ts",
-        "startLine": 3,
-        "endLine": 3,
+        "startLine": 4,
+        "endLine": 4,
         "signature": "(n: number): void"
       },
       {
@@ -84,6 +84,15 @@
         "startLine": 7,
         "endLine": 7,
         "signature": "(n: number): void"
+      },
+      {
+        "id": "external:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
+        "kind": "external",
+        "name": "hostileFn (evil<img src=x onerror=window.__pwned=1>&'q.ts)",
+        "file": "src/evil<img src=x onerror=window.__pwned=1>&'q.ts",
+        "startLine": 1,
+        "endLine": 1,
+        "signature": "(a: number): number"
       },
       {
         "id": "file:src/app/a.ts:0",
@@ -333,86 +342,116 @@
         "startLine": 5,
         "endLine": 5,
         "signature": "(value: number): number"
+      },
+      {
+        "id": "file:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
+        "kind": "file",
+        "name": "evil<img src=x onerror=window.__pwned=1>&'q.ts",
+        "file": "src/evil<img src=x onerror=window.__pwned=1>&'q.ts",
+        "startLine": 1,
+        "endLine": 2
+      },
+      {
+        "id": "function:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
+        "kind": "function",
+        "name": "hostileFn",
+        "file": "src/evil<img src=x onerror=window.__pwned=1>&'q.ts",
+        "startLine": 1,
+        "endLine": 1,
+        "signature": "(a: number): number"
       }
     ],
     "edges": [
       {
-        "id": "calls:function:src/main.ts:97->external:src/app/a.ts:80@@@@",
+        "id": "calls:function:src/main.ts:172->external:src/app/a.ts:80@@@@",
         "kind": "calls",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/a.ts:80"
       },
       {
-        "id": "dataflow:function:src/main.ts:97->external:src/app/a.ts:80@@amount <- n@@arg#0",
+        "id": "dataflow:function:src/main.ts:172->external:src/app/a.ts:80@@amount <- n@@arg#0",
         "kind": "dataflow",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/a.ts:80",
         "label": "amount <- n"
       },
       {
-        "id": "calls:function:src/main.ts:97->external:src/app/a.ts:163@@@@",
+        "id": "calls:function:src/main.ts:172->external:src/app/a.ts:163@@@@",
         "kind": "calls",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/a.ts:163"
       },
       {
-        "id": "dataflow:function:src/main.ts:97->external:src/app/a.ts:163@@input <- n@@arg#0",
+        "id": "dataflow:function:src/main.ts:172->external:src/app/a.ts:163@@input <- n@@arg#0",
         "kind": "dataflow",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/a.ts:163",
         "label": "input <- n"
       },
       {
-        "id": "calls:function:src/main.ts:97->external:src/app/a.ts:230@@@@",
+        "id": "calls:function:src/main.ts:172->external:src/app/a.ts:230@@@@",
         "kind": "calls",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/a.ts:230"
       },
       {
-        "id": "dataflow:function:src/main.ts:97->external:src/app/a.ts:230@@text <- n@@arg#0",
+        "id": "dataflow:function:src/main.ts:172->external:src/app/a.ts:230@@text <- n@@arg#0",
         "kind": "dataflow",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/a.ts:230",
         "label": "text <- n"
       },
       {
-        "id": "calls:function:src/main.ts:97->external:src/app/a.ts:553@@@@",
+        "id": "calls:function:src/main.ts:172->external:src/app/a.ts:553@@@@",
         "kind": "calls",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/a.ts:553"
       },
       {
-        "id": "dataflow:function:src/main.ts:97->external:src/app/a.ts:553@@word <- \"x\"@@arg#0",
+        "id": "dataflow:function:src/main.ts:172->external:src/app/a.ts:553@@word <- \"x\"@@arg#0",
         "kind": "dataflow",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/a.ts:553",
         "label": "word <- \"x\""
       },
       {
-        "id": "calls:function:src/main.ts:97->external:src/app/many.ts:422@@@@",
+        "id": "calls:function:src/main.ts:172->external:src/app/many.ts:422@@@@",
         "kind": "calls",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/many.ts:422"
       },
       {
-        "id": "dataflow:function:src/main.ts:97->external:src/app/many.ts:422@@n <- n@@arg#0",
+        "id": "dataflow:function:src/main.ts:172->external:src/app/many.ts:422@@n <- n@@arg#0",
         "kind": "dataflow",
-        "source": "function:src/main.ts:97",
+        "source": "function:src/main.ts:172",
         "target": "external:src/app/many.ts:422",
         "label": "n <- n"
       },
       {
-        "id": "calls:file:src/main.ts:0->function:src/main.ts:97@@@@",
+        "id": "calls:file:src/main.ts:0->function:src/main.ts:172@@@@",
         "kind": "calls",
         "source": "file:src/main.ts:0",
-        "target": "function:src/main.ts:97"
+        "target": "function:src/main.ts:172"
       },
       {
-        "id": "dataflow:file:src/main.ts:0->function:src/main.ts:97@@n <- 1@@arg#0",
+        "id": "dataflow:file:src/main.ts:0->function:src/main.ts:172@@n <- 1@@arg#0",
         "kind": "dataflow",
         "source": "file:src/main.ts:0",
-        "target": "function:src/main.ts:97",
+        "target": "function:src/main.ts:172",
         "label": "n <- 1"
+      },
+      {
+        "id": "calls:file:src/main.ts:0->external:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0@@@@",
+        "kind": "calls",
+        "source": "file:src/main.ts:0",
+        "target": "external:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0"
+      },
+      {
+        "id": "dataflow:file:src/main.ts:0->external:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0@@a <- 1@@arg#0",
+        "kind": "dataflow",
+        "source": "file:src/main.ts:0",
+        "target": "external:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
+        "label": "a <- 1"
       },
       {
         "id": "calls:function:src/app/a.ts:80->external:src/svc/c.ts:0@@@@",
@@ -971,6 +1010,7 @@
     "collapsedFiles": [
       "src/app/a.ts",
       "src/app/many.ts",
+      "src/evil<img src=x onerror=window.__pwned=1>&'q.ts",
       "src/svc/b.ts",
       "src/svc/c.ts",
       "src/svc/d.ts",
@@ -992,6 +1032,7 @@
         "file:src/svc/b.ts",
         "file:src/svc/c.ts",
         "file:src/svc/d.ts",
+        "file:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
         "file:src/main.ts:0",
         "file:external/1p5jysdu3pu/console.d.ts",
         "function:src/app/a.ts:80",
@@ -1017,7 +1058,8 @@
         "external:src/svc/d.ts:128",
         "external:src/svc/d.ts:192",
         "external:src/svc/d.ts:256",
-        "function:src/main.ts:97",
+        "function:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
+        "function:src/main.ts:172",
         "external:external/1p5jysdu3pu/console.d.ts:10117"
       ],
       "nodes": [
@@ -1026,13 +1068,13 @@
           "kind": "folder",
           "x": 0,
           "y": 0,
-          "w": 2344,
+          "w": 2910,
           "h": 3452
         },
         {
           "id": "folder:src/app",
           "kind": "folder",
-          "x": 600,
+          "x": 1166,
           "y": 122,
           "w": 1710,
           "h": 1526,
@@ -1058,7 +1100,7 @@
         {
           "id": "file:src/app/a.ts:0",
           "kind": "file",
-          "x": 634,
+          "x": 1200,
           "y": 244,
           "w": 736,
           "h": 1370,
@@ -1067,7 +1109,7 @@
         {
           "id": "file:src/app/many.ts:0",
           "kind": "file",
-          "x": 1540,
+          "x": 2106,
           "y": 244,
           "w": 736,
           "h": 1102,
@@ -1101,9 +1143,18 @@
           "parent": "folder:src/svc"
         },
         {
-          "id": "file:src/main.ts:0",
+          "id": "file:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
           "kind": "file",
           "x": 34,
+          "y": 122,
+          "w": 396,
+          "h": 342,
+          "parent": "folder:src"
+        },
+        {
+          "id": "file:src/main.ts:0",
+          "kind": "file",
+          "x": 600,
           "y": 122,
           "w": 396,
           "h": 342,
@@ -1121,7 +1172,7 @@
         {
           "id": "function:src/app/a.ts:80",
           "kind": "code",
-          "x": 662,
+          "x": 1228,
           "y": 368,
           "w": 190,
           "h": 64,
@@ -1130,7 +1181,7 @@
         {
           "id": "function:src/app/a.ts:163",
           "kind": "code",
-          "x": 662,
+          "x": 1228,
           "y": 558,
           "w": 190,
           "h": 64,
@@ -1139,7 +1190,7 @@
         {
           "id": "function:src/app/a.ts:230",
           "kind": "code",
-          "x": 662,
+          "x": 1228,
           "y": 748,
           "w": 190,
           "h": 64,
@@ -1148,7 +1199,7 @@
         {
           "id": "class:src/app/a.ts:306",
           "kind": "code",
-          "x": 1002,
+          "x": 1568,
           "y": 368,
           "w": 190,
           "h": 64,
@@ -1157,7 +1208,7 @@
         {
           "id": "function:src/app/a.ts:553",
           "kind": "code",
-          "x": 662,
+          "x": 1228,
           "y": 938,
           "w": 190,
           "h": 64,
@@ -1166,7 +1217,7 @@
         {
           "id": "function:src/app/a.ts:628",
           "kind": "code",
-          "x": 662,
+          "x": 1228,
           "y": 1128,
           "w": 190,
           "h": 64,
@@ -1175,7 +1226,7 @@
         {
           "id": "class:src/app/a.ts:680",
           "kind": "code",
-          "x": 662,
+          "x": 1228,
           "y": 1318,
           "w": 260,
           "h": 236,
@@ -1184,7 +1235,7 @@
         {
           "id": "function:src/app/many.ts:47",
           "kind": "code",
-          "x": 1908,
+          "x": 2474,
           "y": 368,
           "w": 190,
           "h": 64,
@@ -1193,7 +1244,7 @@
         {
           "id": "function:src/app/many.ts:122",
           "kind": "code",
-          "x": 1908,
+          "x": 2474,
           "y": 558,
           "w": 190,
           "h": 64,
@@ -1202,7 +1253,7 @@
         {
           "id": "function:src/app/many.ts:197",
           "kind": "code",
-          "x": 1908,
+          "x": 2474,
           "y": 748,
           "w": 190,
           "h": 64,
@@ -1211,7 +1262,7 @@
         {
           "id": "function:src/app/many.ts:272",
           "kind": "code",
-          "x": 1908,
+          "x": 2474,
           "y": 938,
           "w": 190,
           "h": 64,
@@ -1220,7 +1271,7 @@
         {
           "id": "function:src/app/many.ts:347",
           "kind": "code",
-          "x": 1908,
+          "x": 2474,
           "y": 1128,
           "w": 190,
           "h": 64,
@@ -1229,7 +1280,7 @@
         {
           "id": "function:src/app/many.ts:422",
           "kind": "code",
-          "x": 1568,
+          "x": 2134,
           "y": 368,
           "w": 190,
           "h": 64,
@@ -1326,9 +1377,18 @@
           "parent": "file:src/svc/d.ts"
         },
         {
-          "id": "function:src/main.ts:97",
+          "id": "function:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
           "kind": "code",
           "x": 62,
+          "y": 246,
+          "w": 260,
+          "h": 64,
+          "parent": "file:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0"
+        },
+        {
+          "id": "function:src/main.ts:172",
+          "kind": "code",
+          "x": 628,
           "y": 246,
           "w": 190,
           "h": 64,
@@ -1355,9 +1415,9 @@
         "kind": "partial",
         "description": "Current graph, not project-wide"
       },
-      "units": 29,
-      "edges": 46,
-      "relations": 46,
+      "units": 31,
+      "edges": 47,
+      "relations": 47,
       "unitsInCycles": 0,
       "sccs": [],
       "fanIn": {
@@ -1472,9 +1532,16 @@
           "scc": null
         },
         {
+          "unit": "file:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
+          "fanIn": 0,
+          "fanOut": 0,
+          "instability": null,
+          "scc": null
+        },
+        {
           "unit": "file:src/main.ts:0",
           "fanIn": 0,
-          "fanOut": 1,
+          "fanOut": 2,
           "instability": null,
           "scc": null
         },
@@ -1556,7 +1623,14 @@
           "scc": null
         },
         {
-          "unit": "function:src/main.ts:97",
+          "unit": "function:src/evil<img src=x onerror=window.__pwned=1>&'q.ts:0",
+          "fanIn": 1,
+          "fanOut": 0,
+          "instability": null,
+          "scc": null
+        },
+        {
+          "unit": "function:src/main.ts:172",
           "fanIn": 1,
           "fanOut": 5,
           "instability": null,
@@ -1577,7 +1651,7 @@
           "scc": null
         }
       ],
-      "analyzedFiles": 3,
+      "analyzedFiles": 4,
       "metricsTruncated": false,
       "wholeRepository": false
     }
@@ -1585,11 +1659,11 @@
   "provenance": {
     "included": true,
     "state": "unverified",
-    "summary": "0 of 3 source files match their commit; 0 modified or stale, 0 local-only, 3 unverified, 0 unavailable.",
+    "summary": "0 of 4 source files match their commit; 0 modified or stale, 0 local-only, 4 unverified, 0 unavailable.",
     "repos": [
       {
         "id": "repo1",
-        "commit": "b032669768b00f308117ee86761b26837aabdf66",
+        "commit": "50e284c2c5e714fd6a387f8477d76f37835ad60f",
         "remote": "https://github.com/example/sample",
         "webBase": "https://github.com/example/sample",
         "remoteStatus": "unknown"
@@ -1597,7 +1671,7 @@
     ],
     "counts": {
       "verified": 0,
-      "unverified": 3,
+      "unverified": 4,
       "local-only": 0,
       "modified": 0,
       "unavailable": 0
@@ -1607,7 +1681,7 @@
         "file": "src/main.ts",
         "state": "unverified",
         "reason": "no upstream branch to compare with",
-        "commit": "b032669768b00f308117ee86761b26837aabdf66",
+        "commit": "50e284c2c5e714fd6a387f8477d76f37835ad60f",
         "repo": "repo1",
         "repoPath": "src/main.ts"
       },
@@ -1615,7 +1689,7 @@
         "file": "src/app/a.ts",
         "state": "unverified",
         "reason": "no upstream branch to compare with",
-        "commit": "b032669768b00f308117ee86761b26837aabdf66",
+        "commit": "50e284c2c5e714fd6a387f8477d76f37835ad60f",
         "repo": "repo1",
         "repoPath": "src/app/a.ts"
       },
@@ -1623,9 +1697,17 @@
         "file": "src/app/many.ts",
         "state": "unverified",
         "reason": "no upstream branch to compare with",
-        "commit": "b032669768b00f308117ee86761b26837aabdf66",
+        "commit": "50e284c2c5e714fd6a387f8477d76f37835ad60f",
         "repo": "repo1",
         "repoPath": "src/app/many.ts"
+      },
+      {
+        "file": "src/evil<img src=x onerror=window.__pwned=1>&'q.ts",
+        "state": "unverified",
+        "reason": "no upstream branch to compare with",
+        "commit": "50e284c2c5e714fd6a387f8477d76f37835ad60f",
+        "repo": "repo1",
+        "repoPath": "src/evil<img src=x onerror=window.__pwned=1>&'q.ts"
       }
     ],
     "notices": [
