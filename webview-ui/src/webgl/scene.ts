@@ -17,6 +17,7 @@ import {
 import { getViewportForBounds } from "reactflow";
 import { badgeShownInOverview, createLowDetailMode, createOverviewBadgeMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
+import { groupBodyStale } from "../../../src/shared/layoutTransition";
 import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/shared/edgeHitIndex";
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
@@ -534,7 +535,7 @@ export class GraphScene {
       v.x = box.x; v.y = box.y; v.w = box.w; v.h = box.h;
       d.container.position.set(box.x, box.y + (d.transition?.offset ?? 0));
       if (!d.transition) d.container.alpha = box.alpha;
-      if (v.kind !== "code" && d.body && d.bodySize && (Math.abs(d.bodySize.w - v.w) > 0.5 || Math.abs(d.bodySize.h - v.h) > 0.5)) this.drawGroupBody(v, d);
+      if (v.kind !== "code" && d.body && groupBodyStale(d.bodySize, v)) this.drawGroupBody(v, d);
     }
     this.edgeRebuildPending = true;
     this.keyboardDirty = true;
@@ -722,7 +723,8 @@ export class GraphScene {
         this.buildNodeDisplay(v, d);
         d.key = v.key;
         d.texKey = undefined; // repaint on next frame if visible
-      }
+      }      // P23-C.2: the key has no height, so a height-only change (or a replaced transition that ends without animating) must repaint the body here.
+      else if (v.kind !== "code" && d.body && groupBodyStale(d.bodySize, v)) this.drawGroupBody(v, d);
       this.checkPulse(v);
     }
     for (const [id, d] of this.displays) {
