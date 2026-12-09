@@ -4822,6 +4822,7 @@ async function verifyDapCanvas(depthChange) {
         await exportWith(frame, label);
         await answerSaveDialog(page, file);
         for (let i = 0; !fs.existsSync(file) && i < 100; i++) await sleep(100);
+        await sleep(600); // let the host finish writing
         const ok = fs.existsSync(file);
         const buf = ok ? fs.readFileSync(file) : Buffer.alloc(0);
         const text = ext === "jpg" ? "" : buf.toString("utf8");

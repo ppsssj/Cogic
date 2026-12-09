@@ -83,8 +83,13 @@ export async function runExport(ctx: ExportContext, req: ExportRequest, host: Ex
     provenance = await host.requestProvenance(files, ctx.identity.analysisAt);
     cancelled(); stale();
   }
-  if (ctx.stateKey() !== key0 || (exporter && pres && (await exporter({ format: "presentation" })).view.key !== pres.view.key)) {
-    throw new ExportAborted("The view changed while exporting (level, focus, groups, filter or analysis); nothing was saved. Try again.");
+  // The check names what moved, so an abort is explainable (and a spurious one is visible).
+  const changed = (a: string, b: string) => { let k = 0; while (k < a.length && a[k] === b[k]) k++; return `…${a.slice(Math.max(0, k - 20), k + 30)} → ${b.slice(Math.max(0, k - 20), k + 30)}`; };
+  const keyNow = ctx.stateKey();
+  if (keyNow !== key0) throw new ExportAborted(`The view changed while exporting (app state: ${changed(key0, keyNow)}); nothing was saved. Try again.`);
+  if (exporter && pres) {
+    const end = await exporter({ format: "presentation" });
+    if (end.view.key !== pres.view.key) throw new ExportAborted(`The view changed while exporting (canvas state: ${changed(pres.view.key, end.view.key)}); nothing was saved. Try again.`);
   }
   const input = (display: SnapshotResult["display"], title: string): ExportInput => ({ ...ctx, view, roots, exportedAt: stamp, provenance, display, ids, title, options: { includeProvenance: wantsProvenance } });
 

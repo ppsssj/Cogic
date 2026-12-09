@@ -111,4 +111,5 @@ jobs:
             ${{ runner.temp }}/p24b/result.json
             ${{ runner.temp }}/p24b/verify-real-reports.json
             ${{ runner.temp }}/p24b/exports/
+            ${{ runner.temp }}/p24b/shots/
           retention-days: 14

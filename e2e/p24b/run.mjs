@@ -88,7 +88,9 @@ try {
     record(`${tag}: ${label}`, ok && unchanged && !leak && jpgOk ? "PASS" : "FAIL", { dialogKind, ...(errText ? { errText } : {}), bytes: buf.length, ms, unchanged, leak, before, after, ...(leak ? { leakSample: text.match(LEAK)?.[0] } : {}) });
     return { file, text, ok };
   };
-  const all = async (tag) => { const r = {}; for (const l of Object.keys(EXTS)) r[l] = await doExport(tag, l); return r; };
+  const SHOTS = path.join(OUT, "shots"); fs.mkdirSync(SHOTS, { recursive: true });
+  const shot = async (name) => { await page.screenshot({ path: path.join(SHOTS, name + ".png") }).catch(() => {}); };
+  const all = async (tag) => { await shot("export-inspector-" + tag); const r = {}; for (const l of Object.keys(EXTS)) r[l] = await doExport(tag, l); return r; };
   await openExportInspector(frame);
 
   // ---- Graph Explorer at each Semantic Zoom level
@@ -114,6 +116,15 @@ try {
   });
   // ---- Architecture Health
   await guard("architecture", async () => { await closeExportInspector(frame); await btn("Architecture Health").click(); await sleep(2500); await openExportInspector(frame); await all("architecture"); await closeExportInspector(frame); await btn("Architecture Health").click(); await sleep(800); });
+  // ---- narrow editor: the Inspector overlay must stay usable
+  await guard("narrow-layout", async () => {
+    await openExportInspector(frame);
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setBounds({ x: 0, y: 0, width: 760, height: 900 }); }); await sleep(1800);
+    await shot("export-inspector-narrow");
+    const m = await frame.evaluate(() => { const p = document.querySelector(".exportPanel"), r = p?.getBoundingClientRect(); return { present: !!p, w: Math.round(r?.width ?? 0), scrollW: document.documentElement.scrollWidth, vw: innerWidth, clipped: [...document.querySelectorAll(".exportPanel button, .exportPanel label")].filter((e) => e.scrollWidth > e.clientWidth + 1).length }; });
+    record("narrow-layout", m.present && m.scrollW <= m.vw + 1 && m.clipped === 0 ? "PASS" : "FAIL", m);
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setBounds({ x: 0, y: 0, width: 1900, height: 1040 }); }); await sleep(1500);
+  });
   // ---- save dialog cancelled / panel closed: nothing is written, no error is shown, the panel is usable again
   await guard("cancel-dialog", async () => {
     await openExportInspector(frame);
