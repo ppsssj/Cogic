@@ -5,6 +5,10 @@ on:
     paths: [.github/workflows/p23-qa.yml, e2e/p23qa/run.mjs]
   workflow_dispatch:
     inputs:
+      renderer:
+        required: false
+        default: webgl
+        type: string
       commit:
         required: true
         type: string
@@ -50,6 +54,7 @@ jobs:
           echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
       - name: Run P23-QA focused checks
         env:
+          RENDERER: ${{ inputs.renderer || 'webgl' }}
           COGIC_E2E_MIN_FREE_MIB: '1000'
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
         run: xvfb-run -a node e2e/p23qa/run.mjs "$RUNNER_TEMP/p23qa"
@@ -59,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: p23qa-${{ github.sha }}
+          name: p23qa-${{ inputs.renderer || 'webgl' }}-${{ github.sha }}
           path: |
             ${{ runner.temp }}/p23qa/result.json
             ${{ runner.temp }}/p23qa/exports/

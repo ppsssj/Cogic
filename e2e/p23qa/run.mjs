@@ -24,7 +24,9 @@ fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({
   "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": false,
   "window.restoreWindows": "none", "git.enabled": false, "chat.disableAIFeatures": true, "files.simpleDialog.enable": true,
   "workbench.secondarySideBar.defaultVisibility": "hidden",
+  ...(process.env.RENDERER ? { "cogic.experimental.renderer": process.env.RENDERER } : {}),
 }));
+const RF = process.env.RENDERER === "reactflow";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cases = [];
 const record = (id, status, detail) => { cases.push({ id, status, detail }); console.log(status.padEnd(5), id, JSON.stringify(detail).slice(0, 300)); };
@@ -70,7 +72,8 @@ try {
     return { dx: Math.round((b.l + b.r) / 2 - (c.x + c.w / 2)), dy: Math.round((b.t + b.b) / 2 - (c.y + c.h / 2)), inside, zoom: g.viewport.zoom, nodes: g.nodes.length };
   };
 
-  await btn("Generate").click(); await waitNodes();
+  await btn("Generate").click(); if (!RF) await waitNodes(); else await sleep(6000);
+  if (!RF) {
   // --- A. camera after Generate / Fit (QA-001/002 cross-environment check)
   await guard("A1 generate-centering", async () => { await sleep(3000); const r = await centreOffset(); record("A1 generate-centering", r.inside && Math.abs(r.dx) < 40 && Math.abs(r.dy) < 40 ? "PASS" : "FAIL", r); });
   await guard("A2 fit-once", async () => { await btn("Fit Graph").click(); await sleep(2000); const r = await centreOffset(); record("A2 fit-once", r.inside && Math.abs(r.dx) < 40 && Math.abs(r.dy) < 40 ? "PASS" : "FAIL", r); });
@@ -94,15 +97,17 @@ try {
     const out = await frame.evaluate(() => {
       const d = window.__cogicWebglDebug, g = d.geometry(), routes = d.routes(), vp = g.viewport; const c = document.querySelector("canvas").getBoundingClientRect();
       const nodes = new Map(g.nodes.map((n) => [n.id, n])); const dist = (p, r) => { const dx = Math.max(r.x - p.x, 0, p.x - (r.x + r.w)), dy = Math.max(r.y - p.y, 0, p.y - (r.y + r.h)); return Math.hypot(dx, dy); };
-      const res = { routes: 0, far: [], edgeHitOk: 0, edgeHitMiss: 0 };
+      const res = { routes: 0, far: [], edgeHitOk: 0, edgeHitMiss: 0, missSample: [] };
       for (const r of routes) { if (!r.cmds?.length) continue; const s = nodes.get(r.source), t = nodes.get(r.target); if (!s || !t) continue; res.routes++;
         const pts = r.cmds.map((cm) => ({ x: cm.p[cm.p.length - 2] * vp.zoom + vp.x + c.x, y: cm.p[cm.p.length - 1] * vp.zoom + vp.y + c.y }));
         const a = dist(pts[0], s.rect), b = dist(pts[pts.length - 1], t.rect); if (a > 6 || b > 6) res.far.push({ id: r.id.slice(-40), start: Math.round(a), end: Math.round(b) });
-        const mid = pts[Math.floor(pts.length / 2)]; const inside = [...nodes.values()].some((n) => mid.x >= n.rect.x && mid.x <= n.rect.x + n.rect.w && mid.y >= n.rect.y && mid.y <= n.rect.y + n.rect.h);
-        if (!inside && mid.x > c.x && mid.x < c.x + c.width && mid.y > c.y && mid.y < c.y + c.height) { const h = d.hitAt(mid.x, mid.y); if (h.type === "edge") res.edgeHitOk++; else res.edgeHitMiss++; } }
+        for (let k = 1; k < pts.length; k++) { const q = { x: (pts[k - 1].x + pts[k].x) / 2, y: (pts[k - 1].y + pts[k].y) / 2 };
+          const inNode = [...nodes.values()].some((n) => q.x >= n.rect.x - 4 && q.x <= n.rect.x + n.rect.w + 4 && q.y >= n.rect.y - 4 && q.y <= n.rect.y + n.rect.h + 4);
+          if (inNode || !(q.x > c.x && q.x < c.x + c.width && q.y > c.y && q.y < c.y + c.height)) continue;
+          const h = d.hitAt(q.x, q.y); if (h.type === "edge") res.edgeHitOk++; else res.edgeHitMiss++; if (h.type !== "edge" && res.missSample.length < 4) res.missSample.push({ got: h.type, id: r.id.slice(-30) }); break; } }
       return res; });
     record("C1 anchors-and-edge-hit", out.far.length === 0 ? "PASS" : "OBS", { ...out, far: out.far.slice(0, 5) });
-    record("C2 edge-hit", out.edgeHitMiss === 0 ? "PASS" : "OBS", { ok: out.edgeHitOk, miss: out.edgeHitMiss });
+    record("C2 edge-hit", out.edgeHitOk + out.edgeHitMiss === 0 ? "OBS" : out.edgeHitMiss === 0 ? "PASS" : "FAIL", { ok: out.edgeHitOk, miss: out.edgeHitMiss, sample: out.missSample });
   });
   // --- D. input storm (QA-V1) with real wheel over the canvas
   await guard("D1 input-storm", async () => {
@@ -112,7 +117,7 @@ try {
     await sleep(800); const z1 = (await geo()).viewport.zoom;
     for (const v of ["folder", "symbol", "file", "symbol"]) { await view(v); await sleep(80); }
     await btn("Fit Graph").click(); await btn("Architecture Health").click(); await btn("Architecture Health").click(); await btn("Fit Graph").click(); await sleep(3000);
-    const archOpen = await frame.locator(".architecture, [aria-label='Architecture Health']").count();
+    const archOpen = await frame.evaluate(() => /Architecture Health/.test(document.querySelector(".inspector")?.innerText ?? ""));
     record("D1 input-storm", Math.abs(z1 - z0) > 0.01 ? "PASS" : "FAIL", { zoomBefore: z0, zoomAfterWheel: z1, archPanels: archOpen, camera: await centreOffset() });
   });
   // --- E. Architecture Health policies and units
@@ -138,10 +143,11 @@ try {
     record("F1 inspector-overflow", over.clippedElements === 0 && !over.hscroll ? "PASS" : "OBS", over);
   });
   await guard("F2 keyboard", async () => {
-    await frame.locator("body").press("i").catch(() => {}); await sleep(600); const hidden = await frame.locator(".inspector").count();
-    await frame.locator("body").press("i").catch(() => {}); await sleep(600); const shown = await frame.locator(".inspector").count();
+    await page.mouse.click(5, 5).catch(() => {}); await frame.locator("canvas").click({ position: { x: 5, y: 5 } }).catch(() => {}); await page.keyboard.press("i"); await sleep(600); const hidden = await frame.locator(".inspector").count();
+    await page.keyboard.press("i"); await sleep(600); const shown = await frame.locator(".inspector").count();
     record("F2 inspector-toggle-key-I", hidden === 0 && shown > 0 ? "PASS" : "OBS", { afterFirst: hidden, afterSecond: shown });
   });
+  }
   // --- G. export vs screen (QA-007), state preserved
   const exportAs = async (label, name) => {
     await frame.getByRole("button", { name: "Download", exact: true }).click(); await sleep(500); await frame.getByText(label, { exact: true }).first().click();
@@ -151,13 +157,14 @@ try {
   for (const level of ["folder", "file", "symbol"]) {
     await guard(`G-${level}`, async () => {
       await view(level); await sleep(1800); await btn("Fit Graph").click(); await sleep(1500);
-      const before = await geo(); const visible = before.nodes.map((n) => n.title).filter(Boolean);
+      const before = RF ? { viewport: await frame.evaluate(() => document.querySelector(".react-flow__viewport")?.style.transform ?? "") } : await geo(); const visible = RF ? await frame.evaluate(() => [...document.querySelectorAll(".react-flow__node")].map((n) => (n.innerText || "").split("\n").map((x) => x.trim()).filter((x) => x.length > 2).slice(0, 2)).flat()) : before.nodes.map((n) => n.title).filter(Boolean);
       const jf = await exportAs("JSON export", `${level}.json`); const sf = await exportAs("SVG snapshot", `${level}.svg`);
-      const after = await geo(); const svg = fs.existsSync(sf) ? fs.readFileSync(sf, "utf8") : ""; const text = svg.replace(/<[^>]+>/g, " ");
+      const after = RF ? { viewport: await frame.evaluate(() => document.querySelector(".react-flow__viewport")?.style.transform ?? "") } : await geo(); const svg = fs.existsSync(sf) ? fs.readFileSync(sf, "utf8") : ""; const text = svg.replace(/<[^>]+>/g, " ");
       const inSvg = visible.filter((t) => text.includes(t)), missing = visible.filter((t) => !text.includes(t));
-      const stable = JSON.stringify(before.viewport) === JSON.stringify(after.viewport);
+      const vb = before.viewport, va = after.viewport; const stable = RF ? vb === va : Math.abs(vb.x - va.x) < 0.01 && Math.abs(vb.y - va.y) < 0.01 && Math.abs(vb.zoom - va.zoom) < 1e-6;
       record(`G1 export-svg-matches-${level}`, missing.length === 0 ? "PASS" : "FAIL", { onScreen: visible.length, inSvg: inSvg.length, missingSample: missing.slice(0, 6), svgBytes: svg.length, forbiddenForeignObject: svg.includes("foreignObject") });
       record(`G2 camera-preserved-${level}`, stable ? "PASS" : "FAIL", { before: before.viewport, after: after.viewport });
+      record(`G4 svg-bytes-${level}`, "OBS", { bytes: svg.length, hash: require("node:crypto").createHash("sha1").update(svg).digest("hex").slice(0, 10) });
       const jj = fs.existsSync(jf) ? JSON.parse(fs.readFileSync(jf, "utf8")) : null; record(`G3 json-${level}`, jj?.graph ? "OBS" : "FAIL", { keys: jj ? Object.keys(jj) : null, nodes: jj?.graph?.nodes?.length, ui: jj?.ui });
     });
   }
