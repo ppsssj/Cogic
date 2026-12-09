@@ -1,5 +1,8 @@
 name: P24-C Export Verification
 on:
+  push:
+    branches: [feat/p22-unified-graph-debugger]
+    paths: [.github/workflows/p24c-verify.yml]
   workflow_dispatch:
     inputs:
       commit:
@@ -13,7 +16,7 @@ permissions:
   contents: read
 jobs:
   fidelity:
-    if: ${{ inputs.suite == 'all' || inputs.suite == 'fidelity' }}
+    if: ${{ (inputs.suite || 'all') == 'all' || inputs.suite == 'fidelity' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -100,7 +103,7 @@ jobs:
           retention-days: 14
 
   legacy:
-    if: ${{ inputs.suite == 'all' || inputs.suite == 'legacy' }}
+    if: ${{ (inputs.suite || 'all') == 'all' || inputs.suite == 'legacy' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -223,7 +226,7 @@ jobs:
           retention-days: 14
 
   perf:
-    if: ${{ inputs.suite == 'all' || inputs.suite == 'perf' }}
+    if: ${{ (inputs.suite || 'all') == 'all' || inputs.suite == 'perf' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
