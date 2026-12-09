@@ -71,7 +71,7 @@ try {
   app = await electron.launch({ executablePath: EXE, args: [workspace, ...(process.env.VSIX ? [] : [`--extensionDevelopmentPath=${REPO}`]), `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
     "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window",
     "--js-flags=--expose-gc", "--enable-precise-memory-info", ...(process.env.ELECTRON_EXTRA_ARGS ? JSON.parse(process.env.ELECTRON_EXTRA_ARGS) : [])],
-    env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_E2E_OBSERVABILITY: "1" }, timeout: 60_000 });
+    env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_E2E_OBSERVABILITY: "1", COGIC_PIPELINE_PROFILE: path.join(OUT, "pipeline.jsonl") }, timeout: 60_000 });
   const page = await app.firstWindow(); await page.waitForSelector(".monaco-workbench", { timeout: 60_000 });
   await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; if (w.isMaximized()) w.unmaximize(); w.setBounds({ x: 0, y: 0, width: 1900, height: 1040 }); });
   await sleep(3000);
@@ -260,9 +260,14 @@ try {
     // 4 clean analysed, then HEAD moves
     await generate(); const s4a = await states("clean-2"); g("commit", "--allow-empty", "-q", "-m", "moved"); await wait();
     const s4 = await states("head-moved"); record("P-head-moved-after-analysis", s4a.files["main.ts"] === "verified" && s4.files["main.ts"] !== "verified" ? "PASS" : "FAIL", { before: s4a.files, after: s4.files, reasons: s4.reasons });
-    // 4b cache-restored graph: an imported file changes and is committed+pushed (upstream moved) after the analysis; regenerating restores the cached graph (the active file and file list are unchanged), so the result must not claim the new source as verified
-    await generate(); const s4c0 = await states("cache-base"); fs.appendFileSync(path.join(workspace, "src", "svc", "b.ts"), "\n// changed after the cached analysis\n"); g("add", "-A"); g("commit", "-q", "-m", "after cached analysis"); g("update-ref", "refs/remotes/origin/main", "HEAD"); await wait();
-    await generate(); const s4c = await states("cache-restored"); record("P-cache-restored", s4c.files["b.ts"] !== "verified" && s4c.overall !== "verified" ? "PASS" : "FAIL", { base: s4c0.files, restored: s4c.files, reasons: s4c.reasons });
+    // 4b cache-restored graph. The extension invalidates its analysis cache when a source file changes, so a real cache hit needs unchanged sources.
+    // Analyse (t0), then move HEAD (empty commit) and regenerate: the host answers from its cache (verified from the pipeline log) and keeps t0,
+    // so the commit change after t0 must be seen. Timing the graph by its arrival would call this state verified.
+    const lookups = () => (fs.existsSync(path.join(OUT, "pipeline.jsonl")) ? fs.readFileSync(path.join(OUT, "pipeline.jsonl"), "utf8").split(/\r?\n/).filter(Boolean).flatMap((l) => { try { const e = JSON.parse(l); return e.event === "cache.lookup" ? [e.result] : []; } catch { return []; } }) : []);
+    await generate(); const s4c0 = await states("cache-base"); g("commit", "--allow-empty", "-q", "-m", "after the cached analysis"); g("update-ref", "refs/remotes/origin/main", "HEAD"); await wait();
+    const before = lookups().length; await generate(); const hit = lookups().slice(before);
+    const s4c = await states("cache-restored");
+    record("P-cache-restored", hit.includes("hit") ? (s4c.files["main.ts"] !== "verified" && s4c.overall !== "verified" ? "PASS" : "FAIL") : "SKIP", { cacheLookups: hit, base: s4c0.files, restored: s4c.files, reasons: s4c.reasons, note: hit.includes("hit") ? undefined : "no cache hit occurred; the case was not exercised" });
     // 5 local-only commit (HEAD ahead of upstream)
     fs.appendFileSync(path.join(workspace, "src", "svc", "b.ts"), "\n// local only\n"); g("add", "-A"); g("commit", "-q", "-m", "local only"); await wait();
     await generate(); const s5 = await states("local-only"); record("P-local-only-commit", s5.files["b.ts"] !== "verified" ? "PASS" : "FAIL", s5);
