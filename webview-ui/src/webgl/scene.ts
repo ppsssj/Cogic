@@ -1564,11 +1564,16 @@ export class GraphScene {
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
-    for (const v of this.vnodes.values()) {
-      x0 = Math.min(x0, v.x);
-      y0 = Math.min(y0, v.y);
-      x1 = Math.max(x1, v.x + v.w);
-      y1 = Math.max(y1, v.y + v.h);
+    // P23-QA-F1: during a layout transition the vnodes hold the displayed (in-between) boxes; a fit must frame the target
+    // layout, not the first frames of the move.
+    const target = new Map<string, { x: number; y: number; w: number; h: number }>();
+    for (const plan of this.trans?.plans ?? []) if (plan.role !== "exiting") target.set(plan.id, plan.to);
+    for (const [id, v] of this.vnodes) {
+      const b = target.get(id) ?? v;
+      x0 = Math.min(x0, b.x);
+      y0 = Math.min(y0, b.y);
+      x1 = Math.max(x1, b.x + b.w);
+      y1 = Math.max(y1, b.y + b.h);
     }
     const vp = getViewportForBounds({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, this.renderer.width, this.renderer.height, opts?.minZoom ?? MIN_ZOOM, opts?.maxZoom ?? MAX_ZOOM, opts?.padding ?? 0.1);
     void this.setViewport(vp, { duration: opts?.duration });
