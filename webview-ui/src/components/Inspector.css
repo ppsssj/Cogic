@@ -1469,3 +1469,8 @@ body.vscode-light .inspector {
 .multiFlowSections > details > summary { cursor: pointer; padding: 4px 0; }
 .multiFlowSections > details[open] > summary { margin-bottom: 8px; }
 .inspector--bottom .inspectorPad > .multiInspector { flex: 0 0 min(clamp(280px, 24vw, 360px), calc(100vw - 32px)); overflow-y: auto; }
+
+/* P23-QA-F6 (QA-V2): the Runtime Frame content is a grid whose items default to min-width:auto, so a long variable value
+   (nowrap + ellipsis) stretched the card past the panel and the value was cut off by the panel edge instead of by its ellipsis. */
+.panel--runtime .panelBody > div > * { min-width: 0; }
+.panel--runtime .runtimeVarCard { min-width: 0; max-width: 100%; box-sizing: border-box; }
