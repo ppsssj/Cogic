@@ -333,7 +333,7 @@ jobs:
           retention-days: 14
 
   ux:
-    if: ${{ inputs.suite == 'all' || inputs.suite == 'ux' }}
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'ux' || inputs.suite == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
