@@ -2198,6 +2198,7 @@ export const CanvasPane = memo(function CanvasPane({
   activeFilePath,
   activeFilter,
   searchQuery,
+  searchSubmitToken = 0,
   rootTarget,
   graphDepth,
   onClearRoot,
@@ -4404,7 +4405,26 @@ export const CanvasPane = memo(function CanvasPane({
     });
     ro.observe(el);
     return () => { window.clearTimeout(timer); ro.disconnect(); };
-  }, [activeWebgl, traceVisible]);
+  }, [activeWebgl, traceVisible, hasNodesForProfile]); // the canvas element only exists once there is a graph
+  // P23-QA-F4: Enter in the search box moves the camera to the first match drawn at the current level (zoom unchanged).
+  const lastSearchSubmitRef = useRef(searchSubmitToken);
+  useEffect(() => {
+    if (searchSubmitToken === lastSearchSubmitRef.current) return;
+    lastSearchSubmitRef.current = searchSubmitToken;
+    const inst = rfRef.current;
+    if (!inst || !searchHitIds.size) return;
+    let target: string | null = null;
+    for (const n of nodes) {
+      if (n.type !== "code") continue;
+      if (searchHitIds.has(n.id)) { target = n.id; break; }
+    }
+    if (!target) for (const id of searchHitIds) { const visible = resolveVisibleNodeId(id); if (visible && inst.getNode(visible)) { target = visible; break; } }
+    const node = target ? inst.getNode(target) : null;
+    if (!node) return;
+    cameraIntentUntilRef.current = Date.now() + 700;
+    userCameraRef.current = true;
+    focusCanvasNode(inst, node, inst.getViewport().zoom, 320);
+  }, [searchSubmitToken]); // eslint-disable-line react-hooks/exhaustive-deps
   // The visible edge set changes without a layout change too (focus): keep the "previous" side current.
   useEffect(() => {
     if (layoutPrevRef.current) layoutPrevRef.current.edges = visibleEdges.map((e): [string, string, string] => [e.id, e.source, e.target]);
@@ -5817,6 +5837,7 @@ type Props = {
   activeFilePath?: string | null;
   activeFilter: ChipKey[];
   searchQuery: string;
+  searchSubmitToken?: number;
   rootTarget:
     | {
         kind: "file" | "folder";

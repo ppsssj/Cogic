@@ -1572,9 +1572,10 @@ body.vscode-light .canvas {
 }
 
 /* P17-G.1d TypeScript diagnostics summary: severity icons and counts; the details are in the Inspector (Analysis) */
+/* P23-QA-F3: top row, left of the zoom controls. It used to sit under the root banner at the canvas's top-left, where group titles are drawn after a fit. */
 .cgDiagSummary {
   position: absolute;
-  left: 12px;
+  right: 64px;
   top: 12px;
   display: inline-flex;
   align-items: center;
@@ -1594,10 +1595,6 @@ body.vscode-light .canvas {
 
 .cgDiagSummary:hover {
   background: color-mix(in srgb, var(--cg-ov-surface) 88%, var(--vscode-editor-foreground, #ccc) 12%);
-}
-
-.rootBanner ~ .cgDiagSummary {
-  top: 50px;
 }
 
 .cgDiagSummaryPart {

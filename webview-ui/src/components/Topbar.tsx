@@ -41,6 +41,8 @@ type Props = {
   exportFormat: "json" | "jpg" | "svg" | null;
   searchQuery: string;
   onSearchQueryChange: (v: string) => void;
+  /** P23-QA-F4: Enter in the search box asks the canvas to move to the first match. */
+  onSearchSubmit?: () => void;
 };
 
 export function Topbar({
@@ -67,6 +69,7 @@ export function Topbar({
   exportFormat,
   searchQuery,
   onSearchQueryChange,
+  onSearchSubmit,
 }: Props) {
   const isExporting = exportStatus === "exporting";
   const isDone = exportStatus === "done";
@@ -247,6 +250,7 @@ export function Topbar({
             placeholder="Search nodes, files, symbols..."
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); onSearchSubmit?.(); } }}
             aria-label="Search nodes, files, symbols"
           />
         </div>

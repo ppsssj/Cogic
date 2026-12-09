@@ -631,6 +631,7 @@ export default function App() {
 
   const [activeChip, setActiveChip] = useState<ChipKey[]>(["all"]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchSubmitToken, setSearchSubmitToken] = useState(0);
   const [traceMode] = useState(false);
   const [traceScope] = useState<TraceScope>("single-file");
   const [traceAnchorFilePath, setTraceAnchorFilePath] = useState<string | null>(null);
@@ -1314,12 +1315,19 @@ export default function App() {
 
   const clampInspectorWidth = (w: number) => Math.min(720, Math.max(260, w));
   const clampInspectorHeight = (h: number) => Math.min(520, Math.max(180, h));
+  // P23-QA-F3: a side placement needs room for the inspector (min 260 px) and a usable canvas (min 280 px); in a narrower
+  // container (sidebar view, a narrow editor group) it falls back to the bottom placement instead of being clipped.
+  const MIN_CANVAS_WIDTH = 280;
   const effectiveInspectorPlacement: EffectiveInspectorPlacement =
     inspectorPlacement === "auto"
       ? appWidth <= 720
         ? "bottom"
         : "right"
-      : inspectorPlacement;
+      : inspectorPlacement !== "bottom" && appWidth < 260 + MIN_CANVAS_WIDTH
+        ? "bottom"
+        : inspectorPlacement;
+  // The stored width never exceeds what the container can give (the stored value itself is kept for wider containers).
+  const usableInspectorWidth = Math.max(260, Math.min(inspectorWidth, appWidth - MIN_CANVAS_WIDTH));
 
   const beginResizeInspector = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!inspectorOpen) return;
@@ -2254,7 +2262,7 @@ export default function App() {
           open: inspectorOpen,
           placement: inspectorPlacement,
           effectivePlacement: effectiveInspectorPlacement,
-          width: inspectorWidth,
+          width: usableInspectorWidth,
           height: inspectorHeight,
         },
       },
@@ -2472,7 +2480,7 @@ export default function App() {
   const exitGraphDebugger = useCallback(() => setGraphDebuggerMode(false), []);
   const graphDebuggerContent = <GraphDebuggerControls
     mode={graphDebuggerAnalysisMode}
-    onModeChange={mode => { setGraphDebuggerAnalysisMode(mode); setGraphDebuggerFocusRequest(null); setGraphDebuggerRelationIds([]); setFollowExecution(false); setReturnFrame(null); }}
+    onModeChange={mode => { setGraphDebuggerAnalysisMode(mode); setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null); setGraphDebuggerFocusRequest(null); setGraphDebuggerRelationIds([]); setFollowExecution(false); setReturnFrame(null); }}
     projection={projection}
     runtimeState={scopedObservation ?? (observationForSession?.status === "Error" && observationForSession.graphRevision === graphRevision && observationForSession.graphDepth === graphDepth && observationForSession.startNodeId === graphDebuggerStartId && observationForSession.endNodeId === graphDebuggerEndId ? observationForSession : null)}
     runtimeDebugState={runtimeDebug?.state ?? "inactive"}
@@ -2640,6 +2648,7 @@ export default function App() {
         exportFormat={exportFormat}
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
+        onSearchSubmit={() => setSearchSubmitToken((n) => n + 1)}
       />
 
 
@@ -2682,6 +2691,7 @@ export default function App() {
           activeFilePath={graphFilePath}
           activeFilter={activeChip}
           searchQuery={searchQuery}
+          searchSubmitToken={searchSubmitToken}
           rootTarget={rootTarget}
           graphDepth={graphDepth}
           selectedNodeId={selectedNodeId}
@@ -2760,7 +2770,7 @@ export default function App() {
           sidebarLocation={hostState.sidebarLocation}
           placement={inspectorPlacement}
           effectivePlacement={effectiveInspectorPlacement}
-          width={inspectorWidth}
+          width={usableInspectorWidth}
           height={inspectorHeight}
           onPlacementChange={setInspectorPlacement}
           onHostModeChange={(target, sidebarLocation) => {
