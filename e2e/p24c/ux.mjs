@@ -99,7 +99,7 @@ try {
     const all = [afterOpen, ...seq, ...back]; const reachable = { radios: all.some((s) => s.startsWith("input:radio") && s.endsWith("panel")), checkbox: all.some((s) => s.startsWith("input:checkbox")), save: all.some((s) => /Save/.test(s) && s.endsWith("panel")), close: all.some((s) => /Close Export/.test(s)) };
     record("ux-keyboard-tab-order", reachable.radios && reachable.save ? "PASS" : "FAIL", { afterOpen, reachable, sequence: seq });
     // activate Save with the keyboard
-    await frame.getByRole("button", { name: "Save…", exact: true }).focus(); const file = path.join(EXP, `kbd-${THEME.replace(/\W+/g, "-")}.svg`); await page.keyboard.press("Enter");
+    await frame.getByRole("button", { name: "Save…", exact: true }).focus(); const file = path.join(EXP, `kbd-${THEME.replace(/\W+/g, "-")}.json`); await page.keyboard.press("Enter");
     const kind = await answerSaveDialog(page, file); for (let i = 0; !fs.existsSync(file) && i < 150; i++) await sleep(100);
     record("ux-keyboard-save", fs.existsSync(file) ? "PASS" : "FAIL", { dialog: kind, bytes: fs.existsSync(file) ? fs.statSync(file).size : 0 });
     // Escape and focus restoration
