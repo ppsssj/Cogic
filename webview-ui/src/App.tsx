@@ -2283,7 +2283,10 @@ export default function App() {
   // P24-B3/B8: everything the export needs is read here, once, when Save is pressed (one consistent view of the state).
   const graphRevisionRef = useRef(graphRevision);
   useLayoutEffect(() => { graphRevisionRef.current = graphRevision; });
-  useEffect(() => { analysisAtRef.current = Date.now(); }, [graphRevision]);
+  // P24-C2: the host's real analysis time (a cache hit keeps the time of the run that produced it); arrival time is only a fallback.
+  const analyzedAtRef = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => { analyzedAtRef.current = (analysis as { analyzedAt?: number } | null)?.analyzedAt; });
+  useEffect(() => { analysisAtRef.current = Math.min(Date.now(), analyzedAtRef.current ?? Infinity); }, [graphRevision]);
   const exportDisabledReason = !hasGraphData ? "No graph to export." : analysisLoading?.active ? "Analysis is running; export when it finishes." : null;
   const exportMode: ExportContext["view"]["mode"] = architectureMode && architectureView ? "architecture"
     : graphDebuggerMode && graphDebuggerAnalysisMode !== "static" && projection ? graphDebuggerAnalysisMode

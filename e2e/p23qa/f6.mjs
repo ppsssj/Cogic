@@ -17,7 +17,7 @@ if (fs.existsSync(userData)) throw new Error("Use a new output folder");
 fs.mkdirSync(path.join(userData, "User"), { recursive: true }); fs.mkdirSync(SHOTS, { recursive: true });
 fs.cpSync(path.join(REPO, "e2e", "aggregate-inspector", "fixture"), workspace, { recursive: true });
 fs.appendFileSync(path.join(workspace, "src", "main.ts"), '\nexport const p23qaBad: number = "not a number";\n');
-fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({ "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "window.restoreWindows": "none", "git.enabled": false, "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden" }));
+fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({ "workbench.startupEditor": "none", "cogic.experimental.renderer": process.env.RENDERER ?? "webgl", "telemetry.telemetryLevel": "off", "update.mode": "none", "window.restoreWindows": "none", "git.enabled": false, "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden" }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cases = [];
 const record = (id, status, detail) => { cases.push({ id, status, detail }); console.log(status.padEnd(5), id, JSON.stringify(detail).slice(0, 700)); };

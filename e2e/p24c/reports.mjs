@@ -15,7 +15,7 @@ for (const name of ["chromium", "firefox"]) {
   for (const f of files) {
     const full = path.join(dir, f), text = fs.readFileSync(full, "utf8"); const r = { browser: name, file: f, bytes: text.length };
     let b64 = ""; for (const m of text.matchAll(/data:[a-z/+;-]*;base64,([A-Za-z0-9+/=]{16,})/g)) b64 += "\n" + Buffer.from(m[1], "base64").toString("latin1");
-    r.base64Parts = (text.match(/;base64,/g) ?? []).length; r.base64Leak = b64 ? LEAK.test(b64) : false; r.textLeak = LEAK.test(text); r.rawHostileMarkup = text.includes("<img src=x");
+    r.base64Parts = (text.match(/;base64,/g) ?? []).length; r.base64Hostile = /<script|<img[ /]|son[a-z]+s*=|javascript:|<iframe/i.test(b64); r.base64Leak = b64 ? LEAK.test(b64) : false; r.textLeak = LEAK.test(text); r.rawHostileMarkup = text.includes("<img src=x");
     const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, javaScriptEnabled: true }); const page = await ctx.newPage();
     const errors = [], requests = [], csp = []; page.on("pageerror", (e) => errors.push(String(e).slice(0, 160))); page.on("console", (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) csp.push(m.text().slice(0, 160)); });
     page.on("request", (q) => { if (!q.url().startsWith("file:") && !q.url().startsWith("data:") && !q.url().startsWith("about:")) requests.push(q.url()); });
@@ -32,7 +32,7 @@ for (const name of ["chromium", "firefox"]) {
     if (name === "chromium") { const cdp = await ctx.newCDPSession(page); await cdp.send("Performance.enable"); const m = await cdp.send("Performance.getMetrics"); r.jsHeapMiB = Math.round((m.metrics.find((x) => x.name === "JSHeapUsedSize")?.value ?? 0) / 1048576 * 10) / 10; }
     await page.emulateMedia({ media: "print" }); r.print = await page.evaluate(() => { const side = document.querySelector("#side, aside"); return { sideHidden: side ? getComputedStyle(side).display === "none" : null, svgW: document.querySelector("svg")?.getBoundingClientRect().width ?? null }; }).catch(() => null);
     r.errors = errors; r.externalRequests = requests; r.cspViolations = csp;
-    r.ok = !errors.length && !requests.length && !csp.length && r.metrics.pwned === null && r.metrics.injected === 0 && !r.base64Leak && !r.textLeak && !r.rawHostileMarkup;
+    r.ok = !errors.length && !requests.length && !csp.length && r.metrics.pwned === null && r.metrics.injected === 0 && !r.base64Leak && !r.base64Hostile && !r.textLeak && !r.rawHostileMarkup;
     results.push(r); await ctx.close();
   }
   await browser.close();

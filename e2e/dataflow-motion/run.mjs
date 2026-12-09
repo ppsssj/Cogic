@@ -36,6 +36,7 @@ const baseSettings = {
   "window.restoreWindows": "none",
   "window.commandCenter": false,
   "git.enabled": false,
+  ...JSON.parse(process.env.COGIC_E2E_SETTINGS ?? "{}"),
   "chat.disableAIFeatures": true,
   "workbench.secondarySideBar.defaultVisibility": "hidden",
   "files.simpleDialog.enable": true,

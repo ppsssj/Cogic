@@ -255,6 +255,9 @@ try {
     // 4 clean analysed, then HEAD moves
     await generate(); const s4a = await states("clean-2"); g("commit", "--allow-empty", "-q", "-m", "moved"); await wait();
     const s4 = await states("head-moved"); record("P-head-moved-after-analysis", s4a.files["main.ts"] === "verified" && s4.files["main.ts"] !== "verified" ? "PASS" : "FAIL", { before: s4a.files, after: s4.files, reasons: s4.reasons });
+    // 4b cache-restored graph: an imported file changes and is committed+pushed (upstream moved) after the analysis; regenerating restores the cached graph (the active file and file list are unchanged), so the result must not claim the new source as verified
+    await generate(); const s4c0 = await states("cache-base"); fs.appendFileSync(path.join(workspace, "src", "svc", "b.ts"), "\n// changed after the cached analysis\n"); g("add", "-A"); g("commit", "-q", "-m", "after cached analysis"); g("update-ref", "refs/remotes/origin/main", "HEAD"); await wait();
+    await generate(); const s4c = await states("cache-restored"); record("P-cache-restored", s4c.files["b.ts"] !== "verified" && s4c.overall !== "verified" ? "PASS" : "FAIL", { base: s4c0.files, restored: s4c.files, reasons: s4c.reasons });
     // 5 local-only commit (HEAD ahead of upstream)
     fs.appendFileSync(path.join(workspace, "src", "svc", "b.ts"), "\n// local only\n"); g("add", "-A"); g("commit", "-q", "-m", "local only"); await wait();
     await generate(); const s5 = await states("local-only"); record("P-local-only-commit", s5.files["b.ts"] !== "verified" ? "PASS" : "FAIL", s5);

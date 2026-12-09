@@ -397,6 +397,8 @@ export type ExtToWebviewMessage =
   | {
       type: "analysisResult";
       payload: {
+        /** P24-C2: when the sources were actually analysed (a cache hit keeps the original time), for export provenance. */
+        analyzedAt?: number;
         uri: string;
         fileName: string;
         languageId: string;

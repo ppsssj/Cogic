@@ -25,7 +25,7 @@ run(1);
 setTimeout(() => {}, 60000);
 `);
 fs.writeFileSync(path.join(workspace, ".vscode", "launch.json"), JSON.stringify({ version: "0.2.0", configurations: [{ type: "node", request: "launch", name: "p23", program: "${workspaceFolder}/src/app.js", skipFiles: ["<node_internals>/**"] }] }));
-fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({ "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "window.restoreWindows": "none", "git.enabled": false, "chat.disableAIFeatures": true, "debug.openDebug": "neverOpen", "debug.internalConsoleOptions": "neverOpen" }));
+fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({ "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "window.restoreWindows": "none", "git.enabled": false, "chat.disableAIFeatures": true, "cogic.experimental.renderer": process.env.RENDERER ?? "webgl", "debug.openDebug": "neverOpen", "debug.internalConsoleOptions": "neverOpen" }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cases = []; const record = (id, status, detail) => { cases.push({ id, status, detail }); console.log(status.padEnd(5), id, JSON.stringify(detail).slice(0, 1500)); };
 let app;
@@ -68,6 +68,23 @@ try {
     const card = frame.locator(".runtimeVarCard").first(); await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click(); await sleep(500);
     const exp = await measure(frame, "narrow-expanded"); await page.screenshot({ path: path.join(SHOTS, "v2-narrow-expanded.png") });
     const first = exp.cards[0]; record("QA-V2 runtime-variables-narrow-expanded", first?.inside && first.expanded && !first.value?.clippedByEllipsis && exp.scrollW <= exp.vw + 1 ? "PASS" : "FAIL", exp);
+  }
+  // P24-C2: Runtime-Follow active while the Inspector is closed, reopened and the window is resized.
+  if (cards) {
+    const snap = async (f) => f.evaluate(() => { const c = document.querySelector("canvas, .react-flow"); const r = c?.getBoundingClientRect(); const ins = document.querySelector(".inspector"); return { canvas: r ? { w: Math.round(r.width), h: Math.round(r.height) } : null, inspector: !!ins, inspectorW: ins ? Math.round(ins.getBoundingClientRect().width) : 0, scrollW: document.documentElement.scrollWidth, vw: innerWidth, followPressed: [...document.querySelectorAll("button[aria-pressed]")].find((b) => /Follow Execution/.test(b.textContent ?? ""))?.getAttribute("aria-pressed") ?? null, errorBanner: !!document.querySelector(".errorBanner, [role=alert]") }; });
+    try {
+      await setSize(1900, 1040); await sleep(1500); frame = (await findFrame()) ?? frame;
+      const fb = frame.getByRole("button", { name: /Follow Execution/ }); if (await fb.getAttribute("aria-pressed") !== "true") await fb.click(); await sleep(600);
+      const s0 = await snap(frame); const steps = [["open", s0]];
+      for (const [label, w, h, key] of [["close-inspector", 1900, 1040, "i"], ["resize-closed", 900, 800, null], ["reopen-inspector", 900, 800, "i"], ["resize-narrow-open", 600, 760, null], ["resize-wide-open", 1900, 1040, null], ["close-then-reopen", 1900, 1040, "ii"]]) {
+        if (w !== (await page.evaluate(() => innerWidth))) { await setSize(w, h); await sleep(1500); frame = (await findFrame()) ?? frame; }
+        if (key) { await frame.locator(".canvasPane, canvas, .react-flow").first().click({ position: { x: 10, y: 10 }, force: true }).catch(() => {}); for (const k of key) { await page.keyboard.press(k); await sleep(500); } }
+        await sleep(700); steps.push([label, await snap(frame)]);
+      }
+      const bad = steps.filter(([, s]) => !s.canvas || s.canvas.w < 100 || s.canvas.h < 100 || s.scrollW > s.vw + 1 || s.followPressed !== "true" || s.errorBanner);
+      const cardsBack = await frame.locator(".runtimeVarCard").count().catch(() => 0);
+      record("P24C2 runtime-follow-inspector-open-close-resize", bad.length === 0 && cardsBack > 0 ? "PASS" : "FAIL", { renderer: process.env.RENDERER ?? "webgl", bad: bad.map(([l]) => l), cardsBack, steps });
+    } catch (e) { record("P24C2 runtime-follow-inspector-open-close-resize", "ERROR", { error: String(e).slice(0, 400) }); }
   }
 } finally {
   fs.writeFileSync(path.join(OUT, "f6v2-result.json"), JSON.stringify(cases, null, 2));

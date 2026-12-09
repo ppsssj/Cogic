@@ -42,6 +42,7 @@ import { GitTracker, collectExportProvenance } from "./exportProvenanceHost";
 type AnalysisCacheEntry = {
   result: DepthAnalysisResult;
   lastAccessedAt: number;
+  analyzedAt: number;
 };
 
 const MAX_ANALYSIS_RESULT_CACHE_ENTRIES = 40;
@@ -218,6 +219,8 @@ export class CodeGraphPanel {
   private pendingSelectionFile: string | undefined;
   private showingSelectionFile: string | undefined;
   private analysisCacheEpoch = 0;
+  /** Real analysis time per returned result object (a cache hit keeps the time of the run that produced it). */
+  private readonly analysisTimes = new WeakMap<object, number>();
   private graphRootEpoch = 0;
   private deliveredActivation: { key: string; requestId: string } | undefined;
   private activeRequestId: string | undefined;
@@ -1327,6 +1330,7 @@ export class CodeGraphPanel {
         ExtToWebviewMessage,
         { type: "analysisResult" }
       >["payload"] = {
+        analyzedAt: this.analysisTimes.get(result),
         uri: doc.uri.toString(),
         fileName: path.basename(doc.fileName),
         languageId: doc.languageId,
@@ -1455,6 +1459,7 @@ export class CodeGraphPanel {
       ExtToWebviewMessage,
       { type: "analysisResult" }
     >["payload"] = {
+      analyzedAt: this.analysisTimes.get(result),
       uri: uri.toString(),
       fileName: path.basename(filePath),
       languageId,
@@ -1553,11 +1558,14 @@ export class CodeGraphPanel {
       traceScope: args.traceScope,
       entries: this.analysisResultCache.size,
     });
-    return cloneAnalysisResult(cached.result);
+    const clone = cloneAnalysisResult(cached.result);
+    this.analysisTimes.set(clone, cached.analyzedAt);
+    return clone;
   }
 
-  private storeAnalysisResult(cacheKey: string, result: DepthAnalysisResult) {
+  private storeAnalysisResult(cacheKey: string, result: DepthAnalysisResult, analyzedAt: number) {
     this.analysisResultCache.set(cacheKey, {
+      analyzedAt,
       result: cloneAnalysisResult(result),
       lastAccessedAt: Date.now(),
     });
@@ -1664,6 +1672,7 @@ export class CodeGraphPanel {
     }
 
     stageStart = performance.now();
+    const analyzedAt = Date.now();
     pipelineProfile("depth.begin", id);
     const result = await analyzeWorkspaceDepth({
       ...args,
@@ -1686,8 +1695,9 @@ export class CodeGraphPanel {
 
     throwIfAnalysisCancelled(args.isCancelled);
     if (cacheKey) {
-      this.storeAnalysisResult(cacheKey, result);
+      this.storeAnalysisResult(cacheKey, result, analyzedAt);
     }
+    this.analysisTimes.set(result, analyzedAt);
     return result;
   }
 

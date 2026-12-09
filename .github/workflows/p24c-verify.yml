@@ -102,7 +102,7 @@ jobs:
           retention-days: 14
 
   legacy:
-    if: ${{ inputs.suite == 'all' || inputs.suite == 'legacy' }}
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'legacy' || inputs.suite == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -110,21 +110,26 @@ jobs:
       matrix:
         include:
           - name: "export-viewport"
-            env: ""
+            env: |
+              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow"}
             cmd: "node e2e/export-viewport/run.mjs \"$OUTDIR\""
           - name: "focus-context"
-            env: ""
+            env: |
+              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow"}
             cmd: "node e2e/focus-context/run.mjs \"$OUTDIR\""
           - name: "dataflow-motion"
-            env: ""
+            env: |
+              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow"}
             cmd: "node e2e/dataflow-motion/run.mjs \"$OUTDIR\""
           - name: "dataflow-release"
-            env: ""
+            env: |
+              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow"}
             cmd: "node e2e/dataflow-motion/release.mjs \"$OUTDIR\""
           - name: "wc-csp"
             env: |
               MODE=csp
               RENDERER=webgl
+              FAULT=eval-probe
               FIXTURE=650
               DEPTH=2
             cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
@@ -139,14 +144,14 @@ jobs:
           - name: "wc-semantic"
             env: |
               MODE=semantic
-              RENDERER=webgl
+              RENDERER=reactflow
               FIXTURE=650
               DEPTH=2
             cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
           - name: "wc-hsz"
             env: |
               MODE=hsz
-              RENDERER=webgl
+              RENDERER=reactflow
               HSZ_EXPORT=1
               FIXTURE=650
               DEPTH=2
@@ -155,6 +160,7 @@ jobs:
             env: |
               MODE=motion
               RENDERER=webgl
+              FAULT=armable,chunk
               FIXTURE=650
               DEPTH=3
             cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
@@ -193,6 +199,8 @@ jobs:
           appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '\n');
           NODE
           echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
+      - name: Python imaging for the pixel-diff helper
+        run: python3 -m pip install --quiet --break-system-packages numpy pillow || true; sudo ln -sf $(command -v python3) /usr/local/bin/python
       - name: Prepare the project under test
         if: matrix.clone
         run: git clone --depth 1 ${{ matrix.clone }} "$RUNNER_TEMP/project"
@@ -332,6 +340,71 @@ jobs:
             ${{ runner.temp }}/out/shots/
           retention-days: 14
 
+  closure:
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'closure' || inputs.suite == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [webgl, reactflow]
+    name: closure ${{ matrix.renderer }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb git
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+      - name: Build
+        run: npm run build:all
+      - name: Locate VS Code and Playwright
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+          const executable = await downloadAndUnzipVSCode('stable');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '
+');
+          NODE
+          echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
+      - name: F6 narrow layout
+        if: always()
+        env:
+          RENDERER: ${{ matrix.renderer }}
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+        run: xvfb-run -a node e2e/p23qa/f6.mjs "$RUNNER_TEMP/f6"
+      - name: Runtime Frame and Runtime-Follow with Inspector open/close/resize (real DAP)
+        if: always()
+        env:
+          RENDERER: ${{ matrix.renderer }}
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+        run: xvfb-run -a node e2e/p23qa/f6v2.mjs "$RUNNER_TEMP/f6v2"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p24c2-closure-${{ matrix.renderer }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/f6/*result*.json
+            ${{ runner.temp }}/f6v2/*result*.json
+            ${{ runner.temp }}/f6/shots/
+            ${{ runner.temp }}/f6v2/shots/
+          retention-days: 14
+
   ux:
     if: ${{ inputs.suite == 'all' || inputs.suite == 'ux' || inputs.suite == '' }}
     runs-on: ubuntu-24.04
@@ -444,3 +517,4 @@ jobs:
 # rerun ux
 # rerun ux2
 # rerun ux3
+# closure
