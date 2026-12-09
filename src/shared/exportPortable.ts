@@ -61,7 +61,7 @@ export class PortableIds {
       out = out.replace(new RegExp(esc + "/", flags), () => this.rootAlias(i));
       out = out.replace(new RegExp(esc + "(?![A-Za-z0-9_.-])", flags), () => this.rootAlias(i).replace(/[/]$/, "") || ".");
     }
-    return out.replace(ABS_PATH, (m) => `external/${stableHash(m.toLowerCase())}/${m.split(/[\/]/).filter(Boolean).pop() ?? "path"}`);
+    return scrubLabelPath(out.replace(ABS_PATH, (m) => `external/${stableHash(m.toLowerCase())}/${m.split(/[\/]/).filter(Boolean).pop() ?? "path"}`));
   }
   /** Collision-free id mapping: two different originals never share an output (later ones, in sorted order, get `~n`). */
   assign(ids: readonly string[]) {
@@ -82,6 +82,14 @@ export class PortableIds {
   }
 }
 
+/**
+ * Canvas labels for folders outside the workspace are shortened absolute paths without a leading slash ("home/runner/.../@types/node",
+ * "Users/me/.../x"). The user's home segment is replaced by "~" in text content (start of a text node or of a string).
+ */
+const HOME_LABEL = /(^|>)((?:[A-Za-z]:\/)?(?:home|Users)\/)[^/<>"'\s]+\//g;
+export function scrubLabelPath(text: string): string {
+  return text.replace(HOME_LABEL, (_m, lead: string) => `${lead}~/`);
+}
 /** Replaces any remaining absolute-local-path-looking token in free text (names, signatures, labels). Returns the text and count. */
 export function scrubLocalPaths(text: string): { text: string; count: number } {
   let count = 0;
@@ -93,6 +101,7 @@ export function scrubLocalPaths(text: string): { text: string; count: number } {
 export function findLocalPaths(artifact: string, limit = 5): string[] {
   const out: string[] = [];
   for (const m of artifact.matchAll(ABS_PATH)) { out.push(m[0].slice(0, 80)); if (out.length >= limit) break; }
+  if (out.length < limit) for (const m of artifact.matchAll(HOME_LABEL)) { out.push(m[0].slice(0, 80)); if (out.length >= limit) break; }
   return out;
 }
 

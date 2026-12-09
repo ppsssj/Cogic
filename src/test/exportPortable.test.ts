@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { PortableIds, escapeXml, findLocalPaths, jsonForHtml, safeHttpsUrl, scrubLocalPaths, stableHash } from "../shared/exportPortable";
+import { PortableIds, escapeXml, findLocalPaths, jsonForHtml, safeHttpsUrl, scrubLabelPath, scrubLocalPaths, stableHash } from "../shared/exportPortable";
 
 suite("P24-B portable ids and escaping", () => {
   test("single root: ids become root-relative, references stay consistent", () => {
@@ -55,5 +55,17 @@ suite("P24-B portable ids and escaping", () => {
     assert.strictEqual(safeHttpsUrl("https://tok:x@github.com/a/b"), null);
     assert.ok(safeHttpsUrl("https://github.com/a/b/blob/abc/src/x.ts#L1-L2"));
     assert.strictEqual(stableHash("a"), stableHash("a"));
+  });
+});
+
+suite("P24-B9 label scrubbing", () => {
+  test("shortened absolute folder labels lose the home segment; project-relative labels are untouched", () => {
+    assert.strictEqual(scrubLabelPath("home/runner/.../@types/node"), "~/.../@types/node");
+    assert.strictEqual(scrubLabelPath("Users/me/.../x"), "~/.../x");
+    assert.strictEqual(scrubLabelPath("C:/Users/me/.../x"), "~/.../x");
+    assert.strictEqual(scrubLabelPath("<text>home/runner/.../a</text>"), "<text>~/.../a</text>");
+    assert.strictEqual(scrubLabelPath("src/home/runner/x"), "src/home/runner/x");
+    assert.deepStrictEqual(findLocalPaths("<text>home/runner/.../a</text>", 3).length, 1);
+    assert.deepStrictEqual(findLocalPaths(scrubLabelPath("<text>home/runner/.../a</text>"), 3), []);
   });
 });

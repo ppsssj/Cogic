@@ -4857,10 +4857,12 @@ async function verifyDapCanvas(depthChange) {
     }, [relation.sourceNodeId, relation.targetNodeId]));
     const drawn0 = await wait("WebGL observed edge drawn", () => exp(ids => window.__cogicWebglDebug?.edgePresentation?.().find(e => e.routeDrawn && e.stroke === "#43c989" && e.memberIds.some(id => ids.includes(id))), relation.staticEdgeIds));
     const runtimeExports = await exportSet("runtime");
+    await closeExportInspector(frame); // the Export Inspector overlays the Graph Debugger controls; the mode switch below needs them
     const drawn = drawn0;
     await frame.getByRole("button", { name: "Compare", exact: true }).click();
     await frame.getByText("Static + Runtime", { exact: false }).first().waitFor();
     const compareExports = await exportSet("compare");
+    await closeExportInspector(frame);
     const summary = await frame.locator(".graphDebuggerSummary").first().innerText();
     if (!/[1-9]\d*\s+Static \+ Runtime/.test(summary)) throw new Error("Compare Inspector did not count the observed static relation: " + summary);
     writeRenderer("reactflow");

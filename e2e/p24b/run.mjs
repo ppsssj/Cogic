@@ -78,12 +78,14 @@ try {
     for (let i = 0; !fs.existsSync(file) && i < 100; i++) await sleep(100);
     const ms = Date.now() - t0; await sleep(700);
     const after = await stateOf();
+
+    const errText = fs.existsSync(file) ? null : await frame.locator(".exportError, .exportStatus").allInnerTexts().catch(() => null);
     const ok = fs.existsSync(file), buf = ok ? fs.readFileSync(file) : Buffer.alloc(0);
     const text = EXTS[label] === "jpg" ? "" : buf.toString("utf8");
     const unchanged = JSON.stringify(before) === JSON.stringify(after);
     const leak = LEAK.test(text);
     const jpgOk = EXTS[label] !== "jpg" || (buf.length > 1000 && buf[0] === 0xff && buf[1] === 0xd8);
-    record(`${tag}: ${label}`, ok && unchanged && !leak && jpgOk ? "PASS" : "FAIL", { dialogKind, bytes: buf.length, ms, unchanged, leak, before, after, ...(leak ? { leakSample: text.match(LEAK)?.[0] } : {}) });
+    record(`${tag}: ${label}`, ok && unchanged && !leak && jpgOk ? "PASS" : "FAIL", { dialogKind, ...(errText ? { errText } : {}), bytes: buf.length, ms, unchanged, leak, before, after, ...(leak ? { leakSample: text.match(LEAK)?.[0] } : {}) });
     return { file, text, ok };
   };
   const all = async (tag) => { const r = {}; for (const l of Object.keys(EXTS)) r[l] = await doExport(tag, l); return r; };

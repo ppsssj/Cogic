@@ -2,7 +2,7 @@
 // paintAggregateBadge, paintEdgeLabel, paintBox, icons) draw into it, so the vector export reuses the screen's painting logic
 // instead of a second implementation. Only the subset those painters use is supported; anything else throws so a gap is
 // never silent. Shadows are emitted as blurred copies of the shadow caster (paintBox draws the caster off to the side).
-import { escapeXml } from "../../../src/shared/exportPortable";
+import { escapeXml, scrubLabelPath } from "../../../src/shared/exportPortable";
 
 export type SvgIds = { next: number };
 const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString();
@@ -143,7 +143,7 @@ export class SvgContext {
     const anchor = this.st.align === "center" ? "middle" : this.st.align === "right" || this.st.align === "end" ? "end" : "start";
     const opacity = this.st.alpha < 1 ? ` opacity="${fmt(this.st.alpha)}"` : "";
     const ls = this.st.letterSpacing && this.st.letterSpacing !== "0px" && this.st.letterSpacing !== "normal" ? `;letter-spacing:${this.st.letterSpacing}` : "";
-    this.out.push(this.wrap(`<text x="${fmt(x)}" y="${fmt(y)}" transform="${matrixAttr(m)}"${opacity} text-anchor="${anchor}" fill="${escapeXml(this.resolveFill())}" style="font:${escapeXml(this.st.font)}${ls}" xml:space="preserve">${escapeXml(text)}</text>`));
+    this.out.push(this.wrap(`<text x="${fmt(x)}" y="${fmt(y)}" transform="${matrixAttr(m)}"${opacity} text-anchor="${anchor}" fill="${escapeXml(this.resolveFill())}" style="font:${escapeXml(this.st.font)}${ls}" xml:space="preserve">${escapeXml(scrubLabelPath(text))}</text>`));
   }
   /** Painters pass a Path2D (real, from icon caches, or SvgPath). Real ones carry the source string in `.d`. */
   private pathData(arg: unknown): string | null {

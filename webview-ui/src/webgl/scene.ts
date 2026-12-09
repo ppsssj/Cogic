@@ -37,7 +37,7 @@ import { badgeSize, placeLabels, type LabelItem, type LabelPlacement } from "../
 import { ROUTE_HEADER_LEFT } from "../../../src/shared/routeRefiner";
 import type { Cmd } from "../../../src/shared/pathGeometry";
 import { commandsToPath } from "../../../src/shared/edgeRoute";
-import { escapeXml } from "../../../src/shared/exportPortable";
+import { escapeXml, scrubLabelPath } from "../../../src/shared/exportPortable";
 import { SvgContext, SvgPath } from "./svgContext";
 import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
@@ -1743,6 +1743,8 @@ export class GraphScene {
     const edges: string[] = [];
     const labels: string[] = [];
     const missing = new Set<string>();
+    // The painters truncate long names with an ellipsis; the full text stays available as the group's <title> (tooltip, screen readers, search).
+    const titleOf = (v: VNode) => { const t = String((v.flow.data as { title?: string }).title ?? ""); return t ? `<title>${escapeXml(scrubLabelPath(t))}</title>` : ""; };
     const displayNodes: Array<{ id: string; kind: string; x: number; y: number; w: number; h: number; parent: string | null }> = [];
     const displayEdges: Array<{ id: string; source: string; target: string; type: string; kind: string; members: string[] }> = [];
     const RealPath2D = globalThis.Path2D;
@@ -1773,11 +1775,11 @@ export class GraphScene {
           const hctx = new SvgContext(ids, measure);
           paintHeader(hctx as unknown as CanvasRenderingContext2D, v, this.probe, false);
           defs.push(...ctx.defs, ...hctx.defs);
-          nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="${v.kind}" transform="translate(${fmt(v.x)} ${fmt(v.y)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${body}<g transform="translate(${fmt(v.header!.x)} ${fmt(v.header!.y)})">${hctx.markup()}</g></g>`);
+          nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="${v.kind}" transform="translate(${fmt(v.x)} ${fmt(v.y)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${titleOf(v)}${body}<g transform="translate(${fmt(v.header!.x)} ${fmt(v.header!.y)})">${hctx.markup()}</g></g>`);
           continue;
         }
         defs.push(...ctx.defs);
-        nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="code" transform="translate(${fmt(v.x)} ${fmt(v.y)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${ctx.markup()}</g>`);
+        nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="code" transform="translate(${fmt(v.x)} ${fmt(v.y)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${titleOf(v)}${ctx.markup()}</g>`);
       }
       const css = this.probe.edgeStroke();
       for (const e of this.edges) {
