@@ -1,0 +1,1232 @@
+{
+  "schema": "cogic.export.v2",
+  "title": "Cogic graph — main.ts",
+  "exportedAt": "2026-12-09T12:32:12.436Z",
+  "cogicVersion": "0.1.0",
+  "identity": {
+    "graphRevision": "858dc29c-9681-40a9-a724-7d518ed52023",
+    "graphDepth": 2,
+    "analysisAt": "2026-12-09T12:31:52.957Z"
+  },
+  "scope": {
+    "mode": "explorer",
+    "renderer": "webgl",
+    "semanticLevel": "folder",
+    "semanticSetting": "folder",
+    "filter": "all",
+    "searchQuery": "",
+    "rootTarget": "src/main.ts",
+    "roots": 1,
+    "analysisKind": "explorer",
+    "nodes": 35,
+    "edges": 96
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "file:src/main.ts:0",
+        "kind": "file",
+        "name": "main.ts",
+        "file": "src/main.ts",
+        "startLine": 1,
+        "endLine": 5
+      },
+      {
+        "id": "function:src/main.ts:97",
+        "kind": "function",
+        "name": "main",
+        "file": "src/main.ts",
+        "startLine": 3,
+        "endLine": 3,
+        "signature": "(n: number): void"
+      },
+      {
+        "id": "external:src/app/a.ts:80",
+        "kind": "external",
+        "name": "calculate (a.ts)",
+        "file": "src/app/a.ts",
+        "startLine": 3,
+        "endLine": 3,
+        "signature": "(amount: number): number"
+      },
+      {
+        "id": "external:src/app/a.ts:163",
+        "kind": "external",
+        "name": "validate (a.ts)",
+        "file": "src/app/a.ts",
+        "startLine": 4,
+        "endLine": 4,
+        "signature": "(input: number): number"
+      },
+      {
+        "id": "external:src/app/a.ts:230",
+        "kind": "external",
+        "name": "format (a.ts)",
+        "file": "src/app/a.ts",
+        "startLine": 5,
+        "endLine": 5,
+        "signature": "(text: number): number"
+      },
+      {
+        "id": "external:src/app/a.ts:553",
+        "kind": "external",
+        "name": "twice (a.ts)",
+        "file": "src/app/a.ts",
+        "startLine": 12,
+        "endLine": 12,
+        "signature": "(word: string): void"
+      },
+      {
+        "id": "external:src/app/many.ts:422",
+        "kind": "external",
+        "name": "many (many.ts)",
+        "file": "src/app/many.ts",
+        "startLine": 7,
+        "endLine": 7,
+        "signature": "(n: number): void"
+      },
+      {
+        "id": "file:src/app/a.ts:0",
+        "kind": "file",
+        "name": "a.ts",
+        "file": "src/app/a.ts",
+        "startLine": 1,
+        "endLine": 18
+      },
+      {
+        "id": "function:src/app/a.ts:80",
+        "kind": "function",
+        "name": "calculate",
+        "file": "src/app/a.ts",
+        "startLine": 3,
+        "endLine": 3,
+        "signature": "(amount: number): number"
+      },
+      {
+        "id": "function:src/app/a.ts:163",
+        "kind": "function",
+        "name": "validate",
+        "file": "src/app/a.ts",
+        "startLine": 4,
+        "endLine": 4,
+        "signature": "(input: number): number"
+      },
+      {
+        "id": "function:src/app/a.ts:230",
+        "kind": "function",
+        "name": "format",
+        "file": "src/app/a.ts",
+        "startLine": 5,
+        "endLine": 5,
+        "signature": "(text: number): number"
+      },
+      {
+        "id": "class:src/app/a.ts:306",
+        "kind": "class",
+        "name": "Pair",
+        "file": "src/app/a.ts",
+        "startLine": 6,
+        "endLine": 10
+      },
+      {
+        "id": "function:src/app/a.ts:553",
+        "kind": "function",
+        "name": "twice",
+        "file": "src/app/a.ts",
+        "startLine": 12,
+        "endLine": 12,
+        "signature": "(word: string): void"
+      },
+      {
+        "id": "function:src/app/a.ts:628",
+        "kind": "function",
+        "name": "helper",
+        "file": "src/app/a.ts",
+        "startLine": 13,
+        "endLine": 13,
+        "signature": "(x: number): number"
+      },
+      {
+        "id": "class:src/app/a.ts:680",
+        "kind": "class",
+        "name": "Local",
+        "file": "src/app/a.ts",
+        "startLine": 14,
+        "endLine": 17
+      },
+      {
+        "id": "method:src/app/a.ts:703",
+        "kind": "method",
+        "name": "Local.run",
+        "file": "src/app/a.ts",
+        "parent": "class:src/app/a.ts:680",
+        "startLine": 15,
+        "endLine": 15,
+        "signature": "(v: number): number"
+      },
+      {
+        "id": "method:src/app/a.ts:782",
+        "kind": "method",
+        "name": "Local.again",
+        "file": "src/app/a.ts",
+        "parent": "class:src/app/a.ts:680",
+        "startLine": 16,
+        "endLine": 16,
+        "signature": "(v: number): number"
+      },
+      {
+        "id": "external:src/svc/c.ts:0",
+        "kind": "external",
+        "name": "log (c.ts)",
+        "file": "src/svc/c.ts",
+        "startLine": 1,
+        "endLine": 1,
+        "signature": "(entry: number): void"
+      },
+      {
+        "id": "external:src/svc/b.ts:62",
+        "kind": "external",
+        "name": "process (b.ts)",
+        "file": "src/svc/b.ts",
+        "startLine": 3,
+        "endLine": 3,
+        "signature": "(value: number): number"
+      },
+      {
+        "id": "external:src/svc/b.ts:139",
+        "kind": "external",
+        "name": "store (b.ts)",
+        "file": "src/svc/b.ts",
+        "startLine": 4,
+        "endLine": 4,
+        "signature": "(value: number): number"
+      },
+      {
+        "id": "external:external/1p5jysdu3pu/console.d.ts:10117",
+        "kind": "external",
+        "name": "Console.log (console.d.ts) [lib]",
+        "file": "external/1p5jysdu3pu/console.d.ts",
+        "startLine": 227,
+        "endLine": 227,
+        "signature": "(message?: any, ...optionalParams: any[]): void"
+      },
+      {
+        "id": "external:src/svc/b.ts:210",
+        "kind": "external",
+        "name": "new Box (b.ts)",
+        "file": "src/svc/b.ts",
+        "startLine": 5,
+        "endLine": 8
+      },
+      {
+        "id": "external:src/svc/b.ts:231",
+        "kind": "external",
+        "name": "Box.open (b.ts)",
+        "file": "src/svc/b.ts",
+        "startLine": 6,
+        "endLine": 6,
+        "signature": "(value: number): number"
+      },
+      {
+        "id": "file:src/app/many.ts:0",
+        "kind": "file",
+        "name": "many.ts",
+        "file": "src/app/many.ts",
+        "startLine": 1,
+        "endLine": 8
+      },
+      {
+        "id": "function:src/app/many.ts:47",
+        "kind": "function",
+        "name": "w1",
+        "file": "src/app/many.ts",
+        "startLine": 2,
+        "endLine": 2,
+        "signature": "(v1: number): void"
+      },
+      {
+        "id": "function:src/app/many.ts:122",
+        "kind": "function",
+        "name": "w2",
+        "file": "src/app/many.ts",
+        "startLine": 3,
+        "endLine": 3,
+        "signature": "(v2: number): void"
+      },
+      {
+        "id": "function:src/app/many.ts:197",
+        "kind": "function",
+        "name": "w3",
+        "file": "src/app/many.ts",
+        "startLine": 4,
+        "endLine": 4,
+        "signature": "(v3: number): void"
+      },
+      {
+        "id": "function:src/app/many.ts:272",
+        "kind": "function",
+        "name": "w4",
+        "file": "src/app/many.ts",
+        "startLine": 5,
+        "endLine": 5,
+        "signature": "(v4: number): void"
+      },
+      {
+        "id": "function:src/app/many.ts:347",
+        "kind": "function",
+        "name": "w5",
+        "file": "src/app/many.ts",
+        "startLine": 6,
+        "endLine": 6,
+        "signature": "(v5: number): void"
+      },
+      {
+        "id": "function:src/app/many.ts:422",
+        "kind": "function",
+        "name": "many",
+        "file": "src/app/many.ts",
+        "startLine": 7,
+        "endLine": 7,
+        "signature": "(n: number): void"
+      },
+      {
+        "id": "external:src/svc/d.ts:0",
+        "kind": "external",
+        "name": "p1 (d.ts)",
+        "file": "src/svc/d.ts",
+        "startLine": 1,
+        "endLine": 1,
+        "signature": "(value: number): number"
+      },
+      {
+        "id": "external:src/svc/d.ts:64",
+        "kind": "external",
+        "name": "p2 (d.ts)",
+        "file": "src/svc/d.ts",
+        "startLine": 2,
+        "endLine": 2,
+        "signature": "(value: number): number"
+      },
+      {
+        "id": "external:src/svc/d.ts:128",
+        "kind": "external",
+        "name": "p3 (d.ts)",
+        "file": "src/svc/d.ts",
+        "startLine": 3,
+        "endLine": 3,
+        "signature": "(value: number): number"
+      },
+      {
+        "id": "external:src/svc/d.ts:192",
+        "kind": "external",
+        "name": "p4 (d.ts)",
+        "file": "src/svc/d.ts",
+        "startLine": 4,
+        "endLine": 4,
+        "signature": "(value: number): number"
+      },
+      {
+        "id": "external:src/svc/d.ts:256",
+        "kind": "external",
+        "name": "p5 (d.ts)",
+        "file": "src/svc/d.ts",
+        "startLine": 5,
+        "endLine": 5,
+        "signature": "(value: number): number"
+      }
+    ],
+    "edges": [
+      {
+        "id": "calls:function:src/main.ts:97->external:src/app/a.ts:80@@@@",
+        "kind": "calls",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/a.ts:80"
+      },
+      {
+        "id": "dataflow:function:src/main.ts:97->external:src/app/a.ts:80@@amount <- n@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/a.ts:80",
+        "label": "amount <- n"
+      },
+      {
+        "id": "calls:function:src/main.ts:97->external:src/app/a.ts:163@@@@",
+        "kind": "calls",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/a.ts:163"
+      },
+      {
+        "id": "dataflow:function:src/main.ts:97->external:src/app/a.ts:163@@input <- n@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/a.ts:163",
+        "label": "input <- n"
+      },
+      {
+        "id": "calls:function:src/main.ts:97->external:src/app/a.ts:230@@@@",
+        "kind": "calls",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/a.ts:230"
+      },
+      {
+        "id": "dataflow:function:src/main.ts:97->external:src/app/a.ts:230@@text <- n@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/a.ts:230",
+        "label": "text <- n"
+      },
+      {
+        "id": "calls:function:src/main.ts:97->external:src/app/a.ts:553@@@@",
+        "kind": "calls",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/a.ts:553"
+      },
+      {
+        "id": "dataflow:function:src/main.ts:97->external:src/app/a.ts:553@@word <- \"x\"@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/a.ts:553",
+        "label": "word <- \"x\""
+      },
+      {
+        "id": "calls:function:src/main.ts:97->external:src/app/many.ts:422@@@@",
+        "kind": "calls",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/many.ts:422"
+      },
+      {
+        "id": "dataflow:function:src/main.ts:97->external:src/app/many.ts:422@@n <- n@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/main.ts:97",
+        "target": "external:src/app/many.ts:422",
+        "label": "n <- n"
+      },
+      {
+        "id": "calls:file:src/main.ts:0->function:src/main.ts:97@@@@",
+        "kind": "calls",
+        "source": "file:src/main.ts:0",
+        "target": "function:src/main.ts:97"
+      },
+      {
+        "id": "dataflow:file:src/main.ts:0->function:src/main.ts:97@@n <- 1@@arg#0",
+        "kind": "dataflow",
+        "source": "file:src/main.ts:0",
+        "target": "function:src/main.ts:97",
+        "label": "n <- 1"
+      },
+      {
+        "id": "calls:function:src/app/a.ts:80->external:src/svc/c.ts:0@@@@",
+        "kind": "calls",
+        "source": "function:src/app/a.ts:80",
+        "target": "external:src/svc/c.ts:0"
+      },
+      {
+        "id": "dataflow:function:src/app/a.ts:80->external:src/svc/c.ts:0@@entry <- amount@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/a.ts:80",
+        "target": "external:src/svc/c.ts:0",
+        "label": "entry <- amount"
+      },
+      {
+        "id": "calls:function:src/app/a.ts:80->external:src/svc/b.ts:62@@@@",
+        "kind": "calls",
+        "source": "function:src/app/a.ts:80",
+        "target": "external:src/svc/b.ts:62"
+      },
+      {
+        "id": "dataflow:function:src/app/a.ts:80->external:src/svc/b.ts:62@@value <- amount@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/a.ts:80",
+        "target": "external:src/svc/b.ts:62",
+        "label": "value <- amount"
+      },
+      {
+        "id": "calls:function:src/app/a.ts:163->external:src/svc/b.ts:62@@@@",
+        "kind": "calls",
+        "source": "function:src/app/a.ts:163",
+        "target": "external:src/svc/b.ts:62"
+      },
+      {
+        "id": "dataflow:function:src/app/a.ts:163->external:src/svc/b.ts:62@@value <- input@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/a.ts:163",
+        "target": "external:src/svc/b.ts:62",
+        "label": "value <- input"
+      },
+      {
+        "id": "calls:function:src/app/a.ts:230->external:src/svc/b.ts:139@@@@",
+        "kind": "calls",
+        "source": "function:src/app/a.ts:230",
+        "target": "external:src/svc/b.ts:139"
+      },
+      {
+        "id": "dataflow:function:src/app/a.ts:230->external:src/svc/b.ts:139@@value <- text@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/a.ts:230",
+        "target": "external:src/svc/b.ts:139",
+        "label": "value <- text"
+      },
+      {
+        "id": "calls:function:src/app/a.ts:230->external:src/svc/b.ts:62@@@@",
+        "kind": "calls",
+        "source": "function:src/app/a.ts:230",
+        "target": "external:src/svc/b.ts:62"
+      },
+      {
+        "id": "dataflow:function:src/app/a.ts:230->external:src/svc/b.ts:62@@value <- text@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/a.ts:230",
+        "target": "external:src/svc/b.ts:62",
+        "label": "value <- text"
+      },
+      {
+        "id": "calls:class:src/app/a.ts:306->external:external/1p5jysdu3pu/console.d.ts:10117@@@@",
+        "kind": "calls",
+        "source": "class:src/app/a.ts:306",
+        "target": "external:external/1p5jysdu3pu/console.d.ts:10117"
+      },
+      {
+        "id": "dataflow:class:src/app/a.ts:306->external:external/1p5jysdu3pu/console.d.ts:10117@@message <- a@@arg#0",
+        "kind": "dataflow",
+        "source": "class:src/app/a.ts:306",
+        "target": "external:external/1p5jysdu3pu/console.d.ts:10117",
+        "label": "message <- a"
+      },
+      {
+        "id": "dataflow:class:src/app/a.ts:306->external:external/1p5jysdu3pu/console.d.ts:10117@@...optionalParams <- b@@arg#1",
+        "kind": "dataflow",
+        "source": "class:src/app/a.ts:306",
+        "target": "external:external/1p5jysdu3pu/console.d.ts:10117",
+        "label": "...optionalParams <- b"
+      },
+      {
+        "id": "constructs:function:src/app/a.ts:553->class:src/app/a.ts:306@@@@",
+        "kind": "constructs",
+        "source": "function:src/app/a.ts:553",
+        "target": "class:src/app/a.ts:306"
+      },
+      {
+        "id": "dataflow:function:src/app/a.ts:553->class:src/app/a.ts:306@@value <- word@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/a.ts:553",
+        "target": "class:src/app/a.ts:306",
+        "label": "value <- word"
+      },
+      {
+        "id": "dataflow:function:src/app/a.ts:553->class:src/app/a.ts:306@@key <- 1@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/a.ts:553",
+        "target": "class:src/app/a.ts:306",
+        "label": "key <- 1"
+      },
+      {
+        "id": "dataflow:function:src/app/a.ts:553->class:src/app/a.ts:306@@value <- word@@arg#1",
+        "kind": "dataflow",
+        "source": "function:src/app/a.ts:553",
+        "target": "class:src/app/a.ts:306",
+        "label": "value <- word"
+      },
+      {
+        "id": "constructs:method:src/app/a.ts:703->external:src/svc/b.ts:210@@@@",
+        "kind": "constructs",
+        "source": "method:src/app/a.ts:703",
+        "target": "external:src/svc/b.ts:210"
+      },
+      {
+        "id": "calls:method:src/app/a.ts:703->external:src/svc/b.ts:231@@@@",
+        "kind": "calls",
+        "source": "method:src/app/a.ts:703",
+        "target": "external:src/svc/b.ts:231"
+      },
+      {
+        "id": "dataflow:method:src/app/a.ts:703->external:src/svc/b.ts:231@@value <- v@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/a.ts:703",
+        "target": "external:src/svc/b.ts:231",
+        "label": "value <- v"
+      },
+      {
+        "id": "calls:method:src/app/a.ts:703->method:src/app/a.ts:782@@@@",
+        "kind": "calls",
+        "source": "method:src/app/a.ts:703",
+        "target": "method:src/app/a.ts:782"
+      },
+      {
+        "id": "dataflow:method:src/app/a.ts:703->method:src/app/a.ts:782@@v <- v@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/a.ts:703",
+        "target": "method:src/app/a.ts:782",
+        "label": "v <- v"
+      },
+      {
+        "id": "calls:method:src/app/a.ts:782->external:src/svc/b.ts:62@@@@",
+        "kind": "calls",
+        "source": "method:src/app/a.ts:782",
+        "target": "external:src/svc/b.ts:62"
+      },
+      {
+        "id": "dataflow:method:src/app/a.ts:782->external:src/svc/b.ts:62@@value <- v@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/a.ts:782",
+        "target": "external:src/svc/b.ts:62",
+        "label": "value <- v"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:47->external:src/svc/d.ts:0@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:0"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:0@@value <- v1@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:0",
+        "label": "value <- v1"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:47->external:src/svc/d.ts:64@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:64"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:64@@value <- v1@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:64",
+        "label": "value <- v1"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:47->external:src/svc/d.ts:128@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:128"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:128@@value <- v1@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:128",
+        "label": "value <- v1"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:47->external:src/svc/d.ts:192@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:192"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:192@@value <- v1@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:192",
+        "label": "value <- v1"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:47->external:src/svc/d.ts:256@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:256"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:256@@value <- v1@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:47",
+        "target": "external:src/svc/d.ts:256",
+        "label": "value <- v1"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:122->external:src/svc/d.ts:0@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:0"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:0@@value <- v2@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:0",
+        "label": "value <- v2"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:122->external:src/svc/d.ts:64@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:64"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:64@@value <- v2@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:64",
+        "label": "value <- v2"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:122->external:src/svc/d.ts:128@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:128"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:128@@value <- v2@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:128",
+        "label": "value <- v2"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:122->external:src/svc/d.ts:192@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:192"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:192@@value <- v2@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:192",
+        "label": "value <- v2"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:122->external:src/svc/d.ts:256@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:256"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:256@@value <- v2@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:122",
+        "target": "external:src/svc/d.ts:256",
+        "label": "value <- v2"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:197->external:src/svc/d.ts:0@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:0"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:0@@value <- v3@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:0",
+        "label": "value <- v3"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:197->external:src/svc/d.ts:64@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:64"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:64@@value <- v3@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:64",
+        "label": "value <- v3"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:197->external:src/svc/d.ts:128@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:128"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:128@@value <- v3@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:128",
+        "label": "value <- v3"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:197->external:src/svc/d.ts:192@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:192"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:192@@value <- v3@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:192",
+        "label": "value <- v3"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:197->external:src/svc/d.ts:256@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:256"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:256@@value <- v3@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:197",
+        "target": "external:src/svc/d.ts:256",
+        "label": "value <- v3"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:272->external:src/svc/d.ts:0@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:0"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:0@@value <- v4@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:0",
+        "label": "value <- v4"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:272->external:src/svc/d.ts:64@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:64"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:64@@value <- v4@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:64",
+        "label": "value <- v4"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:272->external:src/svc/d.ts:128@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:128"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:128@@value <- v4@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:128",
+        "label": "value <- v4"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:272->external:src/svc/d.ts:192@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:192"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:192@@value <- v4@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:192",
+        "label": "value <- v4"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:272->external:src/svc/d.ts:256@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:256"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:256@@value <- v4@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:272",
+        "target": "external:src/svc/d.ts:256",
+        "label": "value <- v4"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:347->external:src/svc/d.ts:0@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:0"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:0@@value <- v5@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:0",
+        "label": "value <- v5"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:347->external:src/svc/d.ts:64@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:64"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:64@@value <- v5@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:64",
+        "label": "value <- v5"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:347->external:src/svc/d.ts:128@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:128"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:128@@value <- v5@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:128",
+        "label": "value <- v5"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:347->external:src/svc/d.ts:192@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:192"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:192@@value <- v5@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:192",
+        "label": "value <- v5"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:347->external:src/svc/d.ts:256@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:256"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:256@@value <- v5@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:347",
+        "target": "external:src/svc/d.ts:256",
+        "label": "value <- v5"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:422->function:src/app/many.ts:47@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:47"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:422->function:src/app/many.ts:47@@v1 <- n@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:47",
+        "label": "v1 <- n"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:422->function:src/app/many.ts:122@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:122"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:422->function:src/app/many.ts:122@@v2 <- n@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:122",
+        "label": "v2 <- n"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:422->function:src/app/many.ts:197@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:197"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:422->function:src/app/many.ts:197@@v3 <- n@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:197",
+        "label": "v3 <- n"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:422->function:src/app/many.ts:272@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:272"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:422->function:src/app/many.ts:272@@v4 <- n@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:272",
+        "label": "v4 <- n"
+      },
+      {
+        "id": "calls:function:src/app/many.ts:422->function:src/app/many.ts:347@@@@",
+        "kind": "calls",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:347"
+      },
+      {
+        "id": "dataflow:function:src/app/many.ts:422->function:src/app/many.ts:347@@v5 <- n@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/many.ts:422",
+        "target": "function:src/app/many.ts:347",
+        "label": "v5 <- n"
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "dark",
+    "focusedIds": [],
+    "collapsedFiles": [
+      "src/app/a.ts",
+      "src/app/many.ts",
+      "src/svc/b.ts",
+      "src/svc/c.ts",
+      "src/svc/d.ts",
+      "external/1p5jysdu3pu/console.d.ts"
+    ],
+    "collapsedFolders": [
+      "src/app",
+      "src/svc",
+      "external/z6n5oi6yo3/node"
+    ],
+    "display": {
+      "nodeIds": [
+        "folder:src",
+        "folder:src/app",
+        "folder:src/svc",
+        "folder:external/z6n5oi6yo3/node",
+        "file:src/main.ts:0"
+      ],
+      "nodes": [
+        {
+          "id": "folder:src",
+          "kind": "folder",
+          "x": 0,
+          "y": 0,
+          "w": 428,
+          "h": 1040
+        },
+        {
+          "id": "folder:src/app",
+          "kind": "folder",
+          "x": 34,
+          "y": 478,
+          "w": 360,
+          "h": 174,
+          "parent": "folder:src"
+        },
+        {
+          "id": "folder:src/svc",
+          "kind": "folder",
+          "x": 34,
+          "y": 832,
+          "w": 360,
+          "h": 174,
+          "parent": "folder:src"
+        },
+        {
+          "id": "folder:external/z6n5oi6yo3/node",
+          "kind": "folder",
+          "x": 648,
+          "y": 0,
+          "w": 360,
+          "h": 174
+        },
+        {
+          "id": "file:src/main.ts:0",
+          "kind": "file",
+          "x": 34,
+          "y": 122,
+          "w": 320,
+          "h": 176,
+          "parent": "folder:src"
+        }
+      ],
+      "edges": [
+        {
+          "id": "aggregate:[\"calls\",\"file:src/main.ts:0\",\"folder:src/app\",\"out-control\",\"in-control\"]",
+          "source": "file:src/main.ts:0",
+          "target": "folder:src/app",
+          "kind": "calls",
+          "members": [
+            "calls:function:src/main.ts:97->external:src/app/a.ts:80@@@@",
+            "calls:function:src/main.ts:97->external:src/app/a.ts:163@@@@",
+            "calls:function:src/main.ts:97->external:src/app/a.ts:230@@@@",
+            "calls:function:src/main.ts:97->external:src/app/a.ts:553@@@@",
+            "calls:function:src/main.ts:97->external:src/app/many.ts:422@@@@"
+          ]
+        },
+        {
+          "id": "aggregate:[\"dataflow\",\"file:src/main.ts:0\",\"folder:src/app\",\"out-dataflow\",\"in-dataflow\"]",
+          "source": "file:src/main.ts:0",
+          "target": "folder:src/app",
+          "kind": "dataflow",
+          "members": [
+            "dataflow:function:src/main.ts:97->external:src/app/a.ts:80@@amount <- n@@arg#0",
+            "dataflow:function:src/main.ts:97->external:src/app/a.ts:163@@input <- n@@arg#0",
+            "dataflow:function:src/main.ts:97->external:src/app/a.ts:230@@text <- n@@arg#0",
+            "dataflow:function:src/main.ts:97->external:src/app/a.ts:553@@word <- \"x\"@@arg#0",
+            "dataflow:function:src/main.ts:97->external:src/app/many.ts:422@@n <- n@@arg#0"
+          ]
+        },
+        {
+          "id": "aggregate:[\"calls\",\"folder:src/app\",\"folder:src/svc\",\"out-control\",\"in-control\"]",
+          "source": "folder:src/app",
+          "target": "folder:src/svc",
+          "kind": "calls",
+          "members": [
+            "calls:function:src/app/a.ts:80->external:src/svc/c.ts:0@@@@",
+            "calls:function:src/app/a.ts:80->external:src/svc/b.ts:62@@@@",
+            "calls:function:src/app/a.ts:163->external:src/svc/b.ts:62@@@@",
+            "calls:function:src/app/a.ts:230->external:src/svc/b.ts:139@@@@",
+            "calls:function:src/app/a.ts:230->external:src/svc/b.ts:62@@@@",
+            "calls:method:src/app/a.ts:703->external:src/svc/b.ts:231@@@@",
+            "calls:method:src/app/a.ts:782->external:src/svc/b.ts:62@@@@",
+            "calls:function:src/app/many.ts:47->external:src/svc/d.ts:0@@@@",
+            "calls:function:src/app/many.ts:47->external:src/svc/d.ts:64@@@@",
+            "calls:function:src/app/many.ts:47->external:src/svc/d.ts:128@@@@",
+            "calls:function:src/app/many.ts:47->external:src/svc/d.ts:192@@@@",
+            "calls:function:src/app/many.ts:47->external:src/svc/d.ts:256@@@@",
+            "calls:function:src/app/many.ts:122->external:src/svc/d.ts:0@@@@",
+            "calls:function:src/app/many.ts:122->external:src/svc/d.ts:64@@@@",
+            "calls:function:src/app/many.ts:122->external:src/svc/d.ts:128@@@@",
+            "calls:function:src/app/many.ts:122->external:src/svc/d.ts:192@@@@",
+            "calls:function:src/app/many.ts:122->external:src/svc/d.ts:256@@@@",
+            "calls:function:src/app/many.ts:197->external:src/svc/d.ts:0@@@@",
+            "calls:function:src/app/many.ts:197->external:src/svc/d.ts:64@@@@",
+            "calls:function:src/app/many.ts:197->external:src/svc/d.ts:128@@@@",
+            "calls:function:src/app/many.ts:197->external:src/svc/d.ts:192@@@@",
+            "calls:function:src/app/many.ts:197->external:src/svc/d.ts:256@@@@",
+            "calls:function:src/app/many.ts:272->external:src/svc/d.ts:0@@@@",
+            "calls:function:src/app/many.ts:272->external:src/svc/d.ts:64@@@@",
+            "calls:function:src/app/many.ts:272->external:src/svc/d.ts:128@@@@",
+            "calls:function:src/app/many.ts:272->external:src/svc/d.ts:192@@@@",
+            "calls:function:src/app/many.ts:272->external:src/svc/d.ts:256@@@@",
+            "calls:function:src/app/many.ts:347->external:src/svc/d.ts:0@@@@",
+            "calls:function:src/app/many.ts:347->external:src/svc/d.ts:64@@@@",
+            "calls:function:src/app/many.ts:347->external:src/svc/d.ts:128@@@@",
+            "calls:function:src/app/many.ts:347->external:src/svc/d.ts:192@@@@",
+            "calls:function:src/app/many.ts:347->external:src/svc/d.ts:256@@@@"
+          ]
+        },
+        {
+          "id": "aggregate:[\"dataflow\",\"folder:src/app\",\"folder:src/svc\",\"out-dataflow\",\"in-dataflow\"]",
+          "source": "folder:src/app",
+          "target": "folder:src/svc",
+          "kind": "dataflow",
+          "members": [
+            "dataflow:function:src/app/a.ts:80->external:src/svc/c.ts:0@@entry <- amount@@arg#0",
+            "dataflow:function:src/app/a.ts:80->external:src/svc/b.ts:62@@value <- amount@@arg#0",
+            "dataflow:function:src/app/a.ts:163->external:src/svc/b.ts:62@@value <- input@@arg#0",
+            "dataflow:function:src/app/a.ts:230->external:src/svc/b.ts:139@@value <- text@@arg#0",
+            "dataflow:function:src/app/a.ts:230->external:src/svc/b.ts:62@@value <- text@@arg#0",
+            "dataflow:method:src/app/a.ts:703->external:src/svc/b.ts:231@@value <- v@@arg#0",
+            "dataflow:method:src/app/a.ts:782->external:src/svc/b.ts:62@@value <- v@@arg#0",
+            "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:0@@value <- v1@@arg#0",
+            "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:64@@value <- v1@@arg#0",
+            "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:128@@value <- v1@@arg#0",
+            "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:192@@value <- v1@@arg#0",
+            "dataflow:function:src/app/many.ts:47->external:src/svc/d.ts:256@@value <- v1@@arg#0",
+            "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:0@@value <- v2@@arg#0",
+            "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:64@@value <- v2@@arg#0",
+            "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:128@@value <- v2@@arg#0",
+            "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:192@@value <- v2@@arg#0",
+            "dataflow:function:src/app/many.ts:122->external:src/svc/d.ts:256@@value <- v2@@arg#0",
+            "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:0@@value <- v3@@arg#0",
+            "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:64@@value <- v3@@arg#0",
+            "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:128@@value <- v3@@arg#0",
+            "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:192@@value <- v3@@arg#0",
+            "dataflow:function:src/app/many.ts:197->external:src/svc/d.ts:256@@value <- v3@@arg#0",
+            "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:0@@value <- v4@@arg#0",
+            "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:64@@value <- v4@@arg#0",
+            "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:128@@value <- v4@@arg#0",
+            "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:192@@value <- v4@@arg#0",
+            "dataflow:function:src/app/many.ts:272->external:src/svc/d.ts:256@@value <- v4@@arg#0",
+            "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:0@@value <- v5@@arg#0",
+            "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:64@@value <- v5@@arg#0",
+            "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:128@@value <- v5@@arg#0",
+            "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:192@@value <- v5@@arg#0",
+            "dataflow:function:src/app/many.ts:347->external:src/svc/d.ts:256@@value <- v5@@arg#0"
+          ]
+        },
+        {
+          "id": "calls:class:src/app/a.ts:306->external:external/1p5jysdu3pu/console.d.ts:10117@@@@",
+          "source": "folder:src/app",
+          "target": "folder:external/z6n5oi6yo3/node",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "aggregate:[\"dataflow\",\"folder:src/app\",\"folder:external/z6n5oi6yo3/node\",\"out-dataflow\",\"in-dataflow\"]",
+          "source": "folder:src/app",
+          "target": "folder:external/z6n5oi6yo3/node",
+          "kind": "dataflow",
+          "members": [
+            "dataflow:class:src/app/a.ts:306->external:external/1p5jysdu3pu/console.d.ts:10117@@message <- a@@arg#0",
+            "dataflow:class:src/app/a.ts:306->external:external/1p5jysdu3pu/console.d.ts:10117@@...optionalParams <- b@@arg#1"
+          ]
+        },
+        {
+          "id": "constructs:method:src/app/a.ts:703->external:src/svc/b.ts:210@@@@",
+          "source": "folder:src/app",
+          "target": "folder:src/svc",
+          "kind": "control",
+          "members": []
+        }
+      ]
+    }
+  },
+  "analysis": {},
+  "provenance": {
+    "included": true,
+    "state": "unverified",
+    "summary": "0 of 3 source files match their commit; 0 modified or stale, 0 local-only, 3 unverified, 0 unavailable.",
+    "repos": [
+      {
+        "id": "repo1",
+        "commit": "b032669768b00f308117ee86761b26837aabdf66",
+        "remote": "https://github.com/example/sample",
+        "webBase": "https://github.com/example/sample",
+        "remoteStatus": "unknown"
+      }
+    ],
+    "counts": {
+      "verified": 0,
+      "unverified": 3,
+      "local-only": 0,
+      "modified": 0,
+      "unavailable": 0
+    },
+    "files": [
+      {
+        "file": "src/main.ts",
+        "state": "unverified",
+        "reason": "no upstream branch to compare with",
+        "commit": "b032669768b00f308117ee86761b26837aabdf66",
+        "repo": "repo1",
+        "repoPath": "src/main.ts"
+      },
+      {
+        "file": "src/app/a.ts",
+        "state": "unverified",
+        "reason": "no upstream branch to compare with",
+        "commit": "b032669768b00f308117ee86761b26837aabdf66",
+        "repo": "repo1",
+        "repoPath": "src/app/a.ts"
+      },
+      {
+        "file": "src/app/many.ts",
+        "state": "unverified",
+        "reason": "no upstream branch to compare with",
+        "commit": "b032669768b00f308117ee86761b26837aabdf66",
+        "repo": "repo1",
+        "repoPath": "src/app/many.ts"
+      }
+    ],
+    "notices": [
+      "Recipients need access to the repository to open source links; private repositories are not reachable without it.",
+      "A link only shows where the file was at the recorded commit; Cogic made no network request to check that the commit exists remotely."
+    ]
+  },
+  "privacy": {
+    "absolutePathsRemoved": true,
+    "scrubbedStrings": 0,
+    "sourceTextIncluded": false,
+    "runtimeValuesIncluded": false,
+    "notice": "Absolute local paths were removed from ids, paths and names. Text you choose to share elsewhere (for example symbol names or comments) is not anonymised."
+  },
+  "limitations": [
+    "Shows the static analysis graph at the level and filter in effect when exported.",
+    "Semantic Zoom level in effect: folder. Groups collapsed at this level hide the symbols inside them."
+  ]
+}

@@ -1476,6 +1476,9 @@ body.vscode-light .inspector {
 .panel--runtime .runtimeVarCard { min-width: 0; max-width: 100%; box-sizing: border-box; }
 
 /* P24-B3: Export Inspector (transient overlay over the current Inspector mode) */
+/* The bottom placement lays panels out in a horizontal strip; the Export panel is one column that scrolls vertically instead. */
+.inspector--bottom .exportBody { overflow-x: hidden; overflow-y: auto; scroll-snap-type: none; }
+.inspector--bottom .exportBody .inspectorPad { min-width: 0; height: auto; flex-direction: column; }
 .exportPanel { display: grid; gap: 10px; min-width: 0; }
 .exportCard { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin: 0; background: color-mix(in srgb, var(--surface1) 82%, transparent); display: grid; gap: 8px; min-width: 0; }
 .exportCard h2, .exportCard legend { margin: 0; padding: 0 4px; font-size: 12px; font-weight: 900; color: var(--fg); }

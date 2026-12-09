@@ -122,7 +122,7 @@ try {
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setBounds({ x: 0, y: 0, width: 760, height: 900 }); }); await sleep(1800);
     await shot("export-inspector-narrow");
     const m = await frame.evaluate(() => { const p = document.querySelector(".exportPanel"), r = p?.getBoundingClientRect(); return { present: !!p, w: Math.round(r?.width ?? 0), scrollW: document.documentElement.scrollWidth, vw: innerWidth, clipped: [...document.querySelectorAll(".exportPanel button, .exportPanel label")].filter((e) => e.scrollWidth > e.clientWidth + 1).length }; });
-    record("narrow-layout", m.present && m.scrollW <= m.vw + 1 && m.clipped === 0 ? "PASS" : "FAIL", m);
+    record("narrow-layout", m.present && m.scrollW <= m.vw + 1 && m.clipped === 0 && m.w <= m.vw + 1 ? "PASS" : "FAIL", m);
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setBounds({ x: 0, y: 0, width: 1900, height: 1040 }); }); await sleep(1500);
   });
   // ---- save dialog cancelled / panel closed: nothing is written, no error is shown, the panel is usable again

@@ -1963,7 +1963,7 @@ export function Inspector(props: Props & ExportOverlayProps) {
               <button className="iconBtn subtle architectureExitButton" type="button" title="Close Export" aria-label="Close Export" onClick={onExitExport}><X className="icon" aria-hidden="true" /></button>
             </div>
           </div>
-          <div className="inspectorBody"><div className="inspectorPad">{exportContent}</div></div>
+          <div className="inspectorBody exportBody"><div className="inspectorPad">{exportContent}</div></div>
         </aside>
       ) : null}
     </>

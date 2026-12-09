@@ -4983,11 +4983,13 @@ export const CanvasPane = memo(function CanvasPane({
   // P24-B9: canvas-owned view state, read at the moment an export reads the canvas (latest render, no effect dependencies).
   const exportViewRef = useRef({ collapsedFiles: [] as string[], collapsedFolders: [] as string[], level: null as string | null });
   exportViewRef.current = { collapsedFiles: collapsedFilePaths, collapsedFolders: collapsedFolderPaths, level: semanticZoom.applied ?? null };
-  const readExportView = (display: SnapshotResult["display"]): SnapshotResult["view"] => {
+  // DOM-measured sizes are noisy (sub-pixel re-measurement), so for the React Flow renderer the key uses node positions rounded to whole pixels
+  // and ignores sizes; the WebGL scene's own geometry is exact and is hashed in full.
+  const readExportView = (display: SnapshotResult["display"], coarse = !activeWebgl): SnapshotResult["view"] => {
     const v = exportViewRef.current;
     let h = 5381;
     const mix = (s: string) => { for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; };
-    for (const n of display?.nodes ?? []) mix(`${n.id}|${n.x ?? ""}|${n.y ?? ""}|${n.w ?? ""}|${n.h ?? ""};`);
+    for (const n of display?.nodes ?? []) mix(coarse ? `${n.id}|${Math.round(n.x ?? 0)}|${Math.round(n.y ?? 0)};` : `${n.id}|${n.x ?? ""}|${n.y ?? ""}|${n.w ?? ""}|${n.h ?? ""};`);
     for (const e of display?.edges ?? []) mix(`${e.id}|${e.members.length};`);
     return { collapsedFiles: v.collapsedFiles, collapsedFolders: v.collapsedFolders, semanticLevel: v.level, key: `${v.level}|${v.collapsedFiles.join(",")}|${v.collapsedFolders.join(",")}|${display?.nodes.length ?? 0}|${display?.edges.length ?? 0}|${h}` };
   };
