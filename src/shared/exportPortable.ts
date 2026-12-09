@@ -46,6 +46,9 @@ export class PortableIds {
   private rootAlias(i: number) { return this.multiRoot ? `@r${[...this.roots].sort().indexOf(this.roots[i]) + 1}/` : ""; }
   /** A path inside a root becomes root-relative; one outside becomes `external/<hash>/<basename>`. */
   path(abs: string): string {
+    return this.pathRaw(abs).replace(UNSAFE_TEXT, "");
+  }
+  private pathRaw(abs: string): string {
     const loc = this.locate(abs);
     if (loc) return this.rootAlias(loc.root) + loc.rel;
     const p = norm(abs);

@@ -87,3 +87,10 @@ suite("P24-C invisible and override characters", () => {
     assert.notStrictEqual(p.id(a), p.id(b));
   });
 });
+
+suite("P24-C path() strips invisible characters too", () => {
+  test("a file path field never carries a bidi override", () => {
+    const p = new PortableIds([{ path: "/w/proj" }]);
+    assert.strictEqual(p.path("/w/proj/src/uni" + String.fromCharCode(0x202e) + "code.ts"), "src/unicode.ts");
+  });
+});
