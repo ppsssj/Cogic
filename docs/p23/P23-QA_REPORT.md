@@ -95,59 +95,6 @@ Status: pass 3 closed (see "Coverage matrix" at the end). Items marked UNVERIFIE
 - Export menu lists JSON, SVG and JPG; the files themselves were not opened (see gaps).
 - Fan-in/Fan-out etc. render; the Inspector overview ("11 units, 10 directed pairs, 0 in cycles") matches the file-level graph.
 
-## Pass 2 findings (HEAD fdca57e, isolated host per feature group)
-
-### QA-007 — JPG/SVG export does not match the screen — High (pending a product decision on intent)
-- Repro: WebGL renderer, Detail level, all 35 nodes visible, Fit. Download → JPG snapshot / SVG snapshot (VS Code simple dialog enabled) → files saved.
-- Expected: the exported image shows what is on screen. Actual: the JPG (2870x2788) shows a different, coarser view: folders collapsed
-  ("1 files hidden"), only checkout.ts expanded, aggregate edges "calls x3 / dataflow x5". The SVG is a `foreignObject` embedding the
-  React Flow DOM (`class="react-flow"`), 1.7 MB, no vector text/paths (`<text>` 0), so it is not a real vector export and
-  depends on the HTML renderer. Evidence `export-jpg.jpg`. JSON export (schema 17, graph + ui + analysisMeta) is plausible but was not diffed.
-- Code: `webview-ui/src/App.tsx` `exportSnapshot` (~L2362-2435), `CodeGraphPanel.saveExportFile` (L1684). Cause candidate: export
-  serialises the React Flow tree built from `nodes/edges` (collapsed-by-default state), not the Pixi scene or the current semantic level.
-- Export did not change viewport or selection (passes). README says "Export the graph as JSON, SVG or JPG" without saying it is not WYSIWYG.
-
-### QA-008 — Pick mode survives mode switches — Low/Medium
-- Static: Pick End active (with "This symbol cannot be used as END") → Compare → Runtime → Static: still "Cancel End pick".
-  Esc cancels (works). Evidence `qa7-tabs.jpg`. Expected: leaving Static ends the pick mode.
-
-### QA-009 — Narrow sidebar view + Inspector "Left": panel clipped off the left edge — Medium
-- Repro: Cogic in the sidebar (about 340 px wide; I reached it by choosing "Left sidebar" in the Inspector settings), Inspector Left.
-  The Inspector is 360 px wide inside a 280 px canvas, placed at x=-66, with horizontal scroll; labels read "TIONS, AND ANALYSIS", "ode", "Position". Evidence `qa8-Left.jpg`.
-- Cause candidate: min width 260/360 clamp (`App.tsx` `clampInspectorWidth`, `Inspector` left placement) is larger than the webview.
-- Side effect on my scratch profile only: the Cogic location setting was switched to the sidebar during the probe.
-
-### QA-010 — Search does not navigate — Low (UX)
-- Typing "price" highlights `priceCart()` (amber), Enter changes nothing, viewport unchanged, no selection (`qa5-search-enter.jpg`). Expected by many users: Enter focuses the first match.
-
-### QA-011 — Start and End can be the same symbol — Low
-- Static: End candidates include the Start itself; END=START is accepted and "Explore paths" then shows no explanation. Also Start moved to the current End leaves START=END.
-  Reverse (no path) is handled well: "This symbol cannot be used as END in the current GraphPayload".
-
-### Passed in pass 2
-- Hit-test: for all leaf code cards at Detail level, `hitAt(centre)` returned the card (0 misses). Group bodies are not hit-testable by centre (pane); not judged a defect.
-- Group containment after rapid level switching, chip toggling, search and Re-layout: 0 overhanging painted bodies in 5 checkpoints (`bodies()`), no console/page errors.
-- Regenerate keeps endpoints; Compare shows "Comparison unavailable..." text when no matching run; Runtime shows "Debug session: inactive".
-- Export dialog flow works for JSON/SVG/JPG; no console errors.
-
-### Media review (README GIFs, sampled every 2 s as 4x4 sheets; GIFs not played at full rate)
-- M-1 `cogic-demo-p23.gif`: opens with the QA-001 state (graph low and left, mostly out of canvas) before the loading card; the Folder-level pass and the final frames
-  leave the graph cut at the right/bottom edge (sheet 2, last frames). The overview is not recovered at the end. Evidence `sheet-cogic-demo-p23_*.jpg`.
-- M-2 `architecture-health.gif`: the graph sits top-left and moves between steps; the bottom row of cards is cut by the canvas bottom in several steps (QA-003 on display).
-- M-3 `graph-debugger-runtime.gif`: text in the debugger panel is small at README width; the Runtime Frame variables could not be judged at this sampling. Not verified.
-- Description-versus-footage: README captions were rewritten in P23-C to match; not re-compared frame by frame.
-
-## Observations that passed (limited scope)
-- Light theme (Light Modern): toolbar, Architecture Health panel and export menu are readable; graph background follows the theme (`light-arch.jpg`, `light-export.jpg`).
-- No console errors or page errors in any of the probes above.
-- Export menu lists JSON, SVG and JPG; the files themselves were not opened (see gaps).
-- Fan-in/Fan-out etc. render; the Inspector overview ("11 units, 10 directed pairs, 0 in cycles") matches the file-level graph.
-
-## Verification gaps / possible issues
-- (superseded by Pass 3: not reproduced) QA-V1: rapid input storm (25 wheel events, level buttons, Fit, Architecture x2, Generate, Fit) left the viewport unchanged and Architecture Health open.
-  Either the inputs were dropped or the geometry readout is stale; not resolved. Treat as a possible input-loss/state issue.
-- QA-V2: the "known issue 6" (variable clipping in a narrow Runtime Frame panel) was NOT re-verified in this pass.
-
 ## Pass 3 — remote verification (CI, Linux + xvfb + swiftshader, real VS Code Electron)
 
 Product decisions received: QA-007 is a release blocker (export must be a whole-graph snapshot that reflects the current Semantic Zoom level,
@@ -198,48 +145,37 @@ Compare 288 / 12.0 s / **5.2 s** / 180 / 2.0; Architecture 773 / 32.2 s / 4.2 s 
 Runtime at 5.5 s, main demo at 12.9/22.7 s) were viewed as frame pairs: they are Auto level changes in Architecture Health (graph re-laid out and moved), a Runtime panel update and source-tab switches.
 This is not a human real-time viewing; items judged on the viewed frames: M-1, M-2 (above), plus the Compare GIF holds one frame for 5.2 s (long, Low). M-3 (Runtime Frame variable clipping) still not judged.
 
-## Coverage matrix (final state of this audit)
+## Current status after P23-QA-F / F6 (supersedes every earlier status line above)
 
-| Area | Status |
-|---|---|
-| A Generation / layout | Camera: FAIL (QA-001/002/012). Source edit + Depth: PASS. Containment: PASS (P23-C.2 + local checks). Large open-source project: NOT RUN (needs a big fixture; the P20-G/650-node CI exists but only measures performance, no layout assertions) |
-| B Camera | FAIL (QA-001/002/003/005/012/013). Follow Execution / Return: verified only in the P23-C recording |
-| C Nodes / edges | Anchors PASS (13 routes). Node hit-test PASS (local). Edge hit areas, aggregate-edge hover: UNVERIFIED (no suitable midpoints on the fixture; requires a graph with free route segments) |
-| D Semantic Zoom / Multi-Focus | Rapid level changes + search + Re-layout: no containment or console issues (local). Multi-Focus add/remove and manual expansion during zoom: UNVERIFIED |
-| E Graph Debugger | Static endpoints: QA-008/011. Real DAP, cancel, user-breakpoint preservation, stale-reply protection: PASS via CI evidence above. Mode switch during a live session and Runtime Frame variable clipping: UNVERIFIED (no live-session UI harness) |
-| F Architecture Health | Metrics/policies/units: render, no error. Numeric accuracy: unit tests only |
-| G Inspector / Diagnostics | Default placement no clipping (CI). QA-009 narrow Left clipping (local). Chip overlap QA-006. Long-string and Runtime variables: UNVERIFIED for long names |
-| H Toolbar / design | Light and Dark readable (local). Keyboard: QA-V3 below. Narrow: QA-004 |
-| I Export / renderer | QA-007/013 FAIL. JSON PASS. React Flow export PASS. WebGL fallback / Retry WebGL: only unit tests ("renderer switch keeps the level...", fallback tests in the 481); no live context-loss run |
-| J Combined flows | Local combined runs and CI sequences: no console errors, no input loss. Memory/resource growth over repetition: existing P21-A.3 soak workflow not re-run (blocked by cost, last run is old) |
+Scope decision: **Export is out of F1–F6.** QA-007 and QA-013 are **Deferred to P24 and remain release-blocking**; the F2 edits made during F2 were reverted and archived in `docs/p23/deferred/F2-export-edits.md`. The harness cases G1/G2/G5/G6 keep reporting FAIL (strict mode lists them separately as deferred); no assertion was removed or weakened.
 
-QA-V2 (Runtime Frame variable clipping in a narrow panel): UNVERIFIED. QA-V3: key "I" Inspector toggle not confirmed in the harness.
-
-## Release classification (final)
-
-Release blockers (must fix): **QA-001, QA-002, QA-012** (camera after Generate/Fit/Depth change), **QA-007** (export is not the visible graph), **QA-013** (export moves the camera).
-Should fix before release: QA-003, QA-005 (no re-frame after canvas resize), QA-004, QA-009 (narrow layouts), QA-008 (clear pick state on mode switch).
-Optional: QA-006, QA-010, QA-011 (explain a zero-length path; Static/Runtime meaning), M-1/M-2 media regression after QA-001/002 are fixed (the README GIFs must be re-recorded then, per the separate step), Compare GIF stills.
-Residual risk: edge hit areas, Multi-Focus add/remove, large real project layout, live-session mode switching, variable clipping, WebGL context-loss fallback in a live session, long-session resource growth.
-
-## P23-QA-F — Defect resolution status (supersedes earlier per-pass status lines)
-
-Scope change (product decision): **Export (F2) is out of this task.** QA-007 and QA-013 are **Deferred to P24 and remain release-blocking**. The F2 edits made during this task were reverted from the product and archived in `docs/p23/deferred/F2-export-edits.md`. Harness cases G1/G2/G5/G6 keep reporting FAIL; strict mode lists them separately (`deferred export failures`) and they do not decide the gate for other fixes. No assertion was removed or relaxed.
-
-| ID | Status | Root cause → fix | Evidence | Residual risk |
+| ID | Status | Root cause → fix | Evidence (real VS Code + Playwright; CI = Linux/xvfb/swiftshader) | Residual risk |
 |---|---|---|---|---|
-| QA-001/002/012 | Fixed (F1, 5b18e50) | Fit zoom flipped the Auto level and replaced the layout; anchor compensation skipped on graph changes, so nothing reframed. `frameGraph` records the framing and re-fits (≤2) when the level changes, unless the user moved the camera. | CI (WebGL, strict) at the fix commit: B2b PASS on the 11-node graph (dx 0, dy 0; before: dy 177 px outside). A real second cause: `fitView` measured the displayed in-between boxes during a layout transition; it now frames the target layout. A1–A3 PASS | Auto-level hysteresis oscillation bounded by the 2-pass limit |
-| QA-003/005 | Fixed (F1, 7ae3893) | The resize effect was attached only at first mount, when the canvas element did not exist yet, so it never ran. Now keyed on graph presence; world centre at canvas centre is preserved, zoom/layout untouched, Layout Profile untouched (only Re-layout changes it). | R1–R7 PASS locally and in CI (WebGL strict gating 0); React Flow strict run recorded in the PR comment | Runtime-Follow + Inspector-resize composite not covered; resize-during-transition covered only by R6 |
-| QA-004/009 | Fixed (F3) | Side placements fell back to bottom when the container is narrower than 260+280 px; Inspector width clamps to available space. | tsc + local build; narrow-sidebar visual check still to do | Needs a real narrow-sidebar capture |
-| QA-006 | Fixed (F3) | Diagnostics summary moved to the top row beside the zoom controls so it no longer covers group titles. | CSS change; visual check pending | — |
-| QA-V2 | Not reproduced | Runtime variable clipping not reproduced without a live DAP session; unchanged | — | Re-check in DAP CI |
-| QA-008 | Fixed (F4) | Mode switch now clears pick mode, hover and pick error; endpoints kept. | code path; UI test pending | — |
-| QA-011 | Fixed (F4) | Static PATH STATUS explains a same START/END (cycle needed; Runtime unchanged). | code path | — |
-| QA-010 | Fixed (F4) | Enter in search centres the camera on the first match at current zoom. | code path; UI test pending | — |
-| QA-V3 | Open | "I" shortcut contract not yet judged | — | — |
+| QA-001/002/012 | Fixed | Fit zoom flipped the Auto level and replaced the layout, and `fitView` measured the displayed in-between boxes during a layout transition. `frameGraph` re-frames (≤2) while the user has not moved the camera; `fitView` frames the target layout. | CI strict WebGL: B2b PASS on the 11-node graph (before: 177 px off); A1–A3 PASS | Auto-level hysteresis bounded by the 2-pass limit |
+| QA-003/005 | Fixed | The canvas-resize effect was attached before the canvas existed and never ran. Keyed on graph presence; world centre at canvas centre kept, zoom/layout/Layout Profile untouched. | R1–R7 PASS local + CI (WebGL); React Flow strict run success | Runtime-Follow + Inspector-resize composite not covered |
+| QA-004 | Fixed | Toolbar took 390 of 900 px at 321 px. `@container app` rule never applied (container commented out) → media queries; Filters/View scroll sideways; search/depth/actions rows; body 20 px gutter and the Vite template `min-width:320px` removed below 400 px. | F6 QA-004/009 narrow-editor (321 px) and narrow-sidebar (297 px): chrome 232 px, no horizontal overflow, canvas 281–297 px — local and CI | Below ~280 px not designed for |
+| QA-009 | Fixed | Side placements fall back to bottom when the container is narrower than 260+280 px; inspector width clamped; bottom panels capped to the viewport (`min(clamp(...), 100vw-32px)`). | Same F6 case for auto/left/right/bottom, editor and sidebar | — |
+| QA-006 | Fixed | Chip moved to the top row beside the zoom controls; bottom-left below 520 px (it overlapped the root banner's Clear button at 321 px). | F6 QA-006: no overlap with group headers or overlays (wide); 321 px screenshot checked | Not measured at 321 px by assertion |
+| QA-008 | Fixed | Mode switch clears pick mode, hover and pick error; endpoints kept. | F6 QA-008: Static→Compare→Runtime→Static, hint 0 each time, START kept, no "Cancel End pick" | — |
+| QA-010 | Fixed | Enter in search moves the camera to the first match at the current zoom. | F6 QA-010: match 80 px → 0 px from centre, zoom unchanged | Only the first match |
+| QA-011 | Fixed | Static PATH STATUS explains a same START/END; Runtime unaffected. | F6 QA-011: note in Static, absent in Runtime, Observe button present, endpoints kept | — |
+| QA-V2 | Reproduced and fixed | In the Runtime Frame grid the cards defaulted to `min-width:auto`: a 240-char value stretched the card to 596 px inside a 294 px panel, cut off by the panel edge. `min-width:0` on the grid items and card. | Real DAP (js-debug paused on `debugger;`), `f6v2.mjs`: before FAIL (card 596 > panel), after PASS wide and 220 px, expanded value readable — local and CI | Compact mode shows ~53 px of value at 151 px card width (by design; click expands) |
+| QA-V3 | Contract confirmed, hardened | The handler worked; the old harness read `.inspector` count, but a hidden Inspector stays mounted. Now ignores Ctrl/Cmd/Alt+I, key repeat and `select`. | F6 QA-V3: I toggles, II while typing does not, Ctrl+I does not | — |
 | QA-007/013 | **Deferred to P24, release-blocking** | Export redesign (Export Inspector) | G1/G2/G5/G6 FAIL retained | Blocks release |
+| QA-V1 | Closed (not a defect) | harness artifact | — | — |
 
-Panel lifecycle note for the planned Export Inspector: it should reuse the same container-resize path (world-centre preservation) and must not call Fit or alter the Layout Profile on open/close.
+### Runtime failures investigated in F6 (not the same cause)
+- The extension sources are byte-identical between base 57fa495 and the candidate (`git diff 57fa495 HEAD -- src` empty at the time): the F1–F5 changes cannot reach the DAP tests.
+- Earlier "base" runs were invalid evidence: the workflow checks out the branch tip and compares it with the `commit` input, so a base SHA input failed the SHA check. The base was re-run from a real branch at 57fa495 (+ the diagnostics commit only).
+- Failure signature (diagnostics added to the messages, assertions unchanged): `conflicting-user-breakpoint` on the *final* start with `vscode.debug.breakpoints` still containing a conflicting breakpoint the test had already removed (random one of disabled / condition / log / hit-count); and "Start and End breakpoint verification" timing out although the Start location was bound — the test waited only for `breakpoint` events, but an adapter may report a resolvable location as verified in the `setBreakpoints` response without a later event. The product lifecycle does not depend on either (it marks endpoints verified on a hit).
+- Pass counts with identical extension code (before the fix): P22-D.2 at base 2 of 7 runs passed, candidate 5 of 7; P20-G base 2 of 4, candidate 0 of 4. Runs: P22-D.2 base 48269327263 F, 48269339145 S, 48269353033 F, then with diagnostics 48272098992 S, 48272110617 F, 48272125061 F, 48272139403 F; candidate 48269333220 S, 48269346983 S, 48269358803 F, then 48272105245 S, 48272117591 S, 48272132683 S, 48272145996 F. P20-G base 48269365077 F, 48269376738 F, 48272152121 S, 48272164910 S; candidate 48269371356 F, 48269383956 F, 48272158151 F, 48272169697 F. Base and candidate both fail in both signatures, so neither is attributable to the F1–F5 webview changes. P20-G run 48266631739 ("cancellation must not resume the paused debug session") was a single occurrence: no later failing run showed that assertion (later failures were the two breakpoint signatures); it is a different assertion and is **not** explained by the breakpoint fix, so it stays an open observation.
+- Fix (test synchronisation only): wait for the removal to settle (list equals the pre-conflict baseline, stable after 200 ms) before the next start; count `setBreakpoints`-response verification. After the fix: P22-D.2 13/13 and P20-G 6/6 success.
+- Classification: DAP/VS Code breakpoint-event/echo timing in the test, not a product lifecycle defect. A single clean re-run was not accepted as proof; the evidence is the identical-code failure at base, the breakpoint dump in the failure messages, and the before/after pass counts.
 
+### Verification summary (final HEAD)
+CI, strict: P23-QA WebGL (gating 0, F6 7/7, V2 3/3), P23-QA React Flow (gating 0), P22 DAP Canvas success, P20-G 481 tests success (3/3 at 7a708a8), P22-D.2 success (6/6 at 7a708a8). F1 camera evidence from earlier runs reused; the camera code was not changed in F6.
 
-Regression evidence (CI, feat/p22-unified-graph-debugger): P23-QA strict WebGL gating failures 0 (export G* deferred); P22 DAP Canvas success; P20-G Remote Validation success; P22-D.2 Runtime Observation fails identically at the base commit 57fa495 (`Timed out waiting for Start and End breakpoint verification`), i.e. not caused by these changes.
+### Remaining risk
+Export (P24, release-blocking); Runtime-Follow + Inspector-resize composite; React Flow renderer not covered by F6 (WebGL only; RF strict harness gating 0); the P20-G cancellation assertion seen once; below ~280 px layouts; edge hit areas, Multi-Focus add/remove, large real project layout, WebGL context-loss fallback in a live session and long-session growth remain as listed in Pass 3.
+
+Panel lifecycle note for the planned Export Inspector: reuse the container-resize path (world-centre preservation); it must not call Fit or change the Layout Profile on open/close.
