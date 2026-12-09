@@ -6,7 +6,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { exportWith, openExportInspector, closeExportInspector } from "../lib/exportInspector.mjs";
+import { exportWith, openExportInspector, closeExportInspector, answerSaveDialog, cancelSaveDialog } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
@@ -71,10 +71,10 @@ try {
   const EXTS = { "SVG snapshot": "svg", "JPG snapshot": "jpg", "Analysis report": "html", "JSON export": "json" };
   const doExport = async (tag, label) => {
     const file = path.join(EXP, `${tag}.${EXTS[label]}`);
-    await app.evaluate(({ dialog }, f) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, file);
     const before = await stateOf();
     const t0 = Date.now(); await exportWith(frame, label);
-    for (let i = 0; !fs.existsSync(file) && i < 300; i++) await sleep(100);
+    const dialogKind = await answerSaveDialog(page, file);
+    for (let i = 0; !fs.existsSync(file) && i < 100; i++) await sleep(100);
     const ms = Date.now() - t0; await sleep(700);
     const after = await stateOf();
     const ok = fs.existsSync(file), buf = ok ? fs.readFileSync(file) : Buffer.alloc(0);
@@ -82,7 +82,7 @@ try {
     const unchanged = JSON.stringify(before) === JSON.stringify(after);
     const leak = LEAK.test(text);
     const jpgOk = EXTS[label] !== "jpg" || (buf.length > 1000 && buf[0] === 0xff && buf[1] === 0xd8);
-    record(`${tag}: ${label}`, ok && unchanged && !leak && jpgOk ? "PASS" : "FAIL", { bytes: buf.length, ms, unchanged, leak, before, after, ...(leak ? { leakSample: text.match(LEAK)?.[0] } : {}) });
+    record(`${tag}: ${label}`, ok && unchanged && !leak && jpgOk ? "PASS" : "FAIL", { dialogKind, bytes: buf.length, ms, unchanged, leak, before, after, ...(leak ? { leakSample: text.match(LEAK)?.[0] } : {}) });
     return { file, text, ok };
   };
   const all = async (tag) => { const r = {}; for (const l of Object.keys(EXTS)) r[l] = await doExport(tag, l); return r; };
@@ -115,11 +115,10 @@ try {
   await guard("cancel-dialog", async () => {
     await openExportInspector(frame);
     const f = path.join(EXP, "cancelled.svg");
-    await app.evaluate(({ dialog }) => { dialog.showSaveDialog = async () => ({ canceled: true, filePath: undefined }); });
-    await exportWith(frame, "SVG snapshot"); await sleep(3000);
+    await exportWith(frame, "SVG snapshot"); const cancelled = await cancelSaveDialog(page); await sleep(3000);
     const err = await frame.locator(".exportError").count();
     const busy = await frame.getByRole("button", { name: "Working…" }).count();
-    record("cancel-dialog", !fs.existsSync(f) && err === 0 && busy === 0 ? "PASS" : "FAIL", { error: err, busy, fileExists: fs.existsSync(f), filesInExports: fs.readdirSync(EXP).filter((n) => n.startsWith("cancelled")).length });
+    record("cancel-dialog", !fs.existsSync(f) && err === 0 && busy === 0 ? "PASS" : "FAIL", { dialogShownAndCancelled: cancelled, error: err, busy, fileExists: fs.existsSync(f), filesInExports: fs.readdirSync(EXP).filter((n) => n.startsWith("cancelled")).length });
     const r = await doExport("after-cancel", "SVG snapshot"); void r;
   });
   record("environment", "OBS", { renderer: RENDERER, git, hostileFile: hostile });

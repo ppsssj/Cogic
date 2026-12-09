@@ -30,3 +30,26 @@ export async function exportWith(frame, label) {
   if (choice[1]) await frame.getByRole("radio", { name: choice[1], exact: true }).check();
   await frame.getByRole("button", { name: "Save…", exact: true }).click();
 }
+
+/** Answers the host's save dialog: a native dialog is expected to be stubbed by the caller; with files.simpleDialog.enable the dialog is a quick input. */
+export async function answerSaveDialog(page, file, timeoutMs = 60000) {
+  const fs = await import("node:fs");
+  const input = page.locator(".quick-input-widget input.input").first();
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (fs.existsSync(file)) return "native";
+    if (await input.isVisible().catch(() => false)) { await input.fill(file); await sleep(300); await page.keyboard.press("Enter"); await sleep(1500); return "simple"; }
+    await sleep(150);
+  }
+  return null;
+}
+/** Presses Escape in the save dialog (quick input) the way a user cancels it. */
+export async function cancelSaveDialog(page, timeoutMs = 60000) {
+  const input = page.locator(".quick-input-widget input.input").first();
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await input.isVisible().catch(() => false)) { await page.keyboard.press("Escape"); await sleep(800); return true; }
+    await sleep(150);
+  }
+  return false;
+}

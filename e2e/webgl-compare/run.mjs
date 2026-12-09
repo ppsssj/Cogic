@@ -21,7 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { closeExportInspector, exportWith, openExportInspector } from "../lib/exportInspector.mjs";
+import { answerSaveDialog, closeExportInspector, exportWith, openExportInspector } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE);
@@ -4820,7 +4820,8 @@ async function verifyDapCanvas(depthChange) {
         await app.evaluate(({ dialog }, f) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, file);
         const t0 = Date.now();
         await exportWith(frame, label);
-        for (let i = 0; !fs.existsSync(file) && i < 300; i++) await sleep(100);
+        await answerSaveDialog(page, file);
+        for (let i = 0; !fs.existsSync(file) && i < 100; i++) await sleep(100);
         const ok = fs.existsSync(file);
         const buf = ok ? fs.readFileSync(file) : Buffer.alloc(0);
         const text = ext === "jpg" ? "" : buf.toString("utf8");
