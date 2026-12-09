@@ -1795,6 +1795,7 @@ export class GraphScene {
         id: v.id, kind: v.kind, parent: v.flow.parentNode ?? null,
         vnode: { x: v.x, y: v.y, w: v.w, h: v.h },
         container: d ? { x: d.container.position.x, y: d.container.position.y } : null,
+        alpha: d ? { container: d.container.alpha, vnode: v.alpha } : null,
         bodySize: d?.bodySize ?? null,
         painted: b && d ? { x: d.container.position.x + b.x, y: d.container.position.y + b.y, w: b.width, h: b.height } : null,
       };

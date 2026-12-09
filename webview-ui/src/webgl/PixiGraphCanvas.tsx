@@ -49,7 +49,7 @@ declare global {
       labels?: () => ReturnType<GraphScene["debugLabels"]>;
       /** P18-C1: geometry metrics of the drawn routes (for P18-C2 / C3). */
       metrics?: () => ReturnType<GraphScene["debugMetrics"]>;
-      /** P23-C.2: painted group bodies and card positions in world space. */
+      /** P23-C.2: painted group bodies and card positions in world space; available only in an opted-in E2E session (COGIC_E2E_OBSERVABILITY=1). */
       bodies?: () => ReturnType<GraphScene["debugBodies"]>;
       headerAt: (x: number, y: number) => string | null;
       hitAt?: (x: number, y: number) => { type: string; id: string | null; others?: string[] };
@@ -121,9 +121,9 @@ export function PixiGraphCanvas(props: Props) {
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
-        const debugBridge = { geometry: () => s.debugGeometry(), bodies: () => s.debugBodies(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x: number, y: number) => s.debugHeaderAt(x, y), hitAt: (x: number, y: number) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset?: boolean) => s.debugEdgeHits(reset) };
+        const debugBridge = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x: number, y: number) => s.debugHeaderAt(x, y), hitAt: (x: number, y: number) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset?: boolean) => s.debugEdgeHits(reset) };
         if (document.querySelector('meta[name="cogic-e2e-observability"][content="on"]')) {
-          window.__cogicWebglDebug = { ...debugBridge, edgePresentation: () => s.debugEdgePresentation() };
+          window.__cogicWebglDebug = { ...debugBridge, edgePresentation: () => s.debugEdgePresentation(), bodies: () => s.debugBodies() };
         } else {
           window.__cogicWebglDebug = debugBridge;
         }
