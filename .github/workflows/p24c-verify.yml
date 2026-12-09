@@ -340,6 +340,67 @@ jobs:
             ${{ runner.temp }}/out/shots/
           retention-days: 14
 
+  package:
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'package' || inputs.suite == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    name: package
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb git unzip
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+      - name: Build, package and verify the VSIX
+        run: |
+          npm run build:all
+          COGIC_VSIX_OUT="$RUNNER_TEMP/cogic.vsix" npm run package:vsix
+          npm run test:vsix -- "$RUNNER_TEMP/cogic.vsix"
+          sha256sum "$RUNNER_TEMP/cogic.vsix"
+          unzip -l "$RUNNER_TEMP/cogic.vsix" | tail -1
+      - name: Locate VS Code and Playwright
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+          const executable = await downloadAndUnzipVSCode('stable');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '
+');
+          NODE
+          echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
+      - name: Install the VSIX into an isolated VS Code; Generate and Export smoke
+        env:
+          RENDERER: webgl
+          P24C: fidelity
+          WS: small
+          STRICT: '0'
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+        run: |
+          export VSIX="$RUNNER_TEMP/cogic.vsix"
+          xvfb-run -a node e2e/p24c/run.mjs "$RUNNER_TEMP/vsix-smoke"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p24c2-package-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/vsix-smoke/result.json
+            ${{ runner.temp }}/vsix-smoke/exports/
+          retention-days: 14
+
   closure:
     if: ${{ inputs.suite == 'all' || inputs.suite == 'closure' || inputs.suite == '' }}
     runs-on: ubuntu-24.04
@@ -518,3 +579,4 @@ jobs:
 # rerun ux2
 # rerun ux3
 # closure
+# pkg

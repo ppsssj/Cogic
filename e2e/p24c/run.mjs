@@ -61,9 +61,14 @@ const record = (id, status, detail) => { cases.push({ id, status, detail }); con
 const guard = async (id, fn) => { try { await fn(); } catch (e) { record(id, "ERROR", String(e?.stack ?? e).slice(0, 500)); } };
 const LEAK = new RegExp(`(?<![A-Za-z0-9])[A-Za-z]:[\\\\/]|file:\\/\\/|\\/home\\/|\\/Users\\/|\\/tmp\\/|runner|SECRETTOKEN|someuser|[\\u202A-\\u202E\\u2066-\\u2069]|${OUT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
 const EXTS = { "SVG snapshot": "svg", "JPG snapshot": "jpg", "Analysis report": "html", "JSON export": "json" };
+// VSIX=<file>: the packaged product (installed into this run's own extensions dir) instead of the source tree (P24-C2).
+if (process.env.VSIX) {
+  const cli = path.join(path.dirname(EXE), "bin", process.platform === "win32" ? "code.cmd" : "code");
+  execFileSync(cli, ["--install-extension", process.env.VSIX, `--extensions-dir=${path.join(OUT, "extensions")}`, `--user-data-dir=${userData}`, "--force"], { stdio: "inherit", shell: process.platform === "win32" });
+}
 let app;
 try {
-  app = await electron.launch({ executablePath: EXE, args: [workspace, `--extensionDevelopmentPath=${REPO}`, `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
+  app = await electron.launch({ executablePath: EXE, args: [workspace, ...(process.env.VSIX ? [] : [`--extensionDevelopmentPath=${REPO}`]), `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
     "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window",
     "--js-flags=--expose-gc", "--enable-precise-memory-info", ...(process.env.ELECTRON_EXTRA_ARGS ? JSON.parse(process.env.ELECTRON_EXTRA_ARGS) : [])],
     env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_E2E_OBSERVABILITY: "1" }, timeout: 60_000 });
