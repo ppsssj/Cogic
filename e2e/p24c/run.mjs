@@ -66,13 +66,15 @@ if (process.env.VSIX) {
   const cli = path.join(path.dirname(EXE), "bin", process.platform === "win32" ? "code.cmd" : "code");
   execFileSync(cli, ["--install-extension", process.env.VSIX, `--extensions-dir=${path.join(OUT, "extensions")}`, `--user-data-dir=${userData}`, "--force"], { stdio: "inherit", shell: process.platform === "win32" });
 }
-let app;
+let app; const cspMessages = [];
 try {
   app = await electron.launch({ executablePath: EXE, args: [workspace, ...(process.env.VSIX ? [] : [`--extensionDevelopmentPath=${REPO}`]), `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
     "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window",
     "--js-flags=--expose-gc", "--enable-precise-memory-info", ...(process.env.ELECTRON_EXTRA_ARGS ? JSON.parse(process.env.ELECTRON_EXTRA_ARGS) : [])],
     env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_E2E_OBSERVABILITY: "1", COGIC_PIPELINE_PROFILE: path.join(OUT, "pipeline.jsonl") }, timeout: 60_000 });
   const page = await app.firstWindow(); await page.waitForSelector(".monaco-workbench", { timeout: 60_000 });
+  // P24-C2: the webview CSP stays on during every export; any violation the page reports is a failure.
+  page.on("console", (m) => { const x = m.text(); if (/Content[- ]Security[- ]Policy|Refused to (load|execute|connect|apply|create)/i.test(x)) cspMessages.push(x.slice(0, 220)); });
   await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; if (w.isMaximized()) w.unmaximize(); w.setBounds({ x: 0, y: 0, width: 1900, height: 1040 }); });
   await sleep(3000);
   const quick = async (key, text, rowText) => { await page.keyboard.press(key); const input = page.locator(".quick-input-widget input.input"); await input.waitFor({ state: "visible" }); await input.fill(text); await page.locator(".quick-input-list .monaco-list-row", { hasText: rowText }).first().waitFor({ timeout: 20_000 }); await page.keyboard.press("Enter"); await sleep(1500); };
@@ -311,6 +313,7 @@ try {
   });
   record("environment", "OBS", { renderer: RENDERER, scenarios: SCEN, workspace: WS === "small" || WS === "650" ? WS : "external-project", git: gitOn, node: process.version, freeMiB: Math.round(os.freemem() / 1048576) });
 } finally {
+  try { record("F-csp-no-violations", cspMessages.length === 0 ? "PASS" : "FAIL", { violations: cspMessages.slice(0, 5), count: cspMessages.length }); } catch { /* the app never started */ }
   fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(cases, null, 2));
   fs.writeFileSync(path.join(OUT, "perf.json"), JSON.stringify(perf, null, 2));
   await app?.close().catch(() => {});
