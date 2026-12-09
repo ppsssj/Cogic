@@ -7,6 +7,8 @@ export type ExportPanelState = {
   phase: ExportPhase;
   message: string;
   error: string | null;
+  /** P24-C: a non-error difference the user must know about (e.g. the vector export fell back to the DOM exporter). */
+  notice?: string | null;
 };
 type Props = {
   state: ExportPanelState;
@@ -80,6 +82,7 @@ export function ExportPanel({ state, summary, modeNotice, disabledReason, canvas
           : "React Flow renderer: the picture is produced by the DOM exporter, and the report shows it as a still image."}</p> : null}
       </fieldset>
       {state.error ? <div className="exportError" role="alert">{state.error}</div> : null}
+      {state.notice ? <div className="exportNotice" role="status">{state.notice}</div> : null}
       <div className="exportStatus" role="status" aria-live="polite">{busy ? state.message : state.phase === "done" ? "Saved." : ""}</div>
       <div className="exportActions">
         <button type="button" className="exportPrimary" onClick={onRun} disabled={busy || Boolean(disabledReason)} title={disabledReason ?? undefined}>

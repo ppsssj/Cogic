@@ -1,0 +1,333 @@
+name: P24-C Export Verification
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        required: true
+        type: string
+      suite:
+        required: false
+        default: all
+        type: string
+permissions:
+  contents: read
+jobs:
+  fidelity:
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'fidelity' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "webgl"
+            env: |
+              RENDERER=webgl
+              P24C=fidelity,fallback,provenance
+              STRICT=0
+            cmd: "node e2e/p24c/run.mjs \"$OUTDIR\""
+            reports: "1"
+          - name: "reactflow"
+            env: |
+              RENDERER=reactflow
+              P24C=fidelity
+              STRICT=0
+            cmd: "node e2e/p24c/run.mjs \"$OUTDIR\""
+            reports: "1"
+    name: fidelity ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check revision
+        env:
+          EXPECTED: ${{ inputs.commit || github.sha }}
+        run: test "$EXPECTED" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb git
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+      - name: Build
+        run: npm run build:all
+      - name: Locate VS Code and Playwright
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+          const executable = await downloadAndUnzipVSCode('stable');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '
+');
+          NODE
+          echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
+      - name: Prepare the project under test
+        if: matrix.clone
+        run: git clone --depth 1 ${{ matrix.clone }} "$RUNNER_TEMP/project"
+      - name: Run
+        env:
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+          MATRIX_ENV: ${{ matrix.env }}
+        run: |
+          set -a; while IFS= read -r line; do [ -n "$line" ] && eval "export $line"; done <<< "$MATRIX_ENV"; set +a
+          export OUTDIR="$RUNNER_TEMP/out"
+          xvfb-run -a bash -c '${{ matrix.cmd }}'
+      - name: Browser checks on the produced reports
+        if: always() && matrix.reports
+        run: |
+          npx playwright-core install chromium firefox || npx playwright-core install chromium
+          node e2e/p24c/reports.mjs "$RUNNER_TEMP/out/exports" "$RUNNER_TEMP/out/reports.json" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p24c-fidelity-${{ matrix.name }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/out/result.json
+            ${{ runner.temp }}/out/perf.json
+            ${{ runner.temp }}/out/reports.json
+            ${{ runner.temp }}/out/exports/
+            ${{ runner.temp }}/out/shots/
+          retention-days: 14
+
+  legacy:
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'legacy' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "export-viewport"
+            env: ""
+            cmd: "node e2e/export-viewport/run.mjs \"$OUTDIR\""
+          - name: "focus-context"
+            env: ""
+            cmd: "node e2e/focus-context/run.mjs \"$OUTDIR\""
+          - name: "dataflow-motion"
+            env: ""
+            cmd: "node e2e/dataflow-motion/run.mjs \"$OUTDIR\""
+          - name: "dataflow-release"
+            env: ""
+            cmd: "node e2e/dataflow-motion/release.mjs \"$OUTDIR\""
+          - name: "wc-csp"
+            env: |
+              MODE=csp
+              RENDERER=webgl
+              FIXTURE=650
+              DEPTH=2
+            cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
+          - name: "wc-product"
+            env: |
+              MODE=product
+              RENDERER=webgl
+              WORKSPACE=e2e/aggregate-inspector/fixture
+              FILE=src/main.ts
+              DEPTH=2
+            cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
+          - name: "wc-semantic"
+            env: |
+              MODE=semantic
+              RENDERER=webgl
+              FIXTURE=650
+              DEPTH=2
+            cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
+          - name: "wc-hsz"
+            env: |
+              MODE=hsz
+              RENDERER=webgl
+              HSZ_EXPORT=1
+              FIXTURE=650
+              DEPTH=2
+            cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
+          - name: "wc-motion"
+            env: |
+              MODE=motion
+              RENDERER=webgl
+              FIXTURE=650
+              DEPTH=3
+            cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
+    name: legacy ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check revision
+        env:
+          EXPECTED: ${{ inputs.commit || github.sha }}
+        run: test "$EXPECTED" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb git
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+      - name: Build
+        run: npm run build:all
+      - name: Locate VS Code and Playwright
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+          const executable = await downloadAndUnzipVSCode('stable');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '
+');
+          NODE
+          echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
+      - name: Prepare the project under test
+        if: matrix.clone
+        run: git clone --depth 1 ${{ matrix.clone }} "$RUNNER_TEMP/project"
+      - name: Run
+        env:
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+          MATRIX_ENV: ${{ matrix.env }}
+        run: |
+          while IFS= read -r line; do [ -n "$line" ] && echo "$line" >> "$GITHUB_ENV"; done <<< "$MATRIX_ENV"
+          set -a; while IFS= read -r line; do [ -n "$line" ] && eval "export $line"; done <<< "$MATRIX_ENV"; set +a
+          export OUTDIR="$RUNNER_TEMP/out"
+          xvfb-run -a bash -c '${{ matrix.cmd }}'
+      - name: Browser checks on the produced reports
+        if: always() && matrix.reports
+        run: |
+          npx playwright-core install chromium firefox || npx playwright-core install chromium
+          node e2e/p24c/reports.mjs "$RUNNER_TEMP/out/exports" "$RUNNER_TEMP/out/reports.json" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p24c-legacy-${{ matrix.name }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/out/result.json
+            ${{ runner.temp }}/out/perf.json
+            ${{ runner.temp }}/out/reports.json
+            ${{ runner.temp }}/out/exports/
+            ${{ runner.temp }}/out/shots/
+          retention-days: 14
+
+  perf:
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'perf' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "small-webgl"
+            env: |
+              RENDERER=webgl
+              P24C=perf
+              WS=small
+              REPEAT=5
+            cmd: "node e2e/p24c/run.mjs \"$OUTDIR\""
+            reports: "1"
+          - name: "650-webgl"
+            env: |
+              RENDERER=webgl
+              P24C=perf
+              WS=650
+              REPEAT=4
+              DEPTH=3
+            cmd: "node e2e/p24c/run.mjs \"$OUTDIR\""
+            reports: "1"
+          - name: "650-reactflow"
+            env: |
+              RENDERER=reactflow
+              P24C=perf
+              WS=650
+              REPEAT=3
+              DEPTH=3
+            cmd: "node e2e/p24c/run.mjs \"$OUTDIR\""
+          - name: "hono-webgl"
+            env: |
+              RENDERER=webgl
+              P24C=perf
+              WS=$RUNNER_TEMP/project
+              FILE=src/helper/cookie/index.ts
+              REPEAT=3
+              DEPTH=2
+            cmd: "node e2e/p24c/run.mjs \"$OUTDIR\""
+            clone: "https://github.com/honojs/hono.git"
+            reports: "1"
+    name: perf ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check revision
+        env:
+          EXPECTED: ${{ inputs.commit || github.sha }}
+        run: test "$EXPECTED" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb git
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+      - name: Build
+        run: npm run build:all
+      - name: Locate VS Code and Playwright
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+          const executable = await downloadAndUnzipVSCode('stable');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '
+');
+          NODE
+          echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
+      - name: Prepare the project under test
+        if: matrix.clone
+        run: git clone --depth 1 ${{ matrix.clone }} "$RUNNER_TEMP/project"
+      - name: Run
+        env:
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+          MATRIX_ENV: ${{ matrix.env }}
+        run: |
+          while IFS= read -r line; do [ -n "$line" ] && echo "$line" >> "$GITHUB_ENV"; done <<< "$MATRIX_ENV"
+          set -a; while IFS= read -r line; do [ -n "$line" ] && eval "export $line"; done <<< "$MATRIX_ENV"; set +a
+          export OUTDIR="$RUNNER_TEMP/out"
+          xvfb-run -a bash -c '${{ matrix.cmd }}'
+      - name: Browser checks on the produced reports
+        if: always() && matrix.reports
+        run: |
+          npx playwright-core install chromium firefox || npx playwright-core install chromium
+          node e2e/p24c/reports.mjs "$RUNNER_TEMP/out/exports" "$RUNNER_TEMP/out/reports.json" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p24c-perf-${{ matrix.name }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/out/result.json
+            ${{ runner.temp }}/out/perf.json
+            ${{ runner.temp }}/out/reports.json
+            ${{ runner.temp }}/out/exports/
+            ${{ runner.temp }}/out/shots/
+          retention-days: 14

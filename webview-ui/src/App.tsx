@@ -2369,6 +2369,7 @@ export default function App() {
     exportCancelRef.current = false;
     setExportStatus("exporting");
     setExportFormat(exportPanel.format === "json" || exportPanel.format === "jpg" ? exportPanel.format : "svg");
+    setExportPanel((p) => ({ ...p, notice: null }));
     setExportPhase("provenance", "Starting…");
     const hosted = isHostedInVSCode();
     try {
@@ -2383,6 +2384,7 @@ export default function App() {
         saveText: (...args) => { saveExportText(...args); if (!hosted) setExportPhase("done"); },
         saveDataUrl: (...args) => { saveExportDataUrl(...args); if (!hosted) setExportPhase("done"); },
         progress: (phase, message) => setExportPhase(phase, message),
+        notice: (text) => setExportPanel((p) => ({ ...p, notice: text })),
       }, () => exportCancelRef.current);
     } catch (error) {
       setExportStatus("idle");

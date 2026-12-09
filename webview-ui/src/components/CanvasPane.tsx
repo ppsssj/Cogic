@@ -5036,6 +5036,8 @@ export const CanvasPane = memo(function CanvasPane({
     if (activeWebgl && format === "svg" && webglVectorRef.current) {
       // P24-B7: vector SVG painted by the scene's own painters; the live scene is untouched (read-only settle step).
       try {
+        // Test-only hook: lets a harness prove that a fallback to the DOM exporter is announced to the user.
+        if ((window as unknown as { __cogicForceVectorFailure?: boolean }).__cogicForceVectorFailure) throw new Error("forced for a test");
         const out = webglVectorRef.current(EXPORT_PADDING, exportBackground(canvasFlowRef.current), request.idOf ?? ((id) => id), request.title ?? "Cogic graph");
         mark("encoded", { length: out.svg.length, vector: true, nodes: out.nodeCount, edges: out.edgeCount, labels: out.labelCount });
         if (out.edgesWithoutRoute) notes.push(`${out.edgesWithoutRoute} relation(s) had no drawn route and are not in the picture.`);

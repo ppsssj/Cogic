@@ -26,6 +26,8 @@ export type ExportHost = {
   saveText: (fileName: string, text: string, mime: string, title: string, label: string, filters: Record<string, string[]>) => void;
   saveDataUrl: (fileName: string, dataUrl: string, title: string, label: string, filters: Record<string, string[]>) => void;
   progress: (phase: ExportPhase, message: string) => void;
+  /** P24-C: told when the output differs from what the user chose (silent engine fallback). */
+  notice?: (text: string) => void;
 };
 
 export class ExportAborted extends Error {}
@@ -132,6 +134,7 @@ async function runExportInner(ctx: ExportContext, req: ExportRequest, host: Expo
   const vector = pic.engine === "webgl-vector";
   // A DOM-rendered SVG carries raw ids and class data: map every absolute path in it with the same mapping, then check.
   const svgText = vector ? pic.data : ids.text(dataUrlToText(pic.data));
+  if (!(pic.engine === "webgl-vector") && ctx.renderer === "webgl") host.notice?.(`${pic.notes.join(" ")} The picture was drawn by the DOM exporter instead of the vector exporter: it can be larger, may use embedded HTML (foreignObject) that some viewers do not render, and the report picture has no node selection.`);
   const notes = [...pic.notes, ...(vector ? [] : ["This picture was produced by the DOM exporter (React Flow renderer or fallback): node selection inside the picture is not available."])];
   if (req.output === "snapshot") {
     gate("the SVG", svgText);

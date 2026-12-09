@@ -1488,6 +1488,7 @@ body.vscode-light .inspector {
 .exportOption small, .exportCard small, .exportNote { font-size: 11px; line-height: 1.45; color: var(--muted); margin: 0; overflow-wrap: anywhere; }
 .exportFormats { display: flex; flex-wrap: wrap; gap: 12px; }
 .exportFormat { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; cursor: pointer; }
+.exportNotice { border: 1px solid color-mix(in srgb, #d29922 60%, transparent); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--fg); background: color-mix(in srgb, #d29922 12%, transparent); overflow-wrap: anywhere; }
 .exportError { border: 1px solid color-mix(in srgb, #f85149 60%, transparent); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--fg); background: color-mix(in srgb, #f85149 12%, transparent); overflow-wrap: anywhere; }
 .exportStatus { min-height: 16px; font-size: 11px; color: var(--muted); }
 .exportActions { display: flex; flex-wrap: wrap; gap: 8px; }
