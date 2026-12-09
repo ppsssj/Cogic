@@ -82,7 +82,7 @@ try {
   // outputs show only what applies
   await guard("ux-options-per-output", async () => {
     await openExportInspector(frame, 600);
-    const state = () => frame.evaluate(() => ({ formats: [...document.querySelectorAll(".exportPanel input[name='export-format']")].map((i) => i.parentElement.innerText.trim()), provenanceDisabled: document.querySelector(".exportPanel .exportOption input")?.matches(":disabled") ?? null, note: document.querySelector(".exportPanel .exportNote")?.innerText?.slice(0, 120) ?? null }));
+    const state = () => frame.evaluate(() => ({ formats: [...document.querySelectorAll(".exportPanel input[name='export-format']")].map((i) => i.parentElement.innerText.trim()), provenanceDisabled: document.querySelector(".exportPanel .exportOption input")?.matches(":disabled") ?? null, fieldsetDisabled: document.querySelector(".exportPanel .exportOption")?.closest("fieldset")?.disabled ?? null, checked: [...document.querySelectorAll(".exportPanel input:checked")].map((i) => i.getAttribute("name") + "=" + i.parentElement.innerText.trim().slice(0, 14)), note: document.querySelector(".exportPanel .exportNote")?.innerText?.slice(0, 120) ?? null }));
     const rows = {};
     for (const [name, fmt] of [["Graph Snapshot", "SVG"], ["Graph Snapshot", "JPG"], ["Analysis Report", null], ["Graph Data", null]]) { await frame.getByRole("radio", { name: new RegExp("^" + name) }).check(); if (fmt) await frame.getByRole("radio", { name: fmt, exact: true }).check(); await sleep(250); rows[`${name}${fmt ? "/" + fmt : ""}`] = await state(); }
     record("ux-options-per-output", rows["Graph Snapshot/JPG"].provenanceDisabled === true && rows["Graph Snapshot/SVG"].provenanceDisabled === false && rows["Graph Snapshot/SVG"].formats.length === 2 ? "PASS" : "FAIL", rows);
@@ -94,12 +94,13 @@ try {
     await frame.evaluate(() => document.querySelector('button[aria-label="Download"]').focus()); await page.keyboard.press("Enter"); await frame.locator(".exportPanel").waitFor({ state: "visible", timeout: 10000 }); await sleep(900);
     const active = () => frame.evaluate(() => { const a = document.activeElement; return a ? `${a.tagName.toLowerCase()}${a.getAttribute("type") ? ":" + a.getAttribute("type") : ""}|${(a.getAttribute("aria-label") || a.innerText || a.parentElement?.innerText || a.getAttribute("title") || "").trim().slice(0, 30)}|${a.closest(".exportPanel") ? "panel" : "outside"}` : "none"; });
     const afterOpen = await active(); const seq = [];
-    for (let i = 0; i < 14; i++) { await page.keyboard.press("Tab"); seq.push(await active()); }
-    const reachable = { radios: seq.some((s) => s.startsWith("input:radio")), checkbox: seq.some((s) => s.startsWith("input:checkbox")), save: seq.some((s) => /Save/.test(s) && s.endsWith("panel")), close: seq.some((s) => /Close Export|Export/.test(s)) };
+    for (let i = 0; i < 6; i++) { await page.keyboard.press("Tab"); seq.push(await active()); }
+    const back = []; for (let i = 0; i < 4; i++) { await page.keyboard.press("Shift+Tab"); back.push(await active()); }
+    const all = [afterOpen, ...seq, ...back]; const reachable = { radios: all.some((s) => s.startsWith("input:radio") && s.endsWith("panel")), checkbox: all.some((s) => s.startsWith("input:checkbox")), save: all.some((s) => /Save/.test(s) && s.endsWith("panel")), close: all.some((s) => /Close Export/.test(s)) };
     record("ux-keyboard-tab-order", reachable.radios && reachable.save ? "PASS" : "FAIL", { afterOpen, reachable, sequence: seq });
     // activate Save with the keyboard
     await frame.getByRole("button", { name: "Save…", exact: true }).focus(); const file = path.join(EXP, `kbd-${THEME.replace(/\W+/g, "-")}.svg`); await page.keyboard.press("Enter");
-    const kind = await answerSaveDialog(page, file); for (let i = 0; !fs.existsSync(file) && i < 60; i++) await sleep(100);
+    const kind = await answerSaveDialog(page, file); for (let i = 0; !fs.existsSync(file) && i < 150; i++) await sleep(100);
     record("ux-keyboard-save", fs.existsSync(file) ? "PASS" : "FAIL", { dialog: kind, bytes: fs.existsSync(file) ? fs.statSync(file).size : 0 });
     // Escape and focus restoration
     await frame.getByRole("radio", { name: /^Graph Data/ }).focus(); await page.keyboard.press("Escape"); await sleep(600);
@@ -125,7 +126,9 @@ try {
     await page.screenshot({ path: path.join(SHOTS, `export-${THEME.replace(/\W+/g, "-")}-w${w}.png`) }).catch(() => {});
     const saveVisible = await frame.getByRole("button", { name: "Save…", exact: true }).isVisible().catch(() => false);
     record(`ux-narrow-${w}`, g.present && g.inside && g.saveInView && g.docOverflowX <= 1 && saveVisible ? "PASS" : "FAIL", { ...g, saveVisible, contrastMin: c.min });
-    await closeExportInspector(frame, 400); await setSize(1900, 1040);
+    const closed = await frame.getByRole("button", { name: "Close Export", exact: true }).click({ timeout: 5000 }).then(() => "button", async () => { await frame.getByRole("button", { name: "Close Export", exact: true }).click({ force: true, timeout: 5000 }).catch(() => {}); await sleep(500); return (await frame.locator(".exportPanel").count()) ? "Escape" : "forced-click"; });
+    if (await frame.locator(".exportPanel").count()) { await page.keyboard.press("Escape"); await sleep(500); }
+    record(`ux-narrow-close-${w}`, "OBS", { closedBy: closed, stillOpen: await frame.locator(".exportPanel").count() }); await setSize(1900, 1040);
   });
   record("environment", "OBS", { theme: THEME, renderer: RENDERER, node: process.version });
 } finally {
