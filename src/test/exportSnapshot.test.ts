@@ -100,7 +100,10 @@ suite("P24-B2/B4/B6 snapshot, Graph Data and report", () => {
     assert.ok(!html.includes("onerror=\"window"), "raw handler attribute");
     const dataBlock = html.match(/id="cogic-data">([\s\S]*?)<\/script>/)![1];
     assert.ok(!/[<>&\u2028\u2029]/.test(dataBlock));
-    assert.strictEqual(JSON.parse(dataBlock).nodes.find((n: { name: string }) => n.name.startsWith("</script")).name.includes("\u202E"), true, "data is stored verbatim; escaping happens at each output boundary");
+    // P24-C: override/invisible characters are removed from ids and names once (a bidi override in a file name would otherwise reorder the text a reader sees, and the
+    // id would differ between the picture and the data). Markup characters stay in the data and are escaped at each output boundary.
+    const hostileName = JSON.parse(dataBlock).nodes.find((n: { name: string }) => n.name.startsWith("</script")).name as string;
+    assert.ok(!hostileName.includes(String.fromCharCode(0x202e)) && hostileName.startsWith("</script"), "override characters removed, markup kept as data");
     const hash = html.match(/script-src &#39;sha256-([^&]+)&#39;/)![1];
     const expected = Buffer.from(await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(REPORT_JS))).toString("base64");
     assert.strictEqual(hash, expected);

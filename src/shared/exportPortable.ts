@@ -61,7 +61,9 @@ export class PortableIds {
       out = out.replace(new RegExp(esc + "/", flags), () => this.rootAlias(i));
       out = out.replace(new RegExp(esc + "(?![A-Za-z0-9_.-])", flags), () => this.rootAlias(i).replace(/[/]$/, "") || ".");
     }
-    return scrubLabelPath(out.replace(ABS_PATH, (m) => `external/${stableHash(m.toLowerCase())}/${m.split(/[\/]/).filter(Boolean).pop() ?? "path"}`));
+    // P24-C: ids and names are the same strings in the picture, the report and the data, so invisible/override characters are removed here (once),
+    // not only when XML is written. Otherwise an id would differ between the SVG (stripped) and the JSON (kept), and a bidi override could spoof a file name.
+    return scrubLabelPath(out.replace(UNSAFE_TEXT, "").replace(ABS_PATH, (m) => `external/${stableHash(m.toLowerCase())}/${m.split(/[\/]/).filter(Boolean).pop() ?? "path"}`));
   }
   /** Collision-free id mapping: two different originals never share an output (later ones, in sorted order, get `~n`). */
   assign(ids: readonly string[]) {
@@ -107,6 +109,9 @@ export function findLocalPaths(artifact: string, limit = 5): string[] {
 
 // ---- escaping at each boundary -------------------------------------------------------------------------------------------
 const XML_INVALID = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+/** Control characters (except tab/newline), bidi marks, embeddings/overrides/isolates and line/paragraph separators. */
+const charRange = (a: number, b?: number) => String.fromCharCode(a) + (b === undefined ? "" : "-" + String.fromCharCode(b));
+const UNSAFE_TEXT = new RegExp("[" + [charRange(0, 8), charRange(0x0b, 0x0c), charRange(0x0e, 0x1f), charRange(0x7f), charRange(0x200e, 0x200f), charRange(0x61c), charRange(0x2028, 0x2029), charRange(0x202a, 0x202e), charRange(0x2066, 0x2069)].join("") + "]", "g");
 const BIDI = /[\u202A-\u202E\u2066-\u2069]/g;
 /** Text for an XML/HTML text node or attribute value. Control characters are dropped, bidi overrides removed. */
 export function escapeXml(text: string): string {

@@ -69,3 +69,21 @@ suite("P24-B9 label scrubbing", () => {
     assert.deepStrictEqual(findLocalPaths(scrubLabelPath("<text>home/runner/.../a</text>"), 3), []);
   });
 });
+
+suite("P24-C invisible and override characters", () => {
+  const RLO = String.fromCharCode(0x202e), ISO = String.fromCharCode(0x2066), LRM = String.fromCharCode(0x200f), LS = String.fromCharCode(0x2028), BEL = String.fromCharCode(7);
+  test("ids lose bidi overrides, control characters and separators once, so every output holds the same id", () => {
+    const p = new PortableIds([{ path: "/w/proj" }]);
+    const id = p.id("file:/w/proj/src/uni" + RLO + "code.ts:0");
+    assert.strictEqual(id, "file:src/unicode.ts:0");
+    const cleaned = p.text("a" + ISO + "b" + BEL + "c" + LS + "d" + LRM + "e");
+    assert.strictEqual(cleaned, "abcde");
+    assert.strictEqual(escapeXml(id), id); // what the SVG writes equals what the JSON holds
+  });
+  test("two originals that differ only by an invisible character do not collide", () => {
+    const p = new PortableIds([{ path: "/w/proj" }]);
+    const a = "file:/w/proj/src/a" + RLO + ".ts:0", b = "file:/w/proj/src/a.ts:0";
+    p.assign([a, b]);
+    assert.notStrictEqual(p.id(a), p.id(b));
+  });
+});

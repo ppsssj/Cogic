@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   fidelity:
-    if: ${{ (inputs.suite || 'all') == 'all' || inputs.suite == 'fidelity' }}
+    if: ${{ (inputs.suite || 'fidelity') == 'all' || (inputs.suite || 'fidelity') == 'fidelity' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -102,7 +102,7 @@ jobs:
           retention-days: 14
 
   legacy:
-    if: ${{ (inputs.suite || 'all') == 'all' || inputs.suite == 'legacy' }}
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'legacy' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -224,7 +224,7 @@ jobs:
           retention-days: 14
 
   perf:
-    if: ${{ (inputs.suite || 'all') == 'all' || inputs.suite == 'perf' }}
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'perf' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:

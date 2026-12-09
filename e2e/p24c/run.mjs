@@ -132,8 +132,8 @@ try {
   }, text);
   // ---- JPG decoded in the page: for every display node, is the node's centre painted (not the background)?
   const jpgCoverage = (file, nodes, bounds, res, pad) => frame.evaluate(async ({ b64, nodes, bounds, res, pad }) => {
-    const blob = await (await fetch("data:image/jpeg;base64," + b64)).blob(); const bmp = await createImageBitmap(blob);
-    const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext("2d"); x.drawImage(bmp, 0, 0); const px = (u, v) => x.getImageData(Math.max(0, Math.min(bmp.width - 1, Math.round(u))), Math.max(0, Math.min(bmp.height - 1, Math.round(v))), 1, 1).data;
+    const img = new Image(); img.src = "data:image/jpeg;base64," + b64; await img.decode(); const bmp = { width: img.naturalWidth, height: img.naturalHeight };
+    const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext("2d"); x.drawImage(img, 0, 0); const px = (u, v) => x.getImageData(Math.max(0, Math.min(bmp.width - 1, Math.round(u))), Math.max(0, Math.min(bmp.height - 1, Math.round(v))), 1, 1).data;
     const bg = px(2, 2); const diff = (p) => Math.abs(p[0] - bg[0]) + Math.abs(p[1] - bg[1]) + Math.abs(p[2] - bg[2]);
     let painted = 0, total = 0, missed = []; for (const n of nodes) { if (n.w < 24 || n.h < 16) continue; total++; const u = (n.x + n.w / 2 - bounds.left + pad) * res, v = (n.y + Math.min(n.h / 2, 18) - bounds.top + pad) * res; if (diff(px(u, v)) > 24) painted++; else if (missed.length < 5) missed.push(n.id); }
     return { width: bmp.width, height: bmp.height, bg: [...bg], painted, total, missed };
@@ -141,9 +141,9 @@ try {
 
   // =====================================================================================================================================
   if (SCEN.includes("fidelity")) await guard("fidelity", async () => {
-    const levels = ["folder", "file", "symbol"];
+    const levels = RF ? ["default"] : ["folder", "file", "symbol"];
     for (const level of levels) await guard(`fidelity-${level}`, async () => {
-      if (!(await view(level))) return record(`F-level-${level}`, "SKIP", { reason: "level not selectable in this renderer" });
+      if (!RF && !(await view(level))) return record(`F-level-${level}`, "SKIP", { reason: "level not selectable" });
       await sleep(1800); await btn("Fit Graph").click(); await sleep(1500);
       await openExportInspector(frame);
       const model = RF ? null : await liveModel();
@@ -152,12 +152,19 @@ try {
       // invariance: no layout change, no camera compensation, no camera/selection/level change caused by the exports
       record(`F-invariance-${level}`, Object.values(ex).every((e) => e.unchanged) ? "PASS" : "FAIL", { layoutStatsBefore: ex["SVG snapshot"].before.layout?.stats, layoutStatsAfter: Object.values(ex).at(-1).after.layout?.stats, viewportBefore: ex["SVG snapshot"].before.viewport, viewportAfter: Object.values(ex).at(-1).after.viewport });
       const ids = new Set(display.nodes.map((n) => n.id));
+      const privacyScan = (ex, level) => {
+      for (const l of ["SVG snapshot", "Analysis report", "JSON export"]) {
+        let text = ex[l].text; for (const m of text.matchAll(/data:[a-z/+;-]*;base64,([A-Za-z0-9+/=]{16,})/g)) text += "\n" + Buffer.from(m[1], "base64").toString("latin1");
+        const hit = LEAK.exec(text); record(`F-privacy-${EXTS[l]}-${level}`, hit ? "FAIL" : "PASS", { bytes: text.length, ...(hit ? { sample: text.slice(Math.max(0, hit.index - 40), hit.index + 60) } : {}) });
+      }
+      };
       const svg = await parseSvg(ex["SVG snapshot"].text);
       if (svg.error) return record(`F-svg-parse-${level}`, "FAIL", svg);
       record(`F-svg-engine-${level}`, !RF ? (svg.foreignObject ? "FAIL" : "PASS") : "OBS", { foreignObject: svg.foreignObject, renderer: RENDERER });
       if (RF) { // React Flow: the supported representation is the DOM tree; compare ids with the nodes React Flow actually shows
         const dom = await frame.evaluate(() => [...document.querySelectorAll(".react-flow__node[data-id]")].map((n) => n.getAttribute("data-id")));
         const domP = new Set(dom.map(portable)); const jsonOnly = [...ids].filter((i) => !domP.has(i) && !i.includes("external/")), domOnly = [...domP].filter((i) => !ids.has(i) && !i.includes("external/"));
+        privacyScan(ex, level);
         record(`F-rf-ids-${level}`, jsonOnly.length === 0 && domOnly.length === 0 ? "PASS" : "FAIL", { dom: dom.length, json: ids.size, jsonOnly: jsonOnly.slice(0, 5), domOnly: domOnly.slice(0, 5) });
         return;
       }
@@ -172,17 +179,26 @@ try {
       const parentBad = display.nodes.filter((n) => { const b = liveNodes.get(n.id); return b && portable(b.parent ?? "") !== (n.parent ?? ""); }).slice(0, 5).map((n) => n.id);
       record(`F-hierarchy-${level}`, parentBad.length === 0 ? "PASS" : "FAIL", { parentMismatch: parentBad, kinds: [...new Set(display.nodes.map((n) => n.kind))] });
       // edges
-      const liveEdges = new Map(model.routes.map((r) => [portable(r.id), r])); const pres = new Map(model.presentation.map((p) => [portable(p.id), p]));
-      const svgEdges = new Map(svg.edges.map((e) => [e.id, e])); const jsonEdges = new Map(display.edges.map((e) => [e.id, e]));
-      const drawn = [...liveEdges.entries()].filter(([, r]) => r.cmds?.length);
-      const missingSvg = drawn.filter(([id]) => !svgEdges.has(id)).map(([id]) => id).slice(0, 5), missingJson = drawn.filter(([id]) => !jsonEdges.has(id)).map(([id]) => id).slice(0, 5);
-      record(`F-edges-ids-${level}`, missingSvg.length === 0 && missingJson.length === 0 && svgEdges.size === drawn.length ? "PASS" : "FAIL", { liveDrawn: drawn.length, svg: svgEdges.size, json: jsonEdges.size, missingSvg, missingJson });
-      const ep = []; for (const [id, r] of drawn) { const s = svgEdges.get(id); if (!s) continue; const first = r.cmds[0].p, last = r.cmds[r.cmds.length - 1].p; const lp = [last[last.length - 2], last[last.length - 1]];
-        if (Math.abs(first[0] - s.start[0]) > 0.6 || Math.abs(first[1] - s.start[1]) > 0.6 || Math.abs(lp[0] - s.end[0]) > 0.6 || Math.abs(lp[1] - s.end[1]) > 0.6) ep.push({ id, live: [first.slice(0, 2), lp], svg: [s.start, s.end] });
-        if (portable(r.source) !== s.source || portable(r.target) !== s.target) ep.push({ id, endpoints: [r.source, r.target, s.source, s.target] }); }
-      record(`F-edges-route-endpoints-${level}`, ep.length === 0 ? "PASS" : "FAIL", { checked: drawn.length, mismatches: ep.slice(0, 4), mismatchCount: ep.length });
-      const memBad = [...pres.entries()].filter(([id, p]) => { const e = jsonEdges.get(id); return e && JSON.stringify([...(e.members ?? [])].map(String).sort()) !== JSON.stringify(p.memberIds.map(portable).sort()); }).slice(0, 3).map(([id, p]) => ({ id, live: p.memberIds.slice(0, 3).map(portable) }));
-      record(`F-aggregate-members-${level}`, memBad.length === 0 ? "PASS" : "FAIL", { edgesWithMembers: [...jsonEdges.values()].filter((e) => (e.members?.length ?? 0) > 1).length, mismatches: memBad });
+      // Edges: live routes are paired with SVG edges by GEOMETRY (start and end of the drawn route, then member count), not by id, because ids of external files are hashed in the
+      // output. Output-to-output consistency (SVG ids, JSON ids, SVG members, JSON members) is checked separately and exactly.
+      const drawn = model.routes.filter((r) => r.cmds?.length); const presById = new Map(model.presentation.map((x) => [x.id, x])); const bodyById = new Map(model.bodies.map((b) => [b.id, b]));
+      const svgNodeById = new Map(svg.nodes.map((n) => [n.id, n])); const key = (a, b) => [a[0], a[1], b[0], b[1]].map((n) => Math.round(n * 2) / 2).join(",");
+      const pool = new Map(); for (const s2 of svg.edges) { const k = key(s2.start, s2.end); (pool.get(k) ?? pool.set(k, []).get(k)).push(s2); }
+      const unmatched = [], badNodes = [], badMembers = []; let matched = 0;
+      for (const r of drawn) {
+        const first = r.cmds[0].p, last = r.cmds[r.cmds.length - 1].p; const k = key([first[0], first[1]], [last[last.length - 2], last[last.length - 1]]);
+        const cand = pool.get(k)?.shift(); if (!cand) { unmatched.push({ id: portable(r.id).slice(0, 90), start: first.slice(0, 2), end: last.slice(-2) }); continue; } matched++;
+        const sb = bodyById.get(r.source), tb = bodyById.get(r.target), sn = svgNodeById.get(cand.source), tn = svgNodeById.get(cand.target);
+        if (!sb || !tb || !sn || !tn || Math.abs(sb.vnode.x - sn.x) > 0.6 || Math.abs(sb.vnode.y - sn.y) > 0.6 || Math.abs(tb.vnode.x - tn.x) > 0.6 || Math.abs(tb.vnode.y - tn.y) > 0.6) badNodes.push({ svg: [cand.source, cand.target].map((x) => x.slice(0, 60)), why: !sn || !tn ? "endpoint node missing in the SVG" : "endpoint node moved" });
+        const live = presById.get(r.id)?.memberIds ?? []; if ((live.length > 1 || r.id.startsWith("aggregate:")) && live.length !== cand.members.length) badMembers.push({ id: cand.id.slice(0, 70), live: live.length, svg: cand.members.length });
+      }
+      record(`F-edges-live-vs-svg-${level}`, unmatched.length === 0 && badNodes.length === 0 && svg.edges.length === drawn.length ? "PASS" : "FAIL", { liveDrawn: drawn.length, svgEdges: svg.edges.length, matchedByRouteGeometry: matched, unmatched: unmatched.slice(0, 4), endpointNodeMismatch: badNodes.slice(0, 4) });
+      record(`F-aggregate-members-${level}`, badMembers.length === 0 ? "PASS" : "FAIL", { aggregates: drawn.filter((r) => r.id.startsWith("aggregate:")).length, memberCountMismatch: badMembers.slice(0, 4) });
+      const svgEdgeIds = new Set(svg.edges.map((x) => x.id)), jsonEdgeIds = new Set(display.edges.map((x) => x.id));
+      const onlySvg = [...svgEdgeIds].filter((i) => !jsonEdgeIds.has(i)), onlyJson = [...jsonEdgeIds].filter((i) => !svgEdgeIds.has(i));
+      const jsonById = new Map(display.edges.map((x) => [x.id, x])); const memberDiff = svg.edges.filter((x) => { const j = jsonById.get(x.id); return j && JSON.stringify([...(j.members ?? [])]) !== JSON.stringify(x.members); }).length;
+      const srcDiff = svg.edges.filter((x) => { const j = jsonById.get(x.id); return j && (j.source !== x.source || j.target !== x.target); }).length;
+      record(`F-edges-svg-vs-json-${level}`, onlySvg.length === 0 && onlyJson.length === 0 && memberDiff === 0 && srcDiff === 0 ? "PASS" : "FAIL", { svg: svgEdgeIds.size, json: jsonEdgeIds.size, onlySvg: onlySvg.slice(0, 3), onlyJson: onlyJson.slice(0, 3), memberDiff, endpointDiff: srcDiff });
       const noArrow = svg.edges.filter((e) => !e.arrow).length;
       record(`F-arrowheads-${level}`, noArrow === 0 ? "PASS" : "OBS", { edges: svg.edges.length, withoutArrowPath: noArrow, note: "arrowhead = a closed second path in the edge group" });
       const liveLabels = model.labels.filter((l) => l.edgeId && !l.covered).length;
@@ -200,11 +216,7 @@ try {
       record(`F-jpg-contract-${level}`, Math.abs(cov.width - W * res) <= 2 && Math.abs(cov.height - H * res) <= 2 ? "PASS" : "FAIL", { jpg: [cov.width, cov.height], expected: [+(W * res).toFixed(1), +(H * res).toFixed(1)], worldWithPadding: [W, H], resolution: +res.toFixed(4), budgetCapped: res < 2 });
       record(`F-jpg-nodes-painted-${level}`, cov.painted / Math.max(1, cov.total) >= 0.95 ? "PASS" : "FAIL", cov);
       const jpgBuf = ex["JPG snapshot"].buf; record(`F-jpg-metadata-${level}`, !jpgBuf.includes(Buffer.from("Exif")) && !LEAK.test(jpgBuf.toString("latin1")) ? "PASS" : "FAIL", { hasExif: jpgBuf.includes(Buffer.from("Exif")), bytes: jpgBuf.length });
-      // privacy over every produced text artifact (SVG, HTML incl. decoded base64, JSON)
-      for (const l of ["SVG snapshot", "Analysis report", "JSON export"]) {
-        let text = ex[l].text; for (const m of text.matchAll(/data:[a-z/+;-]*;base64,([A-Za-z0-9+/=]{16,})/g)) text += "\n" + Buffer.from(m[1], "base64").toString("latin1");
-        const hit = LEAK.exec(text); record(`F-privacy-${EXTS[l]}-${level}`, hit ? "FAIL" : "PASS", { bytes: text.length, ...(hit ? { sample: text.slice(Math.max(0, hit.index - 40), hit.index + 60) } : {}) });
-      }
+      privacyScan(ex, level);
       await closeExportInspector(frame);
     });
   });
@@ -243,7 +255,7 @@ try {
     await generate(); const s4a = await states("clean-2"); g("commit", "--allow-empty", "-q", "-m", "moved"); await wait();
     const s4 = await states("head-moved"); record("P-head-moved-after-analysis", s4a.files["main.ts"] === "verified" && s4.files["main.ts"] !== "verified" ? "PASS" : "FAIL", { before: s4a.files, after: s4.files, reasons: s4.reasons });
     // 5 local-only commit (HEAD ahead of upstream)
-    fs.appendFileSync(path.join(workspace, "src", "svc", "b.ts"), "\n// local only\n").valueOf?.call; g("add", "-A"); g("commit", "-q", "-m", "local only"); await wait();
+    fs.appendFileSync(path.join(workspace, "src", "svc", "b.ts"), "\n// local only\n"); g("add", "-A"); g("commit", "-q", "-m", "local only"); await wait();
     await generate(); const s5 = await states("local-only"); record("P-local-only-commit", s5.files["b.ts"] !== "verified" ? "PASS" : "FAIL", s5);
     // 6 untracked new file
     fs.writeFileSync(path.join(workspace, "src", "app", "untracked.ts"), "export const u = 1;\n"); fs.appendFileSync(path.join(workspace, "src", "main.ts"), "\nimport { u } from \"./app/untracked\"; void u;\n"); await wait();
