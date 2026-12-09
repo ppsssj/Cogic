@@ -63,7 +63,7 @@ Policies: source changed after analysis or dirty file → link marked **"may not
 | Focus/Multi-Focus | highlight state | presentation only | recorded as view state, not an analysis |
 
 ## 6. Alternatives and experiments
-Isolated experiment `experiments/p24a/` (not product): real `analyzeWithWorkspace` on the e2e fixture, shared `computeCanvasLayout`/`canvasLayoutBoxes` boxes, straight lines (no route refinement), standalone HTML viewer with pan/zoom, node select, relation-kind filter, detail, limitations, print CSS. Node 24 script, **no renderer, no DOM**.
+Isolated experiment `experiments/p24a/` (not product): real `analyzeWithWorkspace` on the e2e fixture, shared `computeCanvasLayout`/`canvasLayoutBoxes` boxes, straight lines (no route refinement), standalone HTML viewer with pan/zoom, node select, relation-kind filter, detail, limitations, print CSS. Node script, **no renderer, no DOM**.
 
 | Sample | nodes / edges | HTML size | serialise time |
 |---|---|---|---|
