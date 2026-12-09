@@ -12,6 +12,10 @@ on:
       commit:
         required: true
         type: string
+      strict:
+        required: false
+        default: '0'
+        type: string
 permissions:
   contents: read
 jobs:
