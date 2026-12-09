@@ -81,9 +81,12 @@ try {
         if (key) { await frame.locator(".canvasPane, canvas, .react-flow").first().click({ position: { x: 10, y: 10 }, force: true }).catch(() => {}); for (const k of key) { await page.keyboard.press(k); await sleep(500); } }
         await sleep(700); steps.push([label, await snap(frame)]);
       }
-      const bad = steps.filter(([, s]) => !s.canvas || s.canvas.w < 100 || s.canvas.h < 100 || s.scrollW > s.vw + 1 || s.followPressed !== "true" || s.errorBanner);
+      const bad = steps.filter(([, s]) => !s.canvas || s.canvas.w < 100 || s.canvas.h < 100 || s.scrollW > s.vw + 1 || (s.inspectorW > 60 && s.followPressed !== "true") || s.errorBanner);
+      // the Follow control lives in the Inspector: it is not drawn while the Inspector is a rail, but the state must come back on reopen
+      const rail = steps.filter(([, s]) => s.inspectorW <= 60), grew = rail.length === 0 || rail.every(([, s]) => s.canvas && s.canvas.w > steps[0][1].canvas.w * 0.9);
+      const reopened = steps.filter(([l]) => /reopen|open/.test(l)).every(([, s]) => s.followPressed === "true");
       const cardsBack = await frame.locator(".runtimeVarCard").count().catch(() => 0);
-      record("P24C2 runtime-follow-inspector-open-close-resize", bad.length === 0 && cardsBack > 0 ? "PASS" : "FAIL", { renderer: process.env.RENDERER ?? "webgl", bad: bad.map(([l]) => l), cardsBack, steps });
+      record("P24C2 runtime-follow-inspector-open-close-resize", bad.length === 0 && cardsBack > 0 && reopened && grew ? "PASS" : "FAIL", { renderer: process.env.RENDERER ?? "webgl", bad: bad.map(([l]) => l), cardsBack, steps });
     } catch (e) { record("P24C2 runtime-follow-inspector-open-close-resize", "ERROR", { error: String(e).slice(0, 400) }); }
   }
 } finally {
