@@ -69,8 +69,7 @@ jobs:
           import { appendFileSync } from 'node:fs';
           import { downloadAndUnzipVSCode } from '@vscode/test-electron';
           const executable = await downloadAndUnzipVSCode('stable');
-          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '
-');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '\n');
           NODE
           echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
       - name: Prepare the project under test
@@ -191,8 +190,7 @@ jobs:
           import { appendFileSync } from 'node:fs';
           import { downloadAndUnzipVSCode } from '@vscode/test-electron';
           const executable = await downloadAndUnzipVSCode('stable');
-          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '
-');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '\n');
           NODE
           echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
       - name: Prepare the project under test
@@ -301,8 +299,7 @@ jobs:
           import { appendFileSync } from 'node:fs';
           import { downloadAndUnzipVSCode } from '@vscode/test-electron';
           const executable = await downloadAndUnzipVSCode('stable');
-          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '
-');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '\n');
           NODE
           echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
       - name: Prepare the project under test
