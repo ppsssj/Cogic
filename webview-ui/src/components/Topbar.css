@@ -423,5 +423,5 @@ body:is(.vscode-dark, .vscode-high-contrast) .brand {
 
 /* Below ~340 px the depth selector and the actions no longer fit on one row: the actions take their own row. */
 @media (max-width: 340px) {
-  .topbar .topbarRight { flex: 1 1 100%; margin-left: 0; }
+  .topbar .topbarRight { flex: 1 1 100%; margin-left: 0; flex-wrap: wrap; row-gap: 4px; min-width: 0; }
 }
