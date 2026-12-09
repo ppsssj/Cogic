@@ -2369,7 +2369,8 @@ export const CanvasPane = memo(function CanvasPane({
   const snapshotTimersRef = useRef<number[]>([]);
   const [renderAllForExport, setRenderAllForExport] = useState(false);
   // P17-A: export draws the complete representation; trace and runtime debug never hide information.
-  const semanticSuspension = renderAllForExport ? "export" : traceVisible ? "trace" : runtimeSessionActive ? "runtime" : null;
+  // P24-B1: an export never suspends the level; it is a snapshot of the current state (QA-007/013).
+  const semanticSuspension = traceVisible ? "trace" : runtimeSessionActive ? "runtime" : null;
   const reportGraphDebuggerPickHover = useCallback((nodeId: string | null) => {
     const next = graphDebuggerPickingEndpoint ? nodeId : null;
     if (graphDebuggerPickHoverRef.current === next) return;
@@ -3186,7 +3187,7 @@ export const CanvasPane = memo(function CanvasPane({
     runtimeSessionActive,
     runtimeActiveNodeId,
     flowHighlightId: highlightedEdgeId,
-    exporting: renderAllForExport,
+    exporting: false, // P24-B1: the export shows the current focus/highlight state
   });
   // P17-D.1 Edge Focus (WebGL): the focus set chooses which relations are drawn. It is presentation state from App;
   // the analyzed graph, filters and projection are untouched. Paused like Focus mode (trace, runtime debug, an
@@ -4256,7 +4257,8 @@ export const CanvasPane = memo(function CanvasPane({
   );
   useEffect(() => { setLabelObstacles(labelObstacleIndex); }, [labelObstacleIndex]);
   // React Flow renders every element only for an export: then it places the labels in one pass like WebGL.
-  useEffect(() => { setLabelPlacementMode(renderAllForExport ? "global" : "edge"); }, [renderAllForExport]);
+  // P24-B1: only the hidden export tree (WebGL SVG) uses the one-pass placement; the live canvas never changes mode.
+  useEffect(() => { setLabelPlacementMode(exportFlow !== null ? "global" : "edge"); }, [exportFlow]);
   const routeRefiner = useMemo(() => {
     if (edgeRoutingMode === "canonical" || !layoutBoxes.size || !headersReady) return null;
     const config = ROUTING_CONFIG[edgeRoutingMode];
@@ -4984,21 +4986,15 @@ export const CanvasPane = memo(function CanvasPane({
       const snapshot = webglSnapshotRef.current;
       if (!snapshot) throw new Error("Graph canvas is not ready");
       const background = exportBackground(canvasFlowRef.current);
-      // P17-B: the export contract is the full graph in the user's group state. A semantic level changes the drawn
-      // graph, so suspend it (as React Flow export does) and let the scene receive the Structure graph first.
-      if (semanticZoom.applied === null) return snapshot(EXPORT_PADDING, background);
-      setRenderAllForExport(true);
-      try {
-        await waitForAnimationFrames(4);
-        return snapshot(EXPORT_PADDING, background);
-      } finally {
-        setRenderAllForExport(false);
-      }
+      // P24-B1: the export contract is the current state (level, groups, focus, theme). Nothing is switched for the
+      // export, so the camera, level and layout cannot change (no suspension, no re-layout, no camera compensation).
+      return snapshot(EXPORT_PADDING, background);
     }
 
-    // P17-B: a semantic level applied now is suspended for the export (the full graph in the user's group state).
+    // P24-B1: the level is kept. Only the React Flow renderer renders every element for the export (live DOM
+    // render-all, no state change); WebGL draws a separate hidden tree and its live scene is untouched.
     const levelWasApplied = semanticZoom.applied !== null;
-    setRenderAllForExport(true);
+    if (!activeWebgl) setRenderAllForExport(true);
     try {
       const inst = activeWebgl
         ? await new Promise<ReactFlowInstance>((resolve, reject) => {
