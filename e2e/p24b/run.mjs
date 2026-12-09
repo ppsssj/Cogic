@@ -25,7 +25,13 @@ fs.cpSync(FIXTURE, workspace, { recursive: true });
 // A hostile file name (valid on Linux) so the real output path is exercised with markup in names.
 const HOSTILE_NAME = "evil<img src=x onerror=window.__pwned=1>&'q.ts";
 let hostile = false;
-try { fs.writeFileSync(path.join(workspace, "src", HOSTILE_NAME), "export function hostileFn(a: number): number { return a + 1; }\nexport const used = hostileFn(2);\n"); hostile = true; } catch { /* not allowed on this OS */ }
+try {
+  fs.writeFileSync(path.join(workspace, "src", HOSTILE_NAME), "export function hostileFn(a: number): number { return a + 1; }\n");
+  // main.ts imports and calls it, so the hostile file name reaches the graph, the picture, the report and the JSON.
+  const mainPath = path.join(workspace, "src", "main.ts");
+  fs.writeFileSync(mainPath, `import { hostileFn } from "./${HOSTILE_NAME.replace(/\.ts$/, "")}";\n` + fs.readFileSync(mainPath, "utf8") + "\nhostileFn(1);\n");
+  hostile = true;
+} catch { /* not allowed on this OS */ }
 // A real Git repository with a credential-bearing remote: provenance must work and the credentials must never reach a file.
 let git = "none";
 try {

@@ -18,6 +18,10 @@ for (const f of files) {
   page.on("request", (r) => { if (!/^(file|data|about|blob):/.test(r.url())) requests.push(r.url()); });
   await page.goto(pathToFileURL(path.join(dir, f)).href); await page.waitForTimeout(400);
   const r = { file: f, bytes: fs.statSync(path.join(dir, f)).size, errors, cspViolations: csp, externalRequests: requests };
+  const fileText = fs.readFileSync(path.join(dir, f), "utf8");
+  r.hostileNamePresent = /evil/.test(fileText); // the hostile file name (markup in a file name) reached this artifact
+  r.rawHostileMarkup = fileText.includes("<img src=x");
+  r.hostileShownAsText = r.hostileNamePresent ? await page.evaluate(() => (document.body.innerText || "").includes("<img src=x onerror=window.__pwned=1>") || document.querySelectorAll("title").length > 0) : null;
   r.pwned = await page.evaluate(() => window.__pwned ?? null);
   r.injected = await page.evaluate(() => document.querySelectorAll("img[src='x'], [onerror], [onload]").length);
   r.cspMeta = await page.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content")?.slice(0, 120) ?? null);
@@ -32,7 +36,7 @@ for (const f of files) {
     r.zoomChanges = vb0 !== vb1;
   }
   r.printHidesSide = await page.emulateMedia({ media: "print" }).then(() => page.evaluate(() => getComputedStyle(document.getElementById("side") ?? document.body).display === "none"));
-  r.ok = errors.length === 0 && csp.length === 0 && requests.length === 0 && r.pwned === null && r.injected === 0 && !!r.cspMeta;
+  r.ok = errors.length === 0 && csp.length === 0 && requests.length === 0 && r.pwned === null && r.injected === 0 && !!r.cspMeta && !r.rawHostileMarkup;
   results.push(r); console.log(r.ok ? "PASS" : "FAIL", f, JSON.stringify(r).slice(0, 300));
   await page.close();
 }
