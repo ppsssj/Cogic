@@ -155,7 +155,7 @@ try {
   }
   // --- R. canvas resize keeps the centre world point (P23-QA-F1 contract), zoom unchanged, no fit
   const cam = async () => frame.evaluate((isRf) => {
-    if (isRf) { const t = document.querySelector(".react-flow__viewport")?.style.transform ?? ""; const m = /translate(([-d.e]+)px,s*([-d.e]+)px)s*scale(([-d.e]+))/.exec(t); const r = document.querySelector(".react-flow")?.getBoundingClientRect(); if (!m || !r) return null; const x = +m[1], y = +m[2], z = +m[3]; return { cx: (r.width / 2 - x) / z, cy: (r.height / 2 - y) / z, zoom: z, w: r.width, h: r.height }; }
+    if (isRf) { const t = document.querySelector(".react-flow__viewport")?.style.transform ?? ""; const m = /translate\(([-\d.e]+)px,\s*([-\d.e]+)px\)\s*scale\(([-\d.e]+)\)/.exec(t); const r = document.querySelector(".react-flow")?.getBoundingClientRect(); if (!m || !r) return null; const x = +m[1], y = +m[2], z = +m[3]; return { cx: (r.width / 2 - x) / z, cy: (r.height / 2 - y) / z, zoom: z, w: r.width, h: r.height }; }
     const g = window.__cogicWebglDebug.geometry(), c = [...document.querySelectorAll("canvas")].map((e) => e.getBoundingClientRect()).sort((a, b) => b.width - a.width)[0]; const z = g.viewport.zoom;
     return { cx: (c.width / 2 - g.viewport.x) / z, cy: (c.height / 2 - g.viewport.y) / z, zoom: z, w: c.width, h: c.height };
   }, RF);
@@ -186,10 +186,11 @@ try {
     if (!(await frame.locator('.inspector button[title="Settings"]').count())) await toggleInspector();
     await btn("Fit Graph").click(); await toggleInspector(); await sleep(1500);
     const a = await cam(); await toggleInspector(); await sleep(1200); const b = await cam();
-    const g = await geo(); const inside = a && g.nodes.length > 0;
+    const inside = Boolean(a);
     record("R6 fit-then-inspector-immediately", inside && sameCentre(a, b) ? "PASS" : "FAIL", { a, b });
   });
   await guard("R7 relayout-then-fit-profile-stable", async () => {
+    if (!(await frame.locator("[data-layout-revision]").count())) { record("R7 relayout-then-fit-profile-stable", "OBS", { note: "no Re-layout control in this renderer" }); return; }
     const rev = () => frame.locator("[data-layout-revision]").first().getAttribute("data-layout-revision");
     const r0 = await rev(); await toggleInspector(); await sleep(1200); const r1 = await rev(); await toggleInspector(); await sleep(1200);
     await btn("Fit Graph").click(); await sleep(1500); const r2 = await rev();

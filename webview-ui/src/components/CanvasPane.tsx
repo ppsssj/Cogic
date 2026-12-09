@@ -2908,12 +2908,13 @@ export const CanvasPane = memo(function CanvasPane({
   // While the user has not moved the camera since, a later layout change that follows from the framing itself (Auto level
   // flips because the fit changed the zoom, the layout is replaced) re-frames against the final layout, at most twice,
   // and stops. A user's own pan/zoom/Focus ends the contract, so their view is never overwritten.
-  const framingRef = useRef<{ lod: SemanticLod | null; refits: number; at: number } | null>(null);
+  const framingRef = useRef<{ lod: SemanticLod | null; key: string; refits: number; at: number } | null>(null);
+  const layoutKeyRef = useRef("");
   const userCameraRef = useRef(false);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const frameGraph = useCallback((inst: ReactFlowInstance | null, duration = 400) => {
     if (!inst) return;
-    framingRef.current = { lod: semanticLodRef.current, refits: 0, at: Date.now() };
+    framingRef.current = { lod: semanticLodRef.current, key: layoutKeyRef.current, refits: 0, at: Date.now() };
     userCameraRef.current = false;
     fitGraphView(inst, duration);
   }, []);
@@ -4209,6 +4210,7 @@ export const CanvasPane = memo(function CanvasPane({
     [nodes],
   );
   const layoutKey = useMemo(() => layoutSignature(layoutBoxes), [layoutBoxes]);
+  layoutKeyRef.current = layoutKey;
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.
   const routeRefinerRef = useRef<RouteRefiner | null>(null);
@@ -4306,8 +4308,9 @@ export const CanvasPane = memo(function CanvasPane({
     const levelChanged = prev.lod !== semanticLod;
     const byWheel = levelChanged && semanticViewMode === "auto" && prev.mode === "auto";
     const framing = framingRef.current;
-    const reframe = activeWebgl && Boolean(framing) && Boolean(inst) && !traceVisible && !userCameraRef.current && framing!.refits < 2
-      && prev.graph === filteredGraphSignature && (levelChanged || framing!.lod !== semanticLod) && Date.now() >= cameraIntentUntilRef.current;
+    if (pending) framingRef.current = null; // a group toggle is a user action: the framing contract ends
+    const reframe = activeWebgl && Boolean(framingRef.current) && Boolean(inst) && !traceVisible && !userCameraRef.current && framing!.refits < 2 && !pending
+      && (framing!.key !== layoutKey) && Date.now() >= cameraIntentUntilRef.current;
     let anchor = pending ? chooseAnchor(before, layoutBoxes, { toggled: pending.id }) : null;
     let cursorVia: string | null = null;
     if (!anchor && byWheel && viewport) {
@@ -4332,6 +4335,7 @@ export const CanvasPane = memo(function CanvasPane({
       // The framing's own consequence (level flip / replaced layout): frame the final layout again instead of compensating.
       framing.refits++;
       framing.lod = semanticLod;
+      framing.key = layoutKey;
       fitGraphView(inst, 240);
       skipped = "reframed";
     } else if (!activeWebgl) skipped = "react-flow";
