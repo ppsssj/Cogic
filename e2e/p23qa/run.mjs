@@ -62,7 +62,7 @@ try {
   const canvasBox = () => frame.evaluate(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
   const frameOffset = async () => { const h = await page.locator("iframe.webview, iframe").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }).sort((a, b) => b.w - a.w)[0]); return h ?? { x: 0, y: 0 }; };
   const btn = (name) => frame.getByRole("button", { name, exact: true }).first();
-  const view = (v) => frame.locator(`.viewOption[data-view="${v}"]`).click();
+  const view = async (v) => { const l = frame.locator(`.viewOption[data-view="${v}"]`); if (RF && await l.isDisabled().catch(() => true)) return; await l.click(); };
   const waitNodes = async () => { for (let i = 0; i < 100; i++) { await sleep(200); if ((await frame.evaluate(() => window.__cogicWebglDebug?.geometry().nodes.length ?? 0).catch(() => 0)) > 2) return; } };
   const centreOffset = async () => {
     const g = await geo(), c = await canvasBox(); const roots = g.nodes.filter((n) => !n.parent);
