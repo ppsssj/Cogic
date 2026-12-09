@@ -235,9 +235,9 @@ try {
       const before = RF ? { viewport: await frame.evaluate(() => document.querySelector(".react-flow__viewport")?.style.transform ?? "") } : await geo(); const visible = RF ? await frame.evaluate(() => [...document.querySelectorAll(".react-flow__node")].map((n) => (n.innerText || "").split("\n").map((x) => x.trim()).filter((x) => x.length > 2).slice(0, 2)).flat()) : before.nodes.map((n) => n.title).filter(Boolean);
       const jf = await exportAs("JSON export", `${level}.json`); const sf = await exportAs("SVG snapshot", `${level}.svg`);
       const after = RF ? { viewport: await frame.evaluate(() => document.querySelector(".react-flow__viewport")?.style.transform ?? "") } : await geo(); const svg = fs.existsSync(sf) ? fs.readFileSync(sf, "utf8") : ""; const text = svg.replace(/<[^>]+>/g, " ");
-      // P24-B9: React Flow shows some captions through CSS text-transform: uppercase (innerText returns "FUNCTION · main.ts:3" while the file holds the
+      // P24-B9: React Flow shows some captions through CSS text-transform: uppercase and tag boundaries (innerText returns "FUNCTION · main.ts:3" while the file holds the
       // source text "function · main.ts:3"). For that renderer the comparison ignores case only; WebGL keeps the exact comparison.
-      const lowerText = text.toLowerCase(); const has = RF ? (t) => lowerText.includes(t.toLowerCase()) : (t) => text.includes(t);
+      const norm = (s) => s.toLowerCase().replace(/s+/g, " "); const lowerText = norm(text); const has = RF ? (t) => lowerText.includes(norm(t)) : (t) => text.includes(t);
       const inSvg = visible.filter(has), missing = visible.filter((t) => !has(t));
       const vb = before.viewport, va = after.viewport; const stable = RF ? vb === va : Math.abs(vb.x - va.x) < 0.01 && Math.abs(vb.y - va.y) < 0.01 && Math.abs(vb.zoom - va.zoom) < 1e-6;
       record(`G1 export-svg-matches-${level}`, missing.length === 0 ? "PASS" : "FAIL", { onScreen: visible.length, inSvg: inSvg.length, missingSample: missing.slice(0, 6), svgBytes: svg.length, forbiddenForeignObject: svg.includes("foreignObject") });

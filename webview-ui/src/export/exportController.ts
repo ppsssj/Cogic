@@ -53,7 +53,16 @@ export async function runExport(ctx: ExportContext, req: ExportRequest, host: Ex
   ids.assign([...ctx.graph.nodes.map((n) => n.id), ...ctx.graph.edges.map((e) => e.id)]);
   const title = `Cogic ${req.output === "report" ? "analysis report" : "graph"} — ${ctx.baseName}`;
   // 1. One read-only presentation read, immediately: displayed model, geometry, group expansion, level. Everything below is checked against it.
-  const pres = exporter ? await exporter({ format: "presentation" }) : null;
+  // A view that is still moving (a layout transition, node measurement) is not a consistent starting point: wait until two reads agree.
+  let pres = exporter ? await exporter({ format: "presentation" }) : null;
+  for (let i = 0; exporter && pres && i < 25; i++) {
+    await new Promise((r) => setTimeout(r, 120));
+    const again = await exporter({ format: "presentation" });
+    const same = again.view.key === pres.view.key;
+    pres = again;
+    if (same) break;
+    if (i === 24) throw new ExportAborted("The graph kept changing for 3 s; export was not started. Try again when it is still.");
+  }
   cancelled(); stale();
   const view = pres ? { ...ctx.view, collapsedFiles: pres.view.collapsedFiles, collapsedFolders: pres.view.collapsedFolders, semanticLevel: pres.view.semanticLevel ?? ctx.view.semanticLevel } : ctx.view;
   // 2. The picture (when one is wanted) is taken next, before any other await: it is the part most sensitive to the view moving.

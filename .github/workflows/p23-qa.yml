@@ -47,6 +47,10 @@ jobs:
           npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
       - name: Build
         run: npm run build:all
+      - name: Export unit and workflow tests
+        run: |
+          npx mocha --ui tdd out/test/exportPortable.test.js out/test/exportProvenance.test.js out/test/exportSnapshot.test.js
+          npm run test:export-controller --prefix webview-ui
       - name: Locate VS Code and Playwright
         run: |
           node --input-type=module <<'NODE'
