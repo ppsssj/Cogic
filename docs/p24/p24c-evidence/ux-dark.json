@@ -1,0 +1,341 @@
+[
+  {
+    "id": "theme",
+    "status": "OBS",
+    "detail": {
+      "requested": "Default Dark Modern",
+      "bodyClass": "vscode-dark",
+      "renderer": "webgl"
+    }
+  },
+  {
+    "id": "ux-fits-Right",
+    "status": "PASS",
+    "detail": {
+      "saveInView": true,
+      "present": true,
+      "x": 541,
+      "y": 115,
+      "w": 360,
+      "h": 824,
+      "vw": 921,
+      "vh": 939,
+      "docOverflowX": 0,
+      "panelOverflowX": 0,
+      "inside": true
+    }
+  },
+  {
+    "id": "ux-contrast-Right",
+    "status": "PASS",
+    "detail": {
+      "samples": 22,
+      "min": 4.53,
+      "bad": [],
+      "disabledLow": []
+    }
+  },
+  {
+    "id": "ux-fits-Left",
+    "status": "PASS",
+    "detail": {
+      "saveInView": true,
+      "present": true,
+      "x": 20,
+      "y": 115,
+      "w": 360,
+      "h": 824,
+      "vw": 921,
+      "vh": 939,
+      "docOverflowX": 0,
+      "panelOverflowX": 0,
+      "inside": true
+    }
+  },
+  {
+    "id": "ux-contrast-Left",
+    "status": "PASS",
+    "detail": {
+      "samples": 22,
+      "min": 4.53,
+      "bad": [],
+      "disabledLow": []
+    }
+  },
+  {
+    "id": "ux-fits-Bottom",
+    "status": "PASS",
+    "detail": {
+      "saveInView": true,
+      "present": true,
+      "x": 20,
+      "y": 659,
+      "w": 881,
+      "h": 280,
+      "vw": 921,
+      "vh": 939,
+      "docOverflowX": 0,
+      "panelOverflowX": 0,
+      "inside": true
+    }
+  },
+  {
+    "id": "ux-contrast-Bottom",
+    "status": "PASS",
+    "detail": {
+      "samples": 22,
+      "min": 4.53,
+      "bad": [],
+      "disabledLow": []
+    }
+  },
+  {
+    "id": "ux-fits-Auto",
+    "status": "PASS",
+    "detail": {
+      "saveInView": true,
+      "present": true,
+      "x": 541,
+      "y": 115,
+      "w": 360,
+      "h": 824,
+      "vw": 921,
+      "vh": 939,
+      "docOverflowX": 0,
+      "panelOverflowX": 0,
+      "inside": true
+    }
+  },
+  {
+    "id": "ux-contrast-Auto",
+    "status": "PASS",
+    "detail": {
+      "samples": 22,
+      "min": 4.53,
+      "bad": [],
+      "disabledLow": []
+    }
+  },
+  {
+    "id": "ux-options-per-output",
+    "status": "PASS",
+    "detail": {
+      "Graph Snapshot/SVG": {
+        "formats": [
+          "SVG",
+          "JPG"
+        ],
+        "provenanceDisabled": false,
+        "fieldsetDisabled": false,
+        "checked": [
+          "export-output=Graph Snapshot",
+          "export-format=SVG",
+          "null=Source provena"
+        ],
+        "note": "Source code text and runtime variable values are never included. Absolute local paths are removed from ids and paths; ot"
+      },
+      "Graph Snapshot/JPG": {
+        "formats": [
+          "SVG",
+          "JPG"
+        ],
+        "provenanceDisabled": false,
+        "fieldsetDisabled": false,
+        "checked": [
+          "export-output=Graph Snapshot",
+          "export-format=JPG"
+        ],
+        "note": "Source code text and runtime variable values are never included. Absolute local paths are removed from ids and paths; ot"
+      },
+      "Analysis Report": {
+        "formats": [],
+        "provenanceDisabled": false,
+        "fieldsetDisabled": false,
+        "checked": [
+          "export-output=Analysis Repor",
+          "null=Source provena"
+        ],
+        "note": "Opens offline in any browser. No scripts from elsewhere; no network."
+      },
+      "Graph Data": {
+        "formats": [],
+        "provenanceDisabled": false,
+        "fieldsetDisabled": false,
+        "checked": [
+          "export-output=Graph Data\nStr",
+          "null=Source provena"
+        ],
+        "note": "Schema cogic.export.v2."
+      }
+    }
+  },
+  {
+    "id": "ux-keyboard-tab-order",
+    "status": "PASS",
+    "detail": {
+      "afterOpen": "input:radio|Graph Data\nStructured JSON of |panel",
+      "reachable": {
+        "radios": true,
+        "checkbox": true,
+        "save": true,
+        "close": false
+      },
+      "sequence": [
+        "input:checkbox|Source provenance\nRepository, |panel",
+        "button:button|Save…|panel",
+        "body|src/main.ts\n0 · file only\n1 · |outside",
+        "body|src/main.ts\n0 · file only\n1 · |outside",
+        "body|src/main.ts\n0 · file only\n1 · |outside",
+        "body|src/main.ts\n0 · file only\n1 · |outside"
+      ]
+    }
+  },
+  {
+    "id": "ux-keyboard-save",
+    "status": "PASS",
+    "detail": {
+      "dialog": "simple",
+      "bytes": 47201
+    }
+  },
+  {
+    "id": "ux-escape-closes",
+    "status": "PASS",
+    "detail": {
+      "stillOpen": 0,
+      "focusAfter": "button:button|Download|outside",
+      "note": "Escape closing is a convenience, not a requirement; the Close button is the contract"
+    }
+  },
+  {
+    "id": "ux-focus-after-close",
+    "status": "OBS",
+    "detail": {
+      "focusAfterClose": "button:button|Download|outside",
+      "note": "recorded; a focus lost to <body> is a usability finding, not a failure of the export"
+    }
+  },
+  {
+    "id": "ux-restores-previous-mode",
+    "status": "PASS",
+    "detail": {
+      "before": {
+        "debuggerVisible": false,
+        "inspector": true,
+        "exportPanel": false,
+        "pressed": [
+          "Graph Debugger",
+          "Static"
+        ]
+      },
+      "during": {
+        "debuggerVisible": false,
+        "inspector": true,
+        "exportPanel": true,
+        "pressed": [
+          "Graph Debugger",
+          "Static"
+        ]
+      },
+      "after": {
+        "debuggerVisible": false,
+        "inspector": true,
+        "exportPanel": false,
+        "pressed": [
+          "Graph Debugger",
+          "Static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ux-narrow-760",
+    "status": "PASS",
+    "detail": {
+      "saveInView": true,
+      "present": true,
+      "x": 0,
+      "y": 519,
+      "w": 351,
+      "h": 280,
+      "vw": 351,
+      "vh": 799,
+      "docOverflowX": 0,
+      "panelOverflowX": 0,
+      "inside": true,
+      "saveVisible": true,
+      "contrastMin": 4.53
+    }
+  },
+  {
+    "id": "ux-narrow-close-760",
+    "status": "OBS",
+    "detail": {
+      "closedBy": "button",
+      "stillOpen": 0
+    }
+  },
+  {
+    "id": "ux-narrow-560",
+    "status": "PASS",
+    "detail": {
+      "saveInView": true,
+      "present": true,
+      "x": 0,
+      "y": 519,
+      "w": 251,
+      "h": 280,
+      "vw": 251,
+      "vh": 799,
+      "docOverflowX": 0,
+      "panelOverflowX": 0,
+      "inside": true,
+      "saveVisible": true,
+      "contrastMin": 4.53
+    }
+  },
+  {
+    "id": "ux-narrow-close-560",
+    "status": "OBS",
+    "detail": {
+      "closedBy": "button",
+      "stillOpen": 0
+    }
+  },
+  {
+    "id": "ux-narrow-420",
+    "status": "PASS",
+    "detail": {
+      "saveInView": true,
+      "present": true,
+      "x": 0,
+      "y": 519,
+      "w": 220,
+      "h": 280,
+      "vw": 220,
+      "vh": 799,
+      "docOverflowX": 0,
+      "panelOverflowX": 0,
+      "inside": true,
+      "saveVisible": true,
+      "contrastMin": 4.53
+    }
+  },
+  {
+    "id": "ux-narrow-close-420",
+    "status": "OBS",
+    "detail": {
+      "closedBy": "Escape",
+      "stillOpen": 0
+    }
+  },
+  {
+    "id": "environment",
+    "status": "OBS",
+    "detail": {
+      "theme": "Default Dark Modern",
+      "renderer": "webgl",
+      "node": "v22.23.5"
+    }
+  }
+]
