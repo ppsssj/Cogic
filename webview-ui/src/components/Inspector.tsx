@@ -1946,6 +1946,13 @@ type ExportOverlayProps = {
 export function Inspector(props: Props & ExportOverlayProps) {
   const { exportMode = false, exportContent, onExitExport, ...core } = props;
   const placement = core.effectivePlacement;
+  const exportAsideRef = useRef<HTMLElement | null>(null);
+  // P24-C: keyboard users land inside the Export panel when it opens (the checked output option), and Escape closes it.
+  useEffect(() => {
+    if (!exportMode) return;
+    const target = exportAsideRef.current?.querySelector<HTMLElement>("input[type=radio]:checked") ?? exportAsideRef.current?.querySelector<HTMLElement>("button, input");
+    target?.focus();
+  }, [exportMode]);
   const style = placement === "bottom"
     ? { flexBasis: core.height ?? 280, height: core.height ?? 280, minHeight: 180, maxHeight: 520, width: "100%", maxWidth: "none" }
     : core.width ? { width: core.width } : undefined;
@@ -1956,7 +1963,7 @@ export function Inspector(props: Props & ExportOverlayProps) {
         <InspectorCore {...core} />
       </div>
       {exportMode ? (
-        <aside className={["inspector", `inspector--${placement}`].join(" ")} style={style} aria-label="Export">
+        <aside ref={exportAsideRef} className={["inspector", `inspector--${placement}`].join(" ")} style={style} aria-label="Export" onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); onExitExport?.(); } }}>
           <div className="inspectorHeader">
             <div><h1>Export</h1><p>CURRENT GRAPH</p></div>
             <div className="inspectorHeaderActions">

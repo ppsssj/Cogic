@@ -61,7 +61,7 @@ try {
     const bad = out.filter((x) => !x.disabled && x.ratio < (x.large ? 3 : 4.5)), badDisabled = out.filter((x) => x.disabled && x.ratio < 3);
     return { samples: out.length, min: Math.min(...out.filter((x) => !x.disabled).map((x) => x.ratio)), bad: bad.slice(0, 6), disabledLow: badDisabled.slice(0, 4).map((x) => x.text + " " + x.ratio) };
   });
-  const geometry = () => frame.evaluate(() => { const p = document.querySelector(".exportPanel"), r = p?.getBoundingClientRect(); const doc = document.documentElement; const overflowX = p ? p.scrollWidth - p.clientWidth : null; return { present: !!p, x: Math.round(r?.x ?? 0), y: Math.round(r?.y ?? 0), w: Math.round(r?.width ?? 0), h: Math.round(r?.height ?? 0), vw: innerWidth, vh: innerHeight, docOverflowX: doc.scrollWidth - doc.clientWidth, panelOverflowX: overflowX, inside: r ? r.x >= -1 && r.y >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 : false }; });
+  const geometry = () => frame.evaluate(() => { const p = document.querySelector("aside[aria-label='Export']"), r = p?.getBoundingClientRect(); const save = [...document.querySelectorAll(".exportPanel button")].find((b) => b.innerText.trim().startsWith("Save")); save?.scrollIntoView({ block: "nearest" }); const sr = save?.getBoundingClientRect(); const doc = document.documentElement; const overflowX = p ? p.scrollWidth - p.clientWidth : null; return { saveInView: sr ? sr.top >= 0 && sr.bottom <= innerHeight + 1 && sr.left >= 0 && sr.right <= innerWidth + 1 : false, present: !!p, x: Math.round(r?.x ?? 0), y: Math.round(r?.y ?? 0), w: Math.round(r?.width ?? 0), h: Math.round(r?.height ?? 0), vw: innerWidth, vh: innerHeight, docOverflowX: doc.scrollWidth - doc.clientWidth, panelOverflowX: overflowX, inside: r ? r.x >= -1 && r.y >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 : false }; });
   const setPlacement = async (label) => {
     await closeExportInspector(frame, 300).catch(() => {});
     if (!(await frame.locator("aside.inspector").count())) await frame.locator("button[title*='Inspector'], button[aria-label*='Inspector']").first().click().catch(() => {});
@@ -74,7 +74,7 @@ try {
     await setPlacement(placement); await openExportInspector(frame, 900);
     const g = await geometry(); const c = await contrast();
     await page.screenshot({ path: path.join(SHOTS, `export-${THEME.replace(/\W+/g, "-")}-${placement}.png`) }).catch(() => {});
-    record(`ux-fits-${placement}`, g.present && g.inside && g.docOverflowX <= 1 && (g.panelOverflowX ?? 0) <= 1 ? "PASS" : "FAIL", g);
+    record(`ux-fits-${placement}`, g.present && g.inside && g.saveInView && g.docOverflowX <= 1 && (g.panelOverflowX ?? 0) <= 1 ? "PASS" : "FAIL", g);
     record(`ux-contrast-${placement}`, !c.error && c.bad.length === 0 ? "PASS" : "FAIL", c);
     await closeExportInspector(frame, 500);
   });
@@ -82,10 +82,10 @@ try {
   // outputs show only what applies
   await guard("ux-options-per-output", async () => {
     await openExportInspector(frame, 600);
-    const state = () => frame.evaluate(() => ({ formats: [...document.querySelectorAll(".exportPanel input[name='export-format']")].map((i) => i.parentElement.innerText.trim()), provenanceDisabled: document.querySelector(".exportPanel .exportOption input")?.disabled ?? null, note: document.querySelector(".exportPanel .exportNote")?.innerText?.slice(0, 120) ?? null }));
+    const state = () => frame.evaluate(() => ({ formats: [...document.querySelectorAll(".exportPanel input[name='export-format']")].map((i) => i.parentElement.innerText.trim()), provenanceDisabled: document.querySelector(".exportPanel .exportOption input")?.matches(":disabled") ?? null, note: document.querySelector(".exportPanel .exportNote")?.innerText?.slice(0, 120) ?? null }));
     const rows = {};
     for (const [name, fmt] of [["Graph Snapshot", "SVG"], ["Graph Snapshot", "JPG"], ["Analysis Report", null], ["Graph Data", null]]) { await frame.getByRole("radio", { name: new RegExp("^" + name) }).check(); if (fmt) await frame.getByRole("radio", { name: fmt, exact: true }).check(); await sleep(250); rows[`${name}${fmt ? "/" + fmt : ""}`] = await state(); }
-    record("ux-options-per-output", rows["Graph Snapshot"]?.provenanceDisabled === undefined && rows["Graph Snapshot/JPG"].provenanceDisabled === true && rows["Graph Snapshot/SVG"].provenanceDisabled === false && rows["Graph Snapshot/SVG"].formats.length === 2 ? "PASS" : "FAIL", rows);
+    record("ux-options-per-output", rows["Graph Snapshot/JPG"].provenanceDisabled === true && rows["Graph Snapshot/SVG"].provenanceDisabled === false && rows["Graph Snapshot/SVG"].formats.length === 2 ? "PASS" : "FAIL", rows);
     await closeExportInspector(frame, 500);
   });
 
@@ -124,7 +124,7 @@ try {
     await setSize(w, 900); await openExportInspector(frame, 900); const g = await geometry(); const c = await contrast();
     await page.screenshot({ path: path.join(SHOTS, `export-${THEME.replace(/\W+/g, "-")}-w${w}.png`) }).catch(() => {});
     const saveVisible = await frame.getByRole("button", { name: "Save…", exact: true }).isVisible().catch(() => false);
-    record(`ux-narrow-${w}`, g.present && g.inside && g.docOverflowX <= 1 && saveVisible ? "PASS" : "FAIL", { ...g, saveVisible, contrastMin: c.min });
+    record(`ux-narrow-${w}`, g.present && g.inside && g.saveInView && g.docOverflowX <= 1 && saveVisible ? "PASS" : "FAIL", { ...g, saveVisible, contrastMin: c.min });
     await closeExportInspector(frame, 400); await setSize(1900, 1040);
   });
   record("environment", "OBS", { theme: THEME, renderer: RENDERER, node: process.version });

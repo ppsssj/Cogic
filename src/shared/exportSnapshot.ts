@@ -124,7 +124,7 @@ export function buildExportSnapshot(input: ExportInput): ExportSnapshot {
       const fileFacts: FileFacts | undefined = f ? { repoRelative: f.repoRelative, repoIndex: f.repoIndex, tracked: f.tracked, dirty: f.dirty, unsavedBuffer: f.unsavedBuffer, modifiedAfterAnalysis: f.modifiedAfterAnalysis, cleanedAt: f.cleanedAt, trackedUnknown: f.trackedUnknown } : undefined;
       const s = sourceStateFor(repoFacts, fileFacts, input.identity.analysisAt);
       counts[s.state]++;
-      files.push({ file: ids.path(n.file), state: s.state, reason: s.reason, ...(repo?.commit ? { commit: repo.commit } : {}), ...(repo ? { repo: `repo${repo.index + 1}` } : {}), ...(f?.repoRelative ? { repoPath: f.repoRelative } : {}) });
+      files.push({ file: ids.path(n.file), state: s.state, reason: s.reason, ...(repo?.commit ? { commit: repo.commit } : {}), ...(repo ? { repo: `repo${repo.index + 1}` } : {}), ...(f?.repoRelative ? { repoPath: ids.text(f.repoRelative) } : {}) });
     }
     for (const r of pv?.repos ?? []) repos.push({ id: `repo${r.index + 1}`, ...(r.commit ? { commit: r.commit } : {}), ...(r.remote?.webBase ? { remote: r.remote.webBase, webBase: r.remote.webBase } : r.remote ? { remote: r.remote.host } : {}),
       remoteStatus: !r.hasRemote ? "no remote" : r.containedInUpstream === true ? "commit in last-fetched remote-tracking branch" : r.containedInUpstream === false ? "ahead of remote-tracking branch (local-only)" : "unknown" });

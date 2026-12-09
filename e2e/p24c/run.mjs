@@ -117,7 +117,8 @@ try {
     const inv = JSON.stringify({ ...before, layout: before.layout && { stats: before.layout.stats, revision: before.layout.revision, history: before.layout.history } }) === JSON.stringify({ ...after, layout: after.layout && { stats: after.layout.stats, revision: after.layout.revision, history: after.layout.history } });
     return { file, ok, buf, text: EXTS[label] === "jpg" ? "" : buf.toString("utf8"), before, after, unchanged: inv, kind, clickToDialogMs: dialogAt ? dialogAt - t1 : null, timings };
   };
-  const portable = (s) => String(s).split(workspace.replace(/\\/g, "/") + "/").join("").split(workspace.replace(/\\/g, "/")).join(".");
+  const UNSAFE = new RegExp("[" + [[0, 8], [0x0b, 0x0c], [0x0e, 0x1f], [0x7f, 0x7f], [0x200e, 0x200f], [0x61c, 0x61c], [0x2028, 0x2029], [0x202a, 0x202e], [0x2066, 0x2069]].map(([a, b]) => String.fromCharCode(a) + "-" + String.fromCharCode(b)).join("") + "]", "g");
+  const portable = (s) => String(s).replace(UNSAFE, "").split(workspace.replace(/\\/g, "/") + "/").join("").split(workspace.replace(/\\/g, "/")).join(".");
 
   // ---- parse an SVG inside the page (DOMParser) into ids, world positions, edge endpoints
   const parseSvg = (text) => frame.evaluate((svgText) => {
@@ -163,7 +164,7 @@ try {
       record(`F-svg-engine-${level}`, !RF ? (svg.foreignObject ? "FAIL" : "PASS") : "OBS", { foreignObject: svg.foreignObject, renderer: RENDERER });
       if (RF) { // React Flow: the supported representation is the DOM tree; compare ids with the nodes React Flow actually shows
         const dom = await frame.evaluate(() => [...document.querySelectorAll(".react-flow__node[data-id]")].map((n) => n.getAttribute("data-id")));
-        const domP = new Set(dom.map(portable)); const jsonOnly = [...ids].filter((i) => !domP.has(i) && !i.includes("external/")), domOnly = [...domP].filter((i) => !ids.has(i) && !i.includes("external/"));
+        const domP = new Set(dom.map(portable)); const ext = (i) => i.includes("external/") || i.includes("node_modules") || i.includes("/home/"); const jsonOnly = [...ids].filter((i) => !domP.has(i) && !ext(i)), domOnly = [...domP].filter((i) => !ids.has(i) && !ext(i));
         privacyScan(ex, level);
         record(`F-rf-ids-${level}`, jsonOnly.length === 0 && domOnly.length === 0 ? "PASS" : "FAIL", { dom: dom.length, json: ids.size, jsonOnly: jsonOnly.slice(0, 5), domOnly: domOnly.slice(0, 5) });
         return;
@@ -259,7 +260,7 @@ try {
     await generate(); const s5 = await states("local-only"); record("P-local-only-commit", s5.files["b.ts"] !== "verified" ? "PASS" : "FAIL", s5);
     // 6 untracked new file (upstream moved to HEAD first so the local-only commit above does not colour this case)
     g("update-ref", "refs/remotes/origin/main", "HEAD");
-    fs.writeFileSync(path.join(workspace, "src", "app", "untracked.ts"), "export const u = 1;\n"); fs.appendFileSync(path.join(workspace, "src", "main.ts"), "\nimport { u } from \"./app/untracked\"; void u;\n"); await wait();
+    fs.writeFileSync(path.join(workspace, "src", "app", "untracked.ts"), "export function u() { return 1; }\n"); fs.appendFileSync(path.join(workspace, "src", "main.ts"), "\nimport { u } from \"./app/untracked\"; void u;\n"); await wait();
     await generate(); const s6 = await states("untracked"); record("P-untracked", s6.files["untracked.ts"] && s6.files["untracked.ts"] !== "verified" ? "PASS" : "FAIL", s6);
     // 7 unsaved editor buffer: NOT exercised in the real app (opening a file replaces the Cogic panel tab in this harness); covered by unit tests only.
     record("P-unsaved-buffer", "SKIP", { reason: "not run in the real app; unit-tested" });

@@ -2363,6 +2363,8 @@ export default function App() {
     const prev = exportInspectorRestoreRef.current;
     exportInspectorRestoreRef.current = null;
     if (prev !== null) setInspectorOpen(prev);
+    // P24-C: focus returns to the control that opened the panel.
+    window.setTimeout(() => document.querySelector<HTMLElement>('button[aria-label="Download"]')?.focus(), 0);
   };
 
   const startExport = async () => {
