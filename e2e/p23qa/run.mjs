@@ -215,14 +215,23 @@ try {
     record("R5 selection-stays-visible", inside ? "PASS" : "FAIL", { title: n.title, canvasBefore: c.w, canvasAfter: c2.w, rect: m.rect, canvas: c2 });
   });
   // --- G. export vs screen (QA-007), state preserved
+  // P24-B3: the old format dropdown is now the Export Inspector. The Inspector is opened once per level, before the "before" state is
+  // measured (opening it resizes the canvas, which the F1 world-centre policy handles and which is not part of the export), and
+  // closed after the "after" state. G1/G2/G5/G6 are otherwise unchanged.
+  const openExport = async () => { if (!(await frame.locator(".exportPanel").count())) { await frame.getByRole("button", { name: "Download", exact: true }).click(); await frame.locator(".exportPanel").waitFor({ state: "visible", timeout: 10000 }); await sleep(900); } };
+  const closeExport = async () => { if (await frame.locator(".exportPanel").count()) { await frame.getByRole("button", { name: "Close Export", exact: true }).click(); await sleep(900); } };
+  const EXPORT_CHOICES = { "JSON export": ["Graph Data", null], "SVG snapshot": ["Graph Snapshot", "SVG"], "JPG snapshot": ["Graph Snapshot", "JPG"], "Analysis report": ["Analysis Report", null] };
   const exportAs = async (label, name) => {
-    await frame.getByRole("button", { name: "Download", exact: true }).click(); await sleep(500); await frame.getByText(label, { exact: true }).first().click();
+    await openExport();
+    const [out, fmt] = EXPORT_CHOICES[label];
+    await frame.getByRole("radio", { name: new RegExp("^" + out) }).check(); if (fmt) await frame.getByRole("radio", { name: fmt, exact: true }).check();
+    await frame.getByRole("button", { name: "Save…", exact: true }).click();
     const qi = page.locator(".quick-input-widget input.input").first(); await qi.waitFor({ state: "visible", timeout: 15000 }); await qi.fill(path.join(EXP, name)); await sleep(300); await page.keyboard.press("Enter"); await sleep(4000);
     return path.join(EXP, name);
   };
   for (const level of ["folder", "file", "symbol"]) {
     await guard(`G-${level}`, async () => {
-      await view(level); await sleep(1800); await btn("Fit Graph").click(); await sleep(1500);
+      await view(level); await sleep(1800); await btn("Fit Graph").click(); await sleep(1500); await openExport();
       const before = RF ? { viewport: await frame.evaluate(() => document.querySelector(".react-flow__viewport")?.style.transform ?? "") } : await geo(); const visible = RF ? await frame.evaluate(() => [...document.querySelectorAll(".react-flow__node")].map((n) => (n.innerText || "").split("\n").map((x) => x.trim()).filter((x) => x.length > 2).slice(0, 2)).flat()) : before.nodes.map((n) => n.title).filter(Boolean);
       const jf = await exportAs("JSON export", `${level}.json`); const sf = await exportAs("SVG snapshot", `${level}.svg`);
       const after = RF ? { viewport: await frame.evaluate(() => document.querySelector(".react-flow__viewport")?.style.transform ?? "") } : await geo(); const svg = fs.existsSync(sf) ? fs.readFileSync(sf, "utf8") : ""; const text = svg.replace(/<[^>]+>/g, " ");
@@ -244,6 +253,7 @@ try {
         const after2 = await geo(); const v1 = before.viewport, v2 = after2.viewport;
         record(`G6 camera-preserved-after-jpg-${level}`, Math.abs(v1.x - v2.x) < 0.01 && Math.abs(v1.y - v2.y) < 0.01 && Math.abs(v1.zoom - v2.zoom) < 1e-6 && after2.nodes.length === before.nodes.length ? "PASS" : "FAIL", { before: v1, after: v2, nodesBefore: before.nodes.length, nodesAfter: after2.nodes.length });
       }
+      await closeExport();
       const jj = fs.existsSync(jf) ? JSON.parse(fs.readFileSync(jf, "utf8")) : null; record(`G3 json-${level}`, jj?.graph ? "OBS" : "FAIL", { keys: jj ? Object.keys(jj) : null, nodes: jj?.graph?.nodes?.length, ui: jj?.ui });
     });
   }
