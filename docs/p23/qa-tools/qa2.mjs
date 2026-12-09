@@ -1,0 +1,12 @@
+import { ctxInit, generate, sleep } from "./dbg-common.mjs";
+import { command } from "./cap.mjs";
+const { c, p, f, btn } = await ctxInit(1250, 330);
+const errs = []; p.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 160)); });
+const S = "C:/Users/SCH/AppData/Local/Temp/claude/s/386483576929/scratchpad/shots/qa-";
+await generate(f); await sleep(2500); await btn("Fit Graph", 500); await sleep(1500); await btn("Fit Graph", 500); await sleep(1500);
+await p.keyboard.press("Control+k"); await p.keyboard.press("Control+t"); await sleep(1000); await p.keyboard.type("Light Modern", { delay: 30 }); await sleep(600); await p.keyboard.press("Enter"); await sleep(2500);
+await p.screenshot({ path: S + "light.png" });
+await btn("Architecture Health", 800); await sleep(2500); await p.screenshot({ path: S + "light-arch.png" });
+await btn("Download", 700); await sleep(900); await p.screenshot({ path: S + "light-export.png" });
+await p.keyboard.press("Escape");
+console.log("errors", JSON.stringify(errs)); process.exit(0);
