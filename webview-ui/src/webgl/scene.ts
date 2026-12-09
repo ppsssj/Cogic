@@ -723,7 +723,8 @@ export class GraphScene {
         this.buildNodeDisplay(v, d);
         d.key = v.key;
         d.texKey = undefined; // repaint on next frame if visible
-      }      // P23-C.2: the key has no height, so a height-only change (or a replaced transition that ends without animating) must repaint the body here.
+      }
+      // P23-C.2: the key has no height, and a transition replaced by a non-animated update leaves the body at its mid-transition size: repaint it to the vnode size.
       else if (v.kind !== "code" && d.body && groupBodyStale(d.bodySize, v)) this.drawGroupBody(v, d);
       this.checkPulse(v);
     }
@@ -1783,6 +1784,21 @@ export class GraphScene {
       if (r) edges.push({ id: e.id, cmds: r.geometry.cmds, ends: [e.source, e.target] });
     }
     return measureGeometry(edges, obstacles);
+  }
+
+  /** P23-C.2: what the Pixi objects actually show (world space): each group's painted body bounds and each card's container position, next to the vnode's computed box. */
+  debugBodies() {
+    return this.drawOrder.map((v) => {
+      const d = this.displays.get(v.id);
+      const b = d?.body && v.kind !== "code" ? d.body.getLocalBounds() : null;
+      return {
+        id: v.id, kind: v.kind, parent: v.flow.parentNode ?? null,
+        vnode: { x: v.x, y: v.y, w: v.w, h: v.h },
+        container: d ? { x: d.container.position.x, y: d.container.position.y } : null,
+        bodySize: d?.bodySize ?? null,
+        painted: b && d ? { x: d.container.position.x + b.x, y: d.container.position.y + b.y, w: b.width, h: b.height } : null,
+      };
+    });
   }
 
   debugGeometry() {
