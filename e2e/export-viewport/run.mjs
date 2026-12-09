@@ -404,7 +404,7 @@ try {
       dashes: [...new Set([...document.querySelectorAll(".react-flow__edges .react-flow__edge-path")].map((e) => getComputedStyle(e).strokeDasharray))].sort(),
       selected: [...document.querySelectorAll(".react-flow__node")].filter((n) => n.querySelector(".cgNode--selected, .cgChildNode--selected") || n.classList.contains("selected")).map((n) => n.dataset.id).sort(),
       pressedBadge: [...document.querySelectorAll('.cgAggregateBadge[aria-pressed="true"]')].map((b) => b.dataset.count),
-      panel: document.querySelector(".panel--aggregate .kvRow .kvVal")?.textContent ?? null,
+      panel: document.querySelector(".panel--aggregate")?.textContent ?? null,
       canvasStyles: [...document.querySelectorAll(".react-flow, .react-flow__renderer, .react-flow__pane, .react-flow__edges, .react-flow__edgelabel-renderer, .react-flow__nodes")].map((e) => e.getAttribute("style") ?? ""),
     };
   });
@@ -569,7 +569,7 @@ try {
   await firstBadge.click({ delay: 50 });
   await sleep(700);
   const a1 = await exportAndCompare("aggregate-selected-jpg", "JPG snapshot");
-  check("aggregate: still selected with its panel after export", a1.diffs.length === 0 && (await view()).panel !== null && badgeTitle.includes((await view()).panel.split(" ")[1]), [(await view()).panel, badgeTitle, await frame.evaluate(() => ({ inspectors: document.querySelectorAll(".inspector").length, aggregatePanels: document.querySelectorAll(".panel--aggregate").length, panelClasses: [...document.querySelectorAll(".inspector .panel")].map((e) => e.className.toString().slice(0, 50)), pressed: document.querySelectorAll('.cgAggregateBadge[aria-pressed="true"]').length, exportPanel: document.querySelectorAll(".exportPanel").length }))]);
+  check("aggregate: still selected with its panel after export", a1.diffs.length === 0 && (await view()).panel !== null && (await view()).panel.includes(badgeTitle.trim().split(" ")[0]) && (await view()).pressedBadge.length === 1, [(await view()).panel, badgeTitle, await frame.evaluate(() => ({ inspectors: document.querySelectorAll(".inspector").length, aggregatePanels: document.querySelectorAll(".panel--aggregate").length, panelClasses: [...document.querySelectorAll(".inspector .panel")].map((e) => e.className.toString().slice(0, 50)), pressed: document.querySelectorAll('.cgAggregateBadge[aria-pressed="true"]').length, exportPanel: document.querySelectorAll(".exportPanel").length }))]);
   await frame.locator(".panel--aggregate .panelHeader .smallBtn").click();
   await sleep(300);
 
