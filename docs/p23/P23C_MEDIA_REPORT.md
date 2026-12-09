@@ -1,6 +1,6 @@
 # P23-C media report
 
-Recorded from the current build (HEAD at recording time: 3b7cf4d plus the uncommitted `bodies()` gating) in a maximised
+Recorded from the current build (HEAD at recording time: 3b7cf4d) in a maximised
 VS Code Extension Development Host (1920x1032, DPR 1), real input through Playwright CDP, real screen capture (ffmpeg
 gdigrab, 30 fps master, OS cursor hidden, pointer and click rings drawn from the commanded track). No synthetic UI,
 injected state or altered analysis results. Capture tools: `docs/p23/capture-tools/`.
