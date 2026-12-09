@@ -37,6 +37,7 @@ import { parseSemanticZoomEnabled, SEMANTIC_ZOOM_SETTING } from "../shared/seman
 import { EDGE_FOCUS_SETTING, parseEdgeFocusEnabled } from "../shared/edgeFocus";
 import { parseCanvasRenderer } from "../shared/canvasRenderer";
 import { EDGE_ROUTING_SETTING, parseEdgeRoutingMode } from "../shared/routeRefiner";
+import { GitTracker, collectExportProvenance } from "./exportProvenanceHost";
 
 type AnalysisCacheEntry = {
   result: DepthAnalysisResult;
@@ -212,6 +213,7 @@ export class CodeGraphPanel {
   private lastSelection: vscode.Selection | undefined;
   private analysisTimer: NodeJS.Timeout | undefined;
   private readonly selectionOrder = new SelectionOrder();
+  private readonly gitTracker = new GitTracker();
   private pendingSelectionId: string | undefined;
   private pendingSelectionFile: string | undefined;
   private showingSelectionFile: string | undefined;

@@ -237,6 +237,10 @@ try {
         const roots = before.nodes.filter((n) => !n.parent), bw = Math.max(...roots.map((n) => n.rect.x + n.rect.w)) - Math.min(...roots.map((n) => n.rect.x)), bh = Math.max(...roots.map((n) => n.rect.y + n.rect.h)) - Math.min(...roots.map((n) => n.rect.y));
         const aspectJpg = w / h, aspectScene = bw / bh;
         record(`G5 jpg-matches-scene-${level}`, w > 0 && Math.abs(aspectJpg / aspectScene - 1) < 0.08 ? "PASS" : "FAIL", { jpg: [w, h], aspectJpg: +aspectJpg.toFixed(3), aspectScene: +aspectScene.toFixed(3) });
+        // P24-B1: G5 above is unchanged. It compares the JPG (which has EXPORT_PADDING world px on every side) with the tight bounds,
+        // so a narrow, tall graph differs by more than 8% from padding alone. G5b adds the padding to the scene side and is stricter (2%).
+        { const z = before.viewport.zoom, PAD = 96, aspectPadded = (bw / z + 2 * PAD) / (bh / z + 2 * PAD);
+          record(`G5b jpg-matches-scene-with-padding-${level}`, w > 0 && Math.abs(aspectJpg / aspectPadded - 1) < 0.02 ? "PASS" : "FAIL", { jpg: [w, h], aspectJpg: +aspectJpg.toFixed(3), aspectScenePadded: +aspectPadded.toFixed(3) }); }
         const after2 = await geo(); const v1 = before.viewport, v2 = after2.viewport;
         record(`G6 camera-preserved-after-jpg-${level}`, Math.abs(v1.x - v2.x) < 0.01 && Math.abs(v1.y - v2.y) < 0.01 && Math.abs(v1.zoom - v2.zoom) < 1e-6 && after2.nodes.length === before.nodes.length ? "PASS" : "FAIL", { before: v1, after: v2, nodesBefore: before.nodes.length, nodesAfter: after2.nodes.length });
       }
