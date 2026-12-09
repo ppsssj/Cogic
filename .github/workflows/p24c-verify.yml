@@ -81,7 +81,7 @@ jobs:
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
           MATRIX_ENV: ${{ matrix.env }}
         run: |
-          set -a; while IFS= read -r line; do [ -n "$line" ] && eval "export $line"; done <<< "$MATRIX_ENV"; set +a
+          while IFS= read -r line; do if [ -n "$line" ]; then export "${line//@TMP@/$RUNNER_TEMP}"; fi; done <<< "$MATRIX_ENV"
           export OUTDIR="$RUNNER_TEMP/out"
           xvfb-run -a bash -c '${{ matrix.cmd }}'
       - name: Browser checks on the produced reports
@@ -203,7 +203,7 @@ jobs:
           MATRIX_ENV: ${{ matrix.env }}
         run: |
           while IFS= read -r line; do [ -n "$line" ] && echo "$line" >> "$GITHUB_ENV"; done <<< "$MATRIX_ENV"
-          set -a; while IFS= read -r line; do [ -n "$line" ] && eval "export $line"; done <<< "$MATRIX_ENV"; set +a
+          while IFS= read -r line; do if [ -n "$line" ]; then export "${line//@TMP@/$RUNNER_TEMP}"; fi; done <<< "$MATRIX_ENV"
           export OUTDIR="$RUNNER_TEMP/out"
           xvfb-run -a bash -c '${{ matrix.cmd }}'
       - name: Browser checks on the produced reports
@@ -260,7 +260,7 @@ jobs:
             env: |
               RENDERER=webgl
               P24C=perf
-              WS=$RUNNER_TEMP/project
+              WS=@TMP@/project
               FILE=src/helper/cookie/index.ts
               REPEAT=3
               DEPTH=2
@@ -312,7 +312,7 @@ jobs:
           MATRIX_ENV: ${{ matrix.env }}
         run: |
           while IFS= read -r line; do [ -n "$line" ] && echo "$line" >> "$GITHUB_ENV"; done <<< "$MATRIX_ENV"
-          set -a; while IFS= read -r line; do [ -n "$line" ] && eval "export $line"; done <<< "$MATRIX_ENV"; set +a
+          while IFS= read -r line; do if [ -n "$line" ]; then export "${line//@TMP@/$RUNNER_TEMP}"; fi; done <<< "$MATRIX_ENV"
           export OUTDIR="$RUNNER_TEMP/out"
           xvfb-run -a bash -c '${{ matrix.cmd }}'
       - name: Browser checks on the produced reports
@@ -324,6 +324,115 @@ jobs:
         if: always()
         with:
           name: p24c-perf-${{ matrix.name }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/out/result.json
+            ${{ runner.temp }}/out/perf.json
+            ${{ runner.temp }}/out/reports.json
+            ${{ runner.temp }}/out/exports/
+            ${{ runner.temp }}/out/shots/
+          retention-days: 14
+
+  ux:
+    if: ${{ inputs.suite == 'all' || inputs.suite == 'ux' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "dark"
+            env: |
+              THEME=Default Dark Modern
+              RENDERER=webgl
+              STRICT=0
+            cmd: "node e2e/p24c/ux.mjs \"$OUTDIR\""
+          - name: "light"
+            env: |
+              THEME=Default Light Modern
+              RENDERER=webgl
+              STRICT=0
+            cmd: "node e2e/p24c/ux.mjs \"$OUTDIR\""
+          - name: "hc"
+            env: |
+              THEME=Default High Contrast
+              RENDERER=webgl
+              STRICT=0
+            cmd: "node e2e/p24c/ux.mjs \"$OUTDIR\""
+          - name: "hclight"
+            env: |
+              THEME=Default High Contrast Light
+              RENDERER=webgl
+              STRICT=0
+            cmd: "node e2e/p24c/ux.mjs \"$OUTDIR\""
+          - name: "dark-rf"
+            env: |
+              THEME=Default Dark Modern
+              RENDERER=reactflow
+              STRICT=0
+            cmd: "node e2e/p24c/ux.mjs \"$OUTDIR\""
+          - name: "light-rf"
+            env: |
+              THEME=Default Light Modern
+              RENDERER=reactflow
+              STRICT=0
+            cmd: "node e2e/p24c/ux.mjs \"$OUTDIR\""
+    name: ux ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check revision
+        env:
+          EXPECTED: ${{ inputs.commit || github.sha }}
+        run: test "$EXPECTED" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb git
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+      - name: Build
+        run: npm run build:all
+      - name: Locate VS Code and Playwright
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+          const executable = await downloadAndUnzipVSCode('stable');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '\n');
+          NODE
+          echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
+      - name: Prepare the project under test
+        if: matrix.clone
+        run: git clone --depth 1 ${{ matrix.clone }} "$RUNNER_TEMP/project"
+      - name: Run
+        env:
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+          MATRIX_ENV: ${{ matrix.env }}
+        run: |
+          while IFS= read -r line; do [ -n "$line" ] && echo "$line" >> "$GITHUB_ENV"; done <<< "$MATRIX_ENV"
+          while IFS= read -r line; do if [ -n "$line" ]; then export "${line//@TMP@/$RUNNER_TEMP}"; fi; done <<< "$MATRIX_ENV"
+          export OUTDIR="$RUNNER_TEMP/out"
+          xvfb-run -a bash -c '${{ matrix.cmd }}'
+      - name: Browser checks on the produced reports
+        if: always() && matrix.reports
+        run: |
+          npx playwright-core install chromium firefox || npx playwright-core install chromium
+          node e2e/p24c/reports.mjs "$RUNNER_TEMP/out/exports" "$RUNNER_TEMP/out/reports.json" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p24c-ux-${{ matrix.name }}-${{ github.sha }}
           path: |
             ${{ runner.temp }}/out/result.json
             ${{ runner.temp }}/out/perf.json
