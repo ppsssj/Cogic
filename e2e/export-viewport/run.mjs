@@ -569,7 +569,7 @@ try {
   await firstBadge.click({ delay: 50 });
   await sleep(700);
   const a1 = await exportAndCompare("aggregate-selected-jpg", "JPG snapshot");
-  check("aggregate: still selected with its panel after export", a1.diffs.length === 0 && (await view()).panel !== null && badgeTitle.includes((await view()).panel.split(" ")[1]), [(await view()).panel, badgeTitle]);
+  check("aggregate: still selected with its panel after export", a1.diffs.length === 0 && (await view()).panel !== null && badgeTitle.includes((await view()).panel.split(" ")[1]), [(await view()).panel, badgeTitle, await frame.evaluate(() => ({ inspectors: document.querySelectorAll(".inspector").length, aggregatePanels: document.querySelectorAll(".panel--aggregate").length, panelClasses: [...document.querySelectorAll(".inspector .panel")].map((e) => e.className.toString().slice(0, 50)), pressed: document.querySelectorAll('.cgAggregateBadge[aria-pressed="true"]').length, exportPanel: document.querySelectorAll(".exportPanel").length }))]);
   await frame.locator(".panel--aggregate .panelHeader .smallBtn").click();
   await sleep(300);
 

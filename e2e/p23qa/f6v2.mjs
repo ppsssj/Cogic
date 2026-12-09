@@ -71,7 +71,7 @@ try {
   }
   // P24-C2: Runtime-Follow active while the Inspector is closed, reopened and the window is resized.
   if (cards) {
-    const snap = async (f) => f.evaluate(() => { const c = document.querySelector("canvas, .react-flow"); const r = c?.getBoundingClientRect(); const ins = document.querySelector(".inspector"); return { canvas: r ? { w: Math.round(r.width), h: Math.round(r.height) } : null, inspector: !!ins, inspectorW: ins ? Math.round(ins.getBoundingClientRect().width) : 0, scrollW: document.documentElement.scrollWidth, vw: innerWidth, followPressed: [...document.querySelectorAll("button[aria-pressed]")].find((b) => /Follow Execution/.test(b.textContent ?? ""))?.getAttribute("aria-pressed") ?? null, errorBanner: !!document.querySelector(".errorBanner, [role=alert]") }; });
+    const snap = async (f) => f.evaluate(() => { const c = document.querySelector("canvas, .react-flow"); const r = c?.getBoundingClientRect(); const ins = document.querySelector(".inspector"); return { canvas: r ? { w: Math.round(r.width), h: Math.round(r.height) } : null, inspector: !!ins, inspectorW: ins ? Math.round(Math.min(ins.getBoundingClientRect().width, ins.getBoundingClientRect().height)) : 0, scrollW: document.documentElement.scrollWidth, vw: innerWidth, followPressed: [...document.querySelectorAll("button[aria-pressed]")].find((b) => /Follow Execution/.test(b.textContent ?? ""))?.getAttribute("aria-pressed") ?? null, errorBanner: !!document.querySelector(".errorBanner, [role=alert]") }; });
     try {
       await setSize(1900, 1040); await sleep(1500); frame = (await findFrame()) ?? frame;
       const fb = frame.getByRole("button", { name: /Follow Execution/ }); if (await fb.getAttribute("aria-pressed") !== "true") await fb.click(); await sleep(600);
