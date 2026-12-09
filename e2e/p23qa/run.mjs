@@ -226,7 +226,7 @@ try {
     const [out, fmt] = EXPORT_CHOICES[label];
     await frame.getByRole("radio", { name: new RegExp("^" + out) }).check(); if (fmt) await frame.getByRole("radio", { name: fmt, exact: true }).check();
     await frame.getByRole("button", { name: "Save…", exact: true }).click();
-    const qi = page.locator(".quick-input-widget input.input").first(); await qi.waitFor({ state: "visible", timeout: 15000 }); await qi.fill(path.join(EXP, name)); await sleep(300); await page.keyboard.press("Enter"); await sleep(4000);
+    const qi = page.locator(".quick-input-widget input.input").first(); await qi.waitFor({ state: "visible", timeout: 15000 }).catch(async (e) => { throw new Error(String(e).slice(0, 80) + " | panel: " + JSON.stringify(await frame.locator(".exportError, .exportStatus").allInnerTexts().catch(() => null))); }); await qi.fill(path.join(EXP, name)); await sleep(300); await page.keyboard.press("Enter"); await sleep(4000);
     return path.join(EXP, name);
   };
   for (const level of ["folder", "file", "symbol"]) {
