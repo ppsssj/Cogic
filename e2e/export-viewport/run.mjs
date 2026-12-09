@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { exportWith, openExportInspector } from "../lib/exportInspector.mjs";
+import { closeExportInspector, exportWith, openExportInspector } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
@@ -489,6 +489,8 @@ try {
     const t0 = Date.now();
     await exportTo(item, file);
     const after = await invariant();
+    // P24-C2: leaving the Export Inspector must restore the analysis Inspector; the checks after this read it (selection, aggregate panel)
+    await closeExportInspector(frame);
     const diffs = compare(before, after);
     const record = { name, file: path.basename(file), ms: Date.now() - t0, before: before.viewport, after: after.viewport, transform: [before.domTransform, after.domTransform], diffs };
     if (item.startsWith("SVG")) record.svg = svgStats(file);
@@ -553,7 +555,8 @@ try {
   const fBefore = await snap();
   check("focus: active with dimmed context before export", fBefore.state === "active" && fBefore.focusClasses > 0, fBefore.state);
   const f1 = await exportAndCompare("focus-svg", "SVG snapshot");
-  check("focus SVG: no Focus dimming in the file", f1.svg.focus === false && f1.svg.dashed > 0, f1.svg);
+  // P24-A/B contract: the output records the Focus presentation that is on screen (it is view state, not an analysis); the older contract stripped it
+  check("focus SVG: carries the Focus presentation that is on screen", f1.svg.focus === true && f1.svg.dashed > 0, f1.svg);
   const p3 = await storeMatchesDom();
   check("focus: store and DOM agree after export", p3.ok, p3);
   await focusButton().click({ delay: 40 });
