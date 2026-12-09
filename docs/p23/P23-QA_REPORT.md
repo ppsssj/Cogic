@@ -228,8 +228,8 @@ Scope change (product decision): **Export (F2) is out of this task.** QA-007 and
 
 | ID | Status | Root cause → fix | Evidence | Residual risk |
 |---|---|---|---|---|
-| QA-001/002/012 | Fixed (F1, 5b18e50) | Fit zoom flipped the Auto level and replaced the layout; anchor compensation skipped on graph changes, so nothing reframed. `frameGraph` records the framing and re-fits (≤2) when the level changes, unless the user moved the camera. | B2b PASS locally (WebGL): 11→4-node graph inside canvas; A1–A3 PASS | Auto-level hysteresis oscillation bounded by the 2-pass limit; CI confirmation of B2b on the 11-node fixture pending |
-| QA-003/005 | Fixed (F1, 7ae3893) | The resize effect was attached only at first mount, when the canvas element did not exist yet, so it never ran. Now keyed on graph presence; world centre at canvas centre is preserved, zoom/layout untouched, Layout Profile untouched (only Re-layout changes it). | R1, R2, R3 (left/bottom/right), R4, R5, R6 (Fit then Inspector), R7 (profile revision stable) PASS locally | RF renderer and Runtime-Follow + resize composite not yet run in CI |
+| QA-001/002/012 | Fixed (F1, 5b18e50) | Fit zoom flipped the Auto level and replaced the layout; anchor compensation skipped on graph changes, so nothing reframed. `frameGraph` records the framing and re-fits (≤2) when the level changes, unless the user moved the camera. | CI (WebGL, strict) at the fix commit: B2b PASS on the 11-node graph (dx 0, dy 0; before: dy 177 px outside). A real second cause: `fitView` measured the displayed in-between boxes during a layout transition; it now frames the target layout. A1–A3 PASS | Auto-level hysteresis oscillation bounded by the 2-pass limit |
+| QA-003/005 | Fixed (F1, 7ae3893) | The resize effect was attached only at first mount, when the canvas element did not exist yet, so it never ran. Now keyed on graph presence; world centre at canvas centre is preserved, zoom/layout untouched, Layout Profile untouched (only Re-layout changes it). | R1–R7 PASS locally and in CI (WebGL strict gating 0); React Flow strict run recorded in the PR comment | Runtime-Follow + Inspector-resize composite not covered; resize-during-transition covered only by R6 |
 | QA-004/009 | Fixed (F3) | Side placements fell back to bottom when the container is narrower than 260+280 px; Inspector width clamps to available space. | tsc + local build; narrow-sidebar visual check still to do | Needs a real narrow-sidebar capture |
 | QA-006 | Fixed (F3) | Diagnostics summary moved to the top row beside the zoom controls so it no longer covers group titles. | CSS change; visual check pending | — |
 | QA-V2 | Not reproduced | Runtime variable clipping not reproduced without a live DAP session; unchanged | — | Re-check in DAP CI |
@@ -240,3 +240,6 @@ Scope change (product decision): **Export (F2) is out of this task.** QA-007 and
 | QA-007/013 | **Deferred to P24, release-blocking** | Export redesign (Export Inspector) | G1/G2/G5/G6 FAIL retained | Blocks release |
 
 Panel lifecycle note for the planned Export Inspector: it should reuse the same container-resize path (world-centre preservation) and must not call Fit or alter the Layout Profile on open/close.
+
+
+Regression evidence (CI, feat/p22-unified-graph-debugger): P23-QA strict WebGL gating failures 0 (export G* deferred); P22 DAP Canvas success; P20-G Remote Validation success; P22-D.2 Runtime Observation fails identically at the base commit 57fa495 (`Timed out waiting for Start and End breakpoint verification`), i.e. not caused by these changes.
