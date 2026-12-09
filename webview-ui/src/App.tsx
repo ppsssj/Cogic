@@ -2287,13 +2287,26 @@ export default function App() {
     : graphDebuggerMode && graphDebuggerAnalysisMode !== "static" && projection ? graphDebuggerAnalysisMode
       : graphDebuggerMode && graphDebuggerAnalysis ? "static" : "explorer";
   // P24-B9: refreshed on every render; an export compares the value at its start with the value at its end.
-  const exportStateKeyRef = useRef("");
-  exportStateKeyRef.current = JSON.stringify([
-    exportMode, semanticViewStatus?.applied ?? null, semanticViewMode, activeChip, searchQuery, rootTarget?.path ?? null, selectedNodeIds,
-    graphRevision, graphDepth, graphDebuggerStartId ?? null, graphDebuggerEndId ?? null, graphDebuggerPathIndex, graphDebuggerAnalysis?.nodeIds.length ?? -1,
-    graphDebuggerAnalysis?.edgeIds.length ?? -1, activeSessionId ?? null, scopedObservation?.snapshots?.length ?? -1, projection?.observed.size ?? -1,
-    projection?.overlay.length ?? -1, architectureView ? [architectureView.report.level, architectureView.report.policy] : null, document.body.className,
-  ]);
+  // P24-C: the key is computed lazily (twice per export) and fingerprints CONTENT, not just sizes, so a re-analysis or a new observation that keeps
+  // the same counts is still detected. Fingerprints are cheap FNV-1a hashes over ids/timestamps.
+  const exportStateKeyRef = useRef<() => string>(() => "");
+  exportStateKeyRef.current = () => {
+    const fp = (items: Iterable<unknown> | null | undefined): string => {
+      if (!items) return "-";
+      let h = 0x811c9dc5, n = 0;
+      for (const item of items) { const s = String(item); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } h ^= 0xff; h = Math.imul(h, 0x01000193); n++; }
+      return `${n}:${(h >>> 0).toString(36)}`;
+    };
+    return JSON.stringify([
+      exportMode, semanticViewStatus?.webgl ? "webgl" : "reactflow", semanticViewStatus?.applied ?? null, semanticViewMode, activeChip, searchQuery, rootTarget?.path ?? null, selectedNodeIds,
+      graphRevision, graphDepth, graphDebuggerStartId ?? null, graphDebuggerEndId ?? null, graphDebuggerPathIndex,
+      graphDebuggerAnalysis ? [fp(graphDebuggerAnalysis.nodeIds), fp(graphDebuggerAnalysis.edgeIds), graphDebuggerAnalysis.reachable, graphDebuggerAnalysis.truncated] : null,
+      activeSessionId ?? null,
+      scopedObservation ? [scopedObservation.status, fp(scopedObservation.snapshots?.map((s) => s.observation?.observedAt ?? s.snapshot?.observedAt))] : null,
+      projection ? [fp(projection.observed), fp(projection.overlay.map((o) => (o as { id?: string }).id ?? JSON.stringify(o))), fp(projection.uncertain), projection.unresolved] : null,
+      architectureView ? [architectureView.report.level, architectureView.report.policy, fp([JSON.stringify(architectureView.report)])] : null, document.body.className,
+    ]);
+  };
   const buildExportContext = (): ExportContext | null => {
     if (!graph || !hasGraphData) return null;
     const observationSnapshots = scopedObservation?.snapshots ?? [];
@@ -2305,7 +2318,7 @@ export default function App() {
       graph,
       baseName: exportBaseName,
       currentRevision: () => graphRevisionRef.current,
-      stateKey: () => exportStateKeyRef.current,
+      stateKey: () => exportStateKeyRef.current(),
       exporter: snapshotExporterRef.current,
       identity: { graphRevision, graphDepth, analysisAt: analysisAtRef.current, ...(activeSessionId && (exportMode === "runtime" || exportMode === "compare") ? { runtimeSessionId: activeSessionId } : {}) },
       view: {

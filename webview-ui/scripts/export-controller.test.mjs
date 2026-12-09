@@ -96,3 +96,24 @@ await test("a view that never settles is not exported", async () => {
   await rejects(h.run("data", "json"), /kept changing/); assert.equal(h.state.saved.length, 0);
 });
 console.log(`${n} passed`);
+
+// ---- P24-C: remaining race scenarios ----
+await test("A -> B -> A during the Git read: picture, display model and analysis all describe A, so the export is consistent and is saved", async () => {
+  const h = harness(); h.state.provenanceHook = () => { h.state.appKey = "k1"; h.state.appKey = "k0"; };
+  await h.run("report", "html"); assert.equal(h.state.saved.length, 1);
+});
+await test("navigation or regeneration AFTER the last check does not cancel and does not mix moments (everything serialised is already fixed by value)", async () => {
+  const h = harness(); let calls = 0; const real = h.ctx.stateKey; h.ctx.stateKey = () => (++calls <= 2 ? real() : "moved");
+  h.ctx.currentRevision = (() => { let k = 0; return () => (++k <= 3 ? "r0" : "r9"); })();
+  await h.run("report", "html"); assert.equal(h.state.saved.length, 1);
+});
+await test("the canvas disappearing (renderer switched) before the end check aborts and saves nothing", async () => {
+  const h = harness(); const orig = h.ctx.exporter; let n = 0;
+  h.ctx.exporter = async (req) => { if (req.format === "presentation" && ++n >= 3) throw new Error("canvas unmounted"); return orig(req); };
+  h.state.provenanceHook = () => { n = 2; };
+  let failed = false; try { await h.run("snapshot", "svg"); } catch { failed = true; } assert.ok(failed); assert.equal(h.state.saved.length, 0);
+});
+await test("a renderer switch changes the app key and aborts", async () => {
+  const h = harness(); h.state.provenanceHook = () => { h.state.appKey = "k0|reactflow"; };
+  await rejects(h.run("report", "html"), /view changed/); assert.equal(h.state.saved.length, 0);
+});

@@ -1331,7 +1331,6 @@ async function verifyCsp(depthChange) {
   };
   const violations = () => exp(() => window.__cogicCspViolations ?? null);
   const exportBoth = async (renderer) => {
-    const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
     const out = {};
     // EXPORT_REPEAT=n: n JPG exports in a row, so growth per export (a leak) is told apart from one-time retention.
     const repeat = Math.max(1, Number(process.env.EXPORT_REPEAT ?? 1));
@@ -1344,14 +1343,14 @@ async function verifyCsp(depthChange) {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
       }, file);
       const memory = process.env.EXPORT_MEMORY === "1" ? await exportMemoryProbe(`${renderer}-${key}`) : null;
-      await exportButton.click();
-      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      await exportWith(frame, format.toUpperCase() + " snapshot"); // P24-C: Export Inspector (was the toolbar dropdown)
       // EXPORT_MEMORY waits for the real completion of a large export (up to 3 min); the memory guard still aborts.
       const waitSteps = memory ? 1800 : 100;
       for (let i = 0; !fs.existsSync(file) && !aborted && i < waitSteps; i++) await sleep(100);
       if (memory) out[`${key}Memory`] = await memory.finish(fs.existsSync(file));
       if (!fs.existsSync(file)) throw new Error(`${format}: no file${aborted ? " (memory guard)" : ""}`);
       await sleep(300);
+      await closeExportInspector(frame, 300);
       const data = fs.readFileSync(file);
       if (format === "jpg") {
         if (data[0] !== 0xff || data[1] !== 0xd8 || data.at(-2) !== 0xff || data.at(-1) !== 0xd9) throw new Error("jpg: not a complete JPEG");
@@ -1843,17 +1842,16 @@ async function verifyProduct(depthChange) {
     }
     return { id, title, aggregateBadge: hasBadge };
   });
-  const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
   for (const format of ["jpg", "svg"]) {
     await check("export " + format, async () => {
       const file = path.join(OUT, "webgl." + format);
       await app.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
       }, file);
-      await exportButton.click();
-      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      await exportWith(frame, format.toUpperCase() + " snapshot"); // P24-C: Export Inspector (was the toolbar dropdown)
       for (let i = 0; !fs.existsSync(file) && i < 80; i++) await sleep(100);
       if (!fs.existsSync(file)) throw new Error("snapshot save did not produce a file");
+      await closeExportInspector(frame, 300);
       const data = fs.readFileSync(file);
       if (format === "svg" ? !data.toString().includes("react-flow__edge-path") : data[0] !== 255 || data[1] !== 216) throw new Error("snapshot structure is invalid");
       if (await frame.locator(".cgWebgl ~ div .react-flow").count()) throw new Error("temporary export canvas remained mounted");
@@ -2662,10 +2660,10 @@ async function verifySemantic(depthChange) {
     const exportOnce = async (name, format) => {
       const file = path.join(OUT, name);
       await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, file);
-      await frame.locator("button[title='Export graph'], button[title='Export complete']").click();
-      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      await exportWith(frame, format.toUpperCase() + " snapshot"); // P24-C: Export Inspector
       for (let i = 0; !fs.existsSync(file) && i < 600 && !aborted; i++) await sleep(100);
       if (!fs.existsSync(file)) throw new Error(`${name}: no file`);
+      await closeExportInspector(frame, 300);
       await sleep(400);
       return fs.readFileSync(file);
     };
@@ -3383,10 +3381,10 @@ async function verifyHierarchical(depthChange) {
     const exportOnce = async (name, format) => {
       const file = path.join(OUT, name);
       await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, file);
-      await frame.locator("button[title='Export graph'], button[title='Export complete']").click();
-      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      await exportWith(frame, format.toUpperCase() + " snapshot"); // P24-C: Export Inspector
       for (let i = 0; !fs.existsSync(file) && i < 900 && !aborted; i++) await sleep(100);
       if (!fs.existsSync(file)) throw new Error(`${name}: no file${aborted ? " (memory guard)" : ""}`);
+      await closeExportInspector(frame, 300);
       await sleep(400);
       return fs.readFileSync(file);
     };

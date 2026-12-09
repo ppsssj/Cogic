@@ -248,7 +248,11 @@ try {
         let w = 0, h = 0; for (let i = 2; i < buf.length - 9;) { if (buf[i] !== 0xff) { i++; continue; } const m = buf[i + 1]; if (m >= 0xc0 && m <= 0xc3) { h = buf.readUInt16BE(i + 5); w = buf.readUInt16BE(i + 7); break; } i += 2 + buf.readUInt16BE(i + 2); }
         const roots = before.nodes.filter((n) => !n.parent), bw = Math.max(...roots.map((n) => n.rect.x + n.rect.w)) - Math.min(...roots.map((n) => n.rect.x)), bh = Math.max(...roots.map((n) => n.rect.y + n.rect.h)) - Math.min(...roots.map((n) => n.rect.y));
         const aspectJpg = w / h, aspectScene = bw / bh;
-        record(`G5 jpg-matches-scene-${level}`, w > 0 && Math.abs(aspectJpg / aspectScene - 1) < 0.08 ? "PASS" : "FAIL", { jpg: [w, h], aspectJpg: +aspectJpg.toFixed(3), aspectScene: +aspectScene.toFixed(3) });
+        // P24-C: the old G5 compared the JPG aspect with the TIGHT scene bounds. The product contract (CanvasPane EXPORT_PADDING=96 world px on every side, uniform
+        // resolution = min(2, GPU side limit, sqrt(8e6 / pixels))) makes that comparison invalid for narrow graphs (the padding is a larger share of a narrow side).
+        // Replacement, geometric: the JPG must be (world bounds + 2*padding) * ONE uniform scale on both axes (no clipping, no distortion), and within the 8 MP budget.
+        { const z = before.viewport.zoom, PAD = 96, ww = bw / z + 2 * PAD, hh = bh / z + 2 * PAD, sx = w / ww, sy = h / hh, uniform = Math.abs(sx / sy - 1) < 0.01, budget = w * h <= 8_000_000 * 1.001, capped = sx < 2 - 1e-6;
+          record(`G5 jpg-matches-scene-${level}`, w > 0 && uniform && budget && sx <= 2.001 ? "PASS" : "FAIL", { jpg: [w, h], worldWithPadding: [+ww.toFixed(1), +hh.toFixed(1)], scaleX: +sx.toFixed(4), scaleY: +sy.toFixed(4), uniform, pixels: w * h, withinBudget: budget, resolutionCapped: capped, legacyTightAspect: { jpg: +aspectJpg.toFixed(3), scene: +aspectScene.toFixed(3) } }); }
         // P24-B1: G5 above is unchanged. It compares the JPG (which has EXPORT_PADDING world px on every side) with the tight bounds,
         // so a narrow, tall graph differs by more than 8% from padding alone. G5b adds the padding to the scene side and is stricter (2%).
         { const z = before.viewport.zoom, PAD = 96, aspectPadded = (bw / z + 2 * PAD) / (bh / z + 2 * PAD);
