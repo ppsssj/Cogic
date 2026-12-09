@@ -20,6 +20,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -543,6 +544,10 @@ export default function App() {
     useState<WorkspaceFilesPayload | null>(null);
   const [selection, setSelection] = useState<SelectionPayload>(null);
   const [analysis, setAnalysis] = useState<AnalysisPayload>(null);
+  // P24-C: these declarations sit above the first closures that use them (react-hooks/immutability and use-before-declare).
+  const [canvasNotice, setCanvasNotice] = useState<UINotice | null>(null);
+  const [runtimeObservation, setRuntimeObservation] = useState<RuntimeObservationView | null>(null);
+  const runtimeObservationRequestRef = useRef<string | null>(null);
   // P17-G.2 test hook, only with COGIC_WEBGL_FAULT=armable (the same meta guard as the WebGL fault hook): appends
   // synthetic diagnostics to the current analysis, so display contracts (warnings, "+N more") can be checked where
   // TypeScript produces no such input. Never present in a normal session.
@@ -694,7 +699,6 @@ export default function App() {
     kind: "info",
     message: "",
   });
-  const [canvasNotice, setCanvasNotice] = useState<UINotice | null>(null);
   const [inspectorNotice, setInspectorNotice] = useState<UINotice | null>(null);
   const runningAnalysisIds = useRef(new Set<string>());
   const [analysisRunning, setAnalysisRunning] = useState(false);
@@ -1483,8 +1487,6 @@ export default function App() {
     activeFilePath;
   const workspaceRoot = workspaceFiles?.rootPath ?? null;
   const [architectureMode, setArchitectureMode] = useState(false);
-  const [runtimeObservation, setRuntimeObservation] = useState<RuntimeObservationView | null>(null);
-  const runtimeObservationRequestRef = useRef<string | null>(null);
   const [graphDebuggerPickingEndpoint, setGraphDebuggerPickingEndpoint] = useState<EndpointPickingMode | null>(null);
   const [graphDebuggerPickHoverId, setGraphDebuggerPickHoverId] = useState<string | null>(null);
   const [graphDebuggerPickError, setGraphDebuggerPickError] = useState<string | null>(null);
@@ -2280,7 +2282,7 @@ export default function App() {
 
   // P24-B3/B8: everything the export needs is read here, once, when Save is pressed (one consistent view of the state).
   const graphRevisionRef = useRef(graphRevision);
-  graphRevisionRef.current = graphRevision;
+  useLayoutEffect(() => { graphRevisionRef.current = graphRevision; });
   useEffect(() => { analysisAtRef.current = Date.now(); }, [graphRevision]);
   const exportDisabledReason = !hasGraphData ? "No graph to export." : analysisLoading?.active ? "Analysis is running; export when it finishes." : null;
   const exportMode: ExportContext["view"]["mode"] = architectureMode && architectureView ? "architecture"
@@ -2290,7 +2292,7 @@ export default function App() {
   // P24-C: the key is computed lazily (twice per export) and fingerprints CONTENT, not just sizes, so a re-analysis or a new observation that keeps
   // the same counts is still detected. Fingerprints are cheap FNV-1a hashes over ids/timestamps.
   const exportStateKeyRef = useRef<() => string>(() => "");
-  exportStateKeyRef.current = () => {
+  const exportStateKey = () => {
     const fp = (items: Iterable<unknown> | null | undefined): string => {
       if (!items) return "-";
       let h = 0x811c9dc5, n = 0;
@@ -2307,6 +2309,7 @@ export default function App() {
       architectureView ? [architectureView.report.level, architectureView.report.policy, fp([JSON.stringify(architectureView.report)])] : null, document.body.className,
     ]);
   };
+  useLayoutEffect(() => { exportStateKeyRef.current = exportStateKey; });
   const buildExportContext = (): ExportContext | null => {
     if (!graph || !hasGraphData) return null;
     const observationSnapshots = scopedObservation?.snapshots ?? [];
