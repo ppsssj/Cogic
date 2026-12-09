@@ -198,7 +198,8 @@ function traceGroupToggle(entry: Omit<GroupToggleTrace, "t">) {
   list.push({ t: performance.now(), ...entry });
   if (list.length > 200) list.splice(0, list.length - 200);
 }
-import type { WebglSnapshot } from "../webgl/PixiGraphCanvas";
+import type { WebglSnapshot, WebglVector } from "../webgl/PixiGraphCanvas";
+import type { SnapshotExporter, SnapshotRequest, SnapshotResult } from "../lib/snapshotTypes";
 import { loadedWebglRenderer, loadWebglRenderer, type WebglModule } from "../webgl/loadRenderer";
 import type { CanvasRenderer } from "../../../src/shared/protocol";
 
@@ -313,7 +314,6 @@ function measureProfile<T>(fn: () => T, record: (duration: number) => void): T {
 type NodeWithAbsolutePosition = Node<CanvasNodeData> & {
   positionAbsolute?: { x: number; y: number };
 };
-type SnapshotFormat = "jpg" | "svg";
 
 const EXPORT_PADDING = 96;
 /** Inline style properties export changes on the canvas elements and the viewport. */
@@ -2258,6 +2258,7 @@ export const CanvasPane = memo(function CanvasPane({
     if (debugStore) debugStore.canvasRenders = (debugStore.canvasRenders ?? 0) + 1;
   }
   const webglSnapshotRef = useRef<WebglSnapshot | null>(null);
+  const webglVectorRef = useRef<WebglVector | null>(null);
   const fallbackViewportRef = useRef<Viewport | null>(null);
   // P17-G.1c: why WebGL stopped (null while it runs). A fallback keeps every exploration state here and in App; only
   // the drawing moves to React Flow, the compatibility renderer, until the user retries.
@@ -4979,7 +4980,9 @@ export const CanvasPane = memo(function CanvasPane({
     focusCanvasNode(inst, node, 1.2, 320);
   };
 
-  const exportFullGraphSnapshot = useCallback(async (format: SnapshotFormat) => {
+  const exportFullGraphSnapshot = useCallback(async (request: SnapshotRequest): Promise<SnapshotResult> => {
+    const { format } = request;
+    const notes: string[] = [];
     if (!visibleHasData) throw new Error("Graph canvas is not ready");
     const mark = startExportTrace({ format, renderer: activeWebgl ? "webgl" : "reactflow" });
     if (activeWebgl && format === "jpg") {
@@ -4988,7 +4991,18 @@ export const CanvasPane = memo(function CanvasPane({
       const background = exportBackground(canvasFlowRef.current);
       // P24-B1: the export contract is the current state (level, groups, focus, theme). Nothing is switched for the
       // export, so the camera, level and layout cannot change (no suspension, no re-layout, no camera compensation).
-      return snapshot(EXPORT_PADDING, background);
+      return { data: snapshot(EXPORT_PADDING, background), engine: "webgl-jpg", display: null, notes };
+    }
+    if (activeWebgl && format === "svg" && webglVectorRef.current) {
+      // P24-B7: vector SVG painted by the scene's own painters; the live scene is untouched (read-only settle step).
+      try {
+        const out = webglVectorRef.current(EXPORT_PADDING, exportBackground(canvasFlowRef.current), request.idOf ?? ((id) => id), request.title ?? "Cogic graph");
+        mark("encoded", { length: out.svg.length, vector: true, nodes: out.nodeCount, edges: out.edgeCount, labels: out.labelCount });
+        if (out.edgesWithoutRoute) notes.push(`${out.edgesWithoutRoute} relation(s) had no drawn route and are not in the picture.`);
+        return { data: out.svg, engine: "webgl-vector", display: out.display, notes };
+      } catch (error) {
+        notes.push(`Vector export was not possible (${error instanceof Error ? error.message : String(error)}); the DOM export was used instead.`);
+      }
     }
 
     // P24-B1: the level is kept. Only the React Flow renderer renders every element for the export (live DOM
@@ -5020,6 +5034,13 @@ export const CanvasPane = memo(function CanvasPane({
         throw new Error("Graph canvas is not ready");
       }
 
+      const displayInfo: SnapshotResult["display"] = {
+        nodes: renderedNodes.map((n) => ({ id: n.id, kind: String(n.type ?? "") })),
+        edges: inst.getEdges().map((e) => {
+          const d = (e.data ?? {}) as { aggregate?: { kind?: string; members?: Array<{ id: string }> }; kind?: string };
+          return { id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(d.aggregate?.kind ?? d.kind ?? e.type ?? ""), members: d.aggregate?.members?.map((m) => m.id) ?? [] };
+        }),
+      };
       mark("mounted", { nodes: renderedNodes.length, edges: inst.getEdges().length, domElements: reactFlowRoot.querySelectorAll("*").length });
       const bounds = getNodesBounds(renderedNodes);
       if (
@@ -5085,7 +5106,7 @@ export const CanvasPane = memo(function CanvasPane({
                 filter: exportNodeFilter,
               });
               mark("encoded", { length: svg.length });
-              return svg;
+              return { data: svg, engine: "dom-svg" as const, display: displayInfo, notes };
             }
 
             const jpg = await renderJpeg(toSvg, reactFlowRoot, {
@@ -5101,7 +5122,7 @@ export const CanvasPane = memo(function CanvasPane({
               filter: exportNodeFilter,
             }, mark, SNAPSHOT_CANVAS_SETTINGS);
             mark("encoded", { length: jpg.length });
-            return jpg;
+            return { data: jpg, engine: "dom-jpg" as const, display: displayInfo, notes };
           },
         );
       } finally {
@@ -5637,6 +5658,7 @@ export const CanvasPane = memo(function CanvasPane({
             <PixiGraphCanvas
               transitionKind={transitionKind}
               onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
+              onVectorReady={(vector) => { webglVectorRef.current = vector; }}
               onError={(error) => {
                 // P17-G.1c: only the first report of a failure counts. A failing scene can report again from later
                 // frames before it unmounts; that must not replace the camera saved for React Flow.
@@ -5896,7 +5918,7 @@ type Props = {
   edgeFocus?: EdgeFocus;
   /** The focus bar's own edits: removing one target, clearing all. */
   onEdgeFocusChange?: (next: EdgeFocus) => void;
-  onRegisterSnapshotExporter?: (exporter: ((format: SnapshotFormat) => Promise<string>) | null) => void;
+  onRegisterSnapshotExporter?: (exporter: SnapshotExporter | null) => void;
 };
 
 /** P17-G.1d: how many layout keys keep their collapse state (the explored graph, a trace, a few filter changes). */

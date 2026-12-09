@@ -3,7 +3,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { parseRemote, type ParsedRemote } from "../shared/exportProvenance";
+import { parseRemote, type ExportProvenanceReply } from "../shared/exportProvenance";
 
 type GitChange = { uri: vscode.Uri; status: number };
 type GitRepo = {
@@ -17,15 +17,6 @@ type GitRepo = {
   getObjectDetails?(treeish: string, path: string): Promise<{ object: string }>;
 };
 type GitApi = { repositories: GitRepo[]; getRepository(uri: vscode.Uri): GitRepo | null };
-
-export type ExportProvenanceReply = {
-  requestId: string;
-  gitAvailable: boolean;
-  reason?: string;
-  workspaceRoots: string[];
-  repos: Array<{ index: number; commit?: string; hasRemote: boolean; remote: ParsedRemote | null; containedInUpstream?: boolean; headChangedAt?: number; treeChangedAt?: number }>;
-  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean }>;
-};
 
 const UNTRACKED = 7; // vscode.git Status.UNTRACKED
 const MAX_FILES = 2000;

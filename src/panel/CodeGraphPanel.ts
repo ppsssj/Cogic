@@ -522,6 +522,11 @@ export class CodeGraphPanel {
           if (msg.type === "saveExportFile") {
             return await this.saveExportFile(msg.payload);
           }
+          if (msg.type === "requestExportProvenance") {
+            const reply = await collectExportProvenance(this.gitTracker, msg.payload.requestId, msg.payload.files, msg.payload.analysisAt);
+            await this.panel.webview.postMessage({ type: "exportProvenance", payload: reply } satisfies ExtToWebviewMessage);
+            return;
+          }
           if (msg.type === "openLocation") {
             return await this.openLocation(msg.payload);
           }
@@ -779,7 +784,10 @@ export class CodeGraphPanel {
       this.invalidateCachesForFiles("tsconfig-delete", [uri.fsPath]),
     );
 
+    // P24-B5: start watching HEAD / working-tree changes now, so an export can tell whether the source changed after the analysis.
+    void this.gitTracker.getApi();
     this.panel.onDidDispose(() => {
+      this.gitTracker.dispose();
       subActive.dispose();
       subDebugStart.dispose();
       subChange.dispose();

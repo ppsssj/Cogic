@@ -1729,14 +1729,16 @@ export class GraphScene {
     const edges: string[] = [];
     const labels: string[] = [];
     const missing = new Set<string>();
+    const displayNodes: Array<{ id: string; kind: string }> = [];
+    const displayEdges: Array<{ id: string; source: string; target: string; type: string; kind: string; members: string[] }> = [];
     const RealPath2D = globalThis.Path2D;
     (globalThis as unknown as { Path2D: unknown }).Path2D = SvgPath;
     try {
       const hide = this.hideSecondaryText();
       for (const v of this.drawOrder) {
+        displayNodes.push({ id: v.id, kind: v.kind });
         const ctx = new SvgContext(ids, measure);
         const c = ctx as unknown as CanvasRenderingContext2D;
-        let ox = v.x, oy = v.y;
         if (v.kind === "code") {
           paintCode(c, v, this.probe, null, hide, false);
         } else {
@@ -1761,7 +1763,7 @@ export class GraphScene {
           continue;
         }
         defs.push(...ctx.defs);
-        nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="code" transform="translate(${fmt(ox)} ${fmt(oy)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${ctx.markup()}</g>`);
+        nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="code" transform="translate(${fmt(v.x)} ${fmt(v.y)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${ctx.markup()}</g>`);
       }
       const css = this.probe.edgeStroke();
       for (const e of this.edges) {
@@ -1776,7 +1778,8 @@ export class GraphScene {
         const focusContext = e.className?.includes("cgFocus--context");
         const opacity = focusContext ? 0.12 : Number(e.style?.opacity ?? 1);
         const dash = edgeDash(e.style?.strokeDasharray);
-        const members = data.aggregate?.members.map((m) => idOf(m.id)) ?? [];
+        const members = (data.aggregate?.members as Array<{ id: string }> | undefined)?.map((m) => idOf(m.id)) ?? [];
+        displayEdges.push({ id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(data.aggregate?.kind ?? data.kind ?? e.type ?? ""), members: (data.aggregate?.members as Array<{ id: string }> | undefined)?.map((m) => m.id) ?? [] });
         const attrs = `data-edge-id="${escapeXml(idOf(e.id))}" data-source="${escapeXml(idOf(e.source))}" data-target="${escapeXml(idOf(e.target))}" data-type="${escapeXml(String(e.type ?? ""))}" data-kind="${escapeXml(String(data.aggregate?.kind ?? data.kind ?? e.type ?? ""))}"${members.length ? ` data-members="${escapeXml(members.slice(0, 200).join(" "))}"` : ""}`;
         let arrow = "";
         const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
@@ -1804,7 +1807,7 @@ export class GraphScene {
       (globalThis as unknown as { Path2D: unknown }).Path2D = RealPath2D;
     }
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(title)}"><title>${escapeXml(title)}</title><defs>${defs.join("")}</defs><rect width="${width}" height="${height}" fill="${escapeXml(background)}"/><g id="graph" transform="translate(${fmt(padding - b.left)} ${fmt(padding - b.top)})"><g id="nodes">${nodes.join("")}</g><g id="edges">${edges.join("")}</g><g id="labels">${labels.join("")}</g></g></svg>`;
-    return { svg, width, height, nodeCount: this.drawOrder.length, edgeCount: edges.length, edgesWithoutRoute: missing.size, labelCount: labels.length, bounds: { x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top } };
+    return { svg, width, height, nodeCount: this.drawOrder.length, edgeCount: edges.length, edgesWithoutRoute: missing.size, labelCount: labels.length, bounds: { x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top }, display: { nodes: displayNodes, edges: displayEdges } };
   }
 
   private invalidateSpriteTextures() {

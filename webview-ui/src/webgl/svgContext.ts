@@ -43,7 +43,8 @@ export class SvgPath {
 
 class Gradient {
   stops: Array<{ pos: number; color: string }> = [];
-  constructor(readonly id: string, readonly x0: number, readonly y0: number, readonly x1: number, readonly y1: number) {}
+  readonly id: string; readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number;
+  constructor(id: string, x0: number, y0: number, x1: number, y1: number) { this.id = id; this.x0 = x0; this.y0 = y0; this.x1 = x1; this.y1 = y1; }
   addColorStop(pos: number, color: string) { this.stops.push({ pos, color }); }
 }
 
@@ -57,8 +58,10 @@ export class SvgContext {
     shadowColor: "rgba(0,0,0,0)", shadowBlur: 0, shadowX: 0, shadowY: 0, join: "miter", cap: "butt", clips: [] };
   private stack: State[] = [];
   private path = new SvgPath();
+  private readonly ids: SvgIds;
+  private readonly measure: CanvasRenderingContext2D;
   /** `measure` is a real 2D context used for text metrics (the painters read fontBoundingBox*). */
-  constructor(private readonly ids: SvgIds, private readonly measure: CanvasRenderingContext2D) {}
+  constructor(ids: SvgIds, measure: CanvasRenderingContext2D) { this.ids = ids; this.measure = measure; }
   // ---- state ----
   save() { this.stack.push({ ...this.st, clips: [...this.st.clips] }); }
   restore() { const s = this.stack.pop(); if (s) this.st = s; }

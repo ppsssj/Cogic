@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  define: { __COGIC_VERSION__: JSON.stringify(cogicVersion) },
   build: {
     outDir: "dist",
     emptyOutDir: true,

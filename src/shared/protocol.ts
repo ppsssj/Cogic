@@ -96,6 +96,10 @@ export type WebviewToExtMessage =
       };
     }
   | {
+      type: "requestExportProvenance";
+      payload: { requestId: string; files: string[]; analysisAt: number };
+    }
+  | {
       type: "openLocation";
       payload: {
         /** Absolute file system path (preferred). */
@@ -426,6 +430,10 @@ export type ExtToWebviewMessage =
   | {
       type: "uiNotice";
       payload: UINotice;
+    }
+  | {
+      type: "exportProvenance";
+      payload: import("./exportProvenance").ExportProvenanceReply;
     }
   | {
       type: "flowExportResult";

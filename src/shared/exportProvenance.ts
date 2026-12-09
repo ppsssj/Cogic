@@ -26,6 +26,15 @@ export type FileFacts = {
   modifiedAfterAnalysis?: boolean;
 };
 
+export type ExportProvenanceReply = {
+  requestId: string;
+  gitAvailable: boolean;
+  reason?: string;
+  workspaceRoots: string[];
+  repos: Array<{ index: number; commit?: string; hasRemote: boolean; remote: ParsedRemote | null; containedInUpstream?: boolean; headChangedAt?: number; treeChangedAt?: number }>;
+  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean }>;
+};
+
 export type ParsedRemote = { host: string; owner: string; repo: string; webBase: string } | { host: string; webBase: null };
 
 /** Parses https / ssh / scp-like remotes; credentials, tokens and query strings are dropped. GitHub only builds a web base. */

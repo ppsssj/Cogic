@@ -593,7 +593,7 @@ function InspectorNodeIcon({ kind }: { kind: GraphNode["kind"] }) {
   return <Icon size={18} aria-hidden="true" />;
 }
 
-export function Inspector({
+function InspectorCore({
   architectureMode = false,
   graphDebuggerMode = false,
   graphDebuggerContent,
@@ -1932,5 +1932,40 @@ export function Inspector({
         </div>
       </div>
     </aside>
+  );
+}
+
+type ExportOverlayProps = {
+  /** P24-B3: the Export Inspector is a transient overlay: while it is open the current Inspector (node, Graph Debugger or
+   *  Architecture Health) stays mounted and hidden, so no state, effect or running analysis is touched. */
+  exportMode?: boolean;
+  exportContent?: ReactNode;
+  onExitExport?: () => void;
+};
+
+export function Inspector(props: Props & ExportOverlayProps) {
+  const { exportMode = false, exportContent, onExitExport, ...core } = props;
+  const placement = core.effectivePlacement;
+  const style = placement === "bottom"
+    ? { flexBasis: core.height ?? 280, height: core.height ?? 280, minHeight: 180, maxHeight: 520, width: "100%", maxWidth: "none" }
+    : core.width ? { width: core.width } : undefined;
+  return (
+    <>
+      {/* display: contents keeps the hidden Inspector's own aside as the grid item when the overlay is closed */}
+      <div style={{ display: exportMode ? "none" : "contents" }} inert={exportMode ? true : undefined}>
+        <InspectorCore {...core} />
+      </div>
+      {exportMode ? (
+        <aside className={["inspector", `inspector--${placement}`].join(" ")} style={style} aria-label="Export">
+          <div className="inspectorHeader">
+            <div><h1>Export</h1><p>CURRENT GRAPH</p></div>
+            <div className="inspectorHeaderActions">
+              <button className="iconBtn subtle architectureExitButton" type="button" title="Close Export" aria-label="Close Export" onClick={onExitExport}><X className="icon" aria-hidden="true" /></button>
+            </div>
+          </div>
+          <div className="inspectorBody"><div className="inspectorPad">{exportContent}</div></div>
+        </aside>
+      ) : null}
+    </>
   );
 }

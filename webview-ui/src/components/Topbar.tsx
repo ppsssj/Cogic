@@ -33,9 +33,9 @@ type Props = {
   onPickFile: (filePath: string) => void;
   onGraphDepthChange: (depth: number) => void;
   onGenerate: () => void;
-  onExportJson: () => void;
-  onExportJpg: () => void;
-  onExportSvg: () => void;
+  /** P24-B3: the Export button opens/closes the Export Inspector (it replaces the old format dropdown). */
+  onToggleExport: () => void;
+  exportOpen: boolean;
   exportEnabled: boolean;
   exportStatus: "idle" | "exporting" | "done";
   exportFormat: "json" | "jpg" | "svg" | null;
@@ -61,9 +61,8 @@ export function Topbar({
   onPickFile,
   onGraphDepthChange,
   onGenerate,
-  onExportJson,
-  onExportJpg,
-  onExportSvg,
+  onToggleExport,
+  exportOpen,
   exportEnabled,
   exportStatus,
   exportFormat,
@@ -75,9 +74,7 @@ export function Topbar({
   const isDone = exportStatus === "done";
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState("");
-  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
-  const exportRef = useRef<HTMLDivElement | null>(null);
 
   const closePicker = () => {
     setPickerOpen(false);
@@ -90,23 +87,13 @@ export function Topbar({
       return;
     }
 
-    setExportMenuOpen(false);
     setPickerOpen(true);
   };
 
-  const closeExportMenu = () => {
-    setExportMenuOpen(false);
-  };
-
   const toggleExportMenu = () => {
-    if (!exportEnabled || isExporting) return;
-    if (exportMenuOpen) {
-      closeExportMenu();
-      return;
-    }
-
+    if (!exportEnabled && !exportOpen) return;
     closePicker();
-    setExportMenuOpen(true);
+    onToggleExport();
   };
 
   const activeWorkspaceFile = useMemo(
@@ -123,7 +110,7 @@ export function Topbar({
   }, [pickerQuery, workspaceFiles]);
 
   useEffect(() => {
-    if (!pickerOpen && !exportMenuOpen) return;
+    if (!pickerOpen) return;
 
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
@@ -131,16 +118,11 @@ export function Topbar({
       if (!pickerRef.current?.contains(target)) {
         closePicker();
       }
-
-      if (!exportRef.current?.contains(target)) {
-        closeExportMenu();
-      }
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         closePicker();
-        closeExportMenu();
       }
     };
 
@@ -150,7 +132,7 @@ export function Topbar({
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [exportMenuOpen, pickerOpen]);
+  }, [pickerOpen]);
 
   return (
     <header className="topbar">
@@ -259,13 +241,13 @@ export function Topbar({
       <div className="topbarRight">
         <button className={["iconBtn", graphDebuggerMode ? "iconBtn--graphDebuggerActive" : ""].join(" ")} type="button" aria-label="Graph Debugger" aria-pressed={graphDebuggerMode} title="Graph Debugger" disabled={graphDebuggerBlocked && !graphDebuggerMode} onClick={onToggleGraphDebugger}><Network className="icon" aria-hidden="true" /></button>
         <button className={["iconBtn", architectureMode ? "iconBtn--architectureActive" : ""].join(" ")} type="button" aria-label="Architecture Health" aria-pressed={architectureMode} title={architectureBlocked && !architectureMode ? "Unavailable during Runtime Debug" : "Architecture Health"} disabled={architectureBlocked && !architectureMode} onClick={onToggleArchitecture}><Activity className="icon" aria-hidden="true" /></button>
-        <div className="exportMenuWrap" ref={exportRef}>
+        <div className="exportMenuWrap">
           <button
             className={[
               "iconBtn",
               !exportEnabled ? "iconBtn--disabled" : "",
               isExporting ? "iconBtn--busy" : "",
-              exportMenuOpen ? "iconBtn--activeMenu" : "",
+              exportOpen ? "iconBtn--activeMenu" : "",
             ].join(" ")}
             title={
               isExporting
@@ -274,12 +256,12 @@ export function Topbar({
                 ? "Export complete"
                 : !exportEnabled
                 ? "No graph to export"
-                : "Export graph"
+                : exportOpen ? "Close Export" : "Export…"
             }
             type="button"
             onClick={toggleExportMenu}
-            aria-disabled={!exportEnabled || isExporting}
-            aria-expanded={exportMenuOpen}
+            aria-disabled={(!exportEnabled && !exportOpen) || isExporting}
+            aria-expanded={exportOpen}
             aria-label="Download"
           >
             {isExporting ? (
@@ -289,43 +271,6 @@ export function Topbar({
             )}
           </button>
 
-          {exportMenuOpen ? (
-            <div className="exportMenu">
-              <button
-                className="exportMenuItem"
-                type="button"
-                onClick={() => {
-                  closeExportMenu();
-                  onExportJson();
-                }}
-              >
-                <span className="exportMenuItemTitle">JSON export</span>
-                <span className="exportMenuItemMeta">.json</span>
-              </button>
-              <button
-                className="exportMenuItem"
-                type="button"
-                onClick={() => {
-                  closeExportMenu();
-                  onExportSvg();
-                }}
-              >
-                <span className="exportMenuItemTitle">SVG snapshot</span>
-                <span className="exportMenuItemMeta">.svg</span>
-              </button>
-              <button
-                className="exportMenuItem"
-                type="button"
-                onClick={() => {
-                  closeExportMenu();
-                  onExportJpg();
-                }}
-              >
-                <span className="exportMenuItemTitle">JPG snapshot</span>
-                <span className="exportMenuItemMeta">.jpg</span>
-              </button>
-            </div>
-          ) : null}
         </div>
 
         <button className="primaryBtn" type="button" onClick={onGenerate}>

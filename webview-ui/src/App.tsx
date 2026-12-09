@@ -243,21 +243,6 @@ function uriToFsPath(uri: string): string {
   if (p.match(/^\/[A-Za-z]:\//)) p = p.slice(1); // windows /C:/...
   return p;
 }
-function fsPathToUri(filePath: string): string {
-  const normalized = normalizePath(filePath);
-  const uriPath = normalized.match(/^[A-Za-z]:\//)
-    ? `/${normalized}`
-    : normalized;
-  return `file://${encodeURI(uriPath)}`;
-}
-function inferLanguageIdFromPath(filePath: string): string {
-  const normalized = normalizePath(filePath).toLowerCase();
-  if (normalized.endsWith(".tsx")) return "typescriptreact";
-  if (normalized.endsWith(".ts")) return "typescript";
-  if (normalized.endsWith(".jsx")) return "javascriptreact";
-  if (normalized.endsWith(".js")) return "javascript";
-  return "plaintext";
-}
 function matchesRootTarget(
   filePath: string,
   rootTarget:
@@ -277,22 +262,6 @@ function matchesRootTarget(
   }
 
   return normalizeComparablePath(dirName(filePath)) === normalizeComparablePath(rootTarget.path);
-}
-function getPrimaryGraphFilePath(graph: GraphPayload | undefined): string | null {
-  if (!graph?.nodes.length) return null;
-
-  const localCounts = new Map<string, number>();
-  for (const node of graph.nodes) {
-    if (node.kind === "file" || node.kind === "external") continue;
-    localCounts.set(node.file, (localCounts.get(node.file) ?? 0) + 1);
-  }
-
-  if (localCounts.size > 0) {
-    return [...localCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  }
-
-  const fileNode = graph.nodes.find((node) => node.kind === "file");
-  return fileNode?.file ?? graph.nodes[0]?.file ?? null;
 }
 function rangeSize(range: GraphNode["range"]) {
   return (
@@ -508,10 +477,6 @@ function dataUrlToBase64(dataUrl: string) {
   return base64;
 }
 
-function dataUrlToText(dataUrl: string) {
-  const [, encoded = ""] = dataUrl.split(",", 2);
-  return decodeURIComponent(encoded);
-}
 
 function hashString(value: string) {
   let hash = 0;
@@ -543,8 +508,10 @@ type AggregateState = {
   rootTarget: GraphRootTarget;
   traceMode: boolean;
 };
-type SnapshotFormat = "jpg" | "svg";
-type SnapshotExporter = (format: SnapshotFormat) => Promise<string>;
+import type { SnapshotExporter } from "./lib/snapshotTypes";
+import { ExportAborted, runExport, type ExportContext, type ExportPhase } from "./export/exportController";
+import { ExportPanel, type ExportPanelState } from "./components/ExportPanel";
+import type { ProvenanceFacts } from "../../src/shared/exportSnapshot";
 type FlowPreviewState = FocusedFlowState & {
   origin: "manual" | "trace";
 };
@@ -804,6 +771,19 @@ export default function App() {
     );
   }, [postMessage]);
 
+  // ---- P24-B3: Export Inspector (transient overlay) ----
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportPanel, setExportPanel] = useState<ExportPanelState>({ output: "snapshot", format: "svg", includeProvenance: true, phase: "idle", message: "", error: null });
+  const exportCancelRef = useRef(false);
+  const exportPhaseRef = useRef<ExportPhase>("idle");
+  const exportInspectorRestoreRef = useRef<boolean | null>(null);
+  const provenanceResolveRef = useRef<{ id: string; resolve: (facts: ProvenanceFacts | null) => void } | null>(null);
+  const analysisAtRef = useRef(0);
+  const setExportPhase = useCallback((phase: ExportPhase, message = "", error: string | null = null) => {
+    exportPhaseRef.current = phase;
+    setExportPanel((p) => ({ ...p, phase, message, error }));
+  }, []);
+
   const finishExport = () => {
     setExportStatus("done");
     window.setTimeout(() => setExportStatus("idle"), 900);
@@ -880,11 +860,14 @@ export default function App() {
       if (result.ok) {
         finishExport();
         showToast("success", "Export complete", 1500);
+        if (exportPhaseRef.current === "saving") setExportPhase("done");
         return;
       }
 
       setExportStatus("idle");
       setExportFormat(null);
+      // A cancelled save dialog is not an error: the Inspector simply returns to idle.
+      if (exportPhaseRef.current === "saving") setExportPhase(result.canceled ? "idle" : "error", "", result.canceled ? null : result.error || "Export failed");
       if (result.canceled) return;
       showToast("error", result.error || "Export failed");
     },
@@ -1027,6 +1010,15 @@ export default function App() {
 
       if (msg.type === "flowExportResult") {
         handleFlowExportResult(msg.payload);
+        return;
+      }
+
+      if (msg.type === "exportProvenance") {
+        const waiting = provenanceResolveRef.current;
+        if (waiting && waiting.id === msg.payload.requestId) {
+          provenanceResolveRef.current = null;
+          waiting.resolve(msg.payload as ProvenanceFacts);
+        }
         return;
       }
 
@@ -2233,46 +2225,6 @@ export default function App() {
     setFocusedFlow(flow);
   };
 
-  const buildFlowExportPayload = () => {
-    const graphPrimaryFilePath = getPrimaryGraphFilePath(graph);
-    const exportFilePath =
-      rootFilePath ?? graphPrimaryFilePath ?? (activeFile ? uriToFsPath(activeFile.uri) : null);
-    const exportActiveFile =
-      exportFilePath
-        ? {
-            uri: fsPathToUri(exportFilePath),
-            fileName: shortBaseName(exportFilePath),
-            languageId:
-              activeFile && uriToFsPath(activeFile.uri) === exportFilePath
-                ? activeFile.languageId
-                : inferLanguageIdFromPath(exportFilePath),
-          }
-        : null;
-
-    return {
-      schema: "codegraph.flow.v1",
-      exportedAt: new Date().toISOString(),
-      ui: {
-        activeFilter: activeChip,
-        graphDepth,
-        searchQuery,
-        rootTarget,
-        selectedNodeId,
-        selectedNodeIds,
-        inspector: {
-          open: inspectorOpen,
-          placement: inspectorPlacement,
-          effectivePlacement: effectiveInspectorPlacement,
-          width: usableInspectorWidth,
-          height: inspectorHeight,
-        },
-      },
-      activeFile: exportActiveFile,
-      analysisMeta: analysis?.meta ?? null,
-      graph,
-    };
-  };
-
   const saveExportText = (
     suggestedFileName: string,
     text: string,
@@ -2326,124 +2278,112 @@ export default function App() {
     showToast("success", "Export complete", 1500);
   };
 
-  const exportGraphAsJson = async () => {
-    if (!hasGraphData || !graph) {
-      showToast("info", "No graph to export");
-      return;
-    }
-    if (exportStatus === "exporting") return;
-
-    try {
-      setExportStatus("exporting");
-      setExportFormat("json");
-      showToast("info", "Preparing JSON export...", 1200);
-
-      await new Promise((r) => setTimeout(r, 0));
-
-      const exportedAt = new Date().toISOString().replace(/[:.]/g, "-");
-      const suggestedFileName = `${exportBaseName}.flow.${exportedAt}.json`;
-      const text = JSON.stringify(buildFlowExportPayload(), null, 2);
-
-      saveExportText(
-        suggestedFileName,
-        text,
-        "application/json;charset=utf-8",
-        "Save Cogic JSON Export",
-        "Save JSON Export",
-        { "JSON Files": ["json"] },
-      );
-    } catch {
-      setExportStatus("idle");
-      setExportFormat(null);
-      showToast("error", "JSON export failed");
-    }
+  // P24-B3/B8: everything the export needs is read here, once, when Save is pressed (one consistent view of the state).
+  const graphRevisionRef = useRef(graphRevision);
+  graphRevisionRef.current = graphRevision;
+  useEffect(() => { analysisAtRef.current = Date.now(); }, [graphRevision]);
+  const exportDisabledReason = !hasGraphData ? "No graph to export." : analysisLoading?.active ? "Analysis is running; export when it finishes." : null;
+  const exportMode: ExportContext["view"]["mode"] = architectureMode && architectureView ? "architecture"
+    : graphDebuggerMode && graphDebuggerAnalysisMode !== "static" && projection ? graphDebuggerAnalysisMode
+      : graphDebuggerMode && graphDebuggerAnalysis ? "static" : "explorer";
+  const buildExportContext = (): ExportContext | null => {
+    if (!graph || !hasGraphData) return null;
+    const observationSnapshots = scopedObservation?.snapshots ?? [];
+    const body = document.body.classList;
+    return {
+      cogicVersion: __COGIC_VERSION__,
+      renderer: semanticViewStatus?.webgl ? "webgl" : "reactflow",
+      roots: workspaceRoot ? [workspaceRoot] : [],
+      graph,
+      baseName: exportBaseName,
+      currentRevision: () => graphRevisionRef.current,
+      exporter: snapshotExporterRef.current,
+      identity: { graphRevision, graphDepth, analysisAt: analysisAtRef.current, ...(activeSessionId && (exportMode === "runtime" || exportMode === "compare") ? { runtimeSessionId: activeSessionId } : {}) },
+      view: {
+        mode: exportMode, semanticLevel: semanticViewStatus?.applied ?? null, semanticSetting: semanticViewMode,
+        filter: activeChip.join("+"), searchQuery, rootTarget: rootTarget?.path ?? null, focusedIds: [...selectedNodeIds],
+        theme: body.contains("vscode-light") || body.contains("vscode-high-contrast-light") ? "light" : body.contains("vscode-dark") || body.contains("vscode-high-contrast") ? "dark" : "unknown",
+        collapsedFiles: [], collapsedFolders: [],
+      },
+      staticAnalysis: (exportMode === "static" || exportMode === "compare") && graphDebuggerAnalysis ? {
+        startId: graphDebuggerAnalysis.startId, endId: graphDebuggerAnalysis.endId, graphDepth: graphDebuggerAnalysis.graphDepth, reachable: graphDebuggerAnalysis.reachable,
+        nodeIds: graphDebuggerAnalysis.nodeIds, edgeIds: graphDebuggerAnalysis.edgeIds, branchNodeIds: graphDebuggerAnalysis.branchNodeIds, mergeNodeIds: graphDebuggerAnalysis.mergeNodeIds,
+        cyclicComponents: graphDebuggerAnalysis.cyclicComponents, truncated: graphDebuggerAnalysis.truncated, searchSteps: graphDebuggerAnalysis.searchSteps,
+        representativePaths: graphDebuggerAnalysis.representativePaths, selectedPathIndex: graphDebuggerPathIndex,
+      } : null,
+      observation: (exportMode === "runtime" || exportMode === "compare") && projection && scopedObservation ? {
+        status: scopedObservation.status, captureMode: scopedObservation.captureMode, snapshots: observationSnapshots.length,
+        observedAts: observationSnapshots.map((s) => s.observation?.observedAt ?? s.snapshot?.observedAt).filter((x): x is string => typeof x === "string"),
+        matchesStatic: projection.observed.size, runtimeOnly: projection.overlay.length, staticOnly: projection.staticOnly.length,
+        possiblyObservedStaticRelations: projection.uncertain.size, unresolvedObservations: projection.unresolved,
+        startId: graphDebuggerStartId ?? undefined, endId: graphDebuggerEndId ?? undefined,
+      } : null,
+      architecture: exportMode === "architecture" && architectureView ? {
+        level: architectureView.report.level, policy: architectureView.report.policy, scope: architectureView.report.scope, units: architectureView.report.units,
+        edges: architectureView.report.edges, relations: architectureView.report.relations, unitsInCycles: architectureView.report.unitsInCycles,
+        sccs: architectureView.report.sccs.map((s) => ({ units: s.units, edges: s.edges })), fanIn: architectureView.report.fanIn, fanOut: architectureView.report.fanOut,
+        metrics: architectureView.report.metrics.map((m) => ({ unit: m.unit, fanIn: m.fanIn, fanOut: m.fanOut, instability: m.instability, scc: m.scc })), analyzedFiles: architectureView.analyzedFiles,
+      } : null,
+    };
   };
 
-  const exportGraphAsJpg = async () => {
-    if (!hasGraphData) {
-      showToast("info", "No graph to export");
-      return;
-    }
-    if (exportStatus === "exporting") return;
-
-    try {
-      setExportStatus("exporting");
-      setExportFormat("jpg");
-      showToast("info", "Preparing JPG snapshot...", 1200);
-
-      await new Promise((r) => setTimeout(r, 0));
-      const exportSnapshot = snapshotExporterRef.current;
-      if (!exportSnapshot) {
-        throw new Error("Graph canvas is not ready");
-      }
-
-      const dataUrl = await exportSnapshot("jpg");
-
-      const exportedAt = new Date().toISOString().replace(/[:.]/g, "-");
-      const suggestedFileName = `${exportBaseName}.flow.${exportedAt}.jpg`;
-
-      saveExportDataUrl(
-        suggestedFileName,
-        dataUrl,
-        "Save Cogic JPG Export",
-        "Save JPG Export",
-        { "JPEG Images": ["jpg", "jpeg"] },
-      );
-    } catch {
-      setExportStatus("idle");
-      setExportFormat(null);
-      showToast("error", "JPG export failed");
-    }
+  const openExport = () => {
+    if (exportOpen) return;
+    exportInspectorRestoreRef.current = inspectorOpen;
+    setInspectorOpen(true);
+    setExportOpen(true);
+  };
+  const closeExport = () => {
+    setExportOpen(false);
+    const prev = exportInspectorRestoreRef.current;
+    exportInspectorRestoreRef.current = null;
+    if (prev !== null) setInspectorOpen(prev);
   };
 
-  const exportGraphAsSvg = async () => {
-    if (!hasGraphData) {
-      showToast("info", "No graph to export");
-      return;
-    }
-    if (exportStatus === "exporting") return;
-
+  const startExport = async () => {
+    if (exportStatus === "exporting" || exportPhaseRef.current === "provenance" || exportPhaseRef.current === "picture" || exportPhaseRef.current === "building" || exportPhaseRef.current === "saving") return;
+    const ctx = buildExportContext();
+    if (!ctx) { setExportPhase("error", "", "No graph to export."); return; }
+    exportCancelRef.current = false;
+    setExportStatus("exporting");
+    setExportFormat(exportPanel.format === "json" || exportPanel.format === "jpg" ? exportPanel.format : "svg");
+    setExportPhase("provenance", "Starting…");
+    const hosted = isHostedInVSCode();
     try {
-      setExportStatus("exporting");
-      setExportFormat("svg");
-      showToast("info", "Preparing SVG snapshot...", 1200);
-
-      await new Promise((r) => setTimeout(r, 0));
-      const exportSnapshot = snapshotExporterRef.current;
-      if (!exportSnapshot) {
-        throw new Error("Graph canvas is not ready");
-      }
-
-      const dataUrl = await exportSnapshot("svg");
-
-      const exportedAt = new Date().toISOString().replace(/[:.]/g, "-");
-      const suggestedFileName = `${exportBaseName}.flow.${exportedAt}.svg`;
-
-      if (isHostedInVSCode()) {
-        saveExportText(
-          suggestedFileName,
-          dataUrlToText(dataUrl),
-          "image/svg+xml;charset=utf-8",
-          "Save Cogic SVG Export",
-          "Save SVG Export",
-          { "SVG Images": ["svg"] },
-        );
-        return;
-      }
-
-      saveExportDataUrl(
-        suggestedFileName,
-        dataUrl,
-        "Save Cogic SVG Export",
-        "Save SVG Export",
-        { "SVG Images": ["svg"] },
-      );
-    } catch {
+      await runExport(ctx, { output: exportPanel.output, format: exportPanel.format, includeProvenance: exportPanel.includeProvenance }, {
+        requestProvenance: (files, analysisAt) => new Promise((resolve) => {
+          const id = `prov-${Date.now()}`;
+          const timer = window.setTimeout(() => { if (provenanceResolveRef.current?.id === id) { provenanceResolveRef.current = null; resolve(null); } }, 10000);
+          provenanceResolveRef.current = { id, resolve: (facts) => { window.clearTimeout(timer); resolve(facts); } };
+          if (!hosted) { window.clearTimeout(timer); provenanceResolveRef.current = null; resolve(null); return; }
+          vscode.postMessage({ type: "requestExportProvenance", payload: { requestId: id, files, analysisAt } });
+        }),
+        saveText: (...args) => { saveExportText(...args); if (!hosted) setExportPhase("done"); },
+        saveDataUrl: (...args) => { saveExportDataUrl(...args); if (!hosted) setExportPhase("done"); },
+        progress: (phase, message) => setExportPhase(phase, message),
+      }, () => exportCancelRef.current);
+    } catch (error) {
       setExportStatus("idle");
       setExportFormat(null);
-      showToast("error", "SVG export failed");
+      if (error instanceof ExportAborted) setExportPhase("idle", "", error.message === "Export cancelled." ? null : error.message);
+      else setExportPhase("error", "", error instanceof Error ? error.message : "Export failed");
     }
   };
+  const cancelExport = () => {
+    exportCancelRef.current = true;
+    const waiting = provenanceResolveRef.current;
+    if (waiting) { provenanceResolveRef.current = null; waiting.resolve(null); }
+  };
+  const exportSummary = [
+    `${exportMode === "explorer" ? "Graph Explorer" : exportMode === "static" ? "Graph Debugger · Static" : exportMode === "runtime" ? "Graph Debugger · Runtime" : exportMode === "compare" ? "Graph Debugger · Compare" : "Architecture Health"}`,
+    `${graph?.nodes.length ?? 0} symbols, ${graph?.edges.length ?? 0} relations (depth ${graphDepth})`,
+    `View: ${semanticViewStatus?.applied ?? "Structure"} · filter ${activeChip.join("+")}${selectedNodeIds.length ? ` · ${selectedNodeIds.length} selected` : ""}`,
+  ];
+  const exportModeNotice = exportMode === "static" ? "Static paths shown are a limited representative sample."
+    : exportMode === "runtime" ? "Runtime content is observed stack samples, not a complete execution trace."
+      : exportMode === "compare" ? "'Static only' does not mean a relation cannot execute; relation and observation counts stay separate."
+        : exportMode === "architecture" ? "Architecture Health covers the analysed scope only, not the whole repository." : null;
+
 
   useEffect(() => {
     if (!traceEvents || !tracePreviewTarget) return;
@@ -2641,9 +2581,8 @@ export default function App() {
             },
           });
         }}
-        onExportJson={exportGraphAsJson}
-        onExportJpg={exportGraphAsJpg}
-        onExportSvg={exportGraphAsSvg}
+        onToggleExport={exportOpen ? closeExport : openExport}
+        exportOpen={exportOpen}
         exportEnabled={exportEnabled}
         exportStatus={exportStatus}
         exportFormat={exportFormat}
@@ -2788,6 +2727,10 @@ export default function App() {
               payload: { enabled },
             });
           }}
+          exportMode={exportOpen}
+          onExitExport={closeExport}
+          exportContent={<ExportPanel state={exportPanel} summary={exportSummary} modeNotice={exportModeNotice} disabledReason={exportDisabledReason}
+            canvasEngine={semanticViewStatus?.webgl ? "webgl" : "reactflow"} onChange={(patch) => setExportPanel((p) => ({ ...p, ...patch }))} onRun={() => void startExport()} onCancel={cancelExport} />}
           onToggleCollapsed={() => setInspectorOpen((v) => !v)}
           activeFile={activeFile}
           selection={selection}

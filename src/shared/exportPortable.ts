@@ -21,7 +21,7 @@ export function stableHash(text: string): string {
 }
 
 // An absolute path token inside free text: drive path, UNC, file URL, or a POSIX path under a well-known home/system prefix.
-const ABS_PATH = /(?:file:\/\/\/?)?(?:[A-Za-z]:[\\/]|\\\\[^\s\\/]+[\\/])[^\s"'<>|#`]*|\/(?:Users|home|root|var|tmp|opt|mnt|private|workspace|workspaces|srv|data)\/[^\s"'<>|#`:]*/g;
+const ABS_PATH = /(?:file:\/\/\/?)?(?:(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\\\\[^\s\\/]+[\\/])[^\s"'<>|#`]*|\/(?:Users|home|root|var|tmp|opt|mnt|private|workspace|workspaces|srv|data)\/[^\s"'<>|#`:]*/g;
 
 export class PortableIds {
   private readonly roots: string[];
