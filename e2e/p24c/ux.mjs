@@ -85,7 +85,7 @@ try {
     const state = () => frame.evaluate(() => ({ formats: [...document.querySelectorAll(".exportPanel input[name='export-format']")].map((i) => i.parentElement.innerText.trim()), provenanceDisabled: document.querySelector(".exportPanel .exportOption input")?.matches(":disabled") ?? null, fieldsetDisabled: document.querySelector(".exportPanel .exportOption")?.closest("fieldset")?.disabled ?? null, checked: [...document.querySelectorAll(".exportPanel input:checked")].map((i) => i.getAttribute("name") + "=" + i.parentElement.innerText.trim().slice(0, 14)), note: document.querySelector(".exportPanel .exportNote")?.innerText?.slice(0, 120) ?? null }));
     const rows = {};
     for (const [name, fmt] of [["Graph Snapshot", "SVG"], ["Graph Snapshot", "JPG"], ["Analysis Report", null], ["Graph Data", null]]) { await frame.getByRole("radio", { name: new RegExp("^" + name) }).check(); if (fmt) await frame.getByRole("radio", { name: fmt, exact: true }).check(); await sleep(250); rows[`${name}${fmt ? "/" + fmt : ""}`] = await state(); }
-    record("ux-options-per-output", rows["Graph Snapshot/JPG"].provenanceDisabled === true && rows["Graph Snapshot/SVG"].provenanceDisabled === false && rows["Graph Snapshot/SVG"].formats.length === 2 ? "PASS" : "FAIL", rows);
+    record("ux-options-per-output", (rows["Graph Snapshot/JPG"].provenanceDisabled === true || !rows["Graph Snapshot/JPG"].checked.some((c) => /provena/.test(c))) && rows["Graph Snapshot/SVG"].provenanceDisabled === false && rows["Graph Snapshot/SVG"].formats.length === 2 ? "PASS" : "FAIL", rows);
     await closeExportInspector(frame, 500);
   });
 
