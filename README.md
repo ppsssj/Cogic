@@ -82,7 +82,7 @@ selection and re-lays out the graph for the current canvas shape.
 
 ## Graph Debugger
 
-![Graph Debugger Static: pick Start and End, preview candidates and explore a call path](docs/media/graph-debugger-static.gif)
+![Graph Debugger Static: pick Start and End, preview candidates and explore the two possible call paths between checkoutCart() and addVat()](docs/media/graph-debugger-static.gif)
 
 Open **Graph Debugger** from the toolbar and pick a Start or End symbol in the graph. In **Static**, a single
 endpoint explores forward or reverse reachability; choose both endpoints and **Explore paths** to inspect possible
@@ -94,18 +94,18 @@ Start–End**. Cogic samples stack frames at debugger stops; **Step and sample**
 thread. Existing breakpoints remain yours, and incompatible breakpoint conflicts are reported. Runtime observations
 can be incomplete when code runs between stops, frames cannot be mapped, or the selected graph does not contain them.
 
-![Runtime observation: a real debug session reaches Start, samples a step, shows the current frame and variables, and reaches End](docs/media/graph-debugger-runtime.gif)
+![Runtime observation in a real Node debug session: Observe Start–End, step and sample, the current frame and its variables, Follow Execution and Return to current frame, End reached](docs/media/graph-debugger-runtime.gif)
 
 **Compare** joins those samples with the static Start–End analysis for the same graph and endpoints. **Static +
 Runtime** marks static relations seen in the samples; **Static Only** means a static relation was not seen in those
 samples, not that it did not execute. **Runtime Only** identifies mapped stack adjacency without a matching static
 relation; uncertain or unmapped observations do not establish a definite relation.
 
-![Compare: sampled observations are compared with the current static path](docs/media/graph-debugger-compare.gif)
+![Compare: the sampled run took checkoutCart() → addVat() directly (green, Static + Runtime); the path through quoteShipping() was not observed (blue, Static Only)](docs/media/graph-debugger-compare.gif)
 
 ## Architecture Health
 
-![Architecture Health: explore fan-out and select a file to inspect its dependencies](docs/media/architecture-health.gif)
+![Architecture Health: Fan-out and Fan-in on symbols, then Fan-in, Instability and Cycles on files, and a selected file's dependencies in the Inspector](docs/media/architecture-health.gif)
 
 Open **Architecture Health** to inspect dependencies in the current graph. Choose **Fan-in**, **Fan-out**, **Cycles**
 or **Instability**, then select a file, folder, symbol or dependency to explore its context in the Inspector and

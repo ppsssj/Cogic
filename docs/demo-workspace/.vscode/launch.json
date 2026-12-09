@@ -6,6 +6,12 @@
       "request": "launch",
       "name": "Run price breakdown",
       "program": "${workspaceFolder}/src/debug/priceBreakdown.ts"
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "Run compare demo",
+      "program": "${workspaceFolder}/src/debug/compareDemo.ts"
     }
   ]
 }
