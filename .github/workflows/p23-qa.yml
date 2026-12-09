@@ -63,6 +63,20 @@ jobs:
           COGIC_E2E_MIN_FREE_MIB: '1000'
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
         run: xvfb-run -a node e2e/p23qa/run.mjs "$RUNNER_TEMP/p23qa"
+      - name: Run F6 narrow layout and interaction checks
+        if: always() && (inputs.renderer || 'webgl') == 'webgl'
+        env:
+          STRICT: ${{ inputs.strict || '0' }}
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+        run: xvfb-run -a node e2e/p23qa/f6.mjs "$RUNNER_TEMP/p23qa-f6"
+      - name: Run F6 real-DAP Runtime Frame checks
+        if: always() && (inputs.renderer || 'webgl') == 'webgl'
+        env:
+          STRICT: ${{ inputs.strict || '0' }}
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+        run: xvfb-run -a node e2e/p23qa/f6v2.mjs "$RUNNER_TEMP/p23qa-f6v2"
       - name: Show result
         if: always()
         run: cat "$RUNNER_TEMP/p23qa/result.json" || true
@@ -73,4 +87,8 @@ jobs:
           path: |
             ${{ runner.temp }}/p23qa/result.json
             ${{ runner.temp }}/p23qa/exports/
+            ${{ runner.temp }}/p23qa-f6/f6-result.json
+            ${{ runner.temp }}/p23qa-f6/shots/
+            ${{ runner.temp }}/p23qa-f6v2/f6v2-result.json
+            ${{ runner.temp }}/p23qa-f6v2/shots/
           retention-days: 14
