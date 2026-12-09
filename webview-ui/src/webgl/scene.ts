@@ -36,6 +36,9 @@ import { getLabelBlocked, labelObstaclesVersion, subscribeLabelPlacement } from 
 import { badgeSize, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
 import { ROUTE_HEADER_LEFT } from "../../../src/shared/routeRefiner";
 import type { Cmd } from "../../../src/shared/pathGeometry";
+import { commandsToPath } from "../../../src/shared/edgeRoute";
+import { escapeXml } from "../../../src/shared/exportPortable";
+import { SvgContext, SvgPath } from "./svgContext";
 import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
   badgeParts,
@@ -666,7 +669,8 @@ export class GraphScene {
 
   /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */
   private hideSecondaryText() {
-    return !this.exporting && (this.semanticLod === "file" || this.semanticLod === "folder");
+    // P24-B1: an export keeps the level's compact cards, like the screen (it used to show the secondary line).
+    return this.semanticLod === "file" || this.semanticLod === "folder";
   }
 
   private ghostSink: ((id: string, display: NodeDisplay) => void) | null = null;
@@ -1700,6 +1704,107 @@ export class GraphScene {
       this.exporting = false;
       this.requestRender();
     }
+  }
+
+  /**
+   * P24-B7: the settled scene as vector SVG, painted by the scene's own painters (no second renderer). Read-only: nothing the user
+   * sees changes (the same settle-to-target step as the JPG export). `idOf` maps scene ids to the portable ids written in data attributes.
+   */
+  exportVector(padding: number, background: string, idOf: (id: string) => string, title: string) {
+    if (this.contextUnavailable || this.destroyed || !this.nodes.length) throw new Error("Graph canvas is not ready");
+    this.finishTransition();
+    if (this.anim) { const { to, resolve } = this.anim; this.anim = null; this.applyViewport(to, false); resolve(); }
+    if (this.coarseRoutes) { window.clearTimeout(this.refineTimer); this.coarseRoutes = false; this.exactIds.clear(); this.edgeRebuildPending = true; }
+    if (this.edgeRebuildPending) { this.edgeRebuildPending = false; this.rebuildEdges(); }
+    const b = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const v of this.vnodes.values()) { b.left = Math.min(b.left, v.x); b.top = Math.min(b.top, v.y); b.right = Math.max(b.right, v.x + v.w); b.bottom = Math.max(b.bottom, v.y + v.h); }
+    if (!Number.isFinite(b.left) || !Number.isFinite(b.right)) throw new Error("Graph bounds are invalid");
+    const width = Math.max(320, Math.ceil(b.right - b.left + 2 * padding));
+    const height = Math.max(240, Math.ceil(b.bottom - b.top + 2 * padding));
+    const ids = { next: 1 };
+    const defs: string[] = [];
+    const measure = document.createElement("canvas").getContext("2d")!;
+    const fmt = (n: number) => String(Math.round(n * 1000) / 1000);
+    const nodes: string[] = [];
+    const edges: string[] = [];
+    const labels: string[] = [];
+    const missing = new Set<string>();
+    const RealPath2D = globalThis.Path2D;
+    (globalThis as unknown as { Path2D: unknown }).Path2D = SvgPath;
+    try {
+      const hide = this.hideSecondaryText();
+      for (const v of this.drawOrder) {
+        const ctx = new SvgContext(ids, measure);
+        const c = ctx as unknown as CanvasRenderingContext2D;
+        let ox = v.x, oy = v.y;
+        if (v.kind === "code") {
+          paintCode(c, v, this.probe, null, hide, false);
+        } else {
+          const gs = this.probe.groupStyle(v.kind, v.groupStates ?? "");
+          const bw = gs.body.top.width;
+          // A dashed border is drawn as a dashed stroke (paintBox draws solid borders only).
+          paintBox(c, 0, 0, v.w, v.h, gs.dashed ? { ...gs.body, top: { ...gs.body.top, width: 0 }, right: { ...gs.body.right, width: 0 }, bottom: { ...gs.body.bottom, width: 0 }, left: { ...gs.body.left, width: 0 } } : gs.body);
+          if (gs.dashed && bw > 0) {
+            const r = Math.max(0, Math.min(gs.body.radius, v.w / 2, v.h / 2) - bw / 2);
+            ctx.raw(`<rect x="${fmt(bw / 2)}" y="${fmt(bw / 2)}" width="${fmt(v.w - bw)}" height="${fmt(v.h - bw)}" rx="${fmt(r)}" fill="none" stroke="${escapeXml(gs.body.top.color)}" stroke-width="${fmt(bw)}" stroke-dasharray="${fmt(3 * bw)} ${fmt(3 * bw)}"/>`);
+          }
+          for (const k of ["in-control", "out-control", "in-dataflow", "out-dataflow"]) {
+            const hb = gs.handles[k];
+            const bwh = hb.box.top.width;
+            ctx.raw(`<circle cx="${fmt(hb.xa * v.w + hb.xb + hb.w / 2)}" cy="${fmt(hb.ya * v.h + hb.yb + hb.h / 2)}" r="${fmt(hb.w / 2 - bwh / 2)}" fill="${escapeXml(hb.box.backgroundColor)}" stroke="${escapeXml(hb.box.top.color)}" stroke-width="${fmt(bwh)}"/>`);
+          }
+          const body = ctx.markup();
+          const hctx = new SvgContext(ids, measure);
+          paintHeader(hctx as unknown as CanvasRenderingContext2D, v, this.probe, false);
+          defs.push(...ctx.defs, ...hctx.defs);
+          nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="${v.kind}" transform="translate(${fmt(v.x)} ${fmt(v.y)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${body}<g transform="translate(${fmt(v.header!.x)} ${fmt(v.header!.y)})">${hctx.markup()}</g></g>`);
+          continue;
+        }
+        defs.push(...ctx.defs);
+        nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="code" transform="translate(${fmt(ox)} ${fmt(oy)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${ctx.markup()}</g>`);
+      }
+      const css = this.probe.edgeStroke();
+      for (const e of this.edges) {
+        const route = this.routes.get(e.id);
+        if (!route) { missing.add(e.id); continue; }
+        const cmds = route.geometry.cmds;
+        const data = (e.data ?? {}) as { aggregate?: AggregateData; kind?: string };
+        const role = ["incoming", "outgoing", "internal", "cycle"].find((name) => e.className?.includes(`cgArchitectureEdge--${name}`));
+        const arch = role ? getComputedStyle(this.host).getPropertyValue(`--cg-architecture-${role}`).trim() || null : null;
+        const strokeCss = arch ?? e.style?.stroke ?? css.color;
+        const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
+        const focusContext = e.className?.includes("cgFocus--context");
+        const opacity = focusContext ? 0.12 : Number(e.style?.opacity ?? 1);
+        const dash = edgeDash(e.style?.strokeDasharray);
+        const members = data.aggregate?.members.map((m) => idOf(m.id)) ?? [];
+        const attrs = `data-edge-id="${escapeXml(idOf(e.id))}" data-source="${escapeXml(idOf(e.source))}" data-target="${escapeXml(idOf(e.target))}" data-type="${escapeXml(String(e.type ?? ""))}" data-kind="${escapeXml(String(data.aggregate?.kind ?? data.kind ?? e.type ?? ""))}"${members.length ? ` data-members="${escapeXml(members.slice(0, 200).join(" "))}"` : ""}`;
+        let arrow = "";
+        const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
+        if (marker && cmds.length) {
+          const last = cmds[cmds.length - 1];
+          const end = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
+          const ang = endAngle(cmds);
+          const k = ((marker.width ?? 12.5) * width) / 20;
+          const tp = (x: number, y: number) => `${fmt(end.x + (x * Math.cos(ang) - y * Math.sin(ang)) * k)} ${fmt(end.y + (x * Math.sin(ang) + y * Math.cos(ang)) * k)}`;
+          const mc = escapeXml(arch ?? marker.color ?? css.color);
+          arrow = `<path d="M${tp(-5, -4)}L${tp(0, 0)}L${tp(-5, 4)}Z" fill="${mc}" stroke="${mc}" stroke-width="${fmt(k)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+        }
+        edges.push(`<g ${attrs}${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ""}><path d="${commandsToPath(cmds)}" fill="none" stroke="${escapeXml(strokeCss)}" stroke-width="${fmt(width)}"${dash ? ` stroke-dasharray="${dash.map(fmt).join(" ")}"` : ""}/>${arrow}</g>`);
+      }
+      for (const l of this.labels) {
+        if (l.covered) continue;
+        const ctx = new SvgContext(ids, measure);
+        ctx.translate(l.margin, l.margin);
+        l.paint(ctx as unknown as CanvasRenderingContext2D, false);
+        defs.push(...ctx.defs);
+        const x = l.x - (l.w / 2 + l.margin), y = l.y + l.offsetY - (l.h / 2 + l.margin);
+        labels.push(`<g${l.edgeId ? ` data-label-for="${escapeXml(idOf(l.edgeId))}"` : ""} transform="translate(${fmt(x)} ${fmt(y)})"${l.alpha < 1 ? ` opacity="${fmt(l.alpha)}"` : ""}>${ctx.markup()}</g>`);
+      }
+    } finally {
+      (globalThis as unknown as { Path2D: unknown }).Path2D = RealPath2D;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(title)}"><title>${escapeXml(title)}</title><defs>${defs.join("")}</defs><rect width="${width}" height="${height}" fill="${escapeXml(background)}"/><g id="graph" transform="translate(${fmt(padding - b.left)} ${fmt(padding - b.top)})"><g id="nodes">${nodes.join("")}</g><g id="edges">${edges.join("")}</g><g id="labels">${labels.join("")}</g></g></svg>`;
+    return { svg, width, height, nodeCount: this.drawOrder.length, edgeCount: edges.length, edgesWithoutRoute: missing.size, labelCount: labels.length, bounds: { x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top } };
   }
 
   private invalidateSpriteTextures() {
