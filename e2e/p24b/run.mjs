@@ -42,7 +42,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cases = [];
 const record = (id, status, detail) => { cases.push({ id, status, detail }); console.log(status.padEnd(5), id, JSON.stringify(detail).slice(0, 400)); };
 const guard = async (id, fn) => { try { await fn(); } catch (e) { record(id, "ERROR", String(e).slice(0, 400)); } };
-const LEAK = new RegExp(`[A-Za-z]:[\\\\/]|\\/home\\/|\\/Users\\/|\\/tmp\\/|runner|SECRETTOKEN|someuser|${OUT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+const LEAK = new RegExp(`(?<![A-Za-z0-9])[A-Za-z]:[\\\\/]|\\/home\\/|\\/Users\\/|\\/tmp\\/|runner|SECRETTOKEN|someuser|${OUT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
 let app;
 try {
   app = await electron.launch({ executablePath: EXE, args: [workspace, `--extensionDevelopmentPath=${REPO}`, `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
@@ -58,6 +58,7 @@ try {
   if (!frame) throw new Error("Cogic webview not found");
   const btn = (name) => frame.getByRole("button", { name, exact: true }).first();
   const view = async (v) => { const l = frame.locator(`.viewOption[data-view="${v}"]`); if (RF && await l.isDisabled().catch(() => true)) return; await l.click(); };
+  await frame.locator('select[aria-label="Graph depth"]').selectOption("2"); await sleep(500); // depth 2: enough symbols for Focus and Static paths
   await btn("Generate").click(); await sleep(RF ? 6000 : 3500);
   for (let i = 0; i < 100 && !RF; i++) { if ((await frame.evaluate(() => window.__cogicWebglDebug?.geometry().nodes.length ?? 0).catch(() => 0)) > 2) break; await sleep(200); }
   await sleep(2500);

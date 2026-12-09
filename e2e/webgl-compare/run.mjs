@@ -4825,7 +4825,7 @@ async function verifyDapCanvas(depthChange) {
         const ok = fs.existsSync(file);
         const buf = ok ? fs.readFileSync(file) : Buffer.alloc(0);
         const text = ext === "jpg" ? "" : buf.toString("utf8");
-        rec[ext] = { ok, bytes: buf.length, ms: Date.now() - t0, localPathLeak: /[A-Za-z]:[\\/]|\/home\/|\/Users\/|\/tmp\/|runner/.test(text) || text.includes(OUT), hasObservedWording: /observed|sample/i.test(text), hasStaticOnlyWording: /Static only|not a complete execution trace/i.test(text) };
+        rec[ext] = { ok, bytes: buf.length, ms: Date.now() - t0, localPathLeak: /(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\/home\/|\/Users\/|\/tmp\/|runner/.test(text) || text.includes(OUT), hasObservedWording: /observed|sample/i.test(text), hasStaticOnlyWording: /Static only|not a complete execution trace/i.test(text) };
       }
       return rec;
     };
