@@ -377,6 +377,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       const launched = await launch();
       cancelSession = launched.session;
       const baselineIds = vscode.debug.breakpoints.map(bp => bp.id).sort();
+      let transientSelectionLoss = 0;
       for (let cycle = 0; cycle < 24; cycle++) {
         const state = await cancelLifecycle.start({
           graph,
@@ -389,12 +390,26 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         cancelLifecycle.cancel("fixture-cancel");
         assert.strictEqual(cancelLifecycle.getState().status, "Cancelled");
         assert.strictEqual(currentDebugSessionId(), cancelSession.id, "cancellation must not terminate the user's debug session");
-        assert.ok(vscode.debug.activeStackItem, `cancellation must not resume the paused debug session (cycle ${cycle + 1}, session ${cancelSession.id}, activeSession=${currentDebugSessionId() ?? "none"}, breakpoints=${bpDump()})`);
+        // P24-C: the direct evidence that the thread was not resumed is the adapter's own answer, not the workbench's selection state
+        // (activeStackItem is UI state and can be momentarily cleared while the call-stack view refreshes after a breakpoint change).
+        // 1) The thread must still be stopped: a stackTrace for it returns frames. 2) The selection must come back within 3 s.
+        const stillStopped = await (async () => {
+          try {
+            const threads = (await cancelSession!.customRequest("threads"))?.threads ?? [];
+            for (const th of threads) { const st = await cancelSession!.customRequest("stackTrace", { threadId: th.id, startFrame: 0, levels: 1 }); if (Array.isArray(st?.stackFrames) && st.stackFrames.length) { return true; } }
+          } catch { /* not stopped, or the request failed */ }
+          return false;
+        })();
+        assert.ok(stillStopped, `cancellation must not resume the paused debug session: the adapter reports no stopped thread (cycle ${cycle + 1}, session ${cancelSession.id}, breakpoints=${bpDump()})`);
+        const selectedImmediately = Boolean(vscode.debug.activeStackItem);
+        await waitFor(() => Boolean(vscode.debug.activeStackItem), () => `active stack item after cancellation (cycle ${cycle + 1}); the thread is still stopped per DAP, so this is workbench selection state`, 3000);
+        if (!selectedImmediately) { transientSelectionLoss += 1; console.log(`P24-C diagnostic: activeStackItem was undefined right after cancel in cycle ${cycle + 1} and recovered; DAP thread stayed stopped`); }
         await waitFor(
           () => JSON.stringify(vscode.debug.breakpoints.map(bp => bp.id).sort()) === JSON.stringify(baselineIds),
           () => `breakpoint cleanup after cycle ${cycle + 1}; baseline=${JSON.stringify(baselineIds)} current=${JSON.stringify(vscode.debug.breakpoints.map(bp => bp.id))}`,
         );
       }
+      console.log(`P24-C diagnostic: 24 cancel cycles, activeStackItem transiently undefined in ${transientSelectionLoss}`);
     } finally {
       cancelLifecycle.dispose();
       cancelBridge.dispose();
