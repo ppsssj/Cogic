@@ -221,3 +221,22 @@ Release blockers (must fix): **QA-001, QA-002, QA-012** (camera after Generate/F
 Should fix before release: QA-003, QA-005 (no re-frame after canvas resize), QA-004, QA-009 (narrow layouts), QA-008 (clear pick state on mode switch).
 Optional: QA-006, QA-010, QA-011 (explain a zero-length path; Static/Runtime meaning), M-1/M-2 media regression after QA-001/002 are fixed (the README GIFs must be re-recorded then, per the separate step), Compare GIF stills.
 Residual risk: edge hit areas, Multi-Focus add/remove, large real project layout, live-session mode switching, variable clipping, WebGL context-loss fallback in a live session, long-session resource growth.
+
+## P23-QA-F — Defect resolution status (supersedes earlier per-pass status lines)
+
+Scope change (product decision): **Export (F2) is out of this task.** QA-007 and QA-013 are **Deferred to P24 and remain release-blocking**. The F2 edits made during this task were reverted from the product and archived in `docs/p23/deferred/F2-export-edits.md`. Harness cases G1/G2/G5/G6 keep reporting FAIL; strict mode lists them separately (`deferred export failures`) and they do not decide the gate for other fixes. No assertion was removed or relaxed.
+
+| ID | Status | Root cause → fix | Evidence | Residual risk |
+|---|---|---|---|---|
+| QA-001/002/012 | Fixed (F1, 5b18e50) | Fit zoom flipped the Auto level and replaced the layout; anchor compensation skipped on graph changes, so nothing reframed. `frameGraph` records the framing and re-fits (≤2) when the level changes, unless the user moved the camera. | B2b PASS locally (WebGL): 11→4-node graph inside canvas; A1–A3 PASS | Auto-level hysteresis oscillation bounded by the 2-pass limit; CI confirmation of B2b on the 11-node fixture pending |
+| QA-003/005 | Fixed (F1, 7ae3893) | The resize effect was attached only at first mount, when the canvas element did not exist yet, so it never ran. Now keyed on graph presence; world centre at canvas centre is preserved, zoom/layout untouched, Layout Profile untouched (only Re-layout changes it). | R1, R2, R3 (left/bottom/right), R4, R5, R6 (Fit then Inspector), R7 (profile revision stable) PASS locally | RF renderer and Runtime-Follow + resize composite not yet run in CI |
+| QA-004/009 | Fixed (F3) | Side placements fell back to bottom when the container is narrower than 260+280 px; Inspector width clamps to available space. | tsc + local build; narrow-sidebar visual check still to do | Needs a real narrow-sidebar capture |
+| QA-006 | Fixed (F3) | Diagnostics summary moved to the top row beside the zoom controls so it no longer covers group titles. | CSS change; visual check pending | — |
+| QA-V2 | Not reproduced | Runtime variable clipping not reproduced without a live DAP session; unchanged | — | Re-check in DAP CI |
+| QA-008 | Fixed (F4) | Mode switch now clears pick mode, hover and pick error; endpoints kept. | code path; UI test pending | — |
+| QA-011 | Fixed (F4) | Static PATH STATUS explains a same START/END (cycle needed; Runtime unchanged). | code path | — |
+| QA-010 | Fixed (F4) | Enter in search centres the camera on the first match at current zoom. | code path; UI test pending | — |
+| QA-V3 | Open | "I" shortcut contract not yet judged | — | — |
+| QA-007/013 | **Deferred to P24, release-blocking** | Export redesign (Export Inspector) | G1/G2/G5/G6 FAIL retained | Blocks release |
+
+Panel lifecycle note for the planned Export Inspector: it should reuse the same container-resize path (world-centre preservation) and must not call Fit or alter the Layout Profile on open/close.
