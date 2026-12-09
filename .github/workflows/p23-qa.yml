@@ -77,6 +77,19 @@ jobs:
           COGIC_E2E_MIN_FREE_MIB: '1000'
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
         run: xvfb-run -a node e2e/p23qa/f6v2.mjs "$RUNNER_TEMP/p23qa-f6v2"
+      - name: Run P24-B real-app export checks
+        if: always()
+        env:
+          STRICT: ${{ inputs.strict || '0' }}
+          RENDERER: ${{ inputs.renderer || 'webgl' }}
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+        run: xvfb-run -a node e2e/p24b/run.mjs "$RUNNER_TEMP/p24b"
+      - name: Open the real reports in Chromium
+        if: always()
+        run: |
+          npx playwright-core install chromium
+          node experiments/p24a/verify-real-reports.mjs "$RUNNER_TEMP/p24b/exports" "$RUNNER_TEMP/p24b/verify-real-reports.json" || true
       - name: Show result
         if: always()
         run: cat "$RUNNER_TEMP/p23qa/result.json" || true
@@ -91,4 +104,7 @@ jobs:
             ${{ runner.temp }}/p23qa-f6/shots/
             ${{ runner.temp }}/p23qa-f6v2/f6v2-result.json
             ${{ runner.temp }}/p23qa-f6v2/shots/
+            ${{ runner.temp }}/p24b/result.json
+            ${{ runner.temp }}/p24b/verify-real-reports.json
+            ${{ runner.temp }}/p24b/exports/
           retention-days: 14

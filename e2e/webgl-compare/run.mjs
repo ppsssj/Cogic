@@ -4812,6 +4812,22 @@ async function verifyDapCanvas(depthChange) {
       await page.mouse.click(node.rect.x + node.rect.w / 2 + offset.dx, node.rect.y + node.rect.h / 2 + offset.dy, { delay: 50 });
       await frame.locator('.graphDebuggerEndpoint[data-endpoint="' + kind.toLowerCase() + '"]').getByText(name + "()", { exact: true }).waitFor();
     };
+    // P24-B9: real-app exports of the Runtime and Compare views (all four outputs); privacy scan and observation wording are recorded.
+    const exportSet = async (tag) => {
+      const rec = {};
+      for (const [label, ext] of [["SVG snapshot", "svg"], ["JPG snapshot", "jpg"], ["Analysis report", "html"], ["JSON export", "json"]]) {
+        const file = path.join(OUT, `p24b-${tag}.${ext}`);
+        await app.evaluate(({ dialog }, f) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, file);
+        const t0 = Date.now();
+        await exportWith(frame, label);
+        for (let i = 0; !fs.existsSync(file) && i < 300; i++) await sleep(100);
+        const ok = fs.existsSync(file);
+        const buf = ok ? fs.readFileSync(file) : Buffer.alloc(0);
+        const text = ext === "jpg" ? "" : buf.toString("utf8");
+        rec[ext] = { ok, bytes: buf.length, ms: Date.now() - t0, localPathLeak: /[A-Za-z]:[\\/]|\/home\/|\/Users\/|\/tmp\/|runner/.test(text) || text.includes(OUT), hasObservedWording: /observed|sample/i.test(text), hasStaticOnlyWording: /Static only|not a complete execution trace/i.test(text) };
+      }
+      return rec;
+    };
     await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
     await pick("Start", "begin");
     await pick("End", "finish");
@@ -4838,9 +4854,12 @@ async function verifyDapCanvas(depthChange) {
       const v = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.graphDebugger;
       return v && ids.every(id => v.nodeIds.includes(id)) && v.edgeIds.length && v;
     }, [relation.sourceNodeId, relation.targetNodeId]));
-    const drawn = await wait("WebGL observed edge drawn", () => exp(ids => window.__cogicWebglDebug?.edgePresentation?.().find(e => e.routeDrawn && e.stroke === "#43c989" && e.memberIds.some(id => ids.includes(id))), relation.staticEdgeIds));
+    const drawn0 = await wait("WebGL observed edge drawn", () => exp(ids => window.__cogicWebglDebug?.edgePresentation?.().find(e => e.routeDrawn && e.stroke === "#43c989" && e.memberIds.some(id => ids.includes(id))), relation.staticEdgeIds));
+    const runtimeExports = await exportSet("runtime");
+    const drawn = drawn0;
     await frame.getByRole("button", { name: "Compare", exact: true }).click();
     await frame.getByText("Static + Runtime", { exact: false }).first().waitFor();
+    const compareExports = await exportSet("compare");
     const summary = await frame.locator(".graphDebuggerSummary").first().innerText();
     if (!/[1-9]\d*\s+Static \+ Runtime/.test(summary)) throw new Error("Compare Inspector did not count the observed static relation: " + summary);
     writeRenderer("reactflow");
@@ -4855,7 +4874,7 @@ async function verifyDapCanvas(depthChange) {
     }), relation.staticEdgeIds));
     await page.keyboard.press("F5");
     const done = await wait("End completed", async () => { const state = await latest("runtimeObservation"); return state?.status === "Completed" && state; });
-    result.checks.dapCanvas = { ok: true, relation, drawn, visual, afterSwitch, summary, snapshots: done.snapshots.length };
+    result.checks.dapCanvas = { ok: true, relation, drawn, visual, afterSwitch, summary, snapshots: done.snapshots.length, p24b: { runtimeExports, compareExports } };
   } catch (error) {
     result.checks.dapCanvas = { ok: false, error: String(error?.stack ?? error) };
     await frame.locator("#root").screenshot({ path: path.join(OUT, "dap-canvas-error.png") }).catch(() => {});
