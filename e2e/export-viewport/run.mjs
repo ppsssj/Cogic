@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { exportWith, openExportInspector } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
@@ -376,8 +377,7 @@ try {
     await app.evaluate(({ dialog }, target) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath: target });
     }, file);
-    await frame.locator('button[title="Export graph"]').click();
-    await frame.locator(".exportMenuItemTitle", { hasText: item }).click();
+    await exportWith(frame, item);
     const input = page.locator(".quick-input-widget input.input").first();
     const how = await until("save dialog or file", async () =>
       fs.existsSync(file) ? "native" : (await input.isVisible().catch(() => false)) ? "simple" : null, 30_000);
@@ -483,6 +483,7 @@ try {
   let n = 0;
   /** Export, then compare the invariant and check the store against the DOM. */
   const exportAndCompare = async (name, item) => {
+    await openExportInspector(frame); // P24-B9: opening the Inspector resizes the canvas; that is not part of the export being compared
     const before = await invariant();
     const file = path.join(OUT, `${String(++n).padStart(2, "0")}-${name}.${item.startsWith("SVG") ? "svg" : "jpg"}`);
     const t0 = Date.now();

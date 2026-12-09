@@ -15,6 +15,8 @@ export type RepoFacts = {
   /** timestamps (ms) of the last observed HEAD change and working-tree change, tracked by the host since activation */
   headChangedAt?: number;
   treeChangedAt?: number;
+  /** when the host started watching this repository (ms). Nothing before this moment is known. */
+  trackingSince?: number;
 };
 export type FileFacts = {
   /** path relative to the repository root, forward slashes; undefined when the file is outside every repository */
@@ -24,6 +26,10 @@ export type FileFacts = {
   dirty: boolean;
   unsavedBuffer: boolean;
   modifiedAfterAnalysis?: boolean;
+  /** last time (ms) the host saw this file go from "has uncommitted changes" to clean; undefined if never observed */
+  cleanedAt?: number;
+  /** the Git API could not tell whether the file is tracked */
+  trackedUnknown?: boolean;
 };
 
 export type ExportProvenanceReply = {
@@ -31,8 +37,8 @@ export type ExportProvenanceReply = {
   gitAvailable: boolean;
   reason?: string;
   workspaceRoots: string[];
-  repos: Array<{ index: number; commit?: string; hasRemote: boolean; remote: ParsedRemote | null; containedInUpstream?: boolean; headChangedAt?: number; treeChangedAt?: number }>;
-  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean }>;
+  repos: Array<{ index: number; commit?: string; hasRemote: boolean; remote: ParsedRemote | null; containedInUpstream?: boolean; headChangedAt?: number; treeChangedAt?: number; trackingSince?: number }>;
+  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean; cleanedAt?: number; trackedUnknown?: boolean }>;
 };
 
 export type ParsedRemote = { host: string; owner: string; repo: string; webBase: string } | { host: string; webBase: null };
@@ -57,8 +63,13 @@ export function sourceStateFor(repo: RepoFacts | undefined, file: FileFacts | un
   if (!repo || !file || file.repoRelative === undefined) return { state: "unavailable", reason: "file is not in a Git repository known to VS Code" };
   if (!repo.headCommit) return { state: "unavailable", reason: "repository has no commit yet" };
   if (file.unsavedBuffer) return { state: "modified", reason: "the editor holds unsaved changes to this file" };
+  if (file.trackedUnknown) return { state: "unverified", reason: "this Git API version cannot tell whether the file is tracked" };
   if (!file.tracked) return { state: "modified", reason: "file is untracked" };
   if (file.dirty) return { state: "modified", reason: "file has uncommitted changes" };
+  // The analysis time is when the graph reached the panel; Git changes before the host started watching, or an uncommitted state that
+  // was reverted/committed after the analysis, cannot be ruled out, so they are never reported as a match.
+  if (repo.trackingSince === undefined || analysisAt < repo.trackingSince) return { state: "unverified", reason: "the analysis started before Git changes were being observed, so earlier source changes cannot be ruled out" };
+  if (file.cleanedAt !== undefined && file.cleanedAt >= analysisAt) return { state: "modified", reason: "the file's uncommitted changes were reverted or committed after the analysis ran" };
   if (file.modifiedAfterAnalysis) return { state: "modified", reason: "file changed after the analysis ran" };
   if ((repo.headChangedAt ?? 0) > analysisAt) return { state: "modified", reason: "the repository commit changed after the analysis ran" };
   if (!repo.hasRemote) return { state: "local-only", reason: "repository has no remote" };

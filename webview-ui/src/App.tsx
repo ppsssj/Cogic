@@ -2286,6 +2286,14 @@ export default function App() {
   const exportMode: ExportContext["view"]["mode"] = architectureMode && architectureView ? "architecture"
     : graphDebuggerMode && graphDebuggerAnalysisMode !== "static" && projection ? graphDebuggerAnalysisMode
       : graphDebuggerMode && graphDebuggerAnalysis ? "static" : "explorer";
+  // P24-B9: refreshed on every render; an export compares the value at its start with the value at its end.
+  const exportStateKeyRef = useRef("");
+  exportStateKeyRef.current = JSON.stringify([
+    exportMode, semanticViewStatus?.applied ?? null, semanticViewMode, activeChip, searchQuery, rootTarget?.path ?? null, selectedNodeIds,
+    graphRevision, graphDepth, graphDebuggerStartId ?? null, graphDebuggerEndId ?? null, graphDebuggerPathIndex, graphDebuggerAnalysis?.nodeIds.length ?? -1,
+    graphDebuggerAnalysis?.edgeIds.length ?? -1, activeSessionId ?? null, scopedObservation?.snapshots?.length ?? -1, projection?.observed.size ?? -1,
+    projection?.overlay.length ?? -1, architectureView ? [architectureView.report.level, architectureView.report.policy] : null, document.body.className,
+  ]);
   const buildExportContext = (): ExportContext | null => {
     if (!graph || !hasGraphData) return null;
     const observationSnapshots = scopedObservation?.snapshots ?? [];
@@ -2297,6 +2305,7 @@ export default function App() {
       graph,
       baseName: exportBaseName,
       currentRevision: () => graphRevisionRef.current,
+      stateKey: () => exportStateKeyRef.current,
       exporter: snapshotExporterRef.current,
       identity: { graphRevision, graphDepth, analysisAt: analysisAtRef.current, ...(activeSessionId && (exportMode === "runtime" || exportMode === "compare") ? { runtimeSessionId: activeSessionId } : {}) },
       view: {

@@ -24,7 +24,9 @@ const MAX_FILES = 2000;
 /** Tracks when each repository's HEAD / working tree last changed since the panel opened (to detect staleness after an analysis). */
 export class GitTracker implements vscode.Disposable {
   private readonly subs: vscode.Disposable[] = [];
-  private readonly head = new Map<string, { commit?: string; headChangedAt: number; treeKey: string; treeChangedAt: number }>();
+  private readonly head = new Map<string, { commit?: string; headChangedAt: number; treeKey: string; treeChangedAt: number; trackingSince: number; dirty: Set<string> }>();
+  /** when each file last went from changed to clean, as observed (undefined = never observed) */
+  private readonly cleaned = new Map<string, number>();
   private api: GitApi | undefined;
   private started = false;
 
@@ -45,17 +47,28 @@ export class GitTracker implements vscode.Disposable {
     const names = (c: GitChange[]) => c.map((x) => `${x.status}:${x.uri.fsPath}`).sort().join("|");
     return [names(r.state.workingTreeChanges), names(r.state.indexChanges), names(r.state.mergeChanges), names(r.state.untrackedChanges ?? [])].join("#");
   }
+  private dirtySet(r: GitRepo) {
+    const s = new Set<string>();
+    for (const list of [r.state.workingTreeChanges, r.state.indexChanges, r.state.mergeChanges]) for (const c of list) s.add(c.uri.fsPath);
+    return s;
+  }
+  cleanedAt(file: string) { return this.cleaned.get(file); }
   private watch(r: GitRepo) {
     const key = r.rootUri.fsPath;
     if (this.head.has(key)) return;
-    this.head.set(key, { commit: r.state.HEAD?.commit, headChangedAt: 0, treeKey: this.treeKey(r), treeChangedAt: 0 });
+    this.head.set(key, { commit: r.state.HEAD?.commit, headChangedAt: 0, treeKey: this.treeKey(r), treeChangedAt: 0, trackingSince: Date.now(), dirty: this.dirtySet(r) });
     this.subs.push(r.state.onDidChange(() => {
       const h = this.head.get(key);
       if (!h) return;
       const now = Date.now();
       if (r.state.HEAD?.commit !== h.commit) { h.commit = r.state.HEAD?.commit; h.headChangedAt = now; }
       const k = this.treeKey(r);
-      if (k !== h.treeKey) { h.treeKey = k; h.treeChangedAt = now; }
+      if (k !== h.treeKey) {
+        h.treeKey = k; h.treeChangedAt = now;
+        const next = this.dirtySet(r);
+        for (const p of h.dirty) if (!next.has(p)) this.cleaned.set(p, now);
+        h.dirty = next;
+      }
     }));
   }
   private start(api: GitApi) {
@@ -97,7 +110,7 @@ export async function collectExportProvenance(tracker: GitTracker, requestId: st
             // credentials/tokens are dropped by parseRemote; the raw URL never leaves this function
             remote: parseRemote(preferred?.fetchUrl ?? preferred?.pushUrl),
             containedInUpstream: up ? (repo.state.HEAD?.ahead ?? 0) === 0 : undefined,
-            headChangedAt: t?.headChangedAt, treeChangedAt: t?.treeChangedAt,
+            headChangedAt: t?.headChangedAt, treeChangedAt: t?.treeChangedAt, trackingSince: t?.trackingSince,
           });
         }
         const rel = path.relative(root, file).split(path.sep).join("/");
@@ -111,9 +124,10 @@ export async function collectExportProvenance(tracker: GitTracker, requestId: st
           else if (repo.getObjectDetails && probes++ < MAX_FILES) {
             // a clean file is tracked if HEAD has it; an ignored/untracked file is not listed above, so ask Git (local object lookup)
             try { await repo.getObjectDetails("HEAD", rel); entry.tracked = true; } catch { entry.tracked = false; }
-          } else entry.tracked = true;
+          } else { entry.tracked = false; entry.trackedUnknown = true; }
         }
       }
+      entry.cleanedAt = tracker.cleanedAt(file);
       try { entry.modifiedAfterAnalysis = fs.statSync(file).mtimeMs > analysisAt; } catch { /* file missing: leave undefined */ }
     } catch { /* leave the entry unavailable */ }
     out.push(entry);

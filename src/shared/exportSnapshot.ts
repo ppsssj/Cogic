@@ -7,13 +7,13 @@ import { buildSourceLink, parseRemote, sourceStateFor, type FileFacts, type Pars
 export const EXPORT_SCHEMA = "cogic.export.v2";
 export type ExportMode = "explorer" | "static" | "runtime" | "compare" | "architecture";
 export type DisplayInfo = {
-  nodes: Array<{ id: string; kind: string }>;
+  nodes: Array<{ id: string; kind: string; x?: number; y?: number; w?: number; h?: number; parent?: string | null }>;
   edges: Array<{ id: string; source: string; target: string; type: string; kind: string; members: string[] }>;
 };
 export type ProvenanceFacts = {
   gitAvailable: boolean; reason?: string; workspaceRoots: string[];
-  repos: Array<{ index: number; commit?: string; hasRemote: boolean; remote: ParsedRemote | null; containedInUpstream?: boolean; headChangedAt?: number; treeChangedAt?: number }>;
-  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean }>;
+  repos: Array<{ index: number; commit?: string; hasRemote: boolean; remote: ParsedRemote | null; containedInUpstream?: boolean; headChangedAt?: number; treeChangedAt?: number; trackingSince?: number }>;
+  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean; cleanedAt?: number; trackedUnknown?: boolean }>;
 };
 export type StaticSummary = {
   startId: string; endId: string; graphDepth: number; reachable: boolean; nodeIds: string[]; edgeIds: string[];
@@ -53,7 +53,7 @@ export type ExportSnapshot = {
   identity: { graphRevision: string; graphDepth: number; runtimeSessionId?: string; analysisAt: string };
   scope: { mode: ExportMode; renderer: string; semanticLevel: string | null; semanticSetting: string; filter: string; searchQuery: string; rootTarget: string | null; roots: number; analysisKind: string; nodes: number; edges: number };
   graph: { nodes: PortableNode[]; edges: PortableEdge[] };
-  presentation: { theme: string; focusedIds: string[]; collapsedFiles: string[]; collapsedFolders: string[]; display: { nodeIds: string[]; edges: Array<{ id: string; source: string; target: string; kind: string; members: string[] }> } | null };
+  presentation: { theme: string; focusedIds: string[]; collapsedFiles: string[]; collapsedFolders: string[]; display: { nodeIds: string[]; nodes: Array<{ id: string; kind: string; x?: number; y?: number; w?: number; h?: number; parent?: string }>; edges: Array<{ id: string; source: string; target: string; kind: string; members: string[] }> } | null };
   analysis: { static?: unknown; observation?: unknown; architecture?: unknown };
   provenance: { included: boolean; state: SourceState | "not-included"; summary: string; repos: Array<{ id: string; commit?: string; remote?: string; webBase?: string; remoteStatus: string }>; counts: Record<string, number>; files: SourceRef[]; notices: string[] };
   privacy: { absolutePathsRemoved: boolean; scrubbedStrings: number; sourceTextIncluded: false; runtimeValuesIncluded: false; notice: string };
@@ -120,8 +120,8 @@ export function buildExportSnapshot(input: ExportInput): ExportSnapshot {
       seen.add(n.file);
       const f = byFile.get(n.file);
       const repo = f?.repoIndex !== undefined ? pv?.repos.find((r) => r.index === f.repoIndex) : undefined;
-      const repoFacts: RepoFacts | undefined = repo ? { rootPath: "", headCommit: repo.commit, hasRemote: repo.hasRemote, containedInUpstream: repo.containedInUpstream, headChangedAt: repo.headChangedAt, treeChangedAt: repo.treeChangedAt } : undefined;
-      const fileFacts: FileFacts | undefined = f ? { repoRelative: f.repoRelative, repoIndex: f.repoIndex, tracked: f.tracked, dirty: f.dirty, unsavedBuffer: f.unsavedBuffer, modifiedAfterAnalysis: f.modifiedAfterAnalysis } : undefined;
+      const repoFacts: RepoFacts | undefined = repo ? { rootPath: "", headCommit: repo.commit, hasRemote: repo.hasRemote, containedInUpstream: repo.containedInUpstream, headChangedAt: repo.headChangedAt, treeChangedAt: repo.treeChangedAt, trackingSince: repo.trackingSince } : undefined;
+      const fileFacts: FileFacts | undefined = f ? { repoRelative: f.repoRelative, repoIndex: f.repoIndex, tracked: f.tracked, dirty: f.dirty, unsavedBuffer: f.unsavedBuffer, modifiedAfterAnalysis: f.modifiedAfterAnalysis, cleanedAt: f.cleanedAt, trackedUnknown: f.trackedUnknown } : undefined;
       const s = sourceStateFor(repoFacts, fileFacts, input.identity.analysisAt);
       counts[s.state]++;
       files.push({ file: ids.path(n.file), state: s.state, reason: s.reason, ...(repo?.commit ? { commit: repo.commit } : {}), ...(repo ? { repo: `repo${repo.index + 1}` } : {}), ...(f?.repoRelative ? { repoPath: f.repoRelative } : {}) });
@@ -147,7 +147,7 @@ export function buildExportSnapshot(input: ExportInput): ExportSnapshot {
       rootTarget: input.view.rootTarget ? ids.path(input.view.rootTarget) : null, roots: input.roots.length, analysisKind: input.view.mode === "runtime" || input.view.mode === "compare" ? "static graph with runtime observation" : input.view.mode, nodes: nodes.length, edges: edges.length },
     graph: { nodes, edges },
     presentation: { theme: input.view.theme, focusedIds: input.view.focusedIds.map(P), collapsedFiles: input.view.collapsedFiles.map((f) => ids.path(f)), collapsedFolders: input.view.collapsedFolders.map((f) => ids.path(f)),
-      display: display ? { nodeIds: display.nodes.map((n) => P(n.id)), edges: display.edges.map((e) => ({ id: P(e.id), source: P(e.source), target: P(e.target), kind: e.kind, members: e.members.map(P) })) } : null },
+      display: display ? { nodeIds: display.nodes.map((n) => P(n.id)), nodes: display.nodes.map((n) => ({ id: P(n.id), kind: n.kind, ...(n.x !== undefined ? { x: n.x, y: n.y, w: n.w, h: n.h } : {}), ...(n.parent ? { parent: P(n.parent) } : {}) })), edges: display.edges.map((e) => ({ id: P(e.id), source: P(e.source), target: P(e.target), kind: e.kind, members: e.members.map(P) })) } : null },
     analysis,
     provenance: { included: input.options.includeProvenance, state: overall, summary, repos, counts, files, notices },
     privacy: { absolutePathsRemoved: true, scrubbedStrings: scrubbed, sourceTextIncluded: false, runtimeValuesIncluded: false,

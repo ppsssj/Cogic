@@ -15,6 +15,10 @@ export type ExportContext = Omit<ExportInput, "exportedAt" | "provenance" | "opt
   baseName: string;
   /** current graph revision, to detect a regeneration while the export is running */
   currentRevision: () => string;
+  /** P24-B9: a key over everything the export reads from the app (mode, level setting, filter, search, selection/focus, analysis endpoints and
+   *  results, runtime session/observation, architecture settings, theme). Compared at the end; a change means the picture and the
+   *  analysis would come from different moments, so nothing is saved. */
+  stateKey: () => string;
   exporter: SnapshotExporter | null;
 };
 export type ExportHost = {
@@ -37,9 +41,31 @@ export async function runExport(ctx: ExportContext, req: ExportRequest, host: Ex
   const rev = ctx.identity.graphRevision;
   const stamp = new Date().toISOString();
   const fileStamp = stamp.replace(/[:.]/g, "-");
+  const key0 = ctx.stateKey();
   const stale = () => { if (ctx.currentRevision() !== rev) throw new ExportAborted("The graph was regenerated while exporting; nothing was saved. Try again."); };
   const cancelled = () => { if (isCancelled()) throw new ExportAborted("Export cancelled."); };
 
+  const exporter = ctx.exporter;
+  // One id mapping for the picture, the report and the data. It is fixed before anything is drawn, from the roots the app knows;
+  // files under any other workspace folder get the deterministic, collision-free `external/<hash>/<name>` form (never a local path).
+  const roots = [...ctx.roots];
+  const ids = new PortableIds(roots.map((path) => ({ path })));
+  ids.assign([...ctx.graph.nodes.map((n) => n.id), ...ctx.graph.edges.map((e) => e.id)]);
+  const title = `Cogic ${req.output === "report" ? "analysis report" : "graph"} — ${ctx.baseName}`;
+  // 1. One read-only presentation read, immediately: displayed model, geometry, group expansion, level. Everything below is checked against it.
+  const pres = exporter ? await exporter({ format: "presentation" }) : null;
+  cancelled(); stale();
+  const view = pres ? { ...ctx.view, collapsedFiles: pres.view.collapsedFiles, collapsedFolders: pres.view.collapsedFolders, semanticLevel: pres.view.semanticLevel ?? ctx.view.semanticLevel } : ctx.view;
+  // 2. The picture (when one is wanted) is taken next, before any other await: it is the part most sensitive to the view moving.
+  let pic: SnapshotResult | null = null;
+  const picture = req.output === "report" || req.output === "snapshot";
+  if (picture) {
+    if (!exporter) throw new Error("Graph canvas is not ready");
+    host.progress("picture", req.format === "jpg" ? "Rendering the graph…" : "Drawing the graph…");
+    pic = await exporter(req.format === "jpg" ? { format: "jpg" } : { format: "svg", idOf: (id) => ids.id(id), title });
+    cancelled(); stale();
+  }
+  // 3. Git facts afterwards (asynchronous, host side), then one consistency check against what was read in 1.
   let provenance: ProvenanceFacts | null = null;
   const wantsProvenance = req.includeProvenance && req.format !== "jpg";
   if (wantsProvenance) {
@@ -48,36 +74,26 @@ export async function runExport(ctx: ExportContext, req: ExportRequest, host: Ex
     provenance = await host.requestProvenance(files, ctx.identity.analysisAt);
     cancelled(); stale();
   }
-  const roots = [...new Set([...ctx.roots, ...(provenance?.workspaceRoots ?? [])])];
-  const ids = new PortableIds(roots.map((path) => ({ path })));
-  ids.assign([...ctx.graph.nodes.map((n) => n.id), ...ctx.graph.edges.map((e) => e.id)]);
-  const input = (display: SnapshotResult["display"], title: string): ExportInput => ({ ...ctx, roots, exportedAt: stamp, provenance, display, ids, title, options: { includeProvenance: wantsProvenance } });
-  const title = `Cogic ${req.output === "report" ? "analysis report" : "graph"} — ${ctx.baseName}`;
-  const exporter = ctx.exporter;
+  if (ctx.stateKey() !== key0 || (exporter && pres && (await exporter({ format: "presentation" })).view.key !== pres.view.key)) {
+    throw new ExportAborted("The view changed while exporting (level, focus, groups, filter or analysis); nothing was saved. Try again.");
+  }
+  const input = (display: SnapshotResult["display"], title: string): ExportInput => ({ ...ctx, view, roots, exportedAt: stamp, provenance, display, ids, title, options: { includeProvenance: wantsProvenance } });
 
   if (req.output === "data") {
     host.progress("building", "Building Graph Data…");
     await new Promise((r) => setTimeout(r, 0));
-    const text = graphDataJson(buildExportSnapshot(input(null, title)));
+    const text = graphDataJson(buildExportSnapshot(input(pres?.display ?? null, title)));
     gate("Graph Data", text); stale();
     host.progress("saving", "Waiting for the save dialog…");
     host.saveText(`${ctx.baseName}.graph.${fileStamp}.json`, text, "application/json;charset=utf-8", "Save Cogic Graph Data", "Save Graph Data", { "JSON Files": ["json"] });
     return;
   }
-  if (!exporter) throw new Error("Graph canvas is not ready");
-
+  if (!pic) throw new Error("Graph canvas is not ready");
   if (req.output === "snapshot" && req.format === "jpg") {
-    host.progress("picture", "Rendering the graph…");
-    const out = await exporter({ format: "jpg" });
-    stale(); cancelled();
     host.progress("saving", "Waiting for the save dialog…");
-    host.saveDataUrl(`${ctx.baseName}.snapshot.${fileStamp}.jpg`, out.data, "Save Cogic Graph Snapshot", "Save JPG", { "JPEG Images": ["jpg", "jpeg"] });
+    host.saveDataUrl(`${ctx.baseName}.snapshot.${fileStamp}.jpg`, pic.data, "Save Cogic Graph Snapshot", "Save JPG", { "JPEG Images": ["jpg", "jpeg"] });
     return;
   }
-
-  host.progress("picture", "Drawing the graph…");
-  const pic = await exporter({ format: "svg", idOf: (id) => ids.id(id), title });
-  stale(); cancelled();
   host.progress("building", "Preparing the file…");
   await new Promise((r) => setTimeout(r, 0));
   const vector = pic.engine === "webgl-vector";

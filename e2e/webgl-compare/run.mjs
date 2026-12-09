@@ -21,6 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { closeExportInspector, exportWith, openExportInspector } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE);
@@ -6767,8 +6768,7 @@ async function verifyMotion(depthChange) {
     await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, file);
     await choose("folder", false);
     await sleep(40);
-    await frame.locator("button[title='Export graph'], button[title='Export complete']").click();
-    await frame.getByRole("button", { name: "JPG snapshot" }).click();
+    await exportWith(frame, "JPG snapshot");
     for (let i = 0; !fs.existsSync(file) && i < 300 && !aborted; i++) await sleep(100);
     await idle(); await settle();
     const afterExport = await raw();
@@ -7453,10 +7453,10 @@ async function verifyMotion(depthChange) {
       return { picker: Boolean(r.querySelector(".projectPicker")), depth: Boolean(r.querySelector('select[aria-label="Graph depth"]')), refresh: Boolean(r.querySelector('button[title="Refresh (active file)"]')), areaShare: +((b.width * b.height) / (c.width * c.height)).toFixed(4), rect: [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)] };
     });
     const shots = [await shotG1c("header", "header")];
-    // Download opens its menu (no export here); Trace toggles on and off.
-    await frame.locator('button[aria-label="Download"]').click(); await sleep(300);
-    const downloadItems = await frame.locator(".exportMenuItem").count();
-    await page.keyboard.press("Escape"); await sleep(200);
+    // Download opens the Export Inspector (no export here; it lists 3 outputs); Trace toggles on and off.
+    await openExportInspector(frame, 300);
+    const downloadItems = await frame.locator(".exportOption").count();
+    await closeExportInspector(frame, 200);
     const nodes0 = (await canvasState()).nodes;
     await frame.locator(".traceBtn").click(); await sleep(1500);
     const traceOn = await exp(() => ({ pressed: document.querySelector(".traceBtn").getAttribute("aria-pressed"), cls: document.querySelector(".traceBtn").className }));
@@ -7861,8 +7861,7 @@ async function verifyMotion(depthChange) {
       const sampler = { on: true, minFree: freeMiB(), peakRenderers: 0, samples: 0 };
       const sampling = (async () => { while (sampler.on) { sampler.minFree = Math.min(sampler.minFree, freeMiB()); try { const m = await app.evaluate(({ app: a }) => a.getAppMetrics().filter((x) => x.type === "Tab" || x.type === "Renderer").reduce((t, x) => t + x.memory.workingSetSize, 0)); sampler.peakRenderers = Math.max(sampler.peakRenderers, Math.round(m / 1024)); } catch { /* window busy */ } sampler.samples++; await sleep(250); } })();
       const t0 = Date.now();
-      await frame.locator('button[aria-label="Download"]').click(); await sleep(200);
-      await frame.locator(".exportMenuItem", { hasText: format === "json" ? "JSON export" : `${format.toUpperCase()} snapshot` }).click();
+      await exportWith(frame, format === "json" ? "JSON export" : `${format.toUpperCase()} snapshot`);
       for (let i = 0; i < 600 && !fs.existsSync(file); i++) await sleep(100);
       const durationMs = Date.now() - t0;
       sampler.on = false; await sampling;

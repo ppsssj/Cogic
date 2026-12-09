@@ -11,6 +11,7 @@ import "./webgl.css";
 
 export type WebglSnapshot = (padding: number, background: string) => string;
 /** P24-B7: vector SVG of the settled scene (see GraphScene.exportVector). */
+export type WebglProbe = { isSettled: () => boolean; presentation: () => ReturnType<GraphScene["presentation"]> };
 export type WebglVector = (padding: number, background: string, idOf: (id: string) => string, title: string) => ReturnType<GraphScene["exportVector"]>;
 
 type Props = {
@@ -29,6 +30,8 @@ type Props = {
   onInit?: (instance: ReactFlowInstance) => void;
   onSnapshotReady?: (snapshot: WebglSnapshot | null) => void;
   onVectorReady?: (vector: WebglVector | null) => void;
+  /** P24-B9: read-only presentation model + settled state, for exports that need no picture. */
+  onProbeReady?: (probe: WebglProbe | null) => void;
   onError?: (error: unknown) => void;
   children?: ReactNode;
   /** P17-A: the canvas's shared Semantic Zoom controller (kept across renderer switches). */
@@ -123,6 +126,7 @@ export function PixiGraphCanvas(props: Props) {
         sceneRef.current = s;
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
+        propsRef.current.onProbeReady?.({ isSettled: () => s.isSettled(), presentation: () => s.presentation() });
         propsRef.current.onVectorReady?.((padding, background, idOf, title) => s.exportVector(padding, background, idOf, title));
         window.__cogicWebglStats = s.stats;
         const debugBridge = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x: number, y: number) => s.debugHeaderAt(x, y), hitAt: (x: number, y: number) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset?: boolean) => s.debugEdgeHits(reset) };
@@ -143,6 +147,7 @@ export function PixiGraphCanvas(props: Props) {
       sceneRef.current = null;
       propsRef.current.onSnapshotReady?.(null);
       propsRef.current.onVectorReady?.(null);
+      propsRef.current.onProbeReady?.(null);
       scene?.destroy();
       if (window.__cogicWebglStats === scene?.stats) {
         delete window.__cogicWebglStats;

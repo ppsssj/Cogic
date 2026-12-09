@@ -16,6 +16,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { makeFixture } from "./make-fixture.mjs";
+import { exportWith, openExportInspector } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
@@ -404,8 +405,7 @@ try {
     await app.evaluate(({ dialog }, target) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath: target });
     }, file);
-    await frame.locator('button[title="Export graph"]').click();
-    await frame.locator(".exportMenuItemTitle", { hasText: item }).click();
+    await exportWith(frame, item);
     const input = page.locator(".quick-input-widget input.input").first();
     const how = await until("save dialog or file", async () =>
       fs.existsSync(file) ? "native" : (await input.isVisible().catch(() => false)) ? "simple" : null, 30_000);
@@ -663,6 +663,7 @@ try {
       found && hl && hl.dash !== "none" && hl.arrow && hl.labels.length > 0 && hl.selected > 0 && hl.activeRow === 1 && mh.running === 0 && mh.markers === 0, result.default.highlight);
 
     // E. export with the relation highlighted: static dashes in the file; the view and the selection kept
+    await openExportInspector(frame); // P24-B9: the Inspector's own resize is not part of the export
     const before = { view: await viewport(), sel: (await motion()).selection, activeRow: hl?.activeRow };
     const svgFile = path.join(OUT, "default.svg");
     const jpgFile = path.join(OUT, "default.jpg");

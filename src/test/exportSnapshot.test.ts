@@ -27,7 +27,7 @@ function graph(): GraphPayload {
 }
 const prov: ProvenanceFacts = {
   gitAvailable: true, workspaceRoots: [ROOT],
-  repos: [{ index: 0, commit: "abc1234def", hasRemote: true, remote: { host: "github.com", owner: "o", repo: "r", webBase: "https://github.com/o/r" }, containedInUpstream: true }],
+  repos: [{ index: 0, commit: "abc1234def", hasRemote: true, trackingSince: 1, remote: { host: "github.com", owner: "o", repo: "r", webBase: "https://github.com/o/r" }, containedInUpstream: true }],
   files: [
     { file: A, repoIndex: 0, repoRelative: "src/a.ts", tracked: true, dirty: false, unsavedBuffer: false },
     { file: B, repoIndex: 0, repoRelative: "src/b.ts", tracked: true, dirty: true, unsavedBuffer: false },

@@ -198,7 +198,7 @@ function traceGroupToggle(entry: Omit<GroupToggleTrace, "t">) {
   list.push({ t: performance.now(), ...entry });
   if (list.length > 200) list.splice(0, list.length - 200);
 }
-import type { WebglSnapshot, WebglVector } from "../webgl/PixiGraphCanvas";
+import type { WebglProbe, WebglSnapshot, WebglVector } from "../webgl/PixiGraphCanvas";
 import type { SnapshotExporter, SnapshotRequest, SnapshotResult } from "../lib/snapshotTypes";
 import { loadedWebglRenderer, loadWebglRenderer, type WebglModule } from "../webgl/loadRenderer";
 import type { CanvasRenderer } from "../../../src/shared/protocol";
@@ -2259,6 +2259,7 @@ export const CanvasPane = memo(function CanvasPane({
   }
   const webglSnapshotRef = useRef<WebglSnapshot | null>(null);
   const webglVectorRef = useRef<WebglVector | null>(null);
+  const webglProbeRef = useRef<WebglProbe | null>(null);
   const fallbackViewportRef = useRef<Viewport | null>(null);
   // P17-G.1c: why WebGL stopped (null while it runs). A fallback keeps every exploration state here and in App; only
   // the drawing moves to React Flow, the compatibility renderer, until the user retries.
@@ -2368,7 +2369,6 @@ export const CanvasPane = memo(function CanvasPane({
   const lastVisibleHasDataRef = useRef<boolean | null>(null);
   const lastRecoveryAtRef = useRef(0);
   const snapshotTimersRef = useRef<number[]>([]);
-  const [renderAllForExport, setRenderAllForExport] = useState(false);
   // P17-A: export draws the complete representation; trace and runtime debug never hide information.
   // P24-B1: an export never suspends the level; it is a snapshot of the current state (QA-007/013).
   const semanticSuspension = traceVisible ? "trace" : runtimeSessionActive ? "runtime" : null;
@@ -4980,10 +4980,48 @@ export const CanvasPane = memo(function CanvasPane({
     focusCanvasNode(inst, node, 1.2, 320);
   };
 
+  // P24-B9: canvas-owned view state, read at the moment an export reads the canvas (latest render, no effect dependencies).
+  const exportViewRef = useRef({ collapsedFiles: [] as string[], collapsedFolders: [] as string[], level: null as string | null });
+  exportViewRef.current = { collapsedFiles: collapsedFilePaths, collapsedFolders: collapsedFolderPaths, level: semanticZoom.applied ?? null };
+  const readExportView = (display: SnapshotResult["display"]): SnapshotResult["view"] => {
+    const v = exportViewRef.current;
+    let h = 5381;
+    const mix = (s: string) => { for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; };
+    for (const n of display?.nodes ?? []) mix(`${n.id}|${n.x ?? ""}|${n.y ?? ""}|${n.w ?? ""}|${n.h ?? ""};`);
+    for (const e of display?.edges ?? []) mix(`${e.id}|${e.members.length};`);
+    return { collapsedFiles: v.collapsedFiles, collapsedFolders: v.collapsedFolders, semanticLevel: v.level, key: `${v.level}|${v.collapsedFiles.join(",")}|${v.collapsedFolders.join(",")}|${display?.nodes.length ?? 0}|${display?.edges.length ?? 0}|${h}` };
+  };
+  const waitUntilSettled = async () => {
+    const probe = webglProbeRef.current;
+    if (!probe) return;
+    const t0 = performance.now();
+    // A running transition, camera animation or route refinement is never forced to finish: wait for it (bounded).
+    while (!probe.isSettled()) {
+      if (performance.now() - t0 > 6000) throw new Error("The graph kept moving for 6 s; export was not started. Try again when it is still.");
+      await new Promise((r) => window.setTimeout(r, 40));
+    }
+  };
+
   const exportFullGraphSnapshot = useCallback(async (request: SnapshotRequest): Promise<SnapshotResult> => {
     const { format } = request;
     const notes: string[] = [];
     if (!visibleHasData) throw new Error("Graph canvas is not ready");
+    if (format === "presentation") {
+      // Graph Data: the displayed model, read-only; no picture is produced.
+      if (activeWebgl && webglProbeRef.current) {
+        const p = webglProbeRef.current.presentation();
+        const display = { nodes: p.nodes.map((n) => ({ id: n.id, kind: n.kind, x: n.x, y: n.y, w: n.w, h: n.h, parent: n.parent })), edges: p.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, type: e.type, kind: e.kind, members: e.members })) };
+        return { data: "", engine: "webgl-vector", display, notes, view: readExportView(display) };
+      }
+      const inst = rfRef.current;
+      if (!inst) throw new Error("Graph canvas is not ready");
+      const display = {
+        nodes: inst.getNodes().map((n) => ({ id: n.id, kind: String(n.type ?? ""), x: Math.round(n.position.x * 100) / 100, y: Math.round(n.position.y * 100) / 100, w: n.width ?? undefined, h: n.height ?? undefined, parent: n.parentNode ?? null })),
+        edges: inst.getEdges().map((e) => { const d = (e.data ?? {}) as { aggregate?: { kind?: string; members?: Array<{ id: string }> }; kind?: string }; return { id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(d.aggregate?.kind ?? d.kind ?? e.type ?? ""), members: d.aggregate?.members?.map((m) => m.id) ?? [] }; }),
+      };
+      return { data: "", engine: "dom-svg", display, notes, view: readExportView(display) };
+    }
+    if (activeWebgl) await waitUntilSettled();
     const mark = startExportTrace({ format, renderer: activeWebgl ? "webgl" : "reactflow" });
     if (activeWebgl && format === "jpg") {
       const snapshot = webglSnapshotRef.current;
@@ -4991,7 +5029,7 @@ export const CanvasPane = memo(function CanvasPane({
       const background = exportBackground(canvasFlowRef.current);
       // P24-B1: the export contract is the current state (level, groups, focus, theme). Nothing is switched for the
       // export, so the camera, level and layout cannot change (no suspension, no re-layout, no camera compensation).
-      return { data: snapshot(EXPORT_PADDING, background), engine: "webgl-jpg", display: null, notes };
+      return { data: snapshot(EXPORT_PADDING, background), engine: "webgl-jpg", display: null, notes, view: readExportView(null) };
     }
     if (activeWebgl && format === "svg" && webglVectorRef.current) {
       // P24-B7: vector SVG painted by the scene's own painters; the live scene is untouched (read-only settle step).
@@ -4999,27 +5037,23 @@ export const CanvasPane = memo(function CanvasPane({
         const out = webglVectorRef.current(EXPORT_PADDING, exportBackground(canvasFlowRef.current), request.idOf ?? ((id) => id), request.title ?? "Cogic graph");
         mark("encoded", { length: out.svg.length, vector: true, nodes: out.nodeCount, edges: out.edgeCount, labels: out.labelCount });
         if (out.edgesWithoutRoute) notes.push(`${out.edgesWithoutRoute} relation(s) had no drawn route and are not in the picture.`);
-        return { data: out.svg, engine: "webgl-vector", display: out.display, notes };
+        return { data: out.svg, engine: "webgl-vector", display: out.display, notes, view: readExportView(out.display) };
       } catch (error) {
         notes.push(`Vector export was not possible (${error instanceof Error ? error.message : String(error)}); the DOM export was used instead.`);
       }
     }
 
-    // P24-B1: the level is kept. Only the React Flow renderer renders every element for the export (live DOM
-    // render-all, no state change); WebGL draws a separate hidden tree and its live scene is untouched.
+    // P24-B9: the level is kept and the live canvas is not touched: both renderers draw into a separate hidden React Flow tree.
     const levelWasApplied = semanticZoom.applied !== null;
-    if (!activeWebgl) setRenderAllForExport(true);
     try {
-      const inst = activeWebgl
-        ? await new Promise<ReactFlowInstance>((resolve, reject) => {
-            const timeout = window.setTimeout(() => reject(new Error("SVG export canvas did not initialize")), 5000);
-            setExportFlow({ onInit: (instance) => {
-              window.clearTimeout(timeout);
-              resolve(instance);
-            } });
-          })
-        : rfRef.current;
-      const container = activeWebgl ? exportFlowRef.current : canvasFlowRef.current;
+      const inst = await new Promise<ReactFlowInstance>((resolve, reject) => {
+        const timeout = window.setTimeout(() => reject(new Error("SVG export canvas did not initialize")), 5000);
+        setExportFlow({ onInit: (instance) => {
+          window.clearTimeout(timeout);
+          resolve(instance);
+        } });
+      });
+      const container = exportFlowRef.current;
       if (!inst || !container) throw new Error("Graph canvas is not ready");
       await waitForAnimationFrames(2);
 
@@ -5106,7 +5140,7 @@ export const CanvasPane = memo(function CanvasPane({
                 filter: exportNodeFilter,
               });
               mark("encoded", { length: svg.length });
-              return { data: svg, engine: "dom-svg" as const, display: displayInfo, notes };
+              return { data: svg, engine: "dom-svg" as const, display: displayInfo, notes, view: readExportView(displayInfo) };
             }
 
             const jpg = await renderJpeg(toSvg, reactFlowRoot, {
@@ -5122,7 +5156,7 @@ export const CanvasPane = memo(function CanvasPane({
               filter: exportNodeFilter,
             }, mark, SNAPSHOT_CANVAS_SETTINGS);
             mark("encoded", { length: jpg.length });
-            return { data: jpg, engine: "dom-jpg" as const, display: displayInfo, notes };
+            return { data: jpg, engine: "dom-jpg" as const, display: displayInfo, notes, view: readExportView(displayInfo) };
           },
         );
       } finally {
@@ -5133,7 +5167,6 @@ export const CanvasPane = memo(function CanvasPane({
       }
     } finally {
       setExportFlow(null);
-      setRenderAllForExport(false);
       mark("restored");
     }
   }, [activeWebgl, semanticZoom, visibleHasData]);
@@ -5481,7 +5514,7 @@ export const CanvasPane = memo(function CanvasPane({
     const h = committedSceneRef.current;
     // P17-F: only with Semantic Zoom or Edge Focus on (both on by default since 0.1.0; each can be set to false).
     if (!semanticZoomEnabled && edgeFocus === undefined) return "none";
-    if (!h || !activeWebgl || traceVisible || renderAllForExport || h.graph !== filteredGraphSignature) return "none";
+    if (!h || !activeWebgl || traceVisible || h.graph !== filteredGraphSignature) return "none";
     if (h.lod !== semanticLod) return "level";
     if (h.layoutKey !== layoutKey) return "group";
     if (h.focus !== focusKey) return "focus";
@@ -5659,6 +5692,7 @@ export const CanvasPane = memo(function CanvasPane({
               transitionKind={transitionKind}
               onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
               onVectorReady={(vector) => { webglVectorRef.current = vector; }}
+              onProbeReady={(probe) => { webglProbeRef.current = probe; }}
               onError={(error) => {
                 // P17-G.1c: only the first report of a failure counts. A failing scene can report again from later
                 // frames before it unmounts; that must not replace the camera saved for React Flow.
@@ -5754,7 +5788,7 @@ export const CanvasPane = memo(function CanvasPane({
                 }
               }}
               fitView
-              onlyRenderVisibleElements={!renderAllForExport}
+              onlyRenderVisibleElements
               minZoom={0.1}
               maxZoom={2.2}
               proOptions={{ hideAttribution: true }}
@@ -5790,10 +5824,10 @@ export const CanvasPane = memo(function CanvasPane({
                 semanticZoom.attach("reactflow", (fallbackViewport ?? kept)?.zoom ?? inst.getZoom());
               }}
             >
-              <LowDetailEdges containerRef={canvasFlowRef} suspended={renderAllForExport} />
+              <LowDetailEdges containerRef={canvasFlowRef} suspended={false} />
               <KeepRestoredCamera armRef={restoredCameraArmRef} restoringRef={restoringCameraRef} />
               <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} />
-              <AggregateBadgeScale containerRef={canvasFlowRef} suspended={renderAllForExport} />
+              <AggregateBadgeScale containerRef={canvasFlowRef} suspended={false} />
               {canvasOverlays}
             </ReactFlow>
           </ReactFlowProvider>
@@ -5801,8 +5835,9 @@ export const CanvasPane = memo(function CanvasPane({
           {exportFlow && (
             <div
               ref={exportFlowRef}
-              // WebGL's SVG export is drawn by this temporary React Flow canvas: give it the WebGL design (P17-C).
-              className="cgDesign"
+              // P24-B9: every DOM export is drawn by this temporary, hidden React Flow canvas, so the live canvas is never touched.
+              // WebGL gets the WebGL design (P17-C); the React Flow renderer gets its own screen styling.
+              className={activeWebgl ? "cgDesign" : `canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`}
               inert
               aria-hidden="true"
               style={{ position: "fixed", left: -100000, top: 0, width: 320, height: 240, pointerEvents: "none" }}

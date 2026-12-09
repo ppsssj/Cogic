@@ -236,6 +236,11 @@ function ease(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
 
+/** Thrown by the export entry points when the live scene is still animating; the caller waits and retries. */
+export class ExportNotSettled extends Error {
+  constructor() { super("The graph is still settling (transition, camera animation or route refinement)."); this.name = "ExportNotSettled"; }
+}
+
 export class GraphScene {
   private renderer!: Renderer;
   private host: HTMLElement;
@@ -1655,14 +1660,26 @@ export class GraphScene {
     this.requestRender();
   }
 
+  /** P24-B9: true when no layout transition, camera animation, coarse-route refinement or pending rebuild is in flight. */
+  isSettled(): boolean {
+    return !this.trans && !this.anim && !this.coarseRoutes && !this.edgeRebuildPending && !this.nodesRebuildPending && !this.labelsRefreshPending;
+  }
+
+  /** P24-B9: the displayed node/edge/aggregate model with layout geometry, read-only (no painting, no picture). */
+  presentation() {
+    const nodes = this.drawOrder.map((v) => ({ id: v.id, kind: v.kind as string, x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100, w: Math.round(v.w * 100) / 100, h: Math.round(v.h * 100) / 100, parent: v.flow.parentNode ?? null }));
+    const edges = this.edges.map((e) => {
+      const d = (e.data ?? {}) as { aggregate?: { kind?: string; members?: Array<{ id: string }> }; kind?: string };
+      return { id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(d.aggregate?.kind ?? d.kind ?? e.type ?? ""), members: d.aggregate?.members?.map((m) => m.id) ?? [], routed: this.routes.has(e.id) };
+    });
+    return { nodes, edges };
+  }
+
   exportJpeg(padding: number, background: string): string {
     if (this.contextUnavailable || this.destroyed || !this.nodes.length) throw new Error("Graph canvas is not ready");
-    // P17-F: export the settled state, never an in-between frame.
-    this.finishTransition();
-    if (this.anim) { const { to, resolve } = this.anim; this.anim = null; this.applyViewport(to, false); resolve(); }
-    // P18-C1: an export always draws the exact routes.
-    if (this.coarseRoutes) { window.clearTimeout(this.refineTimer); this.coarseRoutes = false; this.exactIds.clear(); this.edgeRebuildPending = true; }
-    if (this.edgeRebuildPending) { this.edgeRebuildPending = false; this.rebuildEdges(); }
+    // P24-B9: export the settled state, never an in-between frame, and never force the live scene to settle: the caller waits
+    // (isSettled) and this refuses to run otherwise. Nothing in the live scene is advanced, so camera and layout stay as the user has them.
+    if (!this.isSettled()) throw new ExportNotSettled();
     const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
     for (const node of this.vnodes.values()) {
       bounds.left = Math.min(bounds.left, node.x);
@@ -1712,10 +1729,7 @@ export class GraphScene {
    */
   exportVector(padding: number, background: string, idOf: (id: string) => string, title: string) {
     if (this.contextUnavailable || this.destroyed || !this.nodes.length) throw new Error("Graph canvas is not ready");
-    this.finishTransition();
-    if (this.anim) { const { to, resolve } = this.anim; this.anim = null; this.applyViewport(to, false); resolve(); }
-    if (this.coarseRoutes) { window.clearTimeout(this.refineTimer); this.coarseRoutes = false; this.exactIds.clear(); this.edgeRebuildPending = true; }
-    if (this.edgeRebuildPending) { this.edgeRebuildPending = false; this.rebuildEdges(); }
+    if (!this.isSettled()) throw new ExportNotSettled();
     const b = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
     for (const v of this.vnodes.values()) { b.left = Math.min(b.left, v.x); b.top = Math.min(b.top, v.y); b.right = Math.max(b.right, v.x + v.w); b.bottom = Math.max(b.bottom, v.y + v.h); }
     if (!Number.isFinite(b.left) || !Number.isFinite(b.right)) throw new Error("Graph bounds are invalid");
@@ -1729,14 +1743,14 @@ export class GraphScene {
     const edges: string[] = [];
     const labels: string[] = [];
     const missing = new Set<string>();
-    const displayNodes: Array<{ id: string; kind: string }> = [];
+    const displayNodes: Array<{ id: string; kind: string; x: number; y: number; w: number; h: number; parent: string | null }> = [];
     const displayEdges: Array<{ id: string; source: string; target: string; type: string; kind: string; members: string[] }> = [];
     const RealPath2D = globalThis.Path2D;
     (globalThis as unknown as { Path2D: unknown }).Path2D = SvgPath;
     try {
       const hide = this.hideSecondaryText();
       for (const v of this.drawOrder) {
-        displayNodes.push({ id: v.id, kind: v.kind });
+        displayNodes.push({ id: v.id, kind: v.kind, x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100, w: Math.round(v.w * 100) / 100, h: Math.round(v.h * 100) / 100, parent: v.flow.parentNode ?? null });
         const ctx = new SvgContext(ids, measure);
         const c = ctx as unknown as CanvasRenderingContext2D;
         if (v.kind === "code") {
