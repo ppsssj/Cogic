@@ -41,6 +41,13 @@ function fixtureGraph(file: string): GraphPayload {
   };
 }
 
+// Diagnostics only (appended to assertion messages): what VS Code reports as breakpoints at the moment of a failure.
+function bpDump() {
+  return JSON.stringify(vscode.debug.breakpoints.map((bp) => bp instanceof vscode.SourceBreakpoint
+    ? { id: bp.id.slice(0, 8), enabled: bp.enabled, cond: bp.condition ?? null, hit: bp.hitCondition ?? null, log: bp.logMessage ?? null, line: bp.location.range.start.line, col: bp.location.range.start.character }
+    : { id: bp.id.slice(0, 8), other: true }));
+}
+
 function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -106,7 +113,7 @@ function watchBreakpointBinding() {
   return {
     dispose: () => verificationTracker.dispose(),
     wait: (session: vscode.DebugSession, state: ReturnType<RuntimeObservationLifecycle["getState"]>) =>
-      waitFor(() => [state.start, state.end].every(endpoint => endpoint && verified.has(session.id + ":" + (endpoint.line + 1))), "Start and End breakpoint verification"),
+      waitFor(() => [state.start, state.end].every(endpoint => endpoint && verified.has(session.id + ":" + (endpoint.line + 1))), () => `Start and End breakpoint verification; wanted=${JSON.stringify([state.start, state.end].map((e) => e && session.id + ":" + (e.line + 1)))} verifiedEvents=${JSON.stringify([...verified])} breakpoints=${bpDump()}`),
   };
 }
 
@@ -249,7 +256,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         startNodeId: "begin",
         endNodeId: "finish",
       });
-      assert.strictEqual(state.status, "Waiting for Start", `observation start failed: ${state.reason ?? "no reason supplied"}`);
+      assert.strictEqual(state.status, "Waiting for Start", `observation start failed: ${state.reason ?? "no reason supplied"}; breakpoints=${bpDump()}`);
       assert.strictEqual(state.start?.breakpointOwned, true);
       assert.strictEqual(state.end?.breakpointOwned, true);
       await binding.wait(session, state);
@@ -260,7 +267,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
       );
       assert.strictEqual(lifecycle.getState().status, "Waiting for Start");
       await continueOwnThread(session, threadId);
-      await waitFor(() => lifecycle.getState().status === "Observing", "Start breakpoint observation");
+      await waitFor(() => lifecycle.getState().status === "Observing", () => `Start breakpoint observation; state=${JSON.stringify({ status: lifecycle.getState().status, reason: lifecycle.getState().reason, start: lifecycle.getState().start, end: lifecycle.getState().end })} breakpoints=${bpDump()}`);
       assert.strictEqual(lifecycle.getState().start?.breakpoint, "verified");
       assert.strictEqual(await lifecycle.stepInOnce(), true, "an explicit step request is accepted only while observing");
       await waitFor(() => lifecycle.getState().snapshots.some(sample => sample.observation.relations.some(r => r.staticEdgeIds.includes("begin-middle"))), "sampled step into middle");
@@ -371,7 +378,7 @@ suite("Scoped runtime observation lifecycle (real VS Code DAP)", () => {
         cancelLifecycle.cancel("fixture-cancel");
         assert.strictEqual(cancelLifecycle.getState().status, "Cancelled");
         assert.strictEqual(currentDebugSessionId(), cancelSession.id, "cancellation must not terminate the user's debug session");
-        assert.ok(vscode.debug.activeStackItem, "cancellation must not resume the paused debug session");
+        assert.ok(vscode.debug.activeStackItem, `cancellation must not resume the paused debug session (cycle ${cycle + 1}, session ${cancelSession.id}, activeSession=${currentDebugSessionId() ?? "none"}, breakpoints=${bpDump()})`);
         await waitFor(
           () => JSON.stringify(vscode.debug.breakpoints.map(bp => bp.id).sort()) === JSON.stringify(baselineIds),
           () => `breakpoint cleanup after cycle ${cycle + 1}; baseline=${JSON.stringify(baselineIds)} current=${JSON.stringify(vscode.debug.breakpoints.map(bp => bp.id))}`,
