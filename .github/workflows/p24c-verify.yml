@@ -111,19 +111,19 @@ jobs:
         include:
           - name: "export-viewport"
             env: |
-              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow"}
+              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow","cogic.experimental.semanticZoom":false,"cogic.experimental.edgeFocus":false}
             cmd: "node e2e/export-viewport/run.mjs \"$OUTDIR\""
           - name: "focus-context"
             env: |
-              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow"}
+              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow","cogic.experimental.semanticZoom":false,"cogic.experimental.edgeFocus":false}
             cmd: "node e2e/focus-context/run.mjs \"$OUTDIR\""
           - name: "dataflow-motion"
             env: |
-              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow"}
+              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow","cogic.experimental.semanticZoom":false,"cogic.experimental.edgeFocus":false}
             cmd: "node e2e/dataflow-motion/run.mjs \"$OUTDIR\""
           - name: "dataflow-release"
             env: |
-              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow"}
+              COGIC_E2E_SETTINGS={"cogic.experimental.renderer":"reactflow","cogic.experimental.semanticZoom":false,"cogic.experimental.edgeFocus":false}
             cmd: "node e2e/dataflow-motion/release.mjs \"$OUTDIR\""
           - name: "wc-csp"
             env: |
@@ -145,7 +145,8 @@ jobs:
             env: |
               MODE=semantic
               RENDERER=reactflow
-              FIXTURE=650
+              WORKSPACE=e2e/aggregate-inspector/fixture
+              FILE=src/main.ts
               DEPTH=2
             cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
           - name: "wc-hsz"
@@ -153,7 +154,8 @@ jobs:
               MODE=hsz
               RENDERER=reactflow
               HSZ_EXPORT=1
-              FIXTURE=650
+              WORKSPACE=e2e/aggregate-inspector/fixture
+              FILE=src/main.ts
               DEPTH=2
             cmd: "node e2e/webgl-compare/run.mjs \"$OUTDIR\""
           - name: "wc-motion"
