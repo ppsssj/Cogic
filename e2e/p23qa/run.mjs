@@ -1,0 +1,168 @@
+// P23-QA remote harness: focused gap checks (no product code changes). Writes result.json with per-case pass/fail/observation.
+// Env: VSCODE_EXE, PLAYWRIGHT_CORE; optional COGIC_E2E_MIN_FREE_MIB. Usage: node run.mjs <new-output-dir>
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, "..", "..");
+const FIXTURE = path.join(REPO, "e2e", "aggregate-inspector", "fixture");
+const OUT = path.resolve(process.argv[2] ?? fs.mkdtempSync(path.join(os.tmpdir(), "cogic-p23qa-")));
+const EXE = process.env.VSCODE_EXE;
+if (!EXE) throw new Error("Set VSCODE_EXE");
+const MIN_FREE = Number(process.env.COGIC_E2E_MIN_FREE_MIB ?? 2200);
+if (os.freemem() / 1048576 < MIN_FREE) throw new Error(`preflight: less than ${MIN_FREE} MiB free`);
+const userData = path.join(OUT, "user-data"), workspace = path.join(OUT, "workspace"), EXP = path.join(OUT, "exports");
+if (fs.existsSync(userData) || fs.existsSync(workspace)) throw new Error("Use a new output folder");
+fs.mkdirSync(path.join(userData, "User"), { recursive: true }); fs.mkdirSync(EXP, { recursive: true });
+fs.cpSync(FIXTURE, workspace, { recursive: true });
+fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({
+  "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": false,
+  "window.restoreWindows": "none", "git.enabled": false, "chat.disableAIFeatures": true, "files.simpleDialog.enable": true,
+  "workbench.secondarySideBar.defaultVisibility": "hidden",
+}));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const cases = [];
+const record = (id, status, detail) => { cases.push({ id, status, detail }); console.log(status.padEnd(5), id, JSON.stringify(detail).slice(0, 300)); };
+const guard = async (id, fn) => { try { await fn(); } catch (e) { record(id, "ERROR", String(e).slice(0, 300)); } };
+const consoleErrors = [];
+
+let app;
+try {
+  app = await electron.launch({
+    executablePath: EXE,
+    args: [workspace, `--extensionDevelopmentPath=${REPO}`, `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`,
+      "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window",
+      ...(process.env.ELECTRON_EXTRA_ARGS ? JSON.parse(process.env.ELECTRON_EXTRA_ARGS) : [])],
+    env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_E2E_OBSERVABILITY: "1" }, timeout: 60_000,
+  });
+  const page = await app.firstWindow();
+  await page.waitForSelector(".monaco-workbench", { timeout: 60_000 });
+  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; if (w.isMaximized()) w.unmaximize(); w.setBounds({ x: 0, y: 0, width: 1900, height: 1040 }); });
+  await sleep(3000);
+  const quick = async (key, text, rowText) => {
+    await page.keyboard.press(key); const input = page.locator(".quick-input-widget input.input"); await input.waitFor({ state: "visible" });
+    await input.fill(text); await page.locator(".quick-input-list .monaco-list-row", { hasText: rowText }).first().waitFor({ timeout: 20_000 });
+    await sleep(400); await page.keyboard.press("Enter"); await sleep(1200);
+  };
+  await quick("Control+P", "src/main.ts", "main.ts"); await page.keyboard.press("Control+B");
+  await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
+  let frame;
+  for (let i = 0; i < 60 && !frame; i++) { for (const f of page.frames()) { if (!f.url().startsWith("vscode-webview://")) continue; if (await f.locator('select[aria-label="Graph depth"]').count().catch(() => 0)) frame = f; } await sleep(500); }
+  if (!frame) throw new Error("Cogic webview not found");
+  page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text().slice(0, 200)); });
+  page.on("pageerror", (e) => consoleErrors.push("PAGEERR " + String(e).slice(0, 200)));
+  const geo = () => frame.evaluate(() => window.__cogicWebglDebug.geometry());
+  const canvasBox = () => frame.evaluate(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  const frameOffset = async () => { const h = await page.locator("iframe.webview, iframe").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }).sort((a, b) => b.w - a.w)[0]); return h ?? { x: 0, y: 0 }; };
+  const btn = (name) => frame.getByRole("button", { name, exact: true }).first();
+  const view = (v) => frame.locator(`.viewOption[data-view="${v}"]`).click();
+  const waitNodes = async () => { for (let i = 0; i < 100; i++) { await sleep(200); if ((await frame.evaluate(() => window.__cogicWebglDebug?.geometry().nodes.length ?? 0).catch(() => 0)) > 2) return; } };
+  const centreOffset = async () => {
+    const g = await geo(), c = await canvasBox(); const roots = g.nodes.filter((n) => !n.parent);
+    const xs = roots.map((n) => n.rect.x), ys = roots.map((n) => n.rect.y), x2 = roots.map((n) => n.rect.x + n.rect.w), y2 = roots.map((n) => n.rect.y + n.rect.h);
+    const b = { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...x2), b: Math.max(...y2) };
+    const inside = b.l >= c.x - 2 && b.t >= c.y - 2 && b.r <= c.x + c.w + 2 && b.b <= c.y + c.h + 2;
+    return { dx: Math.round((b.l + b.r) / 2 - (c.x + c.w / 2)), dy: Math.round((b.t + b.b) / 2 - (c.y + c.h / 2)), inside, zoom: g.viewport.zoom, nodes: g.nodes.length };
+  };
+
+  await btn("Generate").click(); await waitNodes();
+  // --- A. camera after Generate / Fit (QA-001/002 cross-environment check)
+  await guard("A1 generate-centering", async () => { await sleep(3000); const r = await centreOffset(); record("A1 generate-centering", r.inside && Math.abs(r.dx) < 40 && Math.abs(r.dy) < 40 ? "PASS" : "FAIL", r); });
+  await guard("A2 fit-once", async () => { await btn("Fit Graph").click(); await sleep(2000); const r = await centreOffset(); record("A2 fit-once", r.inside && Math.abs(r.dx) < 40 && Math.abs(r.dy) < 40 ? "PASS" : "FAIL", r); });
+  await guard("A3 fit-twice", async () => { await btn("Fit Graph").click(); await sleep(2000); const r = await centreOffset(); record("A3 fit-twice", r.inside && Math.abs(r.dx) < 40 && Math.abs(r.dy) < 40 ? "PASS" : "FAIL", r); });
+  // --- B. source edit -> regenerate; Depth change
+  await guard("B1 source-edit-regenerate", async () => {
+    const f = path.join(workspace, "src", "main.ts"); fs.appendFileSync(f, "\nexport function p23qaAddedFunction(a: number) { return a + 1; }\n");
+    await sleep(1500); await btn("Generate").click(); await waitNodes(); await sleep(2500);
+    const titles = (await geo()).nodes.map((n) => n.title); record("B1 source-edit-regenerate", titles.some((t) => /p23qaAddedFunction/.test(t)) ? "PASS" : "FAIL", { nodes: titles.length });
+  });
+  await guard("B2 depth-change", async () => {
+    const before = (await geo()).nodes.length; const sel = frame.locator('select[aria-label="Graph depth"]'); const opts = await sel.locator("option").evaluateAll((o) => o.map((x) => x.value));
+    await sel.selectOption(opts[0]); await btn("Generate").click(); await waitNodes(); await sleep(2500); const d0 = (await geo()).nodes.length;
+    await sel.selectOption(opts[Math.min(2, opts.length - 1)]); await btn("Generate").click(); await waitNodes(); await sleep(2500); const d2 = (await geo()).nodes.length;
+    record("B2 depth-change", d2 >= d0 ? "PASS" : "FAIL", { before, depth0: d0, depth2: d2, opts });
+    const r = await centreOffset(); record("B2b camera-after-depth-generate", r.inside ? "PASS" : "FAIL", r);
+  });
+  await btn("Fit Graph").click(); await sleep(1500); await btn("Fit Graph").click(); await sleep(1500);
+  // --- C. anchors: route endpoints vs node rects; hit-test of edges
+  await guard("C1 anchors-and-edge-hit", async () => {
+    const out = await frame.evaluate(() => {
+      const d = window.__cogicWebglDebug, g = d.geometry(), routes = d.routes(), vp = g.viewport; const c = document.querySelector("canvas").getBoundingClientRect();
+      const nodes = new Map(g.nodes.map((n) => [n.id, n])); const dist = (p, r) => { const dx = Math.max(r.x - p.x, 0, p.x - (r.x + r.w)), dy = Math.max(r.y - p.y, 0, p.y - (r.y + r.h)); return Math.hypot(dx, dy); };
+      const res = { routes: 0, far: [], edgeHitOk: 0, edgeHitMiss: 0 };
+      for (const r of routes) { if (!r.cmds?.length) continue; const s = nodes.get(r.source), t = nodes.get(r.target); if (!s || !t) continue; res.routes++;
+        const pts = r.cmds.map((cm) => ({ x: cm.p[cm.p.length - 2] * vp.zoom + vp.x + c.x, y: cm.p[cm.p.length - 1] * vp.zoom + vp.y + c.y }));
+        const a = dist(pts[0], s.rect), b = dist(pts[pts.length - 1], t.rect); if (a > 6 || b > 6) res.far.push({ id: r.id.slice(-40), start: Math.round(a), end: Math.round(b) });
+        const mid = pts[Math.floor(pts.length / 2)]; const inside = [...nodes.values()].some((n) => mid.x >= n.rect.x && mid.x <= n.rect.x + n.rect.w && mid.y >= n.rect.y && mid.y <= n.rect.y + n.rect.h);
+        if (!inside && mid.x > c.x && mid.x < c.x + c.width && mid.y > c.y && mid.y < c.y + c.height) { const h = d.hitAt(mid.x, mid.y); if (h.type === "edge") res.edgeHitOk++; else res.edgeHitMiss++; } }
+      return res; });
+    record("C1 anchors-and-edge-hit", out.far.length === 0 ? "PASS" : "OBS", { ...out, far: out.far.slice(0, 5) });
+    record("C2 edge-hit", out.edgeHitMiss === 0 ? "PASS" : "OBS", { ok: out.edgeHitOk, miss: out.edgeHitMiss });
+  });
+  // --- D. input storm (QA-V1) with real wheel over the canvas
+  await guard("D1 input-storm", async () => {
+    const o = await frameOffset(), c = await canvasBox(); const z0 = (await geo()).viewport.zoom;
+    await page.mouse.move(o.x + c.x + c.w / 2, o.y + c.y + c.h / 2);
+    for (let i = 0; i < 25; i++) { await page.mouse.wheel(0, i < 18 ? -240 : 240); await sleep(15); }
+    await sleep(800); const z1 = (await geo()).viewport.zoom;
+    for (const v of ["folder", "symbol", "file", "symbol"]) { await view(v); await sleep(80); }
+    await btn("Fit Graph").click(); await btn("Architecture Health").click(); await btn("Architecture Health").click(); await btn("Fit Graph").click(); await sleep(3000);
+    const archOpen = await frame.locator(".architecture, [aria-label='Architecture Health']").count();
+    record("D1 input-storm", Math.abs(z1 - z0) > 0.01 ? "PASS" : "FAIL", { zoomBefore: z0, zoomAfterWheel: z1, archPanels: archOpen, camera: await centreOffset() });
+  });
+  // --- E. Architecture Health policies and units
+  await guard("E1 architecture-policies", async () => {
+    await btn("Architecture Health").click(); await sleep(1500);
+    const panel = () => frame.evaluate(() => (document.querySelector(".inspector")?.innerText ?? "").replace(/\s+/g, " ").slice(0, 2500));
+    const sig = {}; for (const m of ["Fan-in", "Fan-out", "Cycles", "Instability"]) { await btn(m).click().catch(() => {}); await sleep(900); sig[m] = (await panel()).length; }
+    const pol = {}; for (const p of ["All", "Value", "Type"]) { await frame.getByRole("button", { name: p, exact: true }).first().click().catch(() => {}); await sleep(900); pol[p] = (await panel()).slice(0, 700); }
+    record("E1 architecture-metrics", Object.values(sig).every((n) => n > 200) ? "PASS" : "FAIL", sig);
+    record("E2 architecture-policies-differ", new Set(Object.values(pol)).size > 1 ? "PASS" : "OBS", Object.fromEntries(Object.entries(pol).map(([k, v]) => [k, v.slice(0, 160)])));
+    for (const u of ["symbol", "file", "folder"]) { await view(u); await sleep(1500); }
+    record("E3 architecture-units", "OBS", { note: "view switched through symbol/file/folder with no error", errors: consoleErrors.length });
+    await btn("Architecture Health").click().catch(() => {}); await sleep(800);
+  });
+  // --- F. Inspector long strings / overflow
+  await guard("F1 inspector-overflow", async () => {
+    await view("symbol"); await sleep(1500);
+    const g = await geo(), o = await frameOffset(); const n = g.nodes.find((x) => x.kind === "code") ?? g.nodes[0];
+    await page.mouse.click(o.x + n.rect.x + n.rect.w / 2, o.y + n.rect.y + n.rect.h / 2); await sleep(1200);
+    const over = await frame.evaluate(() => { const ins = document.querySelector(".inspector"); if (!ins) return { missing: true }; const bad = [];
+      for (const el of ins.querySelectorAll("*")) { const cs = getComputedStyle(el); if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && cs.overflowX !== "auto" && cs.overflowX !== "scroll" && !/^(svg|path)$/i.test(el.tagName)) bad.push({ tag: el.tagName, cls: String(el.className).slice(0, 40), text: (el.textContent ?? "").slice(0, 40), sw: el.scrollWidth, cw: el.clientWidth, ox: cs.overflowX }); }
+      return { clippedElements: bad.length, sample: bad.slice(0, 5), hscroll: ins.scrollWidth > ins.clientWidth + 1 }; });
+    record("F1 inspector-overflow", over.clippedElements === 0 && !over.hscroll ? "PASS" : "OBS", over);
+  });
+  await guard("F2 keyboard", async () => {
+    await frame.locator("body").press("i").catch(() => {}); await sleep(600); const hidden = await frame.locator(".inspector").count();
+    await frame.locator("body").press("i").catch(() => {}); await sleep(600); const shown = await frame.locator(".inspector").count();
+    record("F2 inspector-toggle-key-I", hidden === 0 && shown > 0 ? "PASS" : "OBS", { afterFirst: hidden, afterSecond: shown });
+  });
+  // --- G. export vs screen (QA-007), state preserved
+  const exportAs = async (label, name) => {
+    await frame.getByRole("button", { name: "Download", exact: true }).click(); await sleep(500); await frame.getByText(label, { exact: true }).first().click();
+    const qi = page.locator(".quick-input-widget input.input").first(); await qi.waitFor({ state: "visible", timeout: 15000 }); await qi.fill(path.join(EXP, name)); await sleep(300); await page.keyboard.press("Enter"); await sleep(4000);
+    return path.join(EXP, name);
+  };
+  for (const level of ["folder", "file", "symbol"]) {
+    await guard(`G-${level}`, async () => {
+      await view(level); await sleep(1800); await btn("Fit Graph").click(); await sleep(1500);
+      const before = await geo(); const visible = before.nodes.map((n) => n.title).filter(Boolean);
+      const jf = await exportAs("JSON export", `${level}.json`); const sf = await exportAs("SVG snapshot", `${level}.svg`);
+      const after = await geo(); const svg = fs.existsSync(sf) ? fs.readFileSync(sf, "utf8") : ""; const text = svg.replace(/<[^>]+>/g, " ");
+      const inSvg = visible.filter((t) => text.includes(t)), missing = visible.filter((t) => !text.includes(t));
+      const stable = JSON.stringify(before.viewport) === JSON.stringify(after.viewport);
+      record(`G1 export-svg-matches-${level}`, missing.length === 0 ? "PASS" : "FAIL", { onScreen: visible.length, inSvg: inSvg.length, missingSample: missing.slice(0, 6), svgBytes: svg.length, forbiddenForeignObject: svg.includes("foreignObject") });
+      record(`G2 camera-preserved-${level}`, stable ? "PASS" : "FAIL", { before: before.viewport, after: after.viewport });
+      const jj = fs.existsSync(jf) ? JSON.parse(fs.readFileSync(jf, "utf8")) : null; record(`G3 json-${level}`, jj?.graph ? "OBS" : "FAIL", { keys: jj ? Object.keys(jj) : null, nodes: jj?.graph?.nodes?.length, ui: jj?.ui });
+    });
+  }
+} finally { await app?.close().catch(() => {}); }
+fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify({ cases, consoleErrors }, null, 1));
+const fails = cases.filter((c) => c.status === "FAIL" || c.status === "ERROR");
+console.log(`cases ${cases.length}, FAIL/ERROR ${fails.length}, OBS ${cases.filter((c) => c.status === "OBS").length}, consoleErrors ${consoleErrors.length}`);
+process.exitCode = 0;

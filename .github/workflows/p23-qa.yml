@@ -1,0 +1,66 @@
+name: P23-QA Focused Gap Checks
+on:
+  push:
+    branches: [feat/p22-unified-graph-debugger]
+    paths: [.github/workflows/p23-qa.yml, e2e/p23qa/run.mjs]
+  workflow_dispatch:
+    inputs:
+      commit:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check revision
+        env:
+          EXPECTED: ${{ inputs.commit || github.sha }}
+        run: test "$EXPECTED" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.65.1
+      - name: Build
+        run: npm run build:all
+      - name: Locate VS Code and Playwright
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { downloadAndUnzipVSCode } from '@vscode/test-electron';
+          const executable = await downloadAndUnzipVSCode('stable');
+          appendFileSync(process.env.GITHUB_ENV, 'VSCODE_EXE=' + executable + '\n');
+          NODE
+          echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
+      - name: Run P23-QA focused checks
+        env:
+          COGIC_E2E_MIN_FREE_MIB: '1000'
+          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'
+        run: xvfb-run -a node e2e/p23qa/run.mjs "$RUNNER_TEMP/p23qa"
+      - name: Show result
+        if: always()
+        run: cat "$RUNNER_TEMP/p23qa/result.json" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p23qa-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/p23qa/result.json
+            ${{ runner.temp }}/p23qa/exports/
+          retention-days: 14
