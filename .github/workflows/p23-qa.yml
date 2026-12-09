@@ -54,6 +54,7 @@ jobs:
           echo "PLAYWRIGHT_CORE=$(node -p 'require.resolve("playwright-core")')" >> "$GITHUB_ENV"
       - name: Run P23-QA focused checks
         env:
+          STRICT: ${{ inputs.strict || '0' }}
           RENDERER: ${{ inputs.renderer || 'webgl' }}
           COGIC_E2E_MIN_FREE_MIB: '1000'
           ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"]'

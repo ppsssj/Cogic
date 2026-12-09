@@ -2903,6 +2903,19 @@ export const CanvasPane = memo(function CanvasPane({
   // programmatic camera move in progress (Focus Selection, group follow) suspends the layout's camera correction.
   const pendingLayoutAnchorRef = useRef<{ id: string; at: number } | null>(null);
   const cameraIntentUntilRef = useRef(0);
+  // P23-QA-F1: camera framing contract. A framing (first Generate, a new analysis, Fit Graph) puts the whole graph in view.
+  // While the user has not moved the camera since, a later layout change that follows from the framing itself (Auto level
+  // flips because the fit changed the zoom, the layout is replaced) re-frames against the final layout, at most twice,
+  // and stops. A user's own pan/zoom/Focus ends the contract, so their view is never overwritten.
+  const framingRef = useRef<{ lod: SemanticLod | null; refits: number; at: number } | null>(null);
+  const userCameraRef = useRef(false);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const frameGraph = useCallback((inst: ReactFlowInstance | null, duration = 400) => {
+    if (!inst) return;
+    framingRef.current = { lod: semanticLodRef.current, refits: 0, at: Date.now() };
+    userCameraRef.current = false;
+    fitGraphView(inst, duration);
+  }, []);
   const activeWebglRef = useRef(activeWebgl);
   useLayoutEffect(() => {
     activeWebglRef.current = activeWebgl;
@@ -4291,6 +4304,9 @@ export const CanvasPane = memo(function CanvasPane({
     // button keeps the selection's representative; otherwise the selection, then the viewport centre.
     const levelChanged = prev.lod !== semanticLod;
     const byWheel = levelChanged && semanticViewMode === "auto" && prev.mode === "auto";
+    const framing = framingRef.current;
+    const reframe = activeWebgl && Boolean(framing) && Boolean(inst) && !traceVisible && !userCameraRef.current && framing!.refits < 2
+      && prev.graph === filteredGraphSignature && (levelChanged || framing!.lod !== semanticLod) && Date.now() >= cameraIntentUntilRef.current;
     let anchor = pending ? chooseAnchor(before, layoutBoxes, { toggled: pending.id }) : null;
     let cursorVia: string | null = null;
     if (!anchor && byWheel && viewport) {
@@ -4311,7 +4327,13 @@ export const CanvasPane = memo(function CanvasPane({
     layoutStatsRef.current.changes++;
     let skipped: string | undefined;
     let cameraAfter: Viewport | undefined;
-    if (!activeWebgl) skipped = "react-flow";
+    if (reframe && framing && inst) {
+      // The framing's own consequence (level flip / replaced layout): frame the final layout again instead of compensating.
+      framing.refits++;
+      framing.lod = semanticLod;
+      fitGraphView(inst, 240);
+      skipped = "reframed";
+    } else if (!activeWebgl) skipped = "react-flow";
     else if (prev.graph !== filteredGraphSignature) skipped = "graph changed";
     else if (traceVisible) skipped = "trace";
     else if (Date.now() < cameraIntentUntilRef.current) skipped = "camera move in progress";
@@ -4331,6 +4353,58 @@ export const CanvasPane = memo(function CanvasPane({
     // Positions only: selection and edges are read at the change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layoutKey]);
+  // P23-QA-F1: the canvas changes size (Inspector or Architecture Health opens/closes/moves, panel resized). Contract: the world
+  // point that was at the canvas centre stays at the centre; zoom and layout are untouched and nothing is fitted. Exceptions:
+  // a framing request that is still in flight (its target was computed for the old size) is re-evaluated for the new size,
+  // and a user-moved camera is never fitted. Selection visibility is a separate policy applied afterwards (below).
+  const selectionBoxRef = useRef<LayoutBox | null>(null);
+  selectionBoxRef.current = visibleSelectedNodeId ? layoutBoxes.get(visibleSelectedNodeId) ?? null : null;
+  useEffect(() => {
+    const el = canvasFlowRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let last = el.getBoundingClientRect();
+    let timer = 0;
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const next = el.getBoundingClientRect();
+        const dw = next.width - last.width, dh = next.height - last.height;
+        if (Math.abs(dw) < 2 && Math.abs(dh) < 2) return;
+        const prev = last;
+        last = next;
+        const inst = rfRef.current;
+        if (!inst || next.width < 2 || next.height < 2 || traceVisible) return;
+        const framing = framingRef.current;
+        if (framing && !userCameraRef.current && Date.now() - framing.at < 700) {
+          framing.at = Date.now();
+          fitGraphView(inst, 160);
+          return;
+        }
+        if (Date.now() < cameraIntentUntilRef.current) return;
+        const vp = inst.getViewport();
+        let x = vp.x + dw / 2, y = vp.y + dh / 2;
+        const box = selectionBoxRef.current;
+        if (box) {
+          // Selection policy: only when the resize itself hid a node that was fully in view.
+          const m = 24;
+          const fits = (vx: number, vy: number, w: number, h: number) => {
+            const l = box.x * vp.zoom + vx, t = box.y * vp.zoom + vy;
+            return l >= 0 && t >= 0 && l + box.w * vp.zoom <= w && t + box.h * vp.zoom <= h;
+          };
+          if (fits(vp.x, vp.y, prev.width, prev.height) && !fits(x, y, next.width, next.height)) {
+            const l = box.x * vp.zoom + x, t = box.y * vp.zoom + y, r = l + box.w * vp.zoom, b = t + box.h * vp.zoom;
+            if (r > next.width - m) x -= r - (next.width - m);
+            if (l < m) x += m - l;
+            if (b > next.height - m) y -= b - (next.height - m);
+            if (t < m) y += m - t;
+          }
+        }
+        void inst.setViewport({ x, y, zoom: vp.zoom }, { duration: 160 } as never);
+      }, 120);
+    });
+    ro.observe(el);
+    return () => { window.clearTimeout(timer); ro.disconnect(); };
+  }, [activeWebgl, traceVisible]);
   // The visible edge set changes without a layout change too (focus): keep the "previous" side current.
   useEffect(() => {
     if (layoutPrevRef.current) layoutPrevRef.current.edges = visibleEdges.map((e): [string, string, string] => [e.id, e.source, e.target]);
@@ -4851,11 +4925,12 @@ export const CanvasPane = memo(function CanvasPane({
     }
   };
 
-  const onZoomIn = () => rfRef.current?.zoomIn?.();
-  const onZoomOut = () => rfRef.current?.zoomOut?.();
+  const onZoomIn = () => { userCameraRef.current = true; rfRef.current?.zoomIn?.(); };
+  const onZoomOut = () => { userCameraRef.current = true; rfRef.current?.zoomOut?.(); };
   const onFocusSelection = () => {
     // P17-E: the move itself may cross a level (Auto); the layout must not correct the camera meanwhile.
     cameraIntentUntilRef.current = Date.now() + 900;
+    userCameraRef.current = true;
     const inst = rfRef.current;
     if (!inst || !visibleSelectedNodeId) return;
     // P17-B/D, Auto: File and Folder levels anchor to the Symbol layout, so the hidden element's Symbol position is
@@ -5097,11 +5172,11 @@ export const CanvasPane = memo(function CanvasPane({
         void rfRef.current.setViewport(saved.viewport);
         return;
       }
-      fitGraphView(rfRef.current, 160);
+      frameGraph(rfRef.current, 160);
     });
 
     return () => window.cancelAnimationFrame(rafId);
-  }, [filteredGraphSignature, topologyFitSuppressedUntil, visibleHasData]);
+  }, [filteredGraphSignature, topologyFitSuppressedUntil, visibleHasData, frameGraph]);
 
   useEffect(() => {
     if (lastVisibleHasDataRef.current === visibleHasData) return;
@@ -5421,7 +5496,7 @@ export const CanvasPane = memo(function CanvasPane({
                 </button>
                 <button
                   className="iconBtn"
-                  onClick={() => fitGraphView(rfRef.current, 400)}
+                  onClick={() => frameGraph(rfRef.current, 400)}
                   title="Fit Graph"
                 >
                   <Network size={16} />
@@ -5521,7 +5596,11 @@ export const CanvasPane = memo(function CanvasPane({
       {!hasData ? (
         loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
       ) : (
-        <div className={`canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`} ref={canvasFlowRef} onPointerMove={handleGraphDebuggerPointerMove} onPointerLeave={handleGraphDebuggerPointerLeave} onWheelCapture={(event) => {
+        <div className={`canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`} ref={canvasFlowRef} onPointerDownCapture={(event) => { dragStartRef.current = { x: event.clientX, y: event.clientY }; }} onPointerUpCapture={() => { dragStartRef.current = null; }} onPointerMoveCapture={(event) => {
+          const start = dragStartRef.current;
+          if (start && event.buttons && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) { userCameraRef.current = true; dragStartRef.current = null; }
+        }} onPointerMove={handleGraphDebuggerPointerMove} onPointerLeave={handleGraphDebuggerPointerLeave} onWheelCapture={(event) => {
+          userCameraRef.current = true;
           if (activeWebgl) return;
           const target = event.target;
           if (!(target instanceof Element) || !target.closest(".react-flow__renderer, .react-flow__pane")) return;
@@ -5579,7 +5658,7 @@ export const CanvasPane = memo(function CanvasPane({
                 const retry = retryRef.current;
                 const kept = retry?.viewport ?? takeSwitchViewport();
                 if (kept) void inst.setViewport(kept);
-                else if (ENABLE_AUTO_VIEWPORT_EFFECTS) fitGraphView(inst, 0);
+                else if (ENABLE_AUTO_VIEWPORT_EFFECTS) frameGraph(inst, 0);
                 semanticZoom.attach("webgl", kept?.zoom ?? inst.getZoom());
                 if (retry) confirmRetry(retry);
               }}
@@ -5663,7 +5742,7 @@ export const CanvasPane = memo(function CanvasPane({
                   restoredCameraArmRef.current?.(restored);
                 } else if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
                   // Initial mount frames the whole graph, same role as Fit Graph.
-                  fitGraphView(inst, 250);
+                  frameGraph(inst, 250);
                 }
                 // React Flow applies setViewport after onInit returns, so take the zoom from the camera set here.
                 semanticZoom.attach("reactflow", (fallbackViewport ?? kept)?.zoom ?? inst.getZoom());

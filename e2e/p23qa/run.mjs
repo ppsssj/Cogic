@@ -148,6 +148,53 @@ try {
     record("F2 inspector-toggle-key-I", hidden === 0 && shown > 0 ? "PASS" : "OBS", { afterFirst: hidden, afterSecond: shown });
   });
   }
+  // --- R. canvas resize keeps the centre world point (P23-QA-F1 contract), zoom unchanged, no fit
+  const cam = async () => frame.evaluate((isRf) => {
+    if (isRf) { const t = document.querySelector(".react-flow__viewport")?.style.transform ?? ""; const m = /translate(([-d.e]+)px,s*([-d.e]+)px)s*scale(([-d.e]+))/.exec(t); const r = document.querySelector(".react-flow")?.getBoundingClientRect(); if (!m || !r) return null; const x = +m[1], y = +m[2], z = +m[3]; return { cx: (r.width / 2 - x) / z, cy: (r.height / 2 - y) / z, zoom: z, w: r.width, h: r.height }; }
+    const g = window.__cogicWebglDebug.geometry(), c = [...document.querySelectorAll("canvas")].map((e) => e.getBoundingClientRect()).sort((a, b) => b.width - a.width)[0]; const z = g.viewport.zoom;
+    return { cx: (c.width / 2 - g.viewport.x) / z, cy: (c.height / 2 - g.viewport.y) / z, zoom: z, w: c.width, h: c.height };
+  }, RF);
+  const sameCentre = (a, b) => a && b && Math.abs(a.cx - b.cx) < 2 / a.zoom + 1 && Math.abs(a.cy - b.cy) < 2 / a.zoom + 1 && Math.abs(a.zoom - b.zoom) < 1e-6;
+  const toggleInspector = async () => { const t = frame.locator('button[title="Hide Inspector (I)"], button[title="Show Inspector (I)"]').first(); await t.click(); await sleep(900); };
+  const place = async (descr) => { const gear = frame.locator('.inspector button[title="Settings"]').first(); await gear.click(); await sleep(500); await frame.locator(".inspectorMenuOption", { hasText: descr }).first().click(); await sleep(900); await page.keyboard.press("Escape"); await sleep(500); };
+  await guard("R1 inspector-toggle-keeps-centre", async () => {
+    await btn("Fit Graph").click(); await sleep(1800);
+    const base = await cam(); const out = [];
+    for (let i = 0; i < 2; i++) { await toggleInspector(); const a = await cam(); out.push({ resized: Math.round(a.w - base.w), ok: sameCentre(base, a) }); await toggleInspector(); const b = await cam(); out.push({ ok: sameCentre(base, b) }); }
+    record("R1 inspector-toggle-keeps-centre", out.every((x) => x.ok) && out.some((x) => x.resized) ? "PASS" : "FAIL", { base, out });
+  });
+  await guard("R2 user-pan-then-resize", async () => {
+    const o = await frameOffset(), c = await frame.evaluate(() => { const r = [...document.querySelectorAll("canvas, .react-flow__pane")].map((e) => e.getBoundingClientRect()).sort((a, b) => b.width - a.width)[0]; return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    await page.mouse.move(o.x + c.x + 30, o.y + c.y + c.h - 30); await page.mouse.down(); await page.mouse.move(o.x + c.x + 130, o.y + c.y + c.h - 90, { steps: 8 }); await page.mouse.up(); await sleep(600);
+    const before = await cam(); await toggleInspector(); const mid = await cam(); await toggleInspector(); const after = await cam();
+    record("R2 user-pan-then-resize", sameCentre(before, mid) && sameCentre(before, after) ? "PASS" : "FAIL", { before, mid, after });
+  });
+  for (const [name, descr] of [["left", "Keep inspector on the left"], ["bottom", "Keep inspector under the canvas"], ["right", "Keep inspector on the side"]]) {
+    await guard("R3 placement-" + name, async () => {
+      const before = await cam(); const inspectorShown = await frame.locator(".inspector").count();
+      if (!inspectorShown) await toggleInspector();
+      const b2 = await cam(); await place(descr); const after = await cam();
+      record("R3 placement-" + name, sameCentre(b2, after) && (after.w !== b2.w || after.h !== b2.h) ? "PASS" : "FAIL", { before, b2, after });
+    });
+  }
+  await guard("R4 rapid-resize", async () => {
+    const base = await cam(); for (let i = 0; i < 6; i++) { await toggleInspector().catch(() => {}); await sleep(60); }
+    await sleep(1200); const a = await cam(); const shown = await frame.locator(".inspector").count();
+    if (!shown) await toggleInspector(); const b = await cam();
+    record("R4 rapid-resize", sameCentre(base, a) || sameCentre(base, b) ? "PASS" : "FAIL", { base, a, b });
+  });
+  await guard("R5 selection-stays-visible", async () => {
+    if (RF) { record("R5 selection-stays-visible", "OBS", { note: "WebGL only (needs node geometry)" }); return; }
+    if (await frame.locator(".inspector").count()) await toggleInspector();
+    await view("symbol").catch(() => {}); await sleep(1500); await btn("Fit Graph").click(); await sleep(1500);
+    const g = await geo(), c = await canvasBox(), o = await frameOffset();
+    const n = g.nodes.filter((x) => x.kind === "code").sort((a, b) => (b.rect.x + b.rect.w) - (a.rect.x + a.rect.w))[0];
+    await page.mouse.click(o.x + n.rect.x + n.rect.w / 2, o.y + n.rect.y + n.rect.h / 2); await sleep(900);
+    if (!(await frame.locator(".inspector").count())) await toggleInspector(); await sleep(900);
+    const g2 = await geo(), c2 = await canvasBox(); const m = g2.nodes.find((x) => x.id === n.id);
+    const inside = m.rect.x >= c2.x - 1 && m.rect.x + m.rect.w <= c2.x + c2.w + 1 && m.rect.y >= c2.y - 1 && m.rect.y + m.rect.h <= c2.y + c2.h + 1;
+    record("R5 selection-stays-visible", inside ? "PASS" : "FAIL", { title: n.title, canvasBefore: c.w, canvasAfter: c2.w, rect: m.rect, canvas: c2 });
+  });
   // --- G. export vs screen (QA-007), state preserved
   const exportAs = async (label, name) => {
     await frame.getByRole("button", { name: "Download", exact: true }).click(); await sleep(500); await frame.getByText(label, { exact: true }).first().click();
@@ -172,4 +219,5 @@ try {
 fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify({ cases, consoleErrors }, null, 1));
 const fails = cases.filter((c) => c.status === "FAIL" || c.status === "ERROR");
 console.log(`cases ${cases.length}, FAIL/ERROR ${fails.length}, OBS ${cases.filter((c) => c.status === "OBS").length}, consoleErrors ${consoleErrors.length}`);
-process.exitCode = 0;
+// Audit mode (default) never fails the job. STRICT=1: any FAIL/ERROR is a failing exit code (regression gate).
+process.exitCode = process.env.STRICT === "1" && fails.length ? 1 : 0;
