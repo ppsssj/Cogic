@@ -31,7 +31,7 @@ Status: pass 3 closed (see "Coverage matrix" at the end). Items marked UNVERIFIE
 
 ### QA-003 — Architecture Health open/close does not re-frame the camera (known issue 3) — Medium
 - Opening the panel narrows the canvas 1327→989 px; the camera is not adjusted (bbox 118 px left of centre; after Fit, 0).
-  The panel stays open at the end of the rapid toggle test (see QA-V1).
+  The panel stays open at the end of the rapid toggle test (see QA-V1: later explained as a harness artefact).
 - Combined with QA-002 the graph appears low/off-centre after entering Architecture Health.
 
 ### QA-004 — Narrow Cogic panel (535 px): layout degrades — Medium
@@ -144,7 +144,7 @@ Status: pass 3 closed (see "Coverage matrix" at the end). Items marked UNVERIFIE
 - Fan-in/Fan-out etc. render; the Inspector overview ("11 units, 10 directed pairs, 0 in cycles") matches the file-level graph.
 
 ## Verification gaps / possible issues
-- QA-V1: rapid input storm (25 wheel events, level buttons, Fit, Architecture x2, Generate, Fit) left the viewport unchanged and Architecture Health open.
+- (superseded by Pass 3: not reproduced) QA-V1: rapid input storm (25 wheel events, level buttons, Fit, Architecture x2, Generate, Fit) left the viewport unchanged and Architecture Health open.
   Either the inputs were dropped or the geometry readout is stale; not resolved. Treat as a possible input-loss/state issue.
 - QA-V2: the "known issue 6" (variable clipping in a narrow Runtime Frame panel) was NOT re-verified in this pass.
 
