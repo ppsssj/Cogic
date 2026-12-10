@@ -25,11 +25,7 @@ body:is(.vscode-dark, .vscode-high-contrast) .brand {
   --brand-loader: url("../../../assets/cogic-loader-white.svg");
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .brand[data-analyzing="true"] {
-    background-image: var(--brand-loader);
-  }
-}
+/* P25: the toolbar logo stays static; the unified CogicLoader marks waiting states elsewhere. */
 
 .projectPicker {
   height: 32px;

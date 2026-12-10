@@ -1,0 +1,21 @@
+/* P25: unified Cogic loader. Sizes: sm 14 px (inline notices), md 18 px (icon buttons, canvas), lg 28 px (canvas overlay). */
+.cogicLoader {
+  --cl-anim: url("../../../assets/cogic-loader.svg");
+  --cl-static: url("../../../assets/logo.svg");
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  background: center / contain no-repeat var(--cl-anim);
+}
+body:is(.vscode-dark, .vscode-high-contrast):not(.vscode-high-contrast-light) .cogicLoader {
+  --cl-anim: url("../../../assets/cogic-loader-white.svg");
+  --cl-static: url("../../../assets/logo2.svg");
+}
+.cogicLoader--sm { width: 14px; height: 14px; }
+.cogicLoader--md { width: 18px; height: 18px; }
+.cogicLoader--lg { width: 28px; height: 28px; }
+@media (prefers-reduced-motion: reduce) {
+  .cogicLoader { background-image: var(--cl-static); }
+}

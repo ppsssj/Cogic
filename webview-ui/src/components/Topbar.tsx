@@ -4,11 +4,11 @@ import {
   ChevronDown,
   Download,
   FileCode2,
-  Loader2,
   Network,
   Play,
   Search,
 } from "lucide-react";
+import { CogicLoader } from "./CogicLoader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./Topbar.css";
 
@@ -265,7 +265,7 @@ export function Topbar({
             aria-label="Download"
           >
             {isExporting ? (
-              <Loader2 className="icon spin" />
+              <CogicLoader size="md" />
             ) : (
               <Download className="icon" />
             )}

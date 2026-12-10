@@ -1,0 +1,23 @@
+{
+ "brandStatic": {
+  "image": "fill='%230F172A'/%3e%3c/g%3e%3c/svg%3e\")",
+  "analyzingAttr": "false"
+ },
+ "canvasLoader": {
+  "w": 28,
+  "h": 28,
+  "ariaHidden": "true",
+  "spinClass": false,
+  "text": "Rendering graph..."
+ },
+ "exportLoader": {
+  "present": true,
+  "w": 18,
+  "ariaDisabled": "true",
+  "title": "Exporting SVG",
+  "ariaLabel": "Download",
+  "spin": false
+ },
+ "reducedMotionImage": "F172A'/%3e%3c/g%3e%3c/svg%3e\")",
+ "bodyClass": "vscode-light"
+}

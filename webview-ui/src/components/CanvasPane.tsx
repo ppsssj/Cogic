@@ -1,4 +1,5 @@
 // import "./../App.css";
+import { CogicLoader } from "./CogicLoader";
 import { isPreviewedRelation, RELATION_PREVIEW_STYLE } from "../../../src/shared/relationPreview";
 import "reactflow/dist/style.css";
 import "./CanvasPane.css";
@@ -43,7 +44,6 @@ import ReactFlow, {
 import {
   Crosshair,
   Focus as FocusIcon,
-  Loader2,
   CircleX,
   Info,
   FileCode2,
@@ -5494,7 +5494,7 @@ export const CanvasPane = memo(function CanvasPane({
       ].join(" ")}
     >
       <div className="canvasLoadingIcon">
-        <Loader2 size={18} className="spin" />
+        <CogicLoader size="lg" />
       </div>
       <div className="canvasLoadingBody">
         <div className="canvasLoadingTitle">
@@ -6011,7 +6011,7 @@ ${notice.detail}` : notice.message}
 function CompatibilityNotice({ failure, pending, onRetry }: { failure: WebglFailure | null; pending: boolean; onRetry: () => void }) {
   return (
     <div className="cgCompatNotice canvasOverlay" role="status" aria-live="polite" data-state={pending ? "retrying" : failure?.retryFailed ? "retry-failed" : "fallback"} data-stage={failure?.stage ?? ""}>
-      {pending ? <Loader2 size={14} className="spin cgCompatNoticeIcon" /> : <TriangleAlert size={14} className="cgCompatNoticeIcon" />}
+      {pending ? <CogicLoader size="sm" className="cgCompatNoticeIcon" /> : <TriangleAlert size={14} className="cgCompatNoticeIcon" />}
       <div className="cgCompatNoticeText">
         <span className="cgCompatNoticeTitle">{pending ? "Restarting WebGL…" : failure?.retryFailed ? "Retry failed · compatibility mode" : "Compatibility mode"}</span>
         {!pending && failure ? <span className="cgCompatNoticeDetail">{failure.message}</span> : null}
