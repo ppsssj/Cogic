@@ -49,8 +49,8 @@ Release date to be set when the extension is published.
 
 ### Compatibility / Migration
 - **Graph Data**: schema `codegraph.flow.v1` → `cogic.export.v2`. Consumers must switch on
-  `schema`. Ids changed: v1 contained absolute local paths; v2 uses root-relative ids, `@rN/…` for other workspace
-  roots and `external/<hash>/<name>` for files outside the workspace. v1 ids and v2 ids cannot be joined directly —
+  `schema`. Ids changed: v1 contained absolute local paths; v2 uses root-relative ids, files under other workspace folders and files outside the workspace
+  become `external/<hash>/<name>`. v1 ids and v2 ids cannot be joined directly —
   map through the relative path. `activeFile.uri` and the Inspector placement fields were removed; the display
   geometry, analysis of the current mode, provenance, limitations and a privacy block were added.
 - Settings are unchanged. `cogic.experimental.*` names are kept.

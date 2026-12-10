@@ -110,16 +110,18 @@ Open **Architecture Health** to look at dependencies in the current graph: **Fan
 (files and folders), **Cycles**, the analysis level (symbol, file, folder) and a dependency policy. Select a unit or a
 dependency to see its context in the Inspector and on the canvas.
 
-![Architecture Health: Fan-out and Fan-in on symbols, then Fan-in, Instability and Cycles on files, and a selected file's dependencies in the Inspector](docs/media/architecture-health.gif)
+![Architecture Health: Fan-in, Fan-out, Cycles and Instability on files, and a selected file's dependencies in the Inspector](docs/media/architecture-health-p25.gif)
 
 These are structural indicators for **the graph you generated** (its depth, root and analysis unit). They are not a
 quality score for the repository and not a guarantee about code you did not analyze.
 
 ## Export
 
-Press **Export** in the toolbar to open the **Export Inspector**. It shows what the current graph contains, offers the
-output types that are valid for the current mode, and leaves the graph as it was — exporting does not change your
-camera, selection, collapsed groups, focus or mode.
+Press **Export** in the toolbar to open the **Export Inspector**. It shows what the current graph contains and offers
+the output types that are valid for the current mode. Opening or closing the Inspector resizes the canvas like any
+Inspector panel (the view keeps its centre); **the export itself** does not change your camera, level, selection,
+collapsed groups, focus or mode, and it is refused (nothing saved, with a message naming what changed) if the view
+or analysis changes while it runs.
 
 ![Export Inspector: choose Analysis Report, save it, open the saved HTML in a browser, select a node, switch relation kinds, and read the analysis and provenance sections](docs/media/export-inspector-p25.gif)
 
@@ -137,21 +139,29 @@ Samples exported by this version from `docs/demo-workspace` are in [docs/p25/sam
 
 - **Mode-aware.** Explorer, Static, Runtime, Compare and Architecture Health each export their own analysis. Focus and
   Multi-Focus are recorded as view state.
-- **Source provenance (optional).** Per file, whether the exported analysis still matches the source: `verified`,
-  `modified`, `unverified`, `local-only` or `unavailable`, read from the built-in VS Code Git extension on your machine
-  (no network). When the answer cannot be proven the state is `unverified` — for example when Git cannot tell. Source
-  links appear only for files that match their recorded commit. A link is a permalink: **Cogic does not check that the
-  remote exists or that the recipient may open it** (private repositories need access).
+- **Source provenance (optional).** Per file, whether the exported analysis still matches the source, read from the
+  built-in VS Code Git extension on your machine (no network): `verified` (clean, tracked, and the commit is in the
+  *last fetched* remote-tracking branch — Cogic does not contact the remote), `local-only` (no remote, or not pushed),
+  `modified` (uncommitted, untracked, unsaved in the editor, or changed after the analysis ran), `unverified` (for
+  example no upstream to compare with, or the analysis predates Git observation) and `unavailable` (not in a Git
+  repository). Anything that cannot be shown is `unverified`, never `verified`.
+- **Source links.** A link is a GitHub permalink (`blob/<commit>/<path>#L…`) built from the local commit and the
+  remote URL (credentials removed; only `github.com` remotes). It is offered for every state except `modified` and
+  `unavailable`, so **a link is not evidence that the source is verified** — read the state. Cogic does not check that
+  the commit exists on the remote or that the recipient may open it (private repositories need access).
 - **Privacy.** Source code text and runtime variable values are never exported. Absolute local paths are removed from
-  ids and paths, and each artifact is checked for them before it is saved (a hit blocks the save). Other text you
-  chose to analyze — file and symbol names — is exported as it is and is not anonymised. The HTML report runs under a
-  strict Content Security Policy.
+  ids and paths, and each artifact is checked for them before it is saved (a hit blocks the save). Control, bidi
+  (direction override/isolate) and other invisible characters are stripped from exported text. File and symbol names
+  you analyzed are exported as they are and are not anonymised. The HTML report runs under a strict Content Security
+  Policy.
 - **Renderers.** With the default **WebGL** renderer the SVG is vector and the report is interactive as described above.
   With **React Flow** the SVG and the report picture come from the DOM (`foreignObject`, larger) and the report's
   interaction is more limited (nodes are not selectable inside the picture).
-- **Graph Data v2.** `cogic.export.v2` replaces `codegraph.flow.v1`. Ids are no longer absolute paths (root-relative,
-  `@rN/…` for other workspace roots, `external/<hash>/<name>` for files outside the workspace), so **v1 and v2 ids are
-  not interchangeable**; consumers should switch on `schema`. See the [changelog](CHANGELOG.md).
+- **Graph Data v2.** `cogic.export.v2` replaces `codegraph.flow.v1`. Ids are no longer absolute paths: files under
+  the workspace root the graph was analyzed from are root-relative; **files under any other workspace folder, and
+  files outside the workspace, appear as `external/<hash>/<name>`** (stable and collision-free, no local path). Cogic
+  does not emit `@rN/…` aliases for other roots in the app today, so do not rely on them. v1 and v2 ids are not
+  interchangeable; switch on `schema`. See the [changelog](CHANGELOG.md).
 
 ## Analysis semantics and limitations
 
@@ -167,8 +177,10 @@ Samples exported by this version from `docs/demo-workspace` are in [docs/p25/sam
   and each other; React Flow badges keep a constant on-screen size while WebGL badges scale with the zoom; the editor
   panel reloads when its tab is hidden (press Generate again); repeated WebGL load failures may need *Developer: Reload
   Window*; large SVG / JPG exports need memory.
-- **Not yet verified in real environments** (see [docs/p25](docs/p25/P25_RELEASE_CANDIDATE.md) for the full list):
-  Windows and macOS were not part of the automated export checks (they ran on Linux); unsaved editor buffers,
+- **Platforms.** The release package was installed into an isolated VS Code and smoke-tested on **Windows 11**
+  (Generate, Graph Debugger entry, Architecture Health, all export outputs); the automated export suite otherwise
+  runs on Linux. **macOS has not been verified.**
+- **Not yet verified in real environments** (full list: [docs/p25](docs/p25/P25_RELEASE_CANDIDATE.md)): unsaved editor buffers,
   multi-root workspaces and Git submodules are covered by unit tests but not by real-environment runs; large real
   projects and long sessions were not measured.
 
