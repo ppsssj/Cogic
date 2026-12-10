@@ -50,3 +50,38 @@ Reused: P23-QA, P24-B, P24-C, P24-C2 (`docs/p23`, `docs/p24`). Residual risks an
 
 ## 9. Marketplace readiness
 README images are relative `docs/media/...` paths; `docs/**` is not in the VSIX, so vsce resolves them against the GitHub repository — the new GIFs/PNGs must exist on the default branch **after the merge to `main`** and before publish (earlier P17 tooling `check-readme-images.mjs` can verify). `repository`, `homepage`, `bugs`, icon (512 px) and gallery banner are present. Status: **ready for review as a release candidate; not published, not tagged.** P25-C/D waits for approval of the README, media and this report.
+
+
+---
+
+# P25-C — Final release preparation (updates)
+
+**Verified source commit: `2090e342041ebba0cc2c4c8caa3cd09ed1b6027d`** (the report commit that follows it changes docs and evidence only).
+
+## C1. README corrections
+Aligned with the code: `verified` means clean + tracked + commit contained in the *last-fetched* upstream (no remote contact); `local-only`, `modified`, `unverified`, `unavailable` described as implemented; source links are GitHub permalinks offered for every state except `modified`/`unavailable`, and the README says a link is not evidence of verification and not checked for reachability; files under other workspace folders become `external/<hash>/<name>` (the app does not emit `@rN/` aliases — unit-tested in `PortableIds` only; CHANGELOG corrected too); control, bidi and invisible characters are stripped; opening/closing the Export Inspector resizes the canvas, the export itself changes no view state and aborts if state changes; Windows smoke reported, macOS unverified; performance numbers and conditions unchanged.
+
+## C2. Media review
+Reviewed by sampling each final GIF at 1 frame per second (35 frames main demo, 50 export, 30 architecture) plus key frames at full size, and a brightness scan for blank/white frames. **I cannot play a GIF in a player and watch it in real time, so no claim of human viewing is made; please watch the GIFs once.**
+- `cogic-demo-p25.gif` re-recorded: the old Multi-Focus scene clipped the second card at the canvas edge for several seconds and the preceding zoom-out was tiny. New take: smaller zoom-out, and after the Ctrl+click union a real **Fit Graph** click shows both focused nodes in the whole graph. A ~2 s moment where the camera re-frames tightly on the first focused node (the neighbour touching the right edge) remains before Fit. Size 13.1 MB, 1280 px, 20 fps, ~35 s.
+- `architecture-health-p25.gif` (new, replaces `architecture-health.gif` in the README): starts after Fit Graph, the whole file graph visible and slightly left-biased in the canvas next to the Inspector; Fan-in, Fan-out, Cycles, Instability; 5.3 MB, 1280 px, 20 fps. The old GIF is still in the repo, unreferenced.
+- Kept as is: Static, Runtime, Compare, Semantic Zoom, Multi-Focus (P23), Inspector, Param Flow. Their toolbar shows the old Download icon; not re-recorded for that reason alone. `CogicLoader` unchanged.
+- Export GIF/screenshots from P25-B unchanged.
+
+## C3. Privacy and integrity
+All README-referenced files exist (script check: every `docs/...`, `docs/media/...` and sample link). Samples are tracked byte-exact (`.gitattributes` `-text`, `git check-attr` confirms); earlier scan found no local paths, user names or credentials in the samples, and the installed-VSIX smoke re-checks that the report contains no workspace or `C:\` path. One discarded desktop capture was deleted. The Architecture GIF's first 4 s (symbol level, longer id strings) were cut; remaining frames were viewed for local paths: none seen at 1 fps sampling. The Export GIF shows the save dialog listing generic `C:\` folders only.
+
+## C4. Final CI and package
+- **CI run 48491567093** on `2090e34` (workflow `p24c-verify.yml`, push trigger): package, fidelity WebGL, fidelity React Flow, closure WebGL, closure React Flow, ux (6 jobs) and legacy `export-viewport`: **success**. Legacy diagnostic jobs `dataflow-motion`, `dataflow-release`, `focus-context`, `wc-csp`, `wc-hsz`, `wc-motion`, `wc-product`, `wc-semantic`: **failure** (same 8 as run 48344129936; not repaired, not hidden). The run as a whole is **Failure** because of them; `perf` was not selected.
+- **VSIX** built from `2090e34` with `npm run build:all` + `package:vsix` + `test:vsix`: `cogic-0.2.0.vsix`, **5,235,948 bytes**, **SHA-256 `3d5e2ceb0234ff2f12e74d0df6c81248d43985937522b1ca381e0e3f4731f353`**, 233 files, version 0.2.0, README/CHANGELOG (0.2.0, new media links) included, 14 webview files including the lazy WebGL chunks, export modules present, no `.map`/e2e/docs/`.env`. (The earlier RC VSIX `21b87e8a…` is superseded.)
+- **Installed smoke (Windows 11, isolated extensions dir):** `p24c` fidelity 61 PASS / 0 FAIL, `smoke-vsix` 7 PASS, CSP violations 0 (`docs/p25/vsix-smoke-*.json`). The CI `package` job also installs the VSIX on Linux (success).
+- Product code since the P25-B RC: none (README, CHANGELOG, media, workflow comment). No regression run beyond the above was needed.
+
+## C5. Residual risks
+Unchanged and listed in `MAINTENANCE_BACKLOG.md`: legacy harnesses (8 failing, unverified), React Flow F6 interaction, unsaved buffer / multi-root / submodule real-environment gaps, macOS none, Windows one-machine smoke, large projects and long sessions unmeasured, Runtime-cancel cause unproven. Media: older GIFs show the old Download icon; main-demo Multi-Focus has a short tight-framing moment; GIFs not viewed in a player by me.
+
+## C6. Merge and release plan (nothing executed)
+State re-checked (see below). Order: (1) merge #114 into `main` with a **merge commit**; (2) change #115's base to `main`; (3) re-check #115's diff and mergeability (expect only #115's own changes); (4) confirm #115's head is `2090e34` or a docs-only descendant (report commits); (5) merge #115 with a merge commit; (6) on `main`: `build:all`, `package:vsix`, `test:vsix`, record SHA-256; (7) open the README on `main`, check images and `docs/p25/samples` links render; (8) publish to the Marketplace. No squash. Do not delete #114's branch before #115's base is changed.
+
+## C7. Verdict
+**READY TO MERGE** — required verification (package, fidelity, closure, ux, installed-VSIX smoke) is green on the exact source commit; the 8 failing legacy diagnostic jobs and the gaps above are documented, not hidden. It is conditional on you accepting those documented risks and watching the GIFs once.
