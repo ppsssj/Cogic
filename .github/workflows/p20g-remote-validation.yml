@@ -39,6 +39,11 @@ on:
         required: false
         type: boolean
         default: false
+      p21a_extended_validation:
+        description: Run P21-A source-race, edge-observation, and resource-stability checks in the existing Electron harness
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -156,7 +161,9 @@ jobs:
           MAXIMIZE_EDITOR_GROUP: '0'
           MIN_FREE_START: '1500'
           MIN_FREE_ABORT: '500'
-          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]'
+          P21A_EXTENDED: ${{ inputs.p21a_extended_validation && '1' || '0' }}
+          COGIC_E2E_OBSERVABILITY: ${{ inputs.p21a_extended_validation && '1' || '0' }}
+          ELECTRON_EXTRA_ARGS: ${{ inputs.p21a_extended_validation && '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--js-flags=--expose-gc"]' || '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]' }}
         run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p20g-webgl"
       - name: Run React Flow Graph Debugger lifecycle and parity scenario
         env:
@@ -169,7 +176,9 @@ jobs:
           MIN_FREE_START: '1500'
           MIN_FREE_ABORT: '500'
           RUNTIME_MODE_SMOKE: ${{ inputs.runtime_debug_smoke && '1' || '0' }}
-          ELECTRON_EXTRA_ARGS: '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]'
+          P21A_EXTENDED: ${{ inputs.p21a_extended_validation && '1' || '0' }}
+          COGIC_E2E_OBSERVABILITY: ${{ inputs.p21a_extended_validation && '1' || '0' }}
+          ELECTRON_EXTRA_ARGS: ${{ inputs.p21a_extended_validation && '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--js-flags=--expose-gc"]' || '["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]' }}
         run: xvfb-run -a node e2e/webgl-compare/run.mjs "$RUNNER_TEMP/p20g-reactflow"
       - name: Record commit and verification metadata
         if: always()

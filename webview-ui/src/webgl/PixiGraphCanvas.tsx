@@ -42,6 +42,8 @@ declare global {
       geometry: () => ReturnType<GraphScene["debugGeometry"]>;
       /** P18-C1: canonical routes (world-space commands) per drawn edge. */
       routes?: () => ReturnType<GraphScene["debugRoutes"]>;
+      /** P21-A: rendered edge input/style metadata, available only in an opted-in E2E session. */
+      edgePresentation?: () => ReturnType<GraphScene["debugEdgePresentation"]>;
       /** P18-D: labels and badges (world-space centre and size, declutter state). */
       labels?: () => ReturnType<GraphScene["debugLabels"]>;
       /** P18-C1: geometry metrics of the drawn routes (for P18-C2 / C3). */
@@ -115,7 +117,12 @@ export function PixiGraphCanvas(props: Props) {
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
         window.__cogicWebglStats = s.stats;
-        window.__cogicWebglDebug = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x, y) => s.debugHeaderAt(x, y), hitAt: (x, y) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset) => s.debugEdgeHits(reset) };
+        const debugBridge = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x: number, y: number) => s.debugHeaderAt(x, y), hitAt: (x: number, y: number) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset?: boolean) => s.debugEdgeHits(reset) };
+        if (document.querySelector('meta[name="cogic-e2e-observability"][content="on"]')) {
+          window.__cogicWebglDebug = { ...debugBridge, edgePresentation: () => s.debugEdgePresentation() };
+        } else {
+          window.__cogicWebglDebug = debugBridge;
+        }
         setReady(true);
       })
       .catch((error) => {
