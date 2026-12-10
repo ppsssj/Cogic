@@ -8,6 +8,7 @@ import {
   chooseAnchor,
   compensateViewport,
   containmentProblems,
+  groupBodyStale,
   createLayoutRevisions,
   findOverlaps,
   layoutSignature,
@@ -180,5 +181,17 @@ suite("P17-E anchor and transition contract", () => {
     const line = (y: number) => Array.from({ length: 21 }, (_, i) => ({ x: 50 + i * 15, y }));
     assert.deepStrictEqual(cardCrossings([{ id: "e", source: "a", target: "b", points: line(25) }], cards), [{ edge: "e", card: "c" }]);
     assert.deepStrictEqual(cardCrossings([{ id: "e", source: "a", target: "b", points: line(80) }], cards), []);
+  });
+});
+
+suite("P23-C.2 group body size sync", () => {
+  test("a height-only change makes the drawn body stale, so it is repainted without a key change", () => {
+    assert.strictEqual(groupBodyStale({ w: 300, h: 160 }, { w: 300, h: 160 }), false);
+    assert.strictEqual(groupBodyStale({ w: 300, h: 160 }, { w: 300, h: 290 }), true);
+    assert.strictEqual(groupBodyStale({ w: 300, h: 160 }, { w: 300, h: 160.4 }), false);
+  });
+  test("a width change, and a body that was never drawn, are stale too", () => {
+    assert.strictEqual(groupBodyStale({ w: 300, h: 160 }, { w: 420, h: 160 }), true);
+    assert.strictEqual(groupBodyStale(undefined, { w: 300, h: 160 }), true);
   });
 });

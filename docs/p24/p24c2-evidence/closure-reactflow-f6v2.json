@@ -1,0 +1,466 @@
+[
+  {
+    "id": "QA-V2 runtime-variables-wide",
+    "status": "PASS",
+    "detail": {
+      "label": "wide",
+      "vw": 773,
+      "scrollW": 773,
+      "cards": [
+        {
+          "card": {
+            "x": 419,
+            "r": 713,
+            "w": 294
+          },
+          "inside": true,
+          "name": {
+            "w": 55,
+            "sw": 55,
+            "clippedByEllipsis": false,
+            "text": "LOCAL a"
+          },
+          "value": {
+            "w": 201,
+            "sw": 201,
+            "clippedByEllipsis": false,
+            "text": "1"
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 419,
+            "r": 713,
+            "w": 294
+          },
+          "inside": true,
+          "name": {
+            "w": 129,
+            "sw": 421,
+            "clippedByEllipsis": true,
+            "text": "LOCAL averyLongVariableNameForNarrowLayo"
+          },
+          "value": {
+            "w": 127,
+            "sw": 187,
+            "clippedByEllipsis": true,
+            "text": "'vvvvvvvvvvvvvvvvvvvv..."
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 419,
+            "r": 713,
+            "w": 294
+          },
+          "inside": true,
+          "name": {
+            "w": 94,
+            "sw": 94,
+            "clippedByEllipsis": false,
+            "text": "LOCAL config"
+          },
+          "value": {
+            "w": 162,
+            "sw": 187,
+            "clippedByEllipsis": true,
+            "text": "{name: 'nnnnnnnnnnnnn..."
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 419,
+            "r": 713,
+            "w": 294
+          },
+          "inside": true,
+          "name": {
+            "w": 109,
+            "sw": 109,
+            "clippedByEllipsis": false,
+            "text": "LOCAL shortVal"
+          },
+          "value": {
+            "w": 147,
+            "sw": 147,
+            "clippedByEllipsis": false,
+            "text": "42"
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 419,
+            "r": 713,
+            "w": 294
+          },
+          "inside": true,
+          "name": {
+            "w": 78,
+            "sw": 78,
+            "clippedByEllipsis": false,
+            "text": "LOCAL this"
+          },
+          "value": {
+            "w": 178,
+            "sw": 178,
+            "clippedByEllipsis": false,
+            "text": "global"
+          },
+          "expanded": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "QA-V2 runtime-variables-narrow-compact",
+    "status": "PASS",
+    "detail": {
+      "label": "narrow",
+      "vw": 220,
+      "scrollW": 220,
+      "cards": [
+        {
+          "card": {
+            "x": 761,
+            "r": 912,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 55,
+            "sw": 55,
+            "clippedByEllipsis": false,
+            "text": "LOCAL a"
+          },
+          "value": {
+            "w": 58,
+            "sw": 58,
+            "clippedByEllipsis": false,
+            "text": "1"
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 761,
+            "r": 912,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 60,
+            "sw": 421,
+            "clippedByEllipsis": true,
+            "text": "LOCAL averyLongVariableNameForNarrowLayo"
+          },
+          "value": {
+            "w": 53,
+            "sw": 187,
+            "clippedByEllipsis": true,
+            "text": "'vvvvvvvvvvvvvvvvvvvv..."
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 761,
+            "r": 912,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 60,
+            "sw": 94,
+            "clippedByEllipsis": true,
+            "text": "LOCAL config"
+          },
+          "value": {
+            "w": 53,
+            "sw": 187,
+            "clippedByEllipsis": true,
+            "text": "{name: 'nnnnnnnnnnnnn..."
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 761,
+            "r": 912,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 60,
+            "sw": 109,
+            "clippedByEllipsis": true,
+            "text": "LOCAL shortVal"
+          },
+          "value": {
+            "w": 53,
+            "sw": 53,
+            "clippedByEllipsis": false,
+            "text": "42"
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 761,
+            "r": 912,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 60,
+            "sw": 78,
+            "clippedByEllipsis": true,
+            "text": "LOCAL this"
+          },
+          "value": {
+            "w": 53,
+            "sw": 53,
+            "clippedByEllipsis": false,
+            "text": "global"
+          },
+          "expanded": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "QA-V2 runtime-variables-narrow-expanded",
+    "status": "PASS",
+    "detail": {
+      "label": "narrow-expanded",
+      "vw": 220,
+      "scrollW": 220,
+      "cards": [
+        {
+          "card": {
+            "x": 29,
+            "r": 180,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 125,
+            "sw": 125,
+            "clippedByEllipsis": false,
+            "text": "LOCAL a"
+          },
+          "value": {
+            "w": 125,
+            "sw": 125,
+            "clippedByEllipsis": false,
+            "text": "1"
+          },
+          "expanded": true
+        },
+        {
+          "card": {
+            "x": 29,
+            "r": 180,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 60,
+            "sw": 421,
+            "clippedByEllipsis": true,
+            "text": "LOCAL averyLongVariableNameForNarrowLayo"
+          },
+          "value": {
+            "w": 53,
+            "sw": 187,
+            "clippedByEllipsis": true,
+            "text": "'vvvvvvvvvvvvvvvvvvvv..."
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 29,
+            "r": 180,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 60,
+            "sw": 94,
+            "clippedByEllipsis": true,
+            "text": "LOCAL config"
+          },
+          "value": {
+            "w": 53,
+            "sw": 187,
+            "clippedByEllipsis": true,
+            "text": "{name: 'nnnnnnnnnnnnn..."
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 29,
+            "r": 180,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 60,
+            "sw": 109,
+            "clippedByEllipsis": true,
+            "text": "LOCAL shortVal"
+          },
+          "value": {
+            "w": 53,
+            "sw": 53,
+            "clippedByEllipsis": false,
+            "text": "42"
+          },
+          "expanded": false
+        },
+        {
+          "card": {
+            "x": 29,
+            "r": 180,
+            "w": 151
+          },
+          "inside": true,
+          "name": {
+            "w": 60,
+            "sw": 78,
+            "clippedByEllipsis": true,
+            "text": "LOCAL this"
+          },
+          "value": {
+            "w": 53,
+            "sw": 53,
+            "clippedByEllipsis": false,
+            "text": "global"
+          },
+          "expanded": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "P24C2 runtime-follow-inspector-open-close-resize",
+    "status": "PASS",
+    "detail": {
+      "renderer": "reactflow",
+      "bad": [],
+      "cardsBack": 5,
+      "steps": [
+        [
+          "open",
+          {
+            "canvas": {
+              "w": 411,
+              "h": 824
+            },
+            "inspector": true,
+            "inspectorW": 360,
+            "scrollW": 817,
+            "vw": 817,
+            "followPressed": "true",
+            "errorBanner": false
+          }
+        ],
+        [
+          "close-inspector",
+          {
+            "canvas": {
+              "w": 749,
+              "h": 824
+            },
+            "inspector": true,
+            "inspectorW": 28,
+            "scrollW": 817,
+            "vw": 817,
+            "followPressed": null,
+            "errorBanner": false
+          }
+        ],
+        [
+          "resize-closed",
+          {
+            "canvas": {
+              "w": 317,
+              "h": 439
+            },
+            "inspector": true,
+            "inspectorW": 28,
+            "scrollW": 317,
+            "vw": 317,
+            "followPressed": null,
+            "errorBanner": false
+          }
+        ],
+        [
+          "reopen-inspector",
+          {
+            "canvas": {
+              "w": 317,
+              "h": 200
+            },
+            "inspector": true,
+            "inspectorW": 280,
+            "scrollW": 317,
+            "vw": 317,
+            "followPressed": "true",
+            "errorBanner": false
+          }
+        ],
+        [
+          "resize-narrow-open",
+          {
+            "canvas": {
+              "w": 220,
+              "h": 200
+            },
+            "inspector": true,
+            "inspectorW": 220,
+            "scrollW": 220,
+            "vw": 220,
+            "followPressed": "true",
+            "errorBanner": false
+          }
+        ],
+        [
+          "resize-wide-open",
+          {
+            "canvas": {
+              "w": 432,
+              "h": 824
+            },
+            "inspector": true,
+            "inspectorW": 360,
+            "scrollW": 838,
+            "vw": 838,
+            "followPressed": "true",
+            "errorBanner": false
+          }
+        ],
+        [
+          "close-then-reopen",
+          {
+            "canvas": {
+              "w": 432,
+              "h": 824
+            },
+            "inspector": true,
+            "inspectorW": 360,
+            "scrollW": 838,
+            "vw": 838,
+            "followPressed": "true",
+            "errorBanner": false
+          }
+        ]
+      ]
+    }
+  }
+]

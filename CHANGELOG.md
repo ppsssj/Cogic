@@ -4,6 +4,64 @@ All notable changes to the "cogic" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- **Graph Debugger** (toolbar): *Static* (forward / reverse reachability from a Start or End symbol, and a limited set
+  of representative paths between a Start and an End), *Runtime* (stack samples from a real VS Code debug session:
+  **Observe Start–End**, **Step and sample**, current frame and variables, **Follow Execution**, **Return to current
+  frame**, a highlighted Runtime Frame) and *Compare* (**Static + Runtime**, **Static Only**, **Runtime Only**).
+  Runtime is a sample of debugger stops, not an execution trace; Static Only means "not seen in those samples".
+- **Architecture Health**: Fan-in, Fan-out, Instability (files and folders), Cycles, analysis levels and a dependency
+  policy for the graph you generated.
+- **Export Inspector** (replaces the Download menu) with three outputs: **Graph Snapshot** (SVG, JPG), **Analysis Report**
+  (one standalone HTML file: graph, analysis, source references and provenance; works offline under a strict Content
+  Security Policy) and **Graph Data** (JSON `cogic.export.v2`). Exports follow the current mode (Explorer, Static,
+  Runtime, Compare, Architecture Health), Focus and Multi-Focus are recorded, and exporting does not change your view.
+- **Source provenance** (optional): per-file `verified` / `modified` / `unverified` / `local-only` / `unavailable`,
+  read from the built-in VS Code Git extension without network access; anything that cannot be proven is `unverified`.
+  Exports work without Git.
+- Vector SVG for the WebGL renderer (no `foreignObject`); a consistency check that refuses to save when the view or
+  analysis changed while exporting, and says what changed.
+- Analysis time is now carried with the graph, so provenance compares source files against when the graph was actually
+  analyzed, including graphs restored from the in-memory analysis cache.
+
+### Changed
+- Export no longer suspends Semantic Zoom, pauses Focus or moves the camera, and the Export Inspector restores your
+  previous Inspector state when it closes.
+- **Graph Data v2 replaces v1** (see Compatibility). Source text and runtime variable values are never exported;
+  absolute local paths are removed from ids, paths and names, and each artifact is checked before it is saved.
+- The Inspector opens on the Export panel with focus and closes with Escape, returning focus to the Export button.
+- README restructured around what Cogic is for, its analysis limits and the new features.
+- One Cogic loader (the brand loader animation, 2.4 s cycle) replaces the generic spinners: the canvas analysis / rendering wait, the Export button while an export runs, and the "Restarting WebGL" notice. It follows light, dark and high-contrast themes and shows the static logo under reduced motion. The toolbar logo stays static.
+
+### Fixed
+- Exports no longer carry absolute local paths or your home folder (they are removed or replaced, e.g. `~/…`), and a
+  finished export is checked for them before it is saved.
+- Exporting no longer changes the Semantic Zoom level or the camera.
+
+### Removed
+- Trace (the legacy playback and its toolbar entry); use Graph Debugger → Runtime for debugger-based observation.
+- The Download dropdown (JSON / SVG / JPG items); use the Export Inspector.
+- The `codegraph.flow.v1` JSON document (replaced by `cogic.export.v2`).
+
+### Compatibility / Migration
+- **Graph Data**: schema `codegraph.flow.v1` → `cogic.export.v2`. Consumers must switch on
+  `schema`. Ids changed: v1 contained absolute local paths; v2 uses root-relative ids, files under other workspace folders and files outside the workspace
+  become `external/<hash>/<name>`. v1 ids and v2 ids cannot be joined directly —
+  map through the relative path. `activeFile.uri` and the Inspector placement fields were removed; the display
+  geometry, analysis of the current mode, provenance, limitations and a privacy block were added.
+- Settings are unchanged. `cogic.experimental.*` names are kept.
+
+### Known limitations
+- Static analysis only sees what the TypeScript compiler sees; Runtime shows sampled stops, not a trace; Compare's
+  Static Only is not proof that code did not run.
+- The React Flow renderer exports a DOM-based SVG and a report with limited interaction.
+- Automated export verification ran on Linux with software rendering; Windows and macOS runs, unsaved editor buffers,
+  multi-root workspaces, Git submodules, large real projects and long sessions were not verified in real environments.
+- Several older end-to-end harnesses are stale and unrepaired (maintenance backlog in `docs/p25`).
+- The package does not include Marketplace screenshots: README media are loaded from the GitHub repository.
+
 ## [0.1.0] - 2026-12-02
 
 Semantic Zoom and Edge Focus are **on by default**. Each can be turned off on its own with

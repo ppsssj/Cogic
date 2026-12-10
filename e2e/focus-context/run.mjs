@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { exportWith, openExportInspector } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
@@ -642,8 +643,7 @@ try {
     await app.evaluate(({ dialog }, target) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath: target });
     }, file);
-    await frame.locator('button[title="Export graph"]').click();
-    await frame.locator(".exportMenuItemTitle", { hasText: item }).click();
+    await exportWith(frame, item);
     const input = page.locator(".quick-input-widget input.input").first();
     const how = await until("save dialog or file", async () =>
       fs.existsSync(file) ? "native" : (await input.isVisible().catch(() => false)) ? "simple" : null, 30_000);
@@ -657,6 +657,7 @@ try {
     await sleep(1500);
   };
   mark("export");
+  await openExportInspector(frame); // P24-B9: the Inspector's own resize is not part of the export
   const svgFile = path.join(OUT, "focus-export.svg");
   await exportTo("SVG snapshot", svgFile);
   const svg = fs.readFileSync(svgFile, "utf8");

@@ -23,11 +23,15 @@ export function symbolIconKind(tone: string | undefined, kind?: string): SymbolI
   }
 }
 
-const paths = new Map<string, Path2D>();
+// P24-B9: the real constructor, captured at load. A vector export temporarily replaces the global Path2D with a recorder; icons built
+// meanwhile must still be real paths for the live canvas, and every cached path keeps its source string (`d`) so the recorder can write it.
+const RealPath2D = Path2D;
+const paths = new Map<string, Path2D & { d?: string }>();
 function path2d(d: string): Path2D {
   let p = paths.get(d);
   if (!p) {
-    p = new Path2D(d);
+    p = new RealPath2D(d) as Path2D & { d?: string };
+    p.d = d;
     paths.set(d, p);
   }
   return p;

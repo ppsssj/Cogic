@@ -28,6 +28,7 @@ import {
   pushPanelDebugEvent,
 } from "./debugLog";
 import { RuntimeDebugBridge } from "./runtimeDebug";
+import { RuntimeObservationLifecycle } from "../runtime/runtimeObservationLifecycle";
 import { activationFingerprint, shouldAutoAnalyzeEditorChange, shouldRetainPendingChange, shouldSuppressActivationAnalysis, shouldSuppressPendingSelectionActivation, shouldSuppressDeliveredActivation } from "./workflowPolicy";
 import { pipelineProfile, pipelineProfileEnabled } from "./pipelineProfile";
 import { SelectionOrder } from "./selectionOrder";
@@ -36,10 +37,12 @@ import { parseSemanticZoomEnabled, SEMANTIC_ZOOM_SETTING } from "../shared/seman
 import { EDGE_FOCUS_SETTING, parseEdgeFocusEnabled } from "../shared/edgeFocus";
 import { parseCanvasRenderer } from "../shared/canvasRenderer";
 import { EDGE_ROUTING_SETTING, parseEdgeRoutingMode } from "../shared/routeRefiner";
+import { GitTracker, collectExportProvenance } from "./exportProvenanceHost";
 
 type AnalysisCacheEntry = {
   result: DepthAnalysisResult;
   lastAccessedAt: number;
+  analyzedAt: number;
 };
 
 const MAX_ANALYSIS_RESULT_CACHE_ENTRIES = 40;
@@ -211,10 +214,13 @@ export class CodeGraphPanel {
   private lastSelection: vscode.Selection | undefined;
   private analysisTimer: NodeJS.Timeout | undefined;
   private readonly selectionOrder = new SelectionOrder();
+  private readonly gitTracker = new GitTracker();
   private pendingSelectionId: string | undefined;
   private pendingSelectionFile: string | undefined;
   private showingSelectionFile: string | undefined;
   private analysisCacheEpoch = 0;
+  /** Real analysis time per returned result object (a cache hit keeps the time of the run that produced it). */
+  private readonly analysisTimes = new WeakMap<object, number>();
   private graphRootEpoch = 0;
   private deliveredActivation: { key: string; requestId: string } | undefined;
   private activeRequestId: string | undefined;
@@ -235,6 +241,7 @@ export class CodeGraphPanel {
   private latestActiveAnalysisSequence = 0;
   private traceHighlightTimer: NodeJS.Timeout | undefined;
   private runtimeDebugBridge: RuntimeDebugBridge | undefined;
+  private runtimeObservation: RuntimeObservationLifecycle | undefined;
   private readonly traceHighlightDecoration =
     vscode.window.createTextEditorDecorationType({
       backgroundColor: "rgba(56, 189, 248, 0.14)",
@@ -345,6 +352,10 @@ export class CodeGraphPanel {
         type: "runtimeDebug",
         payload,
       } satisfies ExtToWebviewMessage);
+    });
+    this.runtimeObservation = new RuntimeObservationLifecycle(this.runtimeDebugBridge);
+    this.runtimeObservation.onDidChangeState((payload) => {
+      void this.panel.webview.postMessage({ type: "runtimeObservation", payload } satisfies ExtToWebviewMessage);
     });
 
     this.lastTextEditor = vscode.window.activeTextEditor;
@@ -464,14 +475,26 @@ export class CodeGraphPanel {
             }
           }
           if (msg.type === "setGraphRoot") {
+            this.runtimeObservation?.invalidate("graph-root-changed");
             this.graphRootEpoch++;
             this.deliveredActivation = undefined;
             this.graphRoot = msg.payload.root;
             return;
           }
           if (msg.type === "setGraphDepth") {
+            this.runtimeObservation?.invalidate("graph-depth-changed");
             this.graphDepth = clampGraphDepth(msg.payload.graphDepth);
             return;
+          }
+          if (msg.type === "startRuntimeObservation") {
+            return await this.runtimeObservation?.start(msg.payload);
+          }
+          if (msg.type === "cancelRuntimeObservation") {
+            this.runtimeObservation?.cancel(msg.payload?.reason ?? "graph-debugger-mode-ended");
+            return;
+          }
+          if (msg.type === "stepRuntimeObservation") {
+            return await this.runtimeObservation?.stepInOnce();
           }
           if (msg.type === "cancelAnalysis") {
             if (this.pendingSelectionId === msg.payload.requestId) {
@@ -501,6 +524,11 @@ export class CodeGraphPanel {
           }
           if (msg.type === "saveExportFile") {
             return await this.saveExportFile(msg.payload);
+          }
+          if (msg.type === "requestExportProvenance") {
+            const reply = await collectExportProvenance(this.gitTracker, msg.payload.requestId, msg.payload.files, msg.payload.analysisAt);
+            await this.panel.webview.postMessage({ type: "exportProvenance", payload: reply } satisfies ExtToWebviewMessage);
+            return;
           }
           if (msg.type === "openLocation") {
             return await this.openLocation(msg.payload);
@@ -759,7 +787,10 @@ export class CodeGraphPanel {
       this.invalidateCachesForFiles("tsconfig-delete", [uri.fsPath]),
     );
 
+    // P24-B5: start watching HEAD / working-tree changes now, so an export can tell whether the source changed after the analysis.
+    void this.gitTracker.getApi();
     this.panel.onDidDispose(() => {
+      this.gitTracker.dispose();
       subActive.dispose();
       subDebugStart.dispose();
       subChange.dispose();
@@ -783,6 +814,8 @@ export class CodeGraphPanel {
       if (this.traceHighlightTimer) {
         clearTimeout(this.traceHighlightTimer);
       }
+      this.runtimeObservation?.dispose();
+      this.runtimeObservation = undefined;
       this.runtimeDebugBridge?.dispose();
       this.runtimeDebugBridge = undefined;
       this.traceHighlightDecoration.dispose();
@@ -1190,6 +1223,7 @@ export class CodeGraphPanel {
   private postSelection() {
     const editor = this.getEditor();
     if (!editor) {
+      this.runtimeObservation?.invalidate("graph-payload-cleared");
       this.panel.webview.postMessage({
         type: "selection",
         payload: null,
@@ -1296,6 +1330,7 @@ export class CodeGraphPanel {
         ExtToWebviewMessage,
         { type: "analysisResult" }
       >["payload"] = {
+        analyzedAt: this.analysisTimes.get(result),
         uri: doc.uri.toString(),
         fileName: path.basename(doc.fileName),
         languageId: doc.languageId,
@@ -1335,6 +1370,7 @@ export class CodeGraphPanel {
         ...getGraphCounts(traceScopedGraph),
       });
 
+      this.runtimeObservation?.invalidate("graph-payload-changed");
       pipelineProfile("postMessage.call", request.requestId);
       const posted = this.panel.webview.postMessage({
         type: "analysisResult",
@@ -1355,6 +1391,10 @@ export class CodeGraphPanel {
           this.postAnalysisLifecycle(request.requestId, "failed");
         },
       );
+    } catch (error) {
+      // Host-initiated analyses have no webview request handler to publish failure.
+      if (!profileRequestId) {this.postAnalysisLifecycle(request.requestId, "failed");}
+      throw error;
     } finally {
       if (this.explicitAnalysis?.sequence === request.sequence) {this.explicitAnalysis = undefined;}
       if (this.activeRequestId === request.requestId) {this.activeRequestId = undefined;}
@@ -1419,6 +1459,7 @@ export class CodeGraphPanel {
       ExtToWebviewMessage,
       { type: "analysisResult" }
     >["payload"] = {
+      analyzedAt: this.analysisTimes.get(result),
       uri: uri.toString(),
       fileName: path.basename(filePath),
       languageId,
@@ -1454,6 +1495,7 @@ export class CodeGraphPanel {
       diagnostics: result.diagnostics.length,
       ...getGraphCounts(result.graph),
     });
+    this.runtimeObservation?.invalidate("graph-payload-changed");
     pipelineProfile("postMessage.call", request.requestId);
     this.panel.webview.postMessage({
       type: "analysisResult",
@@ -1516,11 +1558,14 @@ export class CodeGraphPanel {
       traceScope: args.traceScope,
       entries: this.analysisResultCache.size,
     });
-    return cloneAnalysisResult(cached.result);
+    const clone = cloneAnalysisResult(cached.result);
+    this.analysisTimes.set(clone, cached.analyzedAt);
+    return clone;
   }
 
-  private storeAnalysisResult(cacheKey: string, result: DepthAnalysisResult) {
+  private storeAnalysisResult(cacheKey: string, result: DepthAnalysisResult, analyzedAt: number) {
     this.analysisResultCache.set(cacheKey, {
+      analyzedAt,
       result: cloneAnalysisResult(result),
       lastAccessedAt: Date.now(),
     });
@@ -1627,6 +1672,7 @@ export class CodeGraphPanel {
     }
 
     stageStart = performance.now();
+    const analyzedAt = Date.now();
     pipelineProfile("depth.begin", id);
     const result = await analyzeWorkspaceDepth({
       ...args,
@@ -1649,8 +1695,9 @@ export class CodeGraphPanel {
 
     throwIfAnalysisCancelled(args.isCancelled);
     if (cacheKey) {
-      this.storeAnalysisResult(cacheKey, result);
+      this.storeAnalysisResult(cacheKey, result, analyzedAt);
     }
+    this.analysisTimes.set(result, analyzedAt);
     return result;
   }
 

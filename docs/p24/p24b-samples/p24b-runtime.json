@@ -1,0 +1,342 @@
+{
+  "schema": "cogic.export.v2",
+  "title": "Cogic graph — fixture.cjs",
+  "exportedAt": "2026-12-09T12:27:21.269Z",
+  "cogicVersion": "0.1.0",
+  "identity": {
+    "graphRevision": "d732f61a-8115-4d26-9022-762b15799b72",
+    "graphDepth": 0,
+    "runtimeSessionId": "c14453cd-9295-44d2-9192-e42cf128d344",
+    "analysisAt": "2026-12-09T12:27:07.402Z"
+  },
+  "scope": {
+    "mode": "runtime",
+    "renderer": "webgl",
+    "semanticLevel": null,
+    "semanticSetting": "auto",
+    "filter": "all",
+    "searchQuery": "",
+    "rootTarget": "fixture.cjs",
+    "roots": 1,
+    "analysisKind": "static graph with runtime observation",
+    "nodes": 6,
+    "edges": 9
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "file:fixture.cjs:0",
+        "kind": "file",
+        "name": "fixture.cjs",
+        "file": "fixture.cjs",
+        "startLine": 1,
+        "endLine": 32
+      },
+      {
+        "id": "function:fixture.cjs:24",
+        "kind": "function",
+        "name": "begin",
+        "file": "fixture.cjs",
+        "startLine": 3,
+        "endLine": 6,
+        "signature": "(): any"
+      },
+      {
+        "id": "function:fixture.cjs:89",
+        "kind": "function",
+        "name": "middle",
+        "file": "fixture.cjs",
+        "startLine": 8,
+        "endLine": 10,
+        "signature": "(value: any): any"
+      },
+      {
+        "id": "function:fixture.cjs:141",
+        "kind": "function",
+        "name": "finish",
+        "file": "fixture.cjs",
+        "startLine": 12,
+        "endLine": 14,
+        "signature": "(value: any): any"
+      },
+      {
+        "id": "function:fixture.cjs:189",
+        "kind": "function",
+        "name": "beginWithoutEnd",
+        "file": "fixture.cjs",
+        "startLine": 16,
+        "endLine": 18,
+        "signature": "(): number"
+      },
+      {
+        "id": "function:fixture.cjs:250",
+        "kind": "function",
+        "name": "middleWithoutEnd",
+        "file": "fixture.cjs",
+        "startLine": 20,
+        "endLine": 22,
+        "signature": "(): number"
+      }
+    ],
+    "edges": [
+      {
+        "id": "calls:function:fixture.cjs:24->function:fixture.cjs:89@@@@",
+        "kind": "calls",
+        "source": "function:fixture.cjs:24",
+        "target": "function:fixture.cjs:89"
+      },
+      {
+        "id": "dataflow:function:fixture.cjs:24->function:fixture.cjs:89@@value <- 1@@arg#0",
+        "kind": "dataflow",
+        "source": "function:fixture.cjs:24",
+        "target": "function:fixture.cjs:89",
+        "label": "value <- 1"
+      },
+      {
+        "id": "calls:function:fixture.cjs:89->function:fixture.cjs:141@@@@",
+        "kind": "calls",
+        "source": "function:fixture.cjs:89",
+        "target": "function:fixture.cjs:141"
+      },
+      {
+        "id": "dataflow:function:fixture.cjs:89->function:fixture.cjs:141@@value <- value@@arg#0",
+        "kind": "dataflow",
+        "source": "function:fixture.cjs:89",
+        "target": "function:fixture.cjs:141",
+        "label": "value <- value"
+      },
+      {
+        "id": "calls:function:fixture.cjs:189->function:fixture.cjs:250@@@@",
+        "kind": "calls",
+        "source": "function:fixture.cjs:189",
+        "target": "function:fixture.cjs:250"
+      },
+      {
+        "id": "calls:file:fixture.cjs:0->function:fixture.cjs:141@@@@",
+        "kind": "calls",
+        "source": "file:fixture.cjs:0",
+        "target": "function:fixture.cjs:141"
+      },
+      {
+        "id": "dataflow:file:fixture.cjs:0->function:fixture.cjs:141@@value <- 0@@arg#0",
+        "kind": "dataflow",
+        "source": "file:fixture.cjs:0",
+        "target": "function:fixture.cjs:141",
+        "label": "value <- 0"
+      },
+      {
+        "id": "calls:file:fixture.cjs:0->function:fixture.cjs:24@@@@",
+        "kind": "calls",
+        "source": "file:fixture.cjs:0",
+        "target": "function:fixture.cjs:24"
+      },
+      {
+        "id": "calls:file:fixture.cjs:0->function:fixture.cjs:189@@@@",
+        "kind": "calls",
+        "source": "file:fixture.cjs:0",
+        "target": "function:fixture.cjs:189"
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "dark",
+    "focusedIds": [],
+    "collapsedFiles": [],
+    "collapsedFolders": [],
+    "display": {
+      "nodeIds": [
+        "folder:.",
+        "file:fixture.cjs:0",
+        "function:fixture.cjs:24",
+        "function:fixture.cjs:89",
+        "function:fixture.cjs:141",
+        "function:fixture.cjs:189",
+        "function:fixture.cjs:250"
+      ],
+      "nodes": [
+        {
+          "id": "folder:.",
+          "kind": "folder",
+          "x": 0,
+          "y": 0,
+          "w": 1144,
+          "h": 688
+        },
+        {
+          "id": "file:fixture.cjs:0",
+          "kind": "file",
+          "x": 34,
+          "y": 122,
+          "w": 1076,
+          "h": 532,
+          "parent": "folder:."
+        },
+        {
+          "id": "function:fixture.cjs:24",
+          "kind": "code",
+          "x": 62,
+          "y": 246,
+          "w": 190.03,
+          "h": 64,
+          "parent": "file:fixture.cjs:0"
+        },
+        {
+          "id": "function:fixture.cjs:89",
+          "kind": "code",
+          "x": 402,
+          "y": 246,
+          "w": 190.03,
+          "h": 64,
+          "parent": "file:fixture.cjs:0"
+        },
+        {
+          "id": "function:fixture.cjs:141",
+          "kind": "code",
+          "x": 742,
+          "y": 246,
+          "w": 197.02,
+          "h": 64,
+          "parent": "file:fixture.cjs:0"
+        },
+        {
+          "id": "function:fixture.cjs:189",
+          "kind": "code",
+          "x": 62,
+          "y": 436,
+          "w": 197.02,
+          "h": 64,
+          "parent": "file:fixture.cjs:0"
+        },
+        {
+          "id": "function:fixture.cjs:250",
+          "kind": "code",
+          "x": 402,
+          "y": 436,
+          "w": 202.88,
+          "h": 64,
+          "parent": "file:fixture.cjs:0"
+        }
+      ],
+      "edges": [
+        {
+          "id": "calls:function:fixture.cjs:24->function:fixture.cjs:89@@@@",
+          "source": "function:fixture.cjs:24",
+          "target": "function:fixture.cjs:89",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:function:fixture.cjs:24->function:fixture.cjs:89@@value <- 1@@arg#0",
+          "source": "function:fixture.cjs:24",
+          "target": "function:fixture.cjs:89",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:function:fixture.cjs:89->function:fixture.cjs:141@@@@",
+          "source": "function:fixture.cjs:89",
+          "target": "function:fixture.cjs:141",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:function:fixture.cjs:89->function:fixture.cjs:141@@value <- value@@arg#0",
+          "source": "function:fixture.cjs:89",
+          "target": "function:fixture.cjs:141",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:function:fixture.cjs:189->function:fixture.cjs:250@@@@",
+          "source": "function:fixture.cjs:189",
+          "target": "function:fixture.cjs:250",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "calls:file:fixture.cjs:0->function:fixture.cjs:141@@@@",
+          "source": "file:fixture.cjs:0",
+          "target": "function:fixture.cjs:141",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:file:fixture.cjs:0->function:fixture.cjs:141@@value <- 0@@arg#0",
+          "source": "file:fixture.cjs:0",
+          "target": "function:fixture.cjs:141",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:file:fixture.cjs:0->function:fixture.cjs:24@@@@",
+          "source": "file:fixture.cjs:0",
+          "target": "function:fixture.cjs:24",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "calls:file:fixture.cjs:0->function:fixture.cjs:189@@@@",
+          "source": "file:fixture.cjs:0",
+          "target": "function:fixture.cjs:189",
+          "kind": "control",
+          "members": []
+        }
+      ]
+    }
+  },
+  "analysis": {
+    "observation": {
+      "status": "Observing",
+      "captureMode": "user-stepped-stops",
+      "snapshots": 2,
+      "observedAts": [
+        "2026-12-09T12:27:16.402Z",
+        "2026-12-09T12:27:16.720Z"
+      ],
+      "matchesStatic": 1,
+      "runtimeOnly": 0,
+      "staticOnly": 8,
+      "possiblyObservedStaticRelations": 0,
+      "unresolvedObservations": 2,
+      "startId": "function:fixture.cjs:24",
+      "endId": "function:fixture.cjs:141",
+      "kind": "observed-stack-samples",
+      "completeTrace": false
+    }
+  },
+  "provenance": {
+    "included": true,
+    "state": "unavailable",
+    "summary": "Git information is unavailable (the built-in Git extension is not available or is disabled). Source links are not included.",
+    "repos": [],
+    "counts": {
+      "verified": 0,
+      "unverified": 0,
+      "local-only": 0,
+      "modified": 0,
+      "unavailable": 1
+    },
+    "files": [
+      {
+        "file": "fixture.cjs",
+        "state": "unavailable",
+        "reason": "file is not in a Git repository known to VS Code"
+      }
+    ],
+    "notices": [
+      "Recipients need access to the repository to open source links; private repositories are not reachable without it.",
+      "A link only shows where the file was at the recorded commit; Cogic made no network request to check that the commit exists remotely."
+    ]
+  },
+  "privacy": {
+    "absolutePathsRemoved": true,
+    "scrubbedStrings": 0,
+    "sourceTextIncluded": false,
+    "runtimeValuesIncluded": false,
+    "notice": "Absolute local paths were removed from ids, paths and names. Text you choose to share elsewhere (for example symbol names or comments) is not anonymised."
+  },
+  "limitations": [
+    "Runtime content is a set of observed stack samples; it is not a complete execution trace.",
+    "Absent observations do not mean a relation never executes."
+  ]
+}

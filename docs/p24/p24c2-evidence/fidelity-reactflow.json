@@ -1,0 +1,79 @@
+[
+  {
+    "id": "F-invariance-default",
+    "status": "PASS",
+    "detail": {
+      "layoutStatsBefore": {
+        "changes": 4,
+        "compensations": 0
+      },
+      "layoutStatsAfter": {
+        "changes": 4,
+        "compensations": 0
+      },
+      "viewportBefore": "translate(27.5893px, 136.187px) scale(0.132285)",
+      "viewportAfter": "translate(27.5893px, 136.187px) scale(0.132285)"
+    }
+  },
+  {
+    "id": "F-svg-engine-default",
+    "status": "OBS",
+    "detail": {
+      "foreignObject": true,
+      "renderer": "reactflow"
+    }
+  },
+  {
+    "id": "F-privacy-svg-default",
+    "status": "PASS",
+    "detail": {
+      "bytes": 907149
+    }
+  },
+  {
+    "id": "F-privacy-html-default",
+    "status": "PASS",
+    "detail": {
+      "bytes": 2158780
+    }
+  },
+  {
+    "id": "F-privacy-json-default",
+    "status": "PASS",
+    "detail": {
+      "bytes": 50592
+    }
+  },
+  {
+    "id": "F-rf-ids-default",
+    "status": "PASS",
+    "detail": {
+      "dom": 7,
+      "json": 7,
+      "jsonOnly": [],
+      "domOnly": []
+    }
+  },
+  {
+    "id": "environment",
+    "status": "OBS",
+    "detail": {
+      "renderer": "reactflow",
+      "scenarios": [
+        "fidelity"
+      ],
+      "workspace": "small",
+      "git": true,
+      "node": "v22.23.5",
+      "freeMiB": 13278
+    }
+  },
+  {
+    "id": "F-csp-no-violations",
+    "status": "PASS",
+    "detail": {
+      "violations": [],
+      "count": 0
+    }
+  }
+]

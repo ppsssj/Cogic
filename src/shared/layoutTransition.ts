@@ -227,3 +227,12 @@ export function cardCrossings(
   }
   return out;
 }
+
+/**
+ * P23-C.2: true when a group's drawn body (the size it was last painted at) no longer matches the vnode's size.
+ * The group display key carries the width but not the height, so a height-only update would otherwise keep a stale
+ * body; the renderer redraws whenever this holds, in transitions and in plain (non-animated) rebuilds alike.
+ */
+export function groupBodyStale(drawn: { w: number; h: number } | undefined, size: { w: number; h: number }, tolerance = 0.5): boolean {
+  return !drawn || Math.abs(drawn.w - size.w) > tolerance || Math.abs(drawn.h - size.h) > tolerance;
+}

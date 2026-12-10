@@ -4,15 +4,12 @@ import {
   ChevronDown,
   Download,
   FileCode2,
-  GitBranch,
-  Loader2,
   Network,
   Play,
   Search,
 } from "lucide-react";
+import { CogicLoader } from "./CogicLoader";
 import { useEffect, useMemo, useRef, useState } from "react";
-import logoLightUrl from "../../../assets/logo.svg";
-import logoDarkUrl from "../../../assets/logo2.svg";
 import "./Topbar.css";
 
 type WorkspaceFileItem = {
@@ -20,9 +17,8 @@ type WorkspaceFileItem = {
   label: string;
 };
 
-type TraceScope = "single-file" | "current-depth";
-
 type Props = {
+  analysisRunning: boolean;
   architectureMode: boolean;
   architectureBlocked: boolean;
   onToggleArchitecture: () => void;
@@ -37,20 +33,20 @@ type Props = {
   onPickFile: (filePath: string) => void;
   onGraphDepthChange: (depth: number) => void;
   onGenerate: () => void;
-  traceMode: boolean;
-  traceScope: TraceScope;
-  onToggleTraceMode: () => void;
-  onExportJson: () => void;
-  onExportJpg: () => void;
-  onExportSvg: () => void;
+  /** P24-B3: the Export button opens/closes the Export Inspector (it replaces the old format dropdown). */
+  onToggleExport: () => void;
+  exportOpen: boolean;
   exportEnabled: boolean;
   exportStatus: "idle" | "exporting" | "done";
   exportFormat: "json" | "jpg" | "svg" | null;
   searchQuery: string;
   onSearchQueryChange: (v: string) => void;
+  /** P23-QA-F4: Enter in the search box asks the canvas to move to the first match. */
+  onSearchSubmit?: () => void;
 };
 
 export function Topbar({
+  analysisRunning,
   architectureMode,
   architectureBlocked,
   onToggleArchitecture,
@@ -65,25 +61,20 @@ export function Topbar({
   onPickFile,
   onGraphDepthChange,
   onGenerate,
-  traceMode,
-  traceScope,
-  onToggleTraceMode,
-  onExportJson,
-  onExportJpg,
-  onExportSvg,
+  onToggleExport,
+  exportOpen,
   exportEnabled,
   exportStatus,
   exportFormat,
   searchQuery,
   onSearchQueryChange,
+  onSearchSubmit,
 }: Props) {
   const isExporting = exportStatus === "exporting";
   const isDone = exportStatus === "done";
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState("");
-  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
-  const exportRef = useRef<HTMLDivElement | null>(null);
 
   const closePicker = () => {
     setPickerOpen(false);
@@ -96,23 +87,13 @@ export function Topbar({
       return;
     }
 
-    setExportMenuOpen(false);
     setPickerOpen(true);
   };
 
-  const closeExportMenu = () => {
-    setExportMenuOpen(false);
-  };
-
   const toggleExportMenu = () => {
-    if (!exportEnabled || isExporting) return;
-    if (exportMenuOpen) {
-      closeExportMenu();
-      return;
-    }
-
+    if (!exportEnabled && !exportOpen) return;
     closePicker();
-    setExportMenuOpen(true);
+    onToggleExport();
   };
 
   const activeWorkspaceFile = useMemo(
@@ -129,7 +110,7 @@ export function Topbar({
   }, [pickerQuery, workspaceFiles]);
 
   useEffect(() => {
-    if (!pickerOpen && !exportMenuOpen) return;
+    if (!pickerOpen) return;
 
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
@@ -137,16 +118,11 @@ export function Topbar({
       if (!pickerRef.current?.contains(target)) {
         closePicker();
       }
-
-      if (!exportRef.current?.contains(target)) {
-        closeExportMenu();
-      }
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         closePicker();
-        closeExportMenu();
       }
     };
 
@@ -156,21 +132,11 @@ export function Topbar({
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [exportMenuOpen, pickerOpen]);
+  }, [pickerOpen]);
 
   return (
-    <header
-      className={[
-        "topbar",
-        traceMode ? "topbar--traceOn" : "",
-        traceMode ? `topbar--trace-${traceScope}` : "",
-      ].join(" ")}
-    >
-      {/* P17-G.1d header, exactly: logo, file, depth, search (the free width), Download, Trace, Generate. */}
-      <div className="brand" title="Cogic">
-        <img className="brandLogoIcon logoLight" src={logoLightUrl} alt="Cogic" />
-        <img className="brandLogoIcon logoDark" src={logoDarkUrl} alt="Cogic" />
-      </div>
+    <header className="topbar">
+      <div className="brand" role="img" aria-label="Cogic" title="Cogic" data-analyzing={analysisRunning} />
 
       <div className="projectPickerWrap" ref={pickerRef}>
         <button
@@ -245,16 +211,9 @@ export function Topbar({
         <select
           className="depthSelect"
           value={String(graphDepth)}
-          disabled={traceMode && traceScope === "single-file"}
           onChange={(e) => onGraphDepthChange(Number(e.target.value))}
           aria-label="Graph depth"
-          title={
-            traceMode
-              ? traceScope === "single-file"
-                ? "Single-file trace ignores graph depth."
-                : "Trace follows the current graph depth."
-              : "How many additional external hops to preload into the graph"
-          }
+          title="How many additional external hops to preload into the graph"
         >
           <option value="0">0 · file only</option>
           <option value="1">1 · direct</option>
@@ -273,21 +232,22 @@ export function Topbar({
             placeholder="Search nodes, files, symbols..."
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); onSearchSubmit?.(); } }}
             aria-label="Search nodes, files, symbols"
           />
         </div>
       </div>
 
       <div className="topbarRight">
-        <button className={["iconBtn", graphDebuggerMode ? "iconBtn--graphDebuggerActive" : ""].join(" ")} type="button" aria-label="Graph Debugger" aria-pressed={graphDebuggerMode} title={graphDebuggerBlocked && !graphDebuggerMode ? "Unavailable during Trace or Runtime Debug" : "Graph Debugger · static call paths"} disabled={graphDebuggerBlocked && !graphDebuggerMode} onClick={onToggleGraphDebugger}><Network className="icon" aria-hidden="true" /></button>
-        <button className={["iconBtn", architectureMode ? "iconBtn--architectureActive" : ""].join(" ")} type="button" aria-label="Architecture Health" aria-pressed={architectureMode} title={architectureBlocked && !architectureMode ? "Unavailable during Trace or Runtime Debug" : "Architecture Health"} disabled={architectureBlocked && !architectureMode} onClick={onToggleArchitecture}><Activity className="icon" aria-hidden="true" /></button>
-        <div className="exportMenuWrap" ref={exportRef}>
+        <button className={["iconBtn", graphDebuggerMode ? "iconBtn--graphDebuggerActive" : ""].join(" ")} type="button" aria-label="Graph Debugger" aria-pressed={graphDebuggerMode} title="Graph Debugger" disabled={graphDebuggerBlocked && !graphDebuggerMode} onClick={onToggleGraphDebugger}><Network className="icon" aria-hidden="true" /></button>
+        <button className={["iconBtn", architectureMode ? "iconBtn--architectureActive" : ""].join(" ")} type="button" aria-label="Architecture Health" aria-pressed={architectureMode} title={architectureBlocked && !architectureMode ? "Unavailable during Runtime Debug" : "Architecture Health"} disabled={architectureBlocked && !architectureMode} onClick={onToggleArchitecture}><Activity className="icon" aria-hidden="true" /></button>
+        <div className="exportMenuWrap">
           <button
             className={[
               "iconBtn",
               !exportEnabled ? "iconBtn--disabled" : "",
               isExporting ? "iconBtn--busy" : "",
-              exportMenuOpen ? "iconBtn--activeMenu" : "",
+              exportOpen ? "iconBtn--activeMenu" : "",
             ].join(" ")}
             title={
               isExporting
@@ -296,74 +256,26 @@ export function Topbar({
                 ? "Export complete"
                 : !exportEnabled
                 ? "No graph to export"
-                : "Export graph"
+                : exportOpen ? "Close Export" : "Export…"
             }
             type="button"
             onClick={toggleExportMenu}
-            aria-disabled={!exportEnabled || isExporting}
-            aria-expanded={exportMenuOpen}
+            aria-disabled={(!exportEnabled && !exportOpen) || isExporting}
+            aria-expanded={exportOpen}
             aria-label="Download"
           >
             {isExporting ? (
-              <Loader2 className="icon spin" />
+              <CogicLoader size="md" />
             ) : (
               <Download className="icon" />
             )}
           </button>
 
-          {exportMenuOpen ? (
-            <div className="exportMenu">
-              <button
-                className="exportMenuItem"
-                type="button"
-                onClick={() => {
-                  closeExportMenu();
-                  onExportJson();
-                }}
-              >
-                <span className="exportMenuItemTitle">JSON export</span>
-                <span className="exportMenuItemMeta">.json</span>
-              </button>
-              <button
-                className="exportMenuItem"
-                type="button"
-                onClick={() => {
-                  closeExportMenu();
-                  onExportSvg();
-                }}
-              >
-                <span className="exportMenuItemTitle">SVG snapshot</span>
-                <span className="exportMenuItemMeta">.svg</span>
-              </button>
-              <button
-                className="exportMenuItem"
-                type="button"
-                onClick={() => {
-                  closeExportMenu();
-                  onExportJpg();
-                }}
-              >
-                <span className="exportMenuItemTitle">JPG snapshot</span>
-                <span className="exportMenuItemMeta">.jpg</span>
-              </button>
-            </div>
-          ) : null}
         </div>
-
-        <button
-          className={["iconBtn", "traceBtn", traceMode ? "traceBtn--on" : ""].join(" ")}
-          title={traceMode ? "Trace mode ON" : "Trace mode OFF"}
-          aria-label="Trace mode"
-          type="button"
-          onClick={onToggleTraceMode}
-          aria-pressed={traceMode}
-        >
-          <GitBranch className="icon" />
-        </button>
 
         <button className="primaryBtn" type="button" onClick={onGenerate}>
           <Play className="icon primaryBtnIcon" />
-          {traceMode ? "Load Trace" : "Generate"}
+          Generate
         </button>
       </div>
     </header>

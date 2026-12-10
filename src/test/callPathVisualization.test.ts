@@ -1,12 +1,39 @@
 import * as assert from "assert";
-import { analyzeCallPaths } from "../graphDebugger/callPathAnalysis";
-import { buildCallPathVisualState, createCallPathDisplayEdgeRoleResolver } from "../graphDebugger/callPathVisualization";
+import { analyzeCallPaths, analyzeCallReachability } from "../graphDebugger/callPathAnalysis";
+import { buildCallPathVisualState, buildCallReachabilityVisualState, createCallPathDisplayEdgeRoleResolver } from "../graphDebugger/callPathVisualization";
 import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
 
 const node = (id: string): GraphNode => ({ id, kind: "function", name: id, file: "x.ts", range: { start: { line: 1, character: 0 }, end: { line: 1, character: 1 } } });
 const edge = (id: string, source: string, target: string, kind: GraphEdge["kind"] = "calls"): GraphEdge => ({ id, source, target, kind });
 
 suite("Graph Debugger visual state", () => {
+  test("uses the same renderer-neutral emphasis model for start-only and end-only regions", () => {
+    const graph: GraphPayload = { nodes: [node("a"), node("b"), node("c"), node("x")], edges: [edge("ab", "a", "b"), edge("bc", "b", "c"), edge("xa", "x", "a")] };
+    const fromStart = analyzeCallReachability(graph, "a", "forward");
+    const toEnd = analyzeCallReachability(graph, "c", "reverse");
+    assert.strictEqual(fromStart.ok, true);
+    assert.strictEqual(toEnd.ok, true);
+    if (!fromStart.ok || !toEnd.ok) return;
+    const forwardVisual = buildCallReachabilityVisualState(fromStart.reachability);
+    const reverseVisual = buildCallReachabilityVisualState(toEnd.reachability);
+    assert.strictEqual(forwardVisual.mode, "from-start");
+    assert.strictEqual(forwardVisual.startId, "a");
+    assert.strictEqual(forwardVisual.endId, null);
+    assert.deepStrictEqual(forwardVisual.nodeIds, ["a", "b", "c"]);
+    assert.deepStrictEqual(forwardVisual.edgeIds, ["ab", "bc"]);
+    assert.strictEqual(reverseVisual.mode, "to-end");
+    assert.strictEqual(reverseVisual.startId, null);
+    assert.strictEqual(reverseVisual.endId, "c");
+    assert.deepStrictEqual(reverseVisual.nodeIds, ["a", "b", "c", "x"]);
+    assert.deepStrictEqual(reverseVisual.edgeIds, ["ab", "bc", "xa"]);
+    const candidate = buildCallReachabilityVisualState(fromStart.reachability, graph, [], "candidate");
+    const exploredRelation = buildCallReachabilityVisualState(fromStart.reachability, graph, ["bc"], "result");
+    assert.strictEqual(candidate.phase, "candidate");
+    assert.deepStrictEqual(exploredRelation.nodeIds, ["b", "c"]);
+    assert.deepStrictEqual(exploredRelation.edgeIds, ["bc"]);
+    assert.strictEqual(exploredRelation.phase, "result");
+  });
+
   test("matches standalone and aggregated displayed edges to original relation IDs", () => {
     const roleOf = createCallPathDisplayEdgeRoleResolver({ edgeIds: ["call-1", "call-2"], dataflowEdgeIds: ["flow-1"] });
     assert.strictEqual(roleOf({ id: "call-1" }), "call");

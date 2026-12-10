@@ -1,6 +1,10 @@
+﻿import { createHoverPreview, shouldFocusFrame } from "../../src/graphDebugger/interaction";
+import { compatibleObservation, observationForRequest, projectObservation, type RuntimeObservationView } from "../../src/graphDebugger/observationProjection";
+import { isRuntimeEndpointCandidate } from "../../src/runtime/runtimeObservationPolicy";
 import { toggleArchitectureInspector } from "../../src/shared/architectureMode";
-import { analyzeCallPaths, retainCallPathEndpoints, type CallPathAnalysis } from "../../src/graphDebugger/callPathAnalysis";
-import { buildCallPathVisualState, type CallPathVisualState } from "../../src/graphDebugger/callPathVisualization";
+import { analyzeCallPaths, analyzeCallReachability, isCallPathEndpointReachable, retainCallPathEndpoints, type CallPathAnalysis } from "../../src/graphDebugger/callPathAnalysis";
+import { endpointPickDecision, toggleEndpointPicking, type EndpointPickingMode } from "../../src/graphDebugger/endpointPicking";
+import { buildCallPathVisualState, buildCallReachabilityVisualState, type CallPathVisualState } from "../../src/graphDebugger/callPathVisualization";
 import { buildArchitectureView, type ArchitecturePolicy } from "../../src/architecture/architectureView";
 import type { ArchitectureView } from "../../src/architecture/architectureView";
 import type { ArchitectureLegendSummary } from "../../src/architecture/architectureVisualization";
@@ -16,6 +20,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -61,13 +66,10 @@ import {
   type DataflowMotionPolicy,
 } from "../../src/shared/dataflowMotion";
 import {
-  decideTraceExit,
   gateActiveResult,
   queueExpandDuringCheck,
   settleRestoreCheck,
-  traceExitAnalysisTarget,
   type RestoreCheck,
-  type PreTraceTarget,
 } from "../../src/shared/traceExit";
 import "./styles/index.css";
 
@@ -147,15 +149,6 @@ function findNodeById(graph: GraphPayload | undefined, id: string | null) {
   if (!graph || !id) return null;
   return graph.nodes.find((n) => n.id === id) ?? null;
 }
-
-/** The normal graph and context just before a trace started. */
-type PreTraceSnapshot = PreTraceTarget & {
-  graph: GraphPayload | undefined;
-  analysis: AnalysisPayload;
-  expandedFiles: string[];
-  selectedNodeId: string | null;
-  selectedNodeIds: string[];
-};
 
 function getGraphCounts(graph: GraphPayload | undefined) {
   return {
@@ -251,21 +244,6 @@ function uriToFsPath(uri: string): string {
   if (p.match(/^\/[A-Za-z]:\//)) p = p.slice(1); // windows /C:/...
   return p;
 }
-function fsPathToUri(filePath: string): string {
-  const normalized = normalizePath(filePath);
-  const uriPath = normalized.match(/^[A-Za-z]:\//)
-    ? `/${normalized}`
-    : normalized;
-  return `file://${encodeURI(uriPath)}`;
-}
-function inferLanguageIdFromPath(filePath: string): string {
-  const normalized = normalizePath(filePath).toLowerCase();
-  if (normalized.endsWith(".tsx")) return "typescriptreact";
-  if (normalized.endsWith(".ts")) return "typescript";
-  if (normalized.endsWith(".jsx")) return "javascriptreact";
-  if (normalized.endsWith(".js")) return "javascript";
-  return "plaintext";
-}
 function matchesRootTarget(
   filePath: string,
   rootTarget:
@@ -285,22 +263,6 @@ function matchesRootTarget(
   }
 
   return normalizeComparablePath(dirName(filePath)) === normalizeComparablePath(rootTarget.path);
-}
-function getPrimaryGraphFilePath(graph: GraphPayload | undefined): string | null {
-  if (!graph?.nodes.length) return null;
-
-  const localCounts = new Map<string, number>();
-  for (const node of graph.nodes) {
-    if (node.kind === "file" || node.kind === "external") continue;
-    localCounts.set(node.file, (localCounts.get(node.file) ?? 0) + 1);
-  }
-
-  if (localCounts.size > 0) {
-    return [...localCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  }
-
-  const fileNode = graph.nodes.find((node) => node.kind === "file");
-  return fileNode?.file ?? graph.nodes[0]?.file ?? null;
 }
 function rangeSize(range: GraphNode["range"]) {
   return (
@@ -516,10 +478,6 @@ function dataUrlToBase64(dataUrl: string) {
   return base64;
 }
 
-function dataUrlToText(dataUrl: string) {
-  const [, encoded = ""] = dataUrl.split(",", 2);
-  return decodeURIComponent(encoded);
-}
 
 function hashString(value: string) {
   let hash = 0;
@@ -551,8 +509,10 @@ type AggregateState = {
   rootTarget: GraphRootTarget;
   traceMode: boolean;
 };
-type SnapshotFormat = "jpg" | "svg";
-type SnapshotExporter = (format: SnapshotFormat) => Promise<string>;
+import type { SnapshotExporter } from "./lib/snapshotTypes";
+import { ExportAborted, runExport, type ExportContext, type ExportPhase } from "./export/exportController";
+import { ExportPanel, type ExportPanelState } from "./components/ExportPanel";
+import type { ProvenanceFacts } from "../../src/shared/exportSnapshot";
 type FlowPreviewState = FocusedFlowState & {
   origin: "manual" | "trace";
 };
@@ -584,6 +544,10 @@ export default function App() {
     useState<WorkspaceFilesPayload | null>(null);
   const [selection, setSelection] = useState<SelectionPayload>(null);
   const [analysis, setAnalysis] = useState<AnalysisPayload>(null);
+  // P24-C: these declarations sit above the first closures that use them (react-hooks/immutability and use-before-declare).
+  const [canvasNotice, setCanvasNotice] = useState<UINotice | null>(null);
+  const [runtimeObservation, setRuntimeObservation] = useState<RuntimeObservationView | null>(null);
+  const runtimeObservationRequestRef = useRef<string | null>(null);
   // P17-G.2 test hook, only with COGIC_WEBGL_FAULT=armable (the same meta guard as the WebGL fault hook): appends
   // synthetic diagnostics to the current analysis, so display contracts (warnings, "+N more") can be checked where
   // TypeScript produces no such input. Never present in a normal session.
@@ -639,8 +603,9 @@ export default function App() {
 
   const [activeChip, setActiveChip] = useState<ChipKey[]>(["all"]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [traceMode, setTraceMode] = useState(false);
-  const [traceScope, setTraceScope] = useState<TraceScope>("single-file");
+  const [searchSubmitToken, setSearchSubmitToken] = useState(0);
+  const [traceMode] = useState(false);
+  const [traceScope] = useState<TraceScope>("single-file");
   const [traceAnchorFilePath, setTraceAnchorFilePath] = useState<string | null>(null);
   const LS_GRAPH_DEPTH = "cg.graphDepth";
   const [graphDepth, setGraphDepth] = useState<number>(() => {
@@ -670,7 +635,12 @@ export default function App() {
   aggregateStateRef.current = aggregateState;
   const [inspectorFocusRequest, setInspectorFocusRequest] =
     useState<InspectorFocusRequest | null>(null);
+  const [graphDebuggerMode, setGraphDebuggerMode] = useState(false);
+  const [graphDebuggerAnalysisMode, setGraphDebuggerAnalysisMode] = useState<"static" | "compare" | "runtime">("static");
   const [runtimeDebug, setRuntimeDebug] = useState<RuntimeDebugState | null>(null);
+  const [followExecution, setFollowExecution] = useState(false);
+  const [returnFrame, setReturnFrame] = useState<string | null>(null);
+  const [runtimeReturnToken, setRuntimeReturnToken] = useState(0);
 
   const [rootTarget, setRootTarget] = useState<GraphRootTarget>(null);
 
@@ -729,8 +699,9 @@ export default function App() {
     kind: "info",
     message: "",
   });
-  const [canvasNotice, setCanvasNotice] = useState<UINotice | null>(null);
   const [inspectorNotice, setInspectorNotice] = useState<UINotice | null>(null);
+  const runningAnalysisIds = useRef(new Set<string>());
+  const [analysisRunning, setAnalysisRunning] = useState(false);
   const [analysisLoading, setAnalysisLoading] =
     useState<AnalysisLoadingState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -804,6 +775,19 @@ export default function App() {
     );
   }, [postMessage]);
 
+  // ---- P24-B3: Export Inspector (transient overlay) ----
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportPanel, setExportPanel] = useState<ExportPanelState>({ output: "snapshot", format: "svg", includeProvenance: true, phase: "idle", message: "", error: null });
+  const exportCancelRef = useRef(false);
+  const exportPhaseRef = useRef<ExportPhase>("idle");
+  const exportInspectorRestoreRef = useRef<boolean | null>(null);
+  const provenanceResolveRef = useRef<{ id: string; resolve: (facts: ProvenanceFacts | null) => void } | null>(null);
+  const analysisAtRef = useRef(0);
+  const setExportPhase = useCallback((phase: ExportPhase, message = "", error: string | null = null) => {
+    exportPhaseRef.current = phase;
+    setExportPanel((p) => ({ ...p, phase, message, error }));
+  }, []);
+
   const finishExport = () => {
     setExportStatus("done");
     window.setTimeout(() => setExportStatus("idle"), 900);
@@ -838,19 +822,6 @@ export default function App() {
     loadingOwnerRef.current = null;
     setAnalysisLoading(null);
   }, []);
-
-  const traceStateRequestRef = useRef(0);
-  const nextTraceStateRequestId = useCallback(() => `trace-state-${++traceStateRequestRef.current}`, []);
-  const syncTraceState = useCallback((nextTraceMode: boolean, nextTraceScope: TraceScope, requestId?: string) => {
-    postMessage("trace.state.sync", {
-      type: "setTraceState",
-      payload: {
-        traceMode: nextTraceMode,
-        traceScope: nextTraceScope,
-        requestId: requestId ?? nextTraceStateRequestId(),
-      },
-    });
-  }, [nextTraceStateRequestId, postMessage]);
 
   const noticeSeverityToToastKind = (severity: NoticeSeverity): ToastKind => {
     if (severity === "warning") return "warning";
@@ -893,11 +864,14 @@ export default function App() {
       if (result.ok) {
         finishExport();
         showToast("success", "Export complete", 1500);
+        if (exportPhaseRef.current === "saving") setExportPhase("done");
         return;
       }
 
       setExportStatus("idle");
       setExportFormat(null);
+      // A cancelled save dialog is not an error: the Inspector simply returns to idle.
+      if (exportPhaseRef.current === "saving") setExportPhase(result.canceled ? "idle" : "error", "", result.canceled ? null : result.error || "Export failed");
       if (result.canceled) return;
       showToast("error", result.error || "Export failed");
     },
@@ -909,9 +883,8 @@ export default function App() {
   const latestActiveSequenceRef = useRef(0);
   const traceEventsRef = useRef<GraphTraceEvent[] | null>(null);
   const traceCursorRef = useRef(0);
-  // Trace session: set and cleared only by enterTraceMode and exitTraceMode.
+  // Retained for the shared result-order and graph restoration contracts.
   const traceModeRef = useRef(false);
-  const preTraceSnapshotRef = useRef<PreTraceSnapshot | null>(null);
   const traceSourceChangedRef = useRef(false);
   const traceTextByUriRef = useRef(new Map<string, string>());
   const traceResultAppliedRef = useRef(false);
@@ -1044,8 +1017,23 @@ export default function App() {
         return;
       }
 
+      if (msg.type === "exportProvenance") {
+        const waiting = provenanceResolveRef.current;
+        if (waiting && waiting.id === msg.payload.requestId) {
+          provenanceResolveRef.current = null;
+          waiting.resolve(msg.payload as ProvenanceFacts);
+        }
+        return;
+      }
+
       if (msg.type === "runtimeDebug") {
         setRuntimeDebug(msg.payload);
+        return;
+      }
+
+      if (msg.type === "runtimeObservation") {
+        const state = msg.payload as RuntimeObservationView;
+        if (state?.requestId && state.requestId === runtimeObservationRequestRef.current) setRuntimeObservation(state);
         return;
       }
 
@@ -1074,6 +1062,11 @@ export default function App() {
       }
 
       if (msg.type === "analysisLifecycle") {
+        const running = runningAnalysisIds.current;
+        const wasRunning = running.size > 0;
+        if (msg.state === "running") running.add(msg.requestId);
+        else running.delete(msg.requestId);
+        if (wasRunning !== (running.size > 0)) setAnalysisRunning(running.size > 0);
         if (msg.state === "running" && latestUserActiveRef.current === msg.requestId) userSequenceRef.current = msg.sequence;
         if (msg.state === "running" && msg.sequence !== undefined) {
           maxStartedSequenceRef.current = Math.max(maxStartedSequenceRef.current, msg.sequence);
@@ -1303,9 +1296,10 @@ export default function App() {
       const tag = el?.tagName?.toLowerCase();
       // ✅ no-explicit-any 해결: any 제거
       const isTyping =
-        tag === "input" || tag === "textarea" || Boolean(el?.isContentEditable);
+        tag === "input" || tag === "textarea" || tag === "select" || Boolean(el?.isContentEditable);
 
-      if (!isTyping && (e.key === "i" || e.key === "I")) {
+      // P23-QA-F6: the plain "I" key only (Ctrl/Cmd/Alt+I belong to the host), not while typing, not on key repeat.
+      if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && (e.key === "i" || e.key === "I")) {
         e.preventDefault();
         setInspectorOpen((v) => !v);
       }
@@ -1318,12 +1312,19 @@ export default function App() {
 
   const clampInspectorWidth = (w: number) => Math.min(720, Math.max(260, w));
   const clampInspectorHeight = (h: number) => Math.min(520, Math.max(180, h));
+  // P23-QA-F3: a side placement needs room for the inspector (min 260 px) and a usable canvas (min 280 px); in a narrower
+  // container (sidebar view, a narrow editor group) it falls back to the bottom placement instead of being clipped.
+  const MIN_CANVAS_WIDTH = 280;
   const effectiveInspectorPlacement: EffectiveInspectorPlacement =
     inspectorPlacement === "auto"
       ? appWidth <= 720
         ? "bottom"
         : "right"
-      : inspectorPlacement;
+      : inspectorPlacement !== "bottom" && appWidth < 260 + MIN_CANVAS_WIDTH
+        ? "bottom"
+        : inspectorPlacement;
+  // The stored width never exceeds what the container can give (the stored value itself is kept for wider containers).
+  const usableInspectorWidth = Math.max(260, Math.min(inspectorWidth, appWidth - MIN_CANVAS_WIDTH));
 
   const beginResizeInspector = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!inspectorOpen) return;
@@ -1440,15 +1441,16 @@ export default function App() {
       runtimeDebug.reason ?? "paused",
     ].join("|");
   }, [runtimeActiveNodeId, runtimeDebug]);
+  useEffect(() => { setReturnFrame(null); }, [runtimeFocusKey]);
   const runtimeFocusRequest = useMemo(() => {
-    if (!runtimeFocusKey || !runtimeActiveNodeId) {
+    if (!shouldFocusFrame(runtimeFocusKey, !graphDebuggerMode || (graphDebuggerAnalysisMode === "runtime" && followExecution), returnFrame) || !runtimeActiveNodeId) {
       return null;
     }
     return {
       nodeId: runtimeActiveNodeId,
-      token: hashString(runtimeFocusKey),
+      token: hashString(`${runtimeFocusKey}|return:${runtimeReturnToken}`),
     };
-  }, [runtimeActiveNodeId, runtimeFocusKey]);
+  }, [graphDebuggerMode, graphDebuggerAnalysisMode, returnFrame, followExecution, runtimeActiveNodeId, runtimeFocusKey, runtimeReturnToken]);
 
   const selectedNode: GraphNode | null = useMemo(() => {
     return findNodeById(graph, selectedNodeId);
@@ -1485,22 +1487,36 @@ export default function App() {
     activeFilePath;
   const workspaceRoot = workspaceFiles?.rootPath ?? null;
   const [architectureMode, setArchitectureMode] = useState(false);
-  const [graphDebuggerMode, setGraphDebuggerMode] = useState(false);
+  const [graphDebuggerPickingEndpoint, setGraphDebuggerPickingEndpoint] = useState<EndpointPickingMode | null>(null);
+  const [graphDebuggerPickHoverId, setGraphDebuggerPickHoverId] = useState<string | null>(null);
+  const [graphDebuggerPickError, setGraphDebuggerPickError] = useState<string | null>(null);
   const [graphDebuggerStartId, setGraphDebuggerStartId] = useState<string | null>(null);
   const [graphDebuggerEndId, setGraphDebuggerEndId] = useState<string | null>(null);
   const [graphDebuggerGraphAtRun, setGraphDebuggerGraphAtRun] = useState<GraphPayload | null>(null);
+  const [graphDebuggerDepthAtRun, setGraphDebuggerDepthAtRun] = useState<number | null>(null);
   const [graphDebuggerPathIndex, setGraphDebuggerPathIndex] = useState<number | null>(null);
   const [graphDebuggerShowDataflow, setGraphDebuggerShowDataflow] = useState(false);
   const [graphDebuggerRelationIds, setGraphDebuggerRelationIds] = useState<string[]>([]);
   const [graphDebuggerFocusRequest, setGraphDebuggerFocusRequest] = useState<{ token: number; graph: GraphPayload; nodeIds: string[]; edgeIds: string[] } | null>(null);
+  useEffect(() => { setGraphDebuggerFocusRequest(null); }, [runtimeDebug?.session?.id]);
   const graphDebuggerFocusTokenRef = useRef(0);
   const [graphDebuggerDisplayedEdgeIds, setGraphDebuggerDisplayedEdgeIds] = useState<string[]>([]);
-  const graphDebuggerBlocked = traceMode || Boolean(runtimeDebug && runtimeDebug.state !== "inactive");
+  const graphDebuggerBlocked = traceMode;
   useEffect(() => { if (graphDebuggerBlocked && graphDebuggerMode) setGraphDebuggerMode(false); }, [graphDebuggerBlocked, graphDebuggerMode]);
+  useEffect(() => { if (!graphDebuggerMode) { setFollowExecution(false); setReturnFrame(null); setGraphDebuggerFocusRequest(null); setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null); } }, [graphDebuggerMode]);
+  useEffect(() => {
+    if (!graphDebuggerMode) {
+      vscode.postMessage({ type: "cancelRuntimeObservation", payload: { reason: "graph-debugger-mode-ended" } });
+    }
+  }, [graphDebuggerMode]);
   const graphDebuggerPayloadRef = useRef<GraphPayload | null>(graph);
   useEffect(() => {
     if (!graph) {
+      setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
+      setGraphDebuggerStartId(null);
+      setGraphDebuggerEndId(null);
       setGraphDebuggerGraphAtRun(null);
+      setGraphDebuggerDepthAtRun(null);
       setGraphDebuggerPathIndex(null);
       setGraphDebuggerRelationIds([]);
       setGraphDebuggerFocusRequest(null);
@@ -1509,45 +1525,140 @@ export default function App() {
     }
     if (graphDebuggerPayloadRef.current === graph) return;
     graphDebuggerPayloadRef.current = graph;
-    setGraphDebuggerStartId((current) => retainCallPathEndpoints(graph, current, null).startId);
-    setGraphDebuggerEndId((current) => retainCallPathEndpoints(graph, null, current).endId);
+    setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
+    const retained = retainCallPathEndpoints(graph, graphDebuggerStartId, graphDebuggerEndId);
+    const nextEndId = graphDebuggerAnalysisMode === "static" && retained.startId && retained.endId && !isCallPathEndpointReachable(graph, retained.startId, retained.endId, "forward")
+      ? null
+      : retained.endId;
+    setGraphDebuggerStartId(retained.startId);
+    setGraphDebuggerEndId(nextEndId);
     setGraphDebuggerGraphAtRun(null);
+    setGraphDebuggerDepthAtRun(null);
     setGraphDebuggerPathIndex(null);
     setGraphDebuggerRelationIds([]);
     setGraphDebuggerFocusRequest(null);
     setGraphDebuggerDisplayedEdgeIds([]);
-  }, [graph]);
-  const graphDebuggerHasRun = Boolean(graph && graphDebuggerGraphAtRun === graph);
+  }, [graph, graphDebuggerStartId, graphDebuggerEndId, graphDebuggerAnalysisMode]);
+  const graphDebuggerQueryMode = graphDebuggerStartId && graphDebuggerEndId ? "between" : graphDebuggerStartId ? "from-start" : graphDebuggerEndId ? "to-end" : null;
+  const graphDebuggerHasRun = Boolean(graph && graphDebuggerQueryMode && graphDebuggerGraphAtRun === graph && graphDebuggerDepthAtRun === graphDepth);
   const graphDebuggerAnalysis: CallPathAnalysis | null = useMemo(() => {
-    if (!graphDebuggerMode || !graphDebuggerHasRun || !graph || !graphDebuggerStartId || !graphDebuggerEndId) return null;
+    if (!graphDebuggerMode || (!graphDebuggerHasRun && graphDebuggerAnalysisMode !== "compare") || !graph || !graphDebuggerStartId || !graphDebuggerEndId) return null;
     const result = analyzeCallPaths(graph, graphDebuggerStartId, graphDebuggerEndId, graphDepth);
     return result.ok ? result.analysis : null;
-  }, [graphDebuggerEndId, graphDebuggerHasRun, graphDebuggerMode, graphDebuggerStartId, graph, graphDepth]);
-  const graphDebuggerVisual: CallPathVisualState | null = useMemo(() => graphDebuggerAnalysis && graph
-    ? buildCallPathVisualState(graphDebuggerAnalysis, graph, graphDebuggerPathIndex, graphDebuggerShowDataflow, graphDebuggerRelationIds)
-    : null,
-  [graphDebuggerAnalysis, graph, graphDebuggerPathIndex, graphDebuggerRelationIds, graphDebuggerShowDataflow]);
+  }, [graphDebuggerAnalysisMode, graphDebuggerEndId, graphDebuggerHasRun, graphDebuggerMode, graphDebuggerStartId, graph, graphDepth]);
+  const previewPath = useMemo(() => createHoverPreview(graph ?? undefined, graphDepth), [graph, graphDepth]);
+  const graphDebuggerHoverPreview = useMemo(() => {
+    if (!graphDebuggerMode || !graph || !graphDebuggerPickHoverId || !graphDebuggerPickingEndpoint) return null;
+    const start = graphDebuggerPickingEndpoint === "end" ? graphDebuggerStartId : graphDebuggerPickHoverId;
+    const end = graphDebuggerPickingEndpoint === "end" ? graphDebuggerPickHoverId : graphDebuggerEndId;
+    return previewPath(start, end);
+  }, [previewPath, graphDebuggerMode, graph, graphDebuggerPickHoverId, graphDebuggerPickingEndpoint, graphDebuggerStartId, graphDebuggerEndId]);
+  const graphDebuggerForwardReachability = useMemo(() => graph && graphDebuggerStartId
+    ? analyzeCallReachability(graph, graphDebuggerStartId, "forward", graphDepth)
+    : null, [graph, graphDebuggerStartId, graphDepth]);
+  const graphDebuggerReverseReachability = useMemo(() => graph && graphDebuggerEndId
+    ? analyzeCallReachability(graph, graphDebuggerEndId, "reverse", graphDepth)
+    : null, [graph, graphDebuggerEndId, graphDepth]);
+  const graphDebuggerEndCandidates = useMemo(() => new Set(graphDebuggerForwardReachability?.ok ? graphDebuggerForwardReachability.reachability.nodeIds : []), [graphDebuggerForwardReachability]);
+  const graphDebuggerStartCandidates = useMemo(() => new Set(graphDebuggerReverseReachability?.ok ? graphDebuggerReverseReachability.reachability.nodeIds : []), [graphDebuggerReverseReachability]);
+  const graphDebuggerPickableNodeIds = useMemo(() => {
+    if (!graph || !graphDebuggerPickingEndpoint) return new Set<string>();
+    const candidates = graphDebuggerAnalysisMode !== "static" ? null : graphDebuggerPickingEndpoint === "start"
+      ? graphDebuggerEndId ? graphDebuggerStartCandidates : null
+      : graphDebuggerStartId ? graphDebuggerEndCandidates : null;
+    return new Set(graph.nodes.filter((node) => (graphDebuggerAnalysisMode === "static" ? node.kind !== "file" && node.kind !== "interface" : isRuntimeEndpointCandidate(node)) && (!candidates || candidates.has(node.id))).map((node) => node.id));
+  }, [graph, graphDebuggerAnalysisMode, graphDebuggerPickingEndpoint, graphDebuggerEndId, graphDebuggerStartId, graphDebuggerStartCandidates, graphDebuggerEndCandidates]);
+  const graphDebuggerReachability = graphDebuggerHasRun && graphDebuggerQueryMode === "from-start" && graphDebuggerForwardReachability?.ok
+    ? graphDebuggerForwardReachability.reachability
+    : graphDebuggerHasRun && graphDebuggerQueryMode === "to-end" && graphDebuggerReverseReachability?.ok
+      ? graphDebuggerReverseReachability.reachability
+      : null;
+  const graphRevision = useMemo(() => graph ? crypto.randomUUID() : "", [graph]);
+  const activeSessionId = runtimeDebug?.session?.id;
+  const observationForSession = observationForRequest(runtimeObservation, runtimeObservationRequestRef.current, activeSessionId);
+  const scopedObservation = compatibleObservation(observationForSession, graphRevision, graphDepth, graphDebuggerStartId, graphDebuggerEndId);
+  const projection = useMemo(() => graph && scopedObservation && graphDebuggerAnalysisMode !== "static"
+    ? projectObservation(graph, graphDebuggerAnalysisMode === "compare" ? graphDebuggerAnalysis?.edges ?? [] : graph.edges, scopedObservation) : null, [graph, scopedObservation, graphDebuggerAnalysis, graphDebuggerAnalysisMode]);
+  useEffect(() => () => {
+    runtimeObservationRequestRef.current = null;
+    vscode.postMessage({ type: "cancelRuntimeObservation", payload: { reason: "observation-scope-changed" } });
+    setRuntimeObservation(null);
+  }, [graphRevision, graphDepth, graphDebuggerStartId, graphDebuggerEndId]);
+  const graphDebuggerVisual: CallPathVisualState | null = useMemo(() => {
+    if (graphDebuggerHoverPreview && graph) return buildCallPathVisualState(graphDebuggerHoverPreview, graph, null, false, []);
+    if (graphDebuggerAnalysisMode !== "static") {
+      if (!projection) return null;
+      const compare = graphDebuggerAnalysisMode === "compare" ? graphDebuggerAnalysis : null;
+      return { mode: "between", phase: "result", startId: graphDebuggerStartId, endId: graphDebuggerEndId,
+        observation: projection, nodeIds: [...projection.nodes, ...(compare?.nodeIds ?? [])],
+        edgeIds: [...projection.observed, ...projection.overlay.map(e => e.id), ...(compare?.edgeIds ?? [])], dataflowEdgeIds: [], selectedPath: null };
+    }
+    if (graphDebuggerAnalysis && graph) return buildCallPathVisualState(graphDebuggerAnalysis, graph, graphDebuggerPathIndex, graphDebuggerShowDataflow, graphDebuggerRelationIds);
+    if (graphDebuggerReachability) return buildCallReachabilityVisualState(graphDebuggerReachability, graph ?? undefined, graphDebuggerRelationIds, "result");
+    if (graphDebuggerForwardReachability?.ok && graphDebuggerStartId) return buildCallReachabilityVisualState(graphDebuggerForwardReachability.reachability, graph ?? undefined, [], "candidate");
+    if (graphDebuggerReverseReachability?.ok && graphDebuggerEndId && !graphDebuggerStartId) return buildCallReachabilityVisualState(graphDebuggerReverseReachability.reachability, graph ?? undefined, [], "candidate");
+    return null;
+  }, [graphDebuggerAnalysis, graphDebuggerAnalysisMode, projection, graphDebuggerHoverPreview, graph, graphDebuggerPathIndex, graphDebuggerRelationIds, graphDebuggerShowDataflow, graphDebuggerReachability, graphDebuggerForwardReachability, graphDebuggerReverseReachability, graphDebuggerStartId, graphDebuggerEndId]);
   const graphDebuggerDisplayedEdgeSet = useMemo(() => new Set(graphDebuggerDisplayedEdgeIds), [graphDebuggerDisplayedEdgeIds]);
   const graphDebuggerReset = useCallback(() => {
-    setGraphDebuggerStartId(null); setGraphDebuggerEndId(null); setGraphDebuggerGraphAtRun(null);
+    setGraphDebuggerStartId(null); setGraphDebuggerEndId(null); setGraphDebuggerGraphAtRun(null); setGraphDebuggerDepthAtRun(null);
+    setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
     setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); setGraphDebuggerShowDataflow(false);
     setGraphDebuggerFocusRequest(null); setGraphDebuggerDisplayedEdgeIds([]);
   }, []);
   const setGraphDebuggerEndpoint = useCallback((endpoint: "start" | "end", id: string | null) => {
+    if (id && graph) {
+      if (graphDebuggerAnalysisMode !== "static" && !graph.nodes.some(node => node.id === id && isRuntimeEndpointCandidate(node))) return;
+      if (graphDebuggerAnalysisMode === "static") {
+        if (endpoint === "start" && graphDebuggerEndId && !isCallPathEndpointReachable(graph, graphDebuggerEndId, id, "reverse")) return;
+        if (endpoint === "end" && graphDebuggerStartId && !isCallPathEndpointReachable(graph, graphDebuggerStartId, id, "forward")) return;
+      }
+    }
     if (endpoint === "start") setGraphDebuggerStartId(id); else setGraphDebuggerEndId(id);
-    setGraphDebuggerGraphAtRun(null); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); setGraphDebuggerFocusRequest(null);
+    setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
+    setGraphDebuggerGraphAtRun(null); setGraphDebuggerDepthAtRun(null); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); setGraphDebuggerFocusRequest(null); setGraphDebuggerDisplayedEdgeIds([]);
+  }, [graph, graphDebuggerAnalysisMode, graphDebuggerEndId, graphDebuggerStartId]);
+  const toggleGraphDebuggerPicking = useCallback((endpoint: EndpointPickingMode) => {
+    setGraphDebuggerPickingEndpoint((current) => toggleEndpointPicking(current, endpoint));
+    setGraphDebuggerPickHoverId(null);
+    setGraphDebuggerPickError(null);
   }, []);
+  const completeGraphDebuggerPick = useCallback((endpoint: EndpointPickingMode, id: string) => {
+    const decision = endpointPickDecision(endpoint, id, graphDebuggerPickableNodeIds);
+    if (decision.kind === "pick") setGraphDebuggerEndpoint(endpoint, id);
+    else if (decision.kind === "reject") setGraphDebuggerPickError(`This symbol cannot be used as ${endpoint.toUpperCase()} in the current GraphPayload.`);
+  }, [graphDebuggerPickableNodeIds, setGraphDebuggerEndpoint]);
+  const handleGraphDebuggerPickHover = useCallback((id: string | null) => {
+    setGraphDebuggerPickHoverId(id);
+    if (id && graphDebuggerPickableNodeIds.has(id)) setGraphDebuggerPickError(null);
+  }, [graphDebuggerPickableNodeIds]);
   const requestGraphDebuggerFocus = useCallback((nodeIds: string[], edgeIds: string[]) => {
     if (!graphDebuggerMode || !graph) return;
     graphDebuggerFocusTokenRef.current++;
     setGraphDebuggerFocusRequest({ token: graphDebuggerFocusTokenRef.current, graph, nodeIds: [...new Set(nodeIds)], edgeIds: [...new Set(edgeIds)] });
   }, [graph, graphDebuggerMode]);
   const runGraphDebugger = useCallback(() => {
-    if (!graph || !graphDebuggerStartId || !graphDebuggerEndId) return;
-    setGraphDebuggerGraphAtRun(graph); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]);
-    const result = analyzeCallPaths(graph, graphDebuggerStartId, graphDebuggerEndId, graphDepth);
-    if (result.ok) requestGraphDebuggerFocus(result.analysis.reachable ? result.analysis.nodeIds : [graphDebuggerStartId, graphDebuggerEndId], result.analysis.edgeIds);
+    if (!graph || (!graphDebuggerStartId && !graphDebuggerEndId)) return;
+    setGraphDebuggerGraphAtRun(graph); setGraphDebuggerDepthAtRun(graphDepth); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]);
+    if (graphDebuggerStartId && graphDebuggerEndId) {
+      const result = analyzeCallPaths(graph, graphDebuggerStartId, graphDebuggerEndId, graphDepth);
+      if (result.ok) requestGraphDebuggerFocus(result.analysis.reachable ? result.analysis.nodeIds : [graphDebuggerStartId, graphDebuggerEndId], result.analysis.edgeIds);
+      return;
+    }
+    const reachability = analyzeCallReachability(graph, graphDebuggerStartId ?? graphDebuggerEndId!, graphDebuggerStartId ? "forward" : "reverse", graphDepth);
+    if (reachability.ok) requestGraphDebuggerFocus(reachability.reachability.nodeIds, reachability.reachability.edgeIds);
   }, [graph, graphDebuggerEndId, graphDebuggerStartId, graphDepth, requestGraphDebuggerFocus]);
+  const runRuntimeObservation = useCallback(() => {
+    if (!graph || !graphDebuggerStartId || !graphDebuggerEndId) return;
+    if (!graph.nodes.some(node => node.id === graphDebuggerStartId && isRuntimeEndpointCandidate(node)) || !graph.nodes.some(node => node.id === graphDebuggerEndId && isRuntimeEndpointCandidate(node))) return;
+    const requestId = crypto.randomUUID();
+    runtimeObservationRequestRef.current = requestId;
+    setGraphDebuggerFocusRequest(null); setGraphDebuggerRelationIds([]); setRuntimeObservation(null);
+    vscode.postMessage({ type: "startRuntimeObservation", payload: {
+      requestId, graph, graphRevision, graphDepth,
+      startNodeId: graphDebuggerStartId, endNodeId: graphDebuggerEndId,
+    } });
+  }, [graph, graphRevision, graphDebuggerEndId, graphDebuggerStartId, graphDepth]);
   const selectGraphDebuggerPath = useCallback((index: number | null) => {
     setGraphDebuggerPathIndex(index); setGraphDebuggerRelationIds([]);
     if (!graphDebuggerAnalysis) return;
@@ -1555,9 +1666,25 @@ export default function App() {
     requestGraphDebuggerFocus(path?.nodeIds ?? (graphDebuggerAnalysis.reachable ? graphDebuggerAnalysis.nodeIds : [graphDebuggerAnalysis.startId, graphDebuggerAnalysis.endId]), path?.edgeIds ?? graphDebuggerAnalysis.edgeIds);
   }, [graphDebuggerAnalysis, requestGraphDebuggerFocus]);
   const selectGraphDebuggerRelations = useCallback((ids: string[] | null) => {
-    const next = ids?.filter((id) => graphDebuggerAnalysis?.edgeIds.includes(id)) ?? [];
+    const available = graphDebuggerVisual?.edgeIds ?? graphDebuggerAnalysis?.edgeIds ?? graphDebuggerReachability?.edgeIds ?? [];
+    const next = ids?.filter((id) => available.includes(id)) ?? [];
     setGraphDebuggerRelationIds([...new Set(next)]);
-  }, [graphDebuggerAnalysis]);
+    if (projection && next.length) {
+      const selected = [...(graph?.edges ?? []), ...projection.overlay].filter(e => next.includes(e.id));
+      requestGraphDebuggerFocus(selected.flatMap(e => [e.source, e.target]), next);
+    }
+  }, [graph, graphDebuggerVisual, graphDebuggerAnalysis, graphDebuggerReachability, projection, requestGraphDebuggerFocus]);
+  const graphDebuggerDepthRef = useRef(graphDepth);
+  useEffect(() => {
+    if (graphDebuggerDepthRef.current === graphDepth) return;
+    graphDebuggerDepthRef.current = graphDepth;
+    setGraphDebuggerGraphAtRun(null);
+    setGraphDebuggerDepthAtRun(null);
+    setGraphDebuggerPathIndex(null);
+    setGraphDebuggerRelationIds([]);
+    setGraphDebuggerFocusRequest(null);
+    setGraphDebuggerDisplayedEdgeIds([]);
+  }, [graphDepth]);
   const [architectureSummary, setArchitectureSummary] = useState<ArchitectureLegendSummary | null>(null);
   const [architectureMetricPreference, setArchitectureMetricPreference] = useState<ArchitectureMetric>("fanIn");
   const [architecturePolicy, setArchitecturePolicy] = useState<ArchitecturePolicy>("default");
@@ -1668,224 +1795,6 @@ export default function App() {
     syncGraphRoot(null);
     setInspectorNotice(null);
   }, [clearSelectedNodes, syncGraphRoot]);
-
-  const stepTraceTo = useCallback((nextCursor: number) => {
-    if (!traceEvents || traceEvents.length === 0) return;
-    const c = Math.max(0, Math.min(traceEvents.length, nextCursor));
-    const stepGraph = buildGraphFromTrace(traceEvents, c);
-    const event = c > 0 ? traceEvents[c - 1] : null;
-    pushWebviewDebugEvent("trace.step", {
-      cursor: c,
-      total: traceEvents.length,
-      eventType: event?.type ?? null,
-      nodeKind: event?.type === "node" ? event.node.kind : null,
-      edgeKind: event?.type === "edge" ? event.edge.kind : null,
-      ...getGraphCounts(stepGraph),
-    });
-    setTraceCursor(c);
-    setGraphState(stepGraph);
-  }, [traceEvents]);
-
-  const stepTracePrev = useCallback(() => stepTraceTo(traceCursor - 1), [stepTraceTo, traceCursor]);
-  const stepTraceNext = useCallback(() => stepTraceTo(traceCursor + 1), [stepTraceTo, traceCursor]);
-  const cancelPendingTrace = useCallback(() => {
-    const requestId = latestUserActiveRef.current;
-    if (!requestId || !activePendingRef.current) return;
-    postMessage("trace.cancel", { type: "cancelAnalysis", payload: { requestId } });
-    activePendingRef.current = false;
-    latestUserActiveRef.current = null;
-    finishAnalysisLoading(requestId);
-  }, [finishAnalysisLoading, postMessage]);
-  const enterTraceMode = useCallback(() => {
-    // The normal graph from before the trace; a trace step graph is never kept as one.
-    const normalGraph = traceEventsRef.current ? undefined : graphRef.current;
-    preTraceSnapshotRef.current = {
-      hasGraph: Boolean(normalGraph && normalGraph.nodes.length > 0),
-      graph: normalGraph,
-      analysis,
-      root: rootTarget,
-      graphDepth,
-      workspaceRoot: workspaceFiles?.rootPath ?? null,
-      activeFileUri: activeFile?.uri ?? null,
-      expandedFiles: [...expandedFilesRef.current],
-      selectedNodeId,
-      selectedNodeIds,
-    };
-    traceModeRef.current = true;
-    restoreCheckRef.current = null;
-    restoreFallbackRef.current = null;
-    traceSourceChangedRef.current = false;
-    traceResultAppliedRef.current = false;
-    traceTextByUriRef.current = new Map(activeFile ? [[activeFile.uri, activeFile.text]] : []);
-    setTraceMode(true);
-    syncTraceState(true, traceScope);
-    resetGraph();
-    beginAnalysisLoading(
-      "Loading trace graph...",
-      traceLoadingDetail,
-    );
-    const traceFilePath = graphFilePath ?? activeFilePath;
-    setTraceAnchorFilePath(traceScope === "current-depth" ? traceFilePath : null);
-    if (traceFilePath) {
-      postMessage("trace.toggle.on.file", {
-        type: "selectWorkspaceFile",
-        payload: {
-          filePath: traceFilePath,
-          graphDepth: effectiveTraceDepth,
-          traceMode: true,
-          traceScope,
-        },
-      });
-    } else {
-      setTraceAnchorFilePath(null);
-      postMessage("trace.toggle.on.active", {
-        type: "analyzeActiveFile",
-        payload: {
-          traceMode: true,
-          graphDepth: effectiveTraceDepth,
-          traceScope,
-        },
-      });
-    }
-  }, [
-    activeFile,
-    activeFilePath,
-    analysis,
-    beginAnalysisLoading,
-    effectiveTraceDepth,
-    graphDepth,
-    graphFilePath,
-    postMessage,
-    resetGraph,
-    rootTarget,
-    selectedNodeId,
-    selectedNodeIds,
-    syncTraceState,
-    traceLoadingDetail,
-    traceScope,
-    workspaceFiles?.rootPath,
-  ]);
-
-  /** The one way out of a trace, from the top bar or the Finish button. Safe to call twice. */
-  const exitTraceMode = useCallback(() => {
-    if (!traceModeRef.current) return;
-    traceModeRef.current = false;
-    traceExitBoundaryRef.current = maxStartedSequenceRef.current;
-    cancelPendingTrace();
-    setTraceMode(false);
-    setTraceEvents(null);
-    setTraceCursor(0);
-    setTraceAnchorFilePath(null);
-    setFocusedFlow(null);
-    setInspectorFocusRequest(null);
-    // setTraceState(false) goes out only once the check waiting for its acknowledgement is set.
-    const exitRequestId = nextTraceStateRequestId();
-
-    const snapshot = preTraceSnapshotRef.current;
-    preTraceSnapshotRef.current = null;
-    // Starting the trace cleared the root: a root now was chosen during the trace, otherwise the
-    // target is still the one from before it.
-    const targetRoot = rootTarget ?? snapshot?.root ?? null;
-    const target = traceExitAnalysisTarget(targetRoot, activeFilePath);
-    const rootFile = target?.kind === "root-file" ? target.path : null;
-    const action = decideTraceExit(snapshot, {
-      root: rootTarget,
-      graphDepth,
-      workspaceRoot: workspaceFiles?.rootPath ?? null,
-      activeFileUri: activeFile?.uri ?? null,
-      sourceChanged: traceSourceChangedRef.current,
-      generationKnown: traceResultAppliedRef.current,
-      hasTarget: target !== null,
-    });
-    pushWebviewDebugEvent("trace.exit", {
-      action,
-      sourceChanged: traceSourceChangedRef.current,
-      generationKnown: traceResultAppliedRef.current,
-      snapshotNodes: snapshot?.graph?.nodes.length ?? 0,
-      snapshotEdges: snapshot?.graph?.edges.length ?? 0,
-    });
-    traceTextByUriRef.current = new Map();
-
-    const reanalyze = () => {
-      beginAnalysisLoading(
-        "Rendering graph...",
-        `Analyzing ${shortBaseName(rootFile ?? activeFilePath ?? "the active file")} with ${describeDepth(graphDepth)}.`,
-      );
-      if (rootFile) {
-        postMessage("trace.exit.reanalyze.root", {
-          type: "selectWorkspaceFile",
-          payload: { filePath: rootFile, graphDepth },
-        });
-      } else {
-        postMessage("trace.exit.reanalyze.active", {
-          type: "analyzeActiveFile",
-          payload: { traceMode: false, graphDepth },
-        });
-      }
-    };
-    restoreCheckRef.current = null;
-    restoreFallbackRef.current = null;
-
-    if (action === "restore" && snapshot?.graph) {
-      restoreCheckRef.current = {
-        requestId: exitRequestId,
-        generation: activeGraphGenerationRef.current,
-        queued: [],
-      };
-      restoreFallbackRef.current = target
-        ? reanalyze
-        : () => {
-            setGraphState(undefined);
-            clearSelectedNodes();
-          };
-      syncTraceState(false, traceScope, exitRequestId);
-      // The analysis result from before the trace, as it was. The generation stays the one of
-      // the last trace result, which is the extension's current one, so expanding still works.
-      const graph = snapshot.graph;
-      setGraphState(graph);
-      setAnalysis(snapshot.analysis);
-      expandedFilesRef.current = new Set(snapshot.expandedFiles);
-      syncGraphRoot(snapshot.root);
-      const ids = new Set(graph.nodes.map((node) => node.id));
-      const kept = snapshot.selectedNodeIds.filter((id) => ids.has(id));
-      setSelectedNodeIds(kept);
-      setSelectedNodeId(
-        snapshot.selectedNodeId && ids.has(snapshot.selectedNodeId)
-          ? snapshot.selectedNodeId
-          : kept[kept.length - 1] ?? null,
-      );
-      setAggregateState(null);
-      return;
-    }
-
-    syncTraceState(false, traceScope, exitRequestId);
-    activeGraphGenerationRef.current = -1;
-    setGraphState(undefined);
-    expandedFilesRef.current.clear();
-    clearSelectedNodes();
-    syncGraphRoot(targetRoot);
-    if (action === "empty") return;
-    reanalyze();
-  }, [
-    activeFile?.uri,
-    activeFilePath,
-    beginAnalysisLoading,
-    cancelPendingTrace,
-    clearSelectedNodes,
-    graphDepth,
-    nextTraceStateRequestId,
-    postMessage,
-    rootTarget,
-    syncGraphRoot,
-    syncTraceState,
-    traceScope,
-    workspaceFiles?.rootPath,
-  ]);
-  const finishTraceMode = exitTraceMode;
-  const toggleTraceMode = useCallback(() => {
-    if (traceModeRef.current) exitTraceMode();
-    else { setGraphDebuggerMode(false); enterTraceMode(); }
-  }, [enterTraceMode, exitTraceMode]);
 
   const expandExternalFile = useCallback((filePath: string) => {
     if (traceMode) {
@@ -2002,6 +1911,11 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (graphDebuggerPickingEndpoint) {
+        setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null);
+        event.preventDefault();
+        return;
+      }
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       const action = escapeAction(Boolean(aggregateStateRef.current || inspectorLensCloseRef.current), selectedNodeIds.length);
@@ -2021,7 +1935,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [clearSelectedNodes, requestEdgeFocus, selectedNodeIds.length]);
+  }, [clearSelectedNodes, graphDebuggerPickingEndpoint, requestEdgeFocus, selectedNodeIds.length]);
 
   const handleCanvasClearSelection = useCallback(() => {
     setArchitectureCycleSelection(null);
@@ -2313,46 +2227,6 @@ export default function App() {
     setFocusedFlow(flow);
   };
 
-  const buildFlowExportPayload = () => {
-    const graphPrimaryFilePath = getPrimaryGraphFilePath(graph);
-    const exportFilePath =
-      rootFilePath ?? graphPrimaryFilePath ?? (activeFile ? uriToFsPath(activeFile.uri) : null);
-    const exportActiveFile =
-      exportFilePath
-        ? {
-            uri: fsPathToUri(exportFilePath),
-            fileName: shortBaseName(exportFilePath),
-            languageId:
-              activeFile && uriToFsPath(activeFile.uri) === exportFilePath
-                ? activeFile.languageId
-                : inferLanguageIdFromPath(exportFilePath),
-          }
-        : null;
-
-    return {
-      schema: "codegraph.flow.v1",
-      exportedAt: new Date().toISOString(),
-      ui: {
-        activeFilter: activeChip,
-        graphDepth,
-        searchQuery,
-        rootTarget,
-        selectedNodeId,
-        selectedNodeIds,
-        inspector: {
-          open: inspectorOpen,
-          placement: inspectorPlacement,
-          effectivePlacement: effectiveInspectorPlacement,
-          width: inspectorWidth,
-          height: inspectorHeight,
-        },
-      },
-      activeFile: exportActiveFile,
-      analysisMeta: analysis?.meta ?? null,
-      graph,
-    };
-  };
-
   const saveExportText = (
     suggestedFileName: string,
     text: string,
@@ -2406,124 +2280,142 @@ export default function App() {
     showToast("success", "Export complete", 1500);
   };
 
-  const exportGraphAsJson = async () => {
-    if (!hasGraphData || !graph) {
-      showToast("info", "No graph to export");
-      return;
-    }
-    if (exportStatus === "exporting") return;
-
-    try {
-      setExportStatus("exporting");
-      setExportFormat("json");
-      showToast("info", "Preparing JSON export...", 1200);
-
-      await new Promise((r) => setTimeout(r, 0));
-
-      const exportedAt = new Date().toISOString().replace(/[:.]/g, "-");
-      const suggestedFileName = `${exportBaseName}.flow.${exportedAt}.json`;
-      const text = JSON.stringify(buildFlowExportPayload(), null, 2);
-
-      saveExportText(
-        suggestedFileName,
-        text,
-        "application/json;charset=utf-8",
-        "Save Cogic JSON Export",
-        "Save JSON Export",
-        { "JSON Files": ["json"] },
-      );
-    } catch {
-      setExportStatus("idle");
-      setExportFormat(null);
-      showToast("error", "JSON export failed");
-    }
+  // P24-B3/B8: everything the export needs is read here, once, when Save is pressed (one consistent view of the state).
+  const graphRevisionRef = useRef(graphRevision);
+  useLayoutEffect(() => { graphRevisionRef.current = graphRevision; });
+  // P24-C2: the host's real analysis time (a cache hit keeps the time of the run that produced it); arrival time is only a fallback.
+  const analyzedAtRef = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => { analyzedAtRef.current = (analysis as { analyzedAt?: number } | null)?.analyzedAt; });
+  useEffect(() => { analysisAtRef.current = Math.min(Date.now(), analyzedAtRef.current ?? Infinity); }, [graphRevision]);
+  const exportDisabledReason = !hasGraphData ? "No graph to export." : analysisLoading?.active ? "Analysis is running; export when it finishes." : null;
+  const exportMode: ExportContext["view"]["mode"] = architectureMode && architectureView ? "architecture"
+    : graphDebuggerMode && graphDebuggerAnalysisMode !== "static" && projection ? graphDebuggerAnalysisMode
+      : graphDebuggerMode && graphDebuggerAnalysis ? "static" : "explorer";
+  // P24-B9: refreshed on every render; an export compares the value at its start with the value at its end.
+  // P24-C: the key is computed lazily (twice per export) and fingerprints CONTENT, not just sizes, so a re-analysis or a new observation that keeps
+  // the same counts is still detected. Fingerprints are cheap FNV-1a hashes over ids/timestamps.
+  const exportStateKeyRef = useRef<() => string>(() => "");
+  const exportStateKey = () => {
+    const fp = (items: Iterable<unknown> | null | undefined): string => {
+      if (!items) return "-";
+      let h = 0x811c9dc5, n = 0;
+      for (const item of items) { const s = String(item); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } h ^= 0xff; h = Math.imul(h, 0x01000193); n++; }
+      return `${n}:${(h >>> 0).toString(36)}`;
+    };
+    return JSON.stringify([
+      exportMode, semanticViewStatus?.webgl ? "webgl" : "reactflow", semanticViewStatus?.applied ?? null, semanticViewMode, activeChip, searchQuery, rootTarget?.path ?? null, selectedNodeIds,
+      graphRevision, graphDepth, graphDebuggerStartId ?? null, graphDebuggerEndId ?? null, graphDebuggerPathIndex,
+      graphDebuggerAnalysis ? [fp(graphDebuggerAnalysis.nodeIds), fp(graphDebuggerAnalysis.edgeIds), graphDebuggerAnalysis.reachable, graphDebuggerAnalysis.truncated] : null,
+      activeSessionId ?? null,
+      scopedObservation ? [scopedObservation.status, fp(scopedObservation.snapshots?.map((s) => s.observation?.observedAt ?? s.snapshot?.observedAt))] : null,
+      projection ? [fp(projection.observed), fp(projection.overlay.map((o) => (o as { id?: string }).id ?? JSON.stringify(o))), fp(projection.uncertain), projection.unresolved] : null,
+      architectureView ? [architectureView.report.level, architectureView.report.policy, fp([JSON.stringify(architectureView.report)])] : null, document.body.className,
+    ]);
+  };
+  useLayoutEffect(() => { exportStateKeyRef.current = exportStateKey; });
+  const buildExportContext = (): ExportContext | null => {
+    if (!graph || !hasGraphData) return null;
+    const observationSnapshots = scopedObservation?.snapshots ?? [];
+    const body = document.body.classList;
+    return {
+      cogicVersion: __COGIC_VERSION__,
+      renderer: semanticViewStatus?.webgl ? "webgl" : "reactflow",
+      roots: workspaceRoot ? [workspaceRoot] : [],
+      graph,
+      baseName: exportBaseName,
+      currentRevision: () => graphRevisionRef.current,
+      stateKey: () => exportStateKeyRef.current(),
+      exporter: snapshotExporterRef.current,
+      identity: { graphRevision, graphDepth, analysisAt: analysisAtRef.current, ...(activeSessionId && (exportMode === "runtime" || exportMode === "compare") ? { runtimeSessionId: activeSessionId } : {}) },
+      view: {
+        mode: exportMode, semanticLevel: semanticViewStatus?.applied ?? null, semanticSetting: semanticViewMode,
+        filter: activeChip.join("+"), searchQuery, rootTarget: rootTarget?.path ?? null, focusedIds: [...selectedNodeIds],
+        theme: body.contains("vscode-light") || body.contains("vscode-high-contrast-light") ? "light" : body.contains("vscode-dark") || body.contains("vscode-high-contrast") ? "dark" : "unknown",
+        collapsedFiles: [], collapsedFolders: [],
+      },
+      staticAnalysis: (exportMode === "static" || exportMode === "compare") && graphDebuggerAnalysis ? {
+        startId: graphDebuggerAnalysis.startId, endId: graphDebuggerAnalysis.endId, graphDepth: graphDebuggerAnalysis.graphDepth, reachable: graphDebuggerAnalysis.reachable,
+        nodeIds: graphDebuggerAnalysis.nodeIds, edgeIds: graphDebuggerAnalysis.edgeIds, branchNodeIds: graphDebuggerAnalysis.branchNodeIds, mergeNodeIds: graphDebuggerAnalysis.mergeNodeIds,
+        cyclicComponents: graphDebuggerAnalysis.cyclicComponents, truncated: graphDebuggerAnalysis.truncated, searchSteps: graphDebuggerAnalysis.searchSteps,
+        representativePaths: graphDebuggerAnalysis.representativePaths, selectedPathIndex: graphDebuggerPathIndex,
+      } : null,
+      observation: (exportMode === "runtime" || exportMode === "compare") && projection && scopedObservation ? {
+        status: scopedObservation.status, captureMode: scopedObservation.captureMode, snapshots: observationSnapshots.length,
+        observedAts: observationSnapshots.map((s) => s.observation?.observedAt ?? s.snapshot?.observedAt).filter((x): x is string => typeof x === "string"),
+        matchesStatic: projection.observed.size, runtimeOnly: projection.overlay.length, staticOnly: projection.staticOnly.length,
+        possiblyObservedStaticRelations: projection.uncertain.size, unresolvedObservations: projection.unresolved,
+        startId: graphDebuggerStartId ?? undefined, endId: graphDebuggerEndId ?? undefined,
+      } : null,
+      architecture: exportMode === "architecture" && architectureView ? {
+        level: architectureView.report.level, policy: architectureView.report.policy, scope: architectureView.report.scope, units: architectureView.report.units,
+        edges: architectureView.report.edges, relations: architectureView.report.relations, unitsInCycles: architectureView.report.unitsInCycles,
+        sccs: architectureView.report.sccs.map((s) => ({ units: s.units, edges: s.edges })), fanIn: architectureView.report.fanIn, fanOut: architectureView.report.fanOut,
+        metrics: architectureView.report.metrics.map((m) => ({ unit: m.unit, fanIn: m.fanIn, fanOut: m.fanOut, instability: m.instability, scc: m.scc })), analyzedFiles: architectureView.analyzedFiles,
+      } : null,
+    };
   };
 
-  const exportGraphAsJpg = async () => {
-    if (!hasGraphData) {
-      showToast("info", "No graph to export");
-      return;
-    }
-    if (exportStatus === "exporting") return;
-
-    try {
-      setExportStatus("exporting");
-      setExportFormat("jpg");
-      showToast("info", "Preparing JPG snapshot...", 1200);
-
-      await new Promise((r) => setTimeout(r, 0));
-      const exportSnapshot = snapshotExporterRef.current;
-      if (!exportSnapshot) {
-        throw new Error("Graph canvas is not ready");
-      }
-
-      const dataUrl = await exportSnapshot("jpg");
-
-      const exportedAt = new Date().toISOString().replace(/[:.]/g, "-");
-      const suggestedFileName = `${exportBaseName}.flow.${exportedAt}.jpg`;
-
-      saveExportDataUrl(
-        suggestedFileName,
-        dataUrl,
-        "Save Cogic JPG Export",
-        "Save JPG Export",
-        { "JPEG Images": ["jpg", "jpeg"] },
-      );
-    } catch {
-      setExportStatus("idle");
-      setExportFormat(null);
-      showToast("error", "JPG export failed");
-    }
+  const openExport = () => {
+    if (exportOpen) return;
+    exportInspectorRestoreRef.current = inspectorOpen;
+    setInspectorOpen(true);
+    setExportOpen(true);
+  };
+  const closeExport = () => {
+    setExportOpen(false);
+    const prev = exportInspectorRestoreRef.current;
+    exportInspectorRestoreRef.current = null;
+    if (prev !== null) setInspectorOpen(prev);
+    // P24-C: focus returns to the control that opened the panel.
+    window.setTimeout(() => document.querySelector<HTMLElement>('button[aria-label="Download"]')?.focus(), 0);
   };
 
-  const exportGraphAsSvg = async () => {
-    if (!hasGraphData) {
-      showToast("info", "No graph to export");
-      return;
-    }
-    if (exportStatus === "exporting") return;
-
+  const startExport = async () => {
+    if (exportStatus === "exporting" || exportPhaseRef.current === "provenance" || exportPhaseRef.current === "picture" || exportPhaseRef.current === "building" || exportPhaseRef.current === "saving") return;
+    const ctx = buildExportContext();
+    if (!ctx) { setExportPhase("error", "", "No graph to export."); return; }
+    exportCancelRef.current = false;
+    setExportStatus("exporting");
+    setExportFormat(exportPanel.format === "json" || exportPanel.format === "jpg" ? exportPanel.format : "svg");
+    setExportPanel((p) => ({ ...p, notice: null }));
+    setExportPhase("provenance", "Starting…");
+    const hosted = isHostedInVSCode();
     try {
-      setExportStatus("exporting");
-      setExportFormat("svg");
-      showToast("info", "Preparing SVG snapshot...", 1200);
-
-      await new Promise((r) => setTimeout(r, 0));
-      const exportSnapshot = snapshotExporterRef.current;
-      if (!exportSnapshot) {
-        throw new Error("Graph canvas is not ready");
-      }
-
-      const dataUrl = await exportSnapshot("svg");
-
-      const exportedAt = new Date().toISOString().replace(/[:.]/g, "-");
-      const suggestedFileName = `${exportBaseName}.flow.${exportedAt}.svg`;
-
-      if (isHostedInVSCode()) {
-        saveExportText(
-          suggestedFileName,
-          dataUrlToText(dataUrl),
-          "image/svg+xml;charset=utf-8",
-          "Save Cogic SVG Export",
-          "Save SVG Export",
-          { "SVG Images": ["svg"] },
-        );
-        return;
-      }
-
-      saveExportDataUrl(
-        suggestedFileName,
-        dataUrl,
-        "Save Cogic SVG Export",
-        "Save SVG Export",
-        { "SVG Images": ["svg"] },
-      );
-    } catch {
+      await runExport(ctx, { output: exportPanel.output, format: exportPanel.format, includeProvenance: exportPanel.includeProvenance }, {
+        requestProvenance: (files, analysisAt) => new Promise((resolve) => {
+          const id = `prov-${Date.now()}`;
+          const timer = window.setTimeout(() => { if (provenanceResolveRef.current?.id === id) { provenanceResolveRef.current = null; resolve(null); } }, 10000);
+          provenanceResolveRef.current = { id, resolve: (facts) => { window.clearTimeout(timer); resolve(facts); } };
+          if (!hosted) { window.clearTimeout(timer); provenanceResolveRef.current = null; resolve(null); return; }
+          vscode.postMessage({ type: "requestExportProvenance", payload: { requestId: id, files, analysisAt } });
+        }),
+        saveText: (...args) => { saveExportText(...args); if (!hosted) setExportPhase("done"); },
+        saveDataUrl: (...args) => { saveExportDataUrl(...args); if (!hosted) setExportPhase("done"); },
+        progress: (phase, message) => setExportPhase(phase, message),
+        notice: (text) => setExportPanel((p) => ({ ...p, notice: text })),
+      }, () => exportCancelRef.current);
+    } catch (error) {
       setExportStatus("idle");
       setExportFormat(null);
-      showToast("error", "SVG export failed");
+      if (error instanceof ExportAborted) setExportPhase("idle", "", error.message === "Export cancelled." ? null : error.message);
+      else setExportPhase("error", "", error instanceof Error ? error.message : "Export failed");
     }
   };
+  const cancelExport = () => {
+    exportCancelRef.current = true;
+    const waiting = provenanceResolveRef.current;
+    if (waiting) { provenanceResolveRef.current = null; waiting.resolve(null); }
+  };
+  const exportSummary = [
+    `${exportMode === "explorer" ? "Graph Explorer" : exportMode === "static" ? "Graph Debugger · Static" : exportMode === "runtime" ? "Graph Debugger · Runtime" : exportMode === "compare" ? "Graph Debugger · Compare" : "Architecture Health"}`,
+    `${graph?.nodes.length ?? 0} symbols, ${graph?.edges.length ?? 0} relations (depth ${graphDepth})`,
+    `View: ${semanticViewStatus?.applied ?? "Structure"} · filter ${activeChip.join("+")}${selectedNodeIds.length ? ` · ${selectedNodeIds.length} selected` : ""}`,
+  ];
+  const exportModeNotice = exportMode === "static" ? "Static paths shown are a limited representative sample."
+    : exportMode === "runtime" ? "Runtime content is observed stack samples, not a complete execution trace."
+      : exportMode === "compare" ? "'Static only' does not mean a relation cannot execute; relation and observation counts stay separate."
+        : exportMode === "architecture" ? "Architecture Health covers the analysed scope only, not the whole repository." : null;
+
 
   useEffect(() => {
     if (!traceEvents || !tracePreviewTarget) return;
@@ -2543,44 +2435,6 @@ export default function App() {
     );
   }, [postOpenLocation, traceEvents, tracePreviewTarget]);
 
-  // Trace scope (unchanged handler; the control moved from the header to the canvas trace controls in P17-G.1d).
-  const handleTraceScopeChange = (nextScope: TraceScope) => {
-    setTraceScope(nextScope);
-    syncTraceState(traceMode, nextScope);
-    setTraceAnchorFilePath(nextScope === "current-depth" ? (graphFilePath ?? activeFilePath) : null);
-    if (!traceMode) {
-      return;
-    }
-    resetGraph();
-    beginAnalysisLoading(
-      "Loading trace graph...",
-      nextScope === "current-depth"
-        ? `Tracing the current graph scope with ${describeDepth(graphDepth)}.`
-        : "Tracing a single file and preparing a step-by-step graph view.",
-    );
-    const traceFilePath = graphFilePath ?? activeFilePath;
-    if (traceFilePath) {
-      postMessage("topbar.traceScope.change.file", {
-        type: "selectWorkspaceFile",
-        payload: {
-          filePath: traceFilePath,
-          graphDepth: nextScope === "current-depth" ? graphDepth : 0,
-          traceMode: true,
-          traceScope: nextScope,
-        },
-      });
-      return;
-    }
-    postMessage("topbar.traceScope.change.active", {
-      type: "analyzeActiveFile",
-      payload: {
-        traceMode: true,
-        graphDepth: nextScope === "current-depth" ? graphDepth : 0,
-        traceScope: nextScope,
-      },
-    });
-  };
-
   const toggleArchitectureMode = useCallback(() => {
     setGraphDebuggerMode(false);
     const next = toggleArchitectureInspector(architectureMode, inspectorOpen);
@@ -2598,20 +2452,43 @@ export default function App() {
   }, [graphDebuggerBlocked, graphDebuggerMode]);
   const exitGraphDebugger = useCallback(() => setGraphDebuggerMode(false), []);
   const graphDebuggerContent = <GraphDebuggerControls
+    mode={graphDebuggerAnalysisMode}
+    onModeChange={mode => { setGraphDebuggerAnalysisMode(mode); setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null); setGraphDebuggerFocusRequest(null); setGraphDebuggerRelationIds([]); setFollowExecution(false); setReturnFrame(null); }}
+    projection={projection}
+    runtimeState={scopedObservation ?? (observationForSession?.status === "Error" && observationForSession.graphRevision === graphRevision && observationForSession.graphDepth === graphDepth && observationForSession.startNodeId === graphDebuggerStartId && observationForSession.endNodeId === graphDebuggerEndId ? observationForSession : null)}
+    runtimeDebugState={runtimeDebug?.state ?? "inactive"}
+    onRuntimeStart={runRuntimeObservation}
+    onRuntimeStep={() => vscode.postMessage({ type: "stepRuntimeObservation" })}
+    onRuntimeCancel={() => vscode.postMessage({ type: "cancelRuntimeObservation", payload: { reason: "user-cancelled" } })}
+    followExecution={followExecution}
+    onToggleFollowExecution={() => setFollowExecution((value) => !value)}
+    onReturnToExecution={() => { setReturnFrame(runtimeFocusKey); setRuntimeReturnToken((value) => value + 1); }}
     graph={graph}
     selectedNode={selectedNode}
     startId={graphDebuggerStartId}
     endId={graphDebuggerEndId}
     analysis={graphDebuggerAnalysis}
+    reachability={graphDebuggerReachability}
+    queryMode={graphDebuggerQueryMode}
+    pickingEndpoint={graphDebuggerPickingEndpoint}
+    pickError={graphDebuggerPickError}
     hasRun={graphDebuggerHasRun}
     selectedPathIndex={graphDebuggerPathIndex}
     showDataflow={graphDebuggerShowDataflow}
     selectedRelationIds={graphDebuggerRelationIds}
     displayedEdgeIds={graphDebuggerDisplayedEdgeSet}
+    graphDepth={graphDepth}
+    endCandidateIds={graphDebuggerEndCandidates}
+    startCandidateIds={graphDebuggerStartCandidates}
     onSetStart={(id) => setGraphDebuggerEndpoint("start", id)}
     onSetEnd={(id) => setGraphDebuggerEndpoint("end", id)}
-    onSwap={() => { setGraphDebuggerStartId(graphDebuggerEndId); setGraphDebuggerEndId(graphDebuggerStartId); setGraphDebuggerGraphAtRun(null); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); }}
-    onRun={runGraphDebugger}
+    onTogglePicking={toggleGraphDebuggerPicking}
+    onSwap={() => {
+      if (!graph || !graphDebuggerStartId || !graphDebuggerEndId || (graphDebuggerAnalysisMode === "static" && !isCallPathEndpointReachable(graph, graphDebuggerEndId, graphDebuggerStartId, "forward"))) return;
+      setGraphDebuggerStartId(graphDebuggerEndId); setGraphDebuggerEndId(graphDebuggerStartId);
+      setGraphDebuggerGraphAtRun(null); setGraphDebuggerDepthAtRun(null); setGraphDebuggerPathIndex(null); setGraphDebuggerRelationIds([]); setGraphDebuggerFocusRequest(null); setGraphDebuggerDisplayedEdgeIds([]);
+    }}
+    onRun={graphDebuggerAnalysisMode === "runtime" ? runRuntimeObservation : runGraphDebugger}
     onReset={graphDebuggerReset}
     onShowDataflow={setGraphDebuggerShowDataflow}
     onSelectPath={selectGraphDebuggerPath}
@@ -2623,6 +2500,7 @@ export default function App() {
   return (
     <div className="appRoot" ref={appRootRef}>
       <Topbar
+        analysisRunning={analysisRunning}
         architectureMode={architectureMode}
         architectureBlocked={architectureBlocked}
         onToggleArchitecture={toggleArchitectureMode}
@@ -2697,7 +2575,7 @@ export default function App() {
           });
         }}
         onGenerate={() => {
-          resetGraph();
+          if (!graphDebuggerMode) resetGraph();
           if (!traceMode && graphFilePath) {
             syncGraphRoot({ kind: "file", path: graphFilePath });
           }
@@ -2735,17 +2613,14 @@ export default function App() {
             },
           });
         }}
-        traceMode={traceMode}
-        traceScope={traceScope}
-        onToggleTraceMode={toggleTraceMode}
-        onExportJson={exportGraphAsJson}
-        onExportJpg={exportGraphAsJpg}
-        onExportSvg={exportGraphAsSvg}
+        onToggleExport={exportOpen ? closeExport : openExport}
+        exportOpen={exportOpen}
         exportEnabled={exportEnabled}
         exportStatus={exportStatus}
         exportFormat={exportFormat}
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
+        onSearchSubmit={() => setSearchSubmitToken((n) => n + 1)}
       />
 
 
@@ -2766,6 +2641,12 @@ export default function App() {
           architectureMode={architectureMode}
           graphDebuggerMode={graphDebuggerMode}
           graphDebuggerVisual={graphDebuggerVisual}
+          graphDebuggerPickingEndpoint={graphDebuggerPickingEndpoint}
+          graphDebuggerPickableNodeIds={graphDebuggerPickableNodeIds}
+          graphDebuggerPickHoverId={graphDebuggerPickHoverId}
+          onGraphDebuggerPickHover={handleGraphDebuggerPickHover}
+          onGraphDebuggerPickEndpoint={(endpoint, id) => completeGraphDebuggerPick(endpoint, id)}
+          onGraphDebuggerPickRejected={(endpoint) => setGraphDebuggerPickError(`This symbol cannot be used as ${endpoint.toUpperCase()} in the current GraphPayload.`)}
           graphDebuggerFocusRequest={graphDebuggerFocusRequest}
           onGraphDebuggerDisplayedEdges={setGraphDebuggerDisplayedEdgeIds}
           onGraphDebuggerRelationSelect={(ids) => { selectGraphDebuggerRelations(ids); setInspectorOpen(true); }}
@@ -2782,6 +2663,7 @@ export default function App() {
           activeFilePath={graphFilePath}
           activeFilter={activeChip}
           searchQuery={searchQuery}
+          searchSubmitToken={searchSubmitToken}
           rootTarget={rootTarget}
           graphDepth={graphDepth}
           selectedNodeId={selectedNodeId}
@@ -2811,9 +2693,6 @@ export default function App() {
           traceCursor={traceCursor}
           traceTotal={traceEvents?.length ?? 0}
           traceFocusEvent={traceFocusEvent}
-          onTracePrev={stepTracePrev}
-          onTraceNext={stepTraceNext}
-          onTraceFinish={finishTraceMode}
           selectedAggregate={selectedAggregate}
           onSelectAggregate={selectAggregate}
           onClearAggregate={clearAggregate}
@@ -2826,9 +2705,6 @@ export default function App() {
           edgeFocus={edgeFocusEnabled ? edgeFocus : undefined}
           onEdgeFocusChange={requestEdgeFocus}
           loadingState={analysisLoading}
-          traceMode={traceMode}
-          traceScope={traceScope}
-          onTraceScopeChange={handleTraceScopeChange}
           workspaceRoot={workspaceRoot}
           onRegisterSnapshotExporter={(exporter) => {
             snapshotExporterRef.current = exporter;
@@ -2859,13 +2735,14 @@ export default function App() {
           architectureContent={<ArchitectureControls metric={architectureMetric} onMetric={setArchitectureMetricPreference} level={architectureLevel} viewMode={semanticViewMode} viewDescription={architectureViewDescription} policy={architecturePolicy} onPolicy={setArchitecturePolicy} view={architectureView} summary={architectureSummary} loading={Boolean(analysisLoading?.active)} paused={architectureBlocked} hasGraph={hasGraphData} hasRoot={Boolean(workspaceRoot)} depth={graphDepth} rootLabel={rootTarget ? `${rootTarget.kind} root: ${shortBaseName(rootTarget.path)}` : `active file: ${shortBaseName(graphFilePath ?? "unknown")}`} graph={graph} root={workspaceRoot ?? undefined} selectedUnits={architectureInspectorSelectedUnits} onSelectUnit={selectArchitectureUnit} selectedAggregate={selectedAggregate} onBackFromEdge={clearAggregate} onOpenSource={openArchitectureSource} selectedCycle={architectureCycleSelection} onCycleSelect={selectArchitectureCycle} onSelectPair={selectArchitecturePair} />}
           graphDebuggerMode={graphDebuggerMode}
           graphDebuggerContent={graphDebuggerContent}
+          graphDebuggerRuntime={graphDebuggerAnalysisMode === "runtime"}
           onExitGraphDebugger={exitGraphDebugger}
           collapsed={!inspectorOpen}
           hostMode={hostState.currentHost}
           sidebarLocation={hostState.sidebarLocation}
           placement={inspectorPlacement}
           effectivePlacement={effectiveInspectorPlacement}
-          width={inspectorWidth}
+          width={usableInspectorWidth}
           height={inspectorHeight}
           onPlacementChange={setInspectorPlacement}
           onHostModeChange={(target, sidebarLocation) => {
@@ -2882,6 +2759,10 @@ export default function App() {
               payload: { enabled },
             });
           }}
+          exportMode={exportOpen}
+          onExitExport={closeExport}
+          exportContent={<ExportPanel state={exportPanel} summary={exportSummary} modeNotice={exportModeNotice} disabledReason={exportDisabledReason}
+            canvasEngine={semanticViewStatus?.webgl ? "webgl" : "reactflow"} onChange={(patch) => setExportPanel((p) => ({ ...p, ...patch }))} onRun={() => void startExport()} onCancel={cancelExport} />}
           onToggleCollapsed={() => setInspectorOpen((v) => !v)}
           activeFile={activeFile}
           selection={selection}
@@ -2927,7 +2808,6 @@ export default function App() {
           }
           onResetGraph={resetGraph}
           onExpandExternal={expandExternalFile}
-          traceMode={traceMode}
           rootTarget={rootTarget}
           onClearRoot={handleClearRoot}
         />

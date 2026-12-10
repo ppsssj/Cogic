@@ -1,0 +1,215 @@
+[
+  {
+    "browser": "chromium",
+    "file": "fid-file.html",
+    "bytes": 97415,
+    "base64Parts": 0,
+    "base64Hostile": false,
+    "base64Leak": false,
+    "textLeak": false,
+    "rawHostileMarkup": false,
+    "loadMs": 20,
+    "metrics": {
+      "domContentLoadedMs": 15,
+      "loadMs": 17,
+      "nodes": 13,
+      "edges": 17,
+      "images": 0,
+      "pwned": null,
+      "injected": 0,
+      "scripts": 2
+    },
+    "interaction": {
+      "selectMs": 31.2,
+      "selected": 1,
+      "filterMs": 33.3,
+      "zoomMs": 33.4
+    },
+    "jsHeapMiB": 1.3,
+    "print": {
+      "sideHidden": true,
+      "svgW": 1360
+    },
+    "errors": [],
+    "externalRequests": [],
+    "cspViolations": [],
+    "ok": true
+  },
+  {
+    "browser": "chromium",
+    "file": "fid-folder.html",
+    "bytes": 75732,
+    "base64Parts": 0,
+    "base64Hostile": false,
+    "base64Leak": false,
+    "textLeak": false,
+    "rawHostileMarkup": false,
+    "loadMs": 17,
+    "metrics": {
+      "domContentLoadedMs": 12,
+      "loadMs": 14,
+      "nodes": 7,
+      "edges": 11,
+      "images": 0,
+      "pwned": null,
+      "injected": 0,
+      "scripts": 2
+    },
+    "interaction": {
+      "selectMs": 5,
+      "selected": 1,
+      "filterMs": 30,
+      "zoomMs": 33.5
+    },
+    "jsHeapMiB": 1.3,
+    "print": {
+      "sideHidden": true,
+      "svgW": 1360
+    },
+    "errors": [],
+    "externalRequests": [],
+    "cspViolations": [],
+    "ok": true
+  },
+  {
+    "browser": "chromium",
+    "file": "fid-symbol.html",
+    "bytes": 340650,
+    "base64Parts": 0,
+    "base64Hostile": false,
+    "base64Leak": false,
+    "textLeak": false,
+    "rawHostileMarkup": false,
+    "loadMs": 27,
+    "metrics": {
+      "domContentLoadedMs": 19,
+      "loadMs": 24,
+      "nodes": 40,
+      "edges": 99,
+      "images": 0,
+      "pwned": null,
+      "injected": 0,
+      "scripts": 2
+    },
+    "interaction": {
+      "selectMs": 13.1,
+      "selected": 1,
+      "filterMs": 32.8,
+      "zoomMs": 33.7
+    },
+    "jsHeapMiB": 1.3,
+    "print": {
+      "sideHidden": true,
+      "svgW": 1360
+    },
+    "errors": [],
+    "externalRequests": [],
+    "cspViolations": [],
+    "ok": true
+  },
+  {
+    "browser": "firefox",
+    "file": "fid-file.html",
+    "bytes": 97415,
+    "base64Parts": 0,
+    "base64Hostile": false,
+    "base64Leak": false,
+    "textLeak": false,
+    "rawHostileMarkup": false,
+    "loadMs": 141,
+    "metrics": {
+      "domContentLoadedMs": 95,
+      "loadMs": 127,
+      "nodes": 13,
+      "edges": 17,
+      "images": 0,
+      "pwned": null,
+      "injected": 0,
+      "scripts": 2
+    },
+    "interaction": {
+      "selectMs": 26,
+      "selected": 1,
+      "filterMs": 33,
+      "zoomMs": 33
+    },
+    "print": {
+      "sideHidden": true,
+      "svgW": 1360
+    },
+    "errors": [],
+    "externalRequests": [],
+    "cspViolations": [],
+    "ok": true
+  },
+  {
+    "browser": "firefox",
+    "file": "fid-folder.html",
+    "bytes": 75732,
+    "base64Parts": 0,
+    "base64Hostile": false,
+    "base64Leak": false,
+    "textLeak": false,
+    "rawHostileMarkup": false,
+    "loadMs": 104,
+    "metrics": {
+      "domContentLoadedMs": 87,
+      "loadMs": 100,
+      "nodes": 7,
+      "edges": 11,
+      "images": 0,
+      "pwned": null,
+      "injected": 0,
+      "scripts": 2
+    },
+    "interaction": {
+      "selectMs": 28,
+      "selected": 1,
+      "filterMs": 34,
+      "zoomMs": 33
+    },
+    "print": {
+      "sideHidden": true,
+      "svgW": 1360
+    },
+    "errors": [],
+    "externalRequests": [],
+    "cspViolations": [],
+    "ok": true
+  },
+  {
+    "browser": "firefox",
+    "file": "fid-symbol.html",
+    "bytes": 340650,
+    "base64Parts": 0,
+    "base64Hostile": false,
+    "base64Leak": false,
+    "textLeak": false,
+    "rawHostileMarkup": false,
+    "loadMs": 84,
+    "metrics": {
+      "domContentLoadedMs": 82,
+      "loadMs": 82,
+      "nodes": 40,
+      "edges": 99,
+      "images": 0,
+      "pwned": null,
+      "injected": 0,
+      "scripts": 2
+    },
+    "interaction": {
+      "selectMs": 39,
+      "selected": 1,
+      "filterMs": 19,
+      "zoomMs": 33
+    },
+    "print": {
+      "sideHidden": true,
+      "svgW": 1360
+    },
+    "errors": [],
+    "externalRequests": [],
+    "cspViolations": [],
+    "ok": true
+  }
+]

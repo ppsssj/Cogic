@@ -10,11 +10,15 @@ import type { FlowEdge, FlowNode } from "./model";
 import "./webgl.css";
 
 export type WebglSnapshot = (padding: number, background: string) => string;
+/** P24-B7: vector SVG of the settled scene (see GraphScene.exportVector). */
+export type WebglProbe = { isSettled: () => boolean; presentation: () => ReturnType<GraphScene["presentation"]> };
+export type WebglVector = (padding: number, background: string, idOf: (id: string) => string, title: string) => ReturnType<GraphScene["exportVector"]>;
 
 type Props = {
   nodes: Node[];
   edges: Edge[];
   onNodeClick: (event: MouseEvent, node: Node) => void;
+  onNodeHover?: (nodeId: string | null) => void;
   onNodeDoubleClick: (event: MouseEvent, node: Node) => void;
   onNodeContextMenu: (event: MouseEvent, node: Node) => void;
   onPaneClick: () => void;
@@ -25,6 +29,9 @@ type Props = {
   onMoveEnd?: (viewport: Viewport) => void;
   onInit?: (instance: ReactFlowInstance) => void;
   onSnapshotReady?: (snapshot: WebglSnapshot | null) => void;
+  onVectorReady?: (vector: WebglVector | null) => void;
+  /** P24-B9: read-only presentation model + settled state, for exports that need no picture. */
+  onProbeReady?: (probe: WebglProbe | null) => void;
   onError?: (error: unknown) => void;
   children?: ReactNode;
   /** P17-A: the canvas's shared Semantic Zoom controller (kept across renderer switches). */
@@ -48,6 +55,8 @@ declare global {
       labels?: () => ReturnType<GraphScene["debugLabels"]>;
       /** P18-C1: geometry metrics of the drawn routes (for P18-C2 / C3). */
       metrics?: () => ReturnType<GraphScene["debugMetrics"]>;
+      /** P23-C.2: painted group bodies and card positions in world space; available only in an opted-in E2E session (COGIC_E2E_OBSERVABILITY=1). */
+      bodies?: () => ReturnType<GraphScene["debugBodies"]>;
       headerAt: (x: number, y: number) => string | null;
       hitAt?: (x: number, y: number) => { type: string; id: string | null; others?: string[] };
       /** P17-G.1c: draw a frame now (a harness arms a frame fault, then asks for a frame). */
@@ -97,6 +106,7 @@ export function PixiGraphCanvas(props: Props) {
     let scene: GraphScene | null = null;
     GraphScene.create(host, {
       onNodeClick: (e, n) => propsRef.current.onNodeClick(e, n as unknown as Node),
+      onNodeHover: (id) => propsRef.current.onNodeHover?.(id),
       onNodeDoubleClick: (e, n) => propsRef.current.onNodeDoubleClick(e, n as unknown as Node),
       onNodeContextMenu: (e, n) => propsRef.current.onNodeContextMenu(e, n as unknown as Node),
       onPaneClick: () => propsRef.current.onPaneClick(),
@@ -116,10 +126,12 @@ export function PixiGraphCanvas(props: Props) {
         sceneRef.current = s;
         s.setSemanticZoom(propsRef.current.semanticZoom ?? null);
         propsRef.current.onSnapshotReady?.((padding, background) => s.exportJpeg(padding, background));
+        propsRef.current.onProbeReady?.({ isSettled: () => s.isSettled(), presentation: () => s.presentation() });
+        propsRef.current.onVectorReady?.((padding, background, idOf, title) => s.exportVector(padding, background, idOf, title));
         window.__cogicWebglStats = s.stats;
         const debugBridge = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x: number, y: number) => s.debugHeaderAt(x, y), hitAt: (x: number, y: number) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset?: boolean) => s.debugEdgeHits(reset) };
         if (document.querySelector('meta[name="cogic-e2e-observability"][content="on"]')) {
-          window.__cogicWebglDebug = { ...debugBridge, edgePresentation: () => s.debugEdgePresentation() };
+          window.__cogicWebglDebug = { ...debugBridge, edgePresentation: () => s.debugEdgePresentation(), bodies: () => s.debugBodies() };
         } else {
           window.__cogicWebglDebug = debugBridge;
         }
@@ -134,6 +146,8 @@ export function PixiGraphCanvas(props: Props) {
       disposed = true;
       sceneRef.current = null;
       propsRef.current.onSnapshotReady?.(null);
+      propsRef.current.onVectorReady?.(null);
+      propsRef.current.onProbeReady?.(null);
       scene?.destroy();
       if (window.__cogicWebglStats === scene?.stats) {
         delete window.__cogicWebglStats;

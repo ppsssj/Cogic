@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { closeExportInspector, exportWith, openExportInspector } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
@@ -376,8 +377,7 @@ try {
     await app.evaluate(({ dialog }, target) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath: target });
     }, file);
-    await frame.locator('button[title="Export graph"]').click();
-    await frame.locator(".exportMenuItemTitle", { hasText: item }).click();
+    await exportWith(frame, item);
     const input = page.locator(".quick-input-widget input.input").first();
     const how = await until("save dialog or file", async () =>
       fs.existsSync(file) ? "native" : (await input.isVisible().catch(() => false)) ? "simple" : null, 30_000);
@@ -404,7 +404,7 @@ try {
       dashes: [...new Set([...document.querySelectorAll(".react-flow__edges .react-flow__edge-path")].map((e) => getComputedStyle(e).strokeDasharray))].sort(),
       selected: [...document.querySelectorAll(".react-flow__node")].filter((n) => n.querySelector(".cgNode--selected, .cgChildNode--selected") || n.classList.contains("selected")).map((n) => n.dataset.id).sort(),
       pressedBadge: [...document.querySelectorAll('.cgAggregateBadge[aria-pressed="true"]')].map((b) => b.dataset.count),
-      panel: document.querySelector(".panel--aggregate .kvRow .kvVal")?.textContent ?? null,
+      panel: document.querySelector(".panel--aggregate")?.textContent ?? null,
       canvasStyles: [...document.querySelectorAll(".react-flow, .react-flow__renderer, .react-flow__pane, .react-flow__edges, .react-flow__edgelabel-renderer, .react-flow__nodes")].map((e) => e.getAttribute("style") ?? ""),
     };
   });
@@ -483,11 +483,14 @@ try {
   let n = 0;
   /** Export, then compare the invariant and check the store against the DOM. */
   const exportAndCompare = async (name, item) => {
+    await openExportInspector(frame); // P24-B9: opening the Inspector resizes the canvas; that is not part of the export being compared
     const before = await invariant();
     const file = path.join(OUT, `${String(++n).padStart(2, "0")}-${name}.${item.startsWith("SVG") ? "svg" : "jpg"}`);
     const t0 = Date.now();
     await exportTo(item, file);
     const after = await invariant();
+    // P24-C2: leaving the Export Inspector must restore the analysis Inspector; the checks after this read it (selection, aggregate panel)
+    await closeExportInspector(frame);
     const diffs = compare(before, after);
     const record = { name, file: path.basename(file), ms: Date.now() - t0, before: before.viewport, after: after.viewport, transform: [before.domTransform, after.domTransform], diffs };
     if (item.startsWith("SVG")) record.svg = svgStats(file);
@@ -552,7 +555,8 @@ try {
   const fBefore = await snap();
   check("focus: active with dimmed context before export", fBefore.state === "active" && fBefore.focusClasses > 0, fBefore.state);
   const f1 = await exportAndCompare("focus-svg", "SVG snapshot");
-  check("focus SVG: no Focus dimming in the file", f1.svg.focus === false && f1.svg.dashed > 0, f1.svg);
+  // P24-A/B contract: the output records the Focus presentation that is on screen (it is view state, not an analysis); the older contract stripped it
+  check("focus SVG: carries the Focus presentation that is on screen", f1.svg.focus === true && f1.svg.dashed > 0, f1.svg);
   const p3 = await storeMatchesDom();
   check("focus: store and DOM agree after export", p3.ok, p3);
   await focusButton().click({ delay: 40 });
@@ -565,7 +569,7 @@ try {
   await firstBadge.click({ delay: 50 });
   await sleep(700);
   const a1 = await exportAndCompare("aggregate-selected-jpg", "JPG snapshot");
-  check("aggregate: still selected with its panel after export", a1.diffs.length === 0 && (await view()).panel !== null && badgeTitle.includes((await view()).panel.split(" ")[1]), [(await view()).panel, badgeTitle]);
+  check("aggregate: still selected with its panel after export", a1.diffs.length === 0 && (await view()).panel !== null && (await view()).panel.includes(badgeTitle.trim().split(" ")[0]) && (await view()).pressedBadge.length === 1, [(await view()).panel, badgeTitle, await frame.evaluate(() => ({ inspectors: document.querySelectorAll(".inspector").length, aggregatePanels: document.querySelectorAll(".panel--aggregate").length, panelClasses: [...document.querySelectorAll(".inspector .panel")].map((e) => e.className.toString().slice(0, 50)), pressed: document.querySelectorAll('.cgAggregateBadge[aria-pressed="true"]').length, exportPanel: document.querySelectorAll(".exportPanel").length }))]);
   await frame.locator(".panel--aggregate .panelHeader .smallBtn").click();
   await sleep(300);
 

@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { analyzeCallPaths, retainCallPathEndpoints } from "../graphDebugger/callPathAnalysis";
+import { analyzeCallPaths, analyzeCallReachability, isCallPathEndpointReachable, retainCallPathEndpoints } from "../graphDebugger/callPathAnalysis";
 import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
 
 const node = (id: string, kind: GraphNode["kind"] = "function"): GraphNode => ({ id, kind, name: id, file: "fixture.ts", range: { start: { line: 1, character: 0 }, end: { line: 1, character: 1 } } });
@@ -12,6 +12,72 @@ const analyze = (payload: GraphPayload, start = "a", end = "d", depth = 2) => {
 };
 
 suite("Static directed call-path analysis", () => {
+  test("computes deterministic forward endpoint candidates using only calls and constructs", () => {
+    const payload = graph(["a", "b", "c", "d", "e"].map((id) => node(id)), [
+      edge("ab", "a", "b"), edge("bc", "b", "c"), edge("cd-construct", "c", "d", "constructs"),
+      edge("jsx", "a", "e", "calls", "jsx"), edge("ref", "a", "e", "references"),
+    ]);
+    const result = analyzeCallReachability(payload, "a", "forward");
+    assert.strictEqual(result.ok, true);
+    if (!result.ok) return;
+    assert.deepStrictEqual(result.reachability.nodeIds, ["a", "b", "c", "d"]);
+    assert.deepStrictEqual(result.reachability.edgeIds, ["ab", "bc", "cd-construct"]);
+    assert.strictEqual(isCallPathEndpointReachable(payload, "a", "d", "forward"), true);
+    assert.strictEqual(isCallPathEndpointReachable(payload, "a", "e", "forward"), false);
+    const depthResult = analyzeCallReachability(payload, "a", "forward", 3);
+    assert.strictEqual(depthResult.ok, true);
+    assert.strictEqual(depthResult.ok && depthResult.reachability.graphDepth, 3);
+  });
+
+  test("computes reverse candidates and permits the existing same-endpoint rule", () => {
+    const payload = graph(["a", "b", "c", "d"].map((id) => node(id)), [
+      edge("ab", "a", "b"), edge("bc", "b", "c"), edge("dc", "d", "c"), edge("cc", "c", "c"),
+    ]);
+    const result = analyzeCallReachability(payload, "c", "reverse");
+    assert.strictEqual(result.ok, true);
+    if (!result.ok) return;
+    assert.deepStrictEqual(result.reachability.nodeIds, ["a", "b", "c", "d"]);
+    assert.deepStrictEqual(result.reachability.edgeIds, ["ab", "bc", "cc", "dc"]);
+    assert.strictEqual(isCallPathEndpointReachable(payload, "c", "c", "reverse"), true);
+    assert.strictEqual(isCallPathEndpointReachable(payload, "c", "d", "forward"), false);
+    const nonCallablePayload = graph([node("a"), node("file", "file")], [edge("a-file", "a", "file")]);
+    assert.strictEqual(isCallPathEndpointReachable(nonCallablePayload, "a", "file", "forward"), false);
+  });
+
+  test("forward and reverse explorations preserve branch, merge, cycle, self-call, and isolated-node semantics", () => {
+    const payload = graph(["s", "a", "b", "m", "cycle", "isolated"].map((id) => node(id)), [
+      edge("sa", "s", "a"), edge("sb", "s", "b"), edge("am", "a", "m"), edge("bm", "b", "m"),
+      edge("mc", "m", "cycle"), edge("cm", "cycle", "m"), edge("cc", "cycle", "cycle"),
+    ]);
+    const forward = analyzeCallReachability(payload, "s", "forward", 2);
+    const reverse = analyzeCallReachability(payload, "m", "reverse", 2);
+    assert.strictEqual(forward.ok, true);
+    assert.strictEqual(reverse.ok, true);
+    if (!forward.ok || !reverse.ok) return;
+    assert.deepStrictEqual(forward.reachability.nodeIds, ["a", "b", "cycle", "m", "s"]);
+    assert.deepStrictEqual(forward.reachability.edgeIds, ["am", "bm", "cc", "cm", "mc", "sa", "sb"]);
+    assert.deepStrictEqual(forward.reachability.branchNodeIds, ["cycle", "s"]);
+    assert.deepStrictEqual(forward.reachability.mergeNodeIds, ["cycle", "m"]);
+    assert.deepStrictEqual(reverse.reachability.nodeIds, ["a", "b", "cycle", "m", "s"]);
+    assert.deepStrictEqual(reverse.reachability.edgeIds, ["am", "bm", "cc", "cm", "mc", "sa", "sb"]);
+    assert.deepStrictEqual(reverse.reachability.branchNodeIds, ["cycle", "s"]);
+    assert.deepStrictEqual(reverse.reachability.mergeNodeIds, ["cycle", "m"]);
+    assert.strictEqual(forward.reachability.nodeIds.includes("isolated"), false);
+    const isolated = analyzeCallReachability(payload, "isolated", "forward");
+    assert.deepStrictEqual(isolated.ok && isolated.reachability.nodeIds, ["isolated"]);
+  });
+
+  test("refreshing GraphPayload recomputes candidates and stale endpoints can be removed", () => {
+    const before = graph([node("a"), node("b"), node("c")], [edge("ab", "a", "b"), edge("bc", "b", "c")]);
+    const after = graph([node("a"), node("b"), node("c")], [edge("ac", "a", "c")]);
+    const oldResult = analyzeCallReachability(before, "a", "forward");
+    const newResult = analyzeCallReachability(after, "a", "forward");
+    assert.deepStrictEqual(oldResult.ok && oldResult.reachability.nodeIds, ["a", "b", "c"]);
+    assert.deepStrictEqual(newResult.ok && newResult.reachability.nodeIds, ["a", "c"]);
+    assert.strictEqual(isCallPathEndpointReachable(after, "a", "b", "forward"), false);
+    assert.deepStrictEqual(retainCallPathEndpoints(after, "a", "removed"), { startId: "a", endId: null });
+  });
+
   test("finds a direct call and preserves its original edge ID", () => {
     const result = analyze(graph([node("a"), node("b")], [edge("call-ab", "a", "b")]), "a", "b");
     assert.strictEqual(result?.reachable, true);

@@ -1,0 +1,1173 @@
+{
+  "schema": "cogic.export.v2",
+  "title": "Cogic graph — checkout.ts",
+  "exportedAt": "2026-12-10T06:17:52.317Z",
+  "cogicVersion": "0.2.0",
+  "identity": {
+    "graphRevision": "6dd65e9a-6db8-4435-a638-efb1416f2ad7",
+    "graphDepth": 1,
+    "analysisAt": "2026-12-10T05:44:07.398Z"
+  },
+  "scope": {
+    "mode": "explorer",
+    "renderer": "webgl",
+    "semanticLevel": "symbol",
+    "semanticSetting": "symbol",
+    "filter": "all",
+    "searchQuery": "",
+    "rootTarget": "src/app/checkout.ts",
+    "roots": 1,
+    "analysisKind": "explorer",
+    "nodes": 18,
+    "edges": 42
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "file:src/app/checkout.ts:0",
+        "kind": "file",
+        "name": "checkout.ts",
+        "file": "src/app/checkout.ts",
+        "startLine": 1,
+        "endLine": 42
+      },
+      {
+        "id": "class:src/app/checkout.ts:574",
+        "kind": "class",
+        "name": "CheckoutService",
+        "file": "src/app/checkout.ts",
+        "startLine": 14,
+        "endLine": 36
+      },
+      {
+        "id": "method:src/app/checkout.ts:729",
+        "kind": "method",
+        "name": "CheckoutService.placeOrder",
+        "file": "src/app/checkout.ts",
+        "parent": "class:src/app/checkout.ts:574",
+        "startLine": 20,
+        "endLine": 28,
+        "signature": "(cart: Cart, couponCode: string): Order"
+      },
+      {
+        "id": "method:src/app/checkout.ts:1073",
+        "kind": "method",
+        "name": "CheckoutService.priceCart",
+        "file": "src/app/checkout.ts",
+        "parent": "class:src/app/checkout.ts:574",
+        "startLine": 30,
+        "endLine": 35,
+        "signature": "(cart: Cart, couponCode: string): number"
+      },
+      {
+        "id": "function:src/app/checkout.ts:1376",
+        "kind": "function",
+        "name": "checkout",
+        "file": "src/app/checkout.ts",
+        "startLine": 38,
+        "endLine": 41,
+        "signature": "(cart: Cart, couponCode: string): Order"
+      },
+      {
+        "id": "external:src/inventory/stock.ts:93",
+        "kind": "external",
+        "name": "reserveStock (stock.ts)",
+        "file": "src/inventory/stock.ts",
+        "startLine": 5,
+        "endLine": 10,
+        "signature": "(items: CartItem[]): void"
+      },
+      {
+        "id": "external:src/payments/paymentGateway.ts:100",
+        "kind": "external",
+        "name": "PaymentGateway.charge (paymentGateway.ts)",
+        "file": "src/payments/paymentGateway.ts",
+        "startLine": 7,
+        "endLine": 9,
+        "signature": "(customerId: string, amount: number): Payment"
+      },
+      {
+        "id": "external:src/orders/order.ts:146",
+        "kind": "external",
+        "name": "createOrder (order.ts)",
+        "file": "src/orders/order.ts",
+        "startLine": 10,
+        "endLine": 12,
+        "signature": "(cart: Cart, total: number, paymentId: string): Order"
+      },
+      {
+        "id": "external:src/orders/orderRepository.ts:123",
+        "kind": "external",
+        "name": "OrderRepository.save (orderRepository.ts)",
+        "file": "src/orders/orderRepository.ts",
+        "startLine": 6,
+        "endLine": 8,
+        "signature": "(order: Order): void"
+      },
+      {
+        "id": "external:src/notifications/mailer.ts:108",
+        "kind": "external",
+        "name": "sendReceipt (mailer.ts)",
+        "file": "src/notifications/mailer.ts",
+        "startLine": 4,
+        "endLine": 7,
+        "signature": "(order: Order): void"
+      },
+      {
+        "id": "external:src/pricing/subtotal.ts:49",
+        "kind": "external",
+        "name": "calculateSubtotal (subtotal.ts)",
+        "file": "src/pricing/subtotal.ts",
+        "startLine": 3,
+        "endLine": 5,
+        "signature": "(items: CartItem[]): number"
+      },
+      {
+        "id": "external:src/pricing/discount.ts:0",
+        "kind": "external",
+        "name": "applyDiscount (discount.ts)",
+        "file": "src/pricing/discount.ts",
+        "startLine": 1,
+        "endLine": 3,
+        "signature": "(subtotal: number, couponCode: string): number"
+      },
+      {
+        "id": "external:src/shipping/shipping.ts:109",
+        "kind": "external",
+        "name": "estimateShipping (shipping.ts)",
+        "file": "src/shipping/shipping.ts",
+        "startLine": 5,
+        "endLine": 7,
+        "signature": "(items: CartItem[], region: \"domestic\" | \"international\"): number"
+      },
+      {
+        "id": "external:src/pricing/tax.ts:0",
+        "kind": "external",
+        "name": "addTax (tax.ts)",
+        "file": "src/pricing/tax.ts",
+        "startLine": 1,
+        "endLine": 3,
+        "signature": "(amount: number, taxRate: number): number"
+      },
+      {
+        "id": "external:src/orders/orderRepository.ts:41",
+        "kind": "external",
+        "name": "new OrderRepository (orderRepository.ts)",
+        "file": "src/orders/orderRepository.ts",
+        "startLine": 3,
+        "endLine": 13
+      },
+      {
+        "id": "external:src/payments/paymentGateway.ts:67",
+        "kind": "external",
+        "name": "new PaymentGateway (paymentGateway.ts)",
+        "file": "src/payments/paymentGateway.ts",
+        "startLine": 6,
+        "endLine": 14
+      },
+      {
+        "id": "external:src/cart/cart.ts:127",
+        "kind": "external",
+        "name": "Cart (cart.ts)",
+        "file": "src/cart/cart.ts",
+        "startLine": 9,
+        "endLine": 13
+      },
+      {
+        "id": "external:src/orders/order.ts:45",
+        "kind": "external",
+        "name": "Order (order.ts)",
+        "file": "src/orders/order.ts",
+        "startLine": 3,
+        "endLine": 8
+      }
+    ],
+    "edges": [
+      {
+        "id": "calls:method:src/app/checkout.ts:729->external:src/inventory/stock.ts:93@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/inventory/stock.ts:93"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->external:src/inventory/stock.ts:93@@items <- cart.items@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/inventory/stock.ts:93",
+        "label": "items <- cart.items"
+      },
+      {
+        "id": "calls:method:src/app/checkout.ts:729->method:src/app/checkout.ts:1073@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "method:src/app/checkout.ts:1073"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->method:src/app/checkout.ts:1073@@cart <- cart@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "method:src/app/checkout.ts:1073",
+        "label": "cart <- cart"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->method:src/app/checkout.ts:1073@@couponCode <- couponCode@@arg#1",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "method:src/app/checkout.ts:1073",
+        "label": "couponCode <- couponCode"
+      },
+      {
+        "id": "calls:method:src/app/checkout.ts:729->external:src/payments/paymentGateway.ts:100@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/payments/paymentGateway.ts:100"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->external:src/payments/paymentGateway.ts:100@@customerId <- cart.customerId@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/payments/paymentGateway.ts:100",
+        "label": "customerId <- cart.customerId"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->external:src/payments/paymentGateway.ts:100@@amount <- total@@arg#1",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/payments/paymentGateway.ts:100",
+        "label": "amount <- total"
+      },
+      {
+        "id": "calls:method:src/app/checkout.ts:729->external:src/orders/order.ts:146@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/orders/order.ts:146"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->external:src/orders/order.ts:146@@cart <- cart@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/orders/order.ts:146",
+        "label": "cart <- cart"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->external:src/orders/order.ts:146@@total <- total@@arg#1",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/orders/order.ts:146",
+        "label": "total <- total"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->external:src/orders/order.ts:146@@paymentId <- payment.id@@arg#2",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/orders/order.ts:146",
+        "label": "paymentId <- payment.id"
+      },
+      {
+        "id": "calls:method:src/app/checkout.ts:729->external:src/orders/orderRepository.ts:123@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/orders/orderRepository.ts:123"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->external:src/orders/orderRepository.ts:123@@order <- order@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/orders/orderRepository.ts:123",
+        "label": "order <- order"
+      },
+      {
+        "id": "calls:method:src/app/checkout.ts:729->external:src/notifications/mailer.ts:108@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/notifications/mailer.ts:108"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:729->external:src/notifications/mailer.ts:108@@order <- order@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/notifications/mailer.ts:108",
+        "label": "order <- order"
+      },
+      {
+        "id": "calls:method:src/app/checkout.ts:1073->external:src/pricing/subtotal.ts:49@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/pricing/subtotal.ts:49"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/subtotal.ts:49@@items <- cart.items@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/pricing/subtotal.ts:49",
+        "label": "items <- cart.items"
+      },
+      {
+        "id": "calls:method:src/app/checkout.ts:1073->external:src/pricing/discount.ts:0@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/pricing/discount.ts:0"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/discount.ts:0@@subtotal <- subtotal@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/pricing/discount.ts:0",
+        "label": "subtotal <- subtotal"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/discount.ts:0@@couponCode <- couponCode@@arg#1",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/pricing/discount.ts:0",
+        "label": "couponCode <- couponCode"
+      },
+      {
+        "id": "calls:method:src/app/checkout.ts:1073->external:src/shipping/shipping.ts:109@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/shipping/shipping.ts:109"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:1073->external:src/shipping/shipping.ts:109@@items <- cart.items@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/shipping/shipping.ts:109",
+        "label": "items <- cart.items"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:1073->external:src/shipping/shipping.ts:109@@region <- cart.region@@arg#1",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/shipping/shipping.ts:109",
+        "label": "region <- cart.region"
+      },
+      {
+        "id": "calls:method:src/app/checkout.ts:1073->external:src/pricing/tax.ts:0@@@@",
+        "kind": "calls",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/pricing/tax.ts:0"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/tax.ts:0@@amount <- discounted + shipping@@arg#0",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/pricing/tax.ts:0",
+        "label": "amount <- discounted + shipping"
+      },
+      {
+        "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/tax.ts:0@@taxRate <- TAX_RATE@@arg#1",
+        "kind": "dataflow",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/pricing/tax.ts:0",
+        "label": "taxRate <- TAX_RATE"
+      },
+      {
+        "id": "constructs:function:src/app/checkout.ts:1376->class:src/app/checkout.ts:574@@@@",
+        "kind": "constructs",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "class:src/app/checkout.ts:574"
+      },
+      {
+        "id": "dataflow:function:src/app/checkout.ts:1376->class:src/app/checkout.ts:574@@orders <- new OrderRepository()@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "class:src/app/checkout.ts:574",
+        "label": "orders <- new OrderRepository()"
+      },
+      {
+        "id": "dataflow:function:src/app/checkout.ts:1376->class:src/app/checkout.ts:574@@payments <- new PaymentGateway()@@arg#1",
+        "kind": "dataflow",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "class:src/app/checkout.ts:574",
+        "label": "payments <- new PaymentGateway()"
+      },
+      {
+        "id": "constructs:function:src/app/checkout.ts:1376->external:src/orders/orderRepository.ts:41@@@@",
+        "kind": "constructs",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "external:src/orders/orderRepository.ts:41"
+      },
+      {
+        "id": "constructs:function:src/app/checkout.ts:1376->external:src/payments/paymentGateway.ts:67@@@@",
+        "kind": "constructs",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "external:src/payments/paymentGateway.ts:67"
+      },
+      {
+        "id": "calls:function:src/app/checkout.ts:1376->method:src/app/checkout.ts:729@@@@",
+        "kind": "calls",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "method:src/app/checkout.ts:729"
+      },
+      {
+        "id": "dataflow:function:src/app/checkout.ts:1376->method:src/app/checkout.ts:729@@cart <- cart@@arg#0",
+        "kind": "dataflow",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "method:src/app/checkout.ts:729",
+        "label": "cart <- cart"
+      },
+      {
+        "id": "dataflow:function:src/app/checkout.ts:1376->method:src/app/checkout.ts:729@@couponCode <- couponCode@@arg#1",
+        "kind": "dataflow",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "method:src/app/checkout.ts:729",
+        "label": "couponCode <- couponCode"
+      },
+      {
+        "id": "references:class:src/app/checkout.ts:574->external:src/orders/orderRepository.ts:41@@@@",
+        "kind": "references",
+        "source": "class:src/app/checkout.ts:574",
+        "target": "external:src/orders/orderRepository.ts:41"
+      },
+      {
+        "id": "references:class:src/app/checkout.ts:574->external:src/payments/paymentGateway.ts:67@@@@",
+        "kind": "references",
+        "source": "class:src/app/checkout.ts:574",
+        "target": "external:src/payments/paymentGateway.ts:67"
+      },
+      {
+        "id": "references:method:src/app/checkout.ts:729->external:src/cart/cart.ts:127@@@@",
+        "kind": "references",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/cart/cart.ts:127"
+      },
+      {
+        "id": "references:method:src/app/checkout.ts:729->external:src/orders/order.ts:45@@@@",
+        "kind": "references",
+        "source": "method:src/app/checkout.ts:729",
+        "target": "external:src/orders/order.ts:45"
+      },
+      {
+        "id": "references:method:src/app/checkout.ts:1073->external:src/cart/cart.ts:127@@@@",
+        "kind": "references",
+        "source": "method:src/app/checkout.ts:1073",
+        "target": "external:src/cart/cart.ts:127"
+      },
+      {
+        "id": "references:function:src/app/checkout.ts:1376->external:src/cart/cart.ts:127@@@@",
+        "kind": "references",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "external:src/cart/cart.ts:127"
+      },
+      {
+        "id": "references:function:src/app/checkout.ts:1376->external:src/orders/order.ts:45@@@@",
+        "kind": "references",
+        "source": "function:src/app/checkout.ts:1376",
+        "target": "external:src/orders/order.ts:45"
+      }
+    ]
+  },
+  "presentation": {
+    "theme": "dark",
+    "focusedIds": [],
+    "collapsedFiles": [
+      "src/cart/cart.ts",
+      "src/inventory/stock.ts",
+      "src/notifications/mailer.ts",
+      "src/orders/order.ts",
+      "src/orders/orderRepository.ts",
+      "src/payments/paymentGateway.ts",
+      "src/pricing/discount.ts",
+      "src/pricing/subtotal.ts",
+      "src/pricing/tax.ts",
+      "src/shipping/shipping.ts"
+    ],
+    "collapsedFolders": [
+      "src/cart",
+      "src/inventory",
+      "src/notifications",
+      "src/orders",
+      "src/payments",
+      "src/pricing",
+      "src/shipping"
+    ],
+    "display": {
+      "nodeIds": [
+        "folder:src",
+        "folder:src/app",
+        "folder:src/cart",
+        "folder:src/inventory",
+        "folder:src/notifications",
+        "folder:src/orders",
+        "folder:src/payments",
+        "folder:src/pricing",
+        "folder:src/shipping",
+        "file:src/app/checkout.ts:0",
+        "file:src/cart/cart.ts",
+        "file:src/inventory/stock.ts",
+        "file:src/notifications/mailer.ts",
+        "file:src/orders/order.ts",
+        "file:src/orders/orderRepository.ts",
+        "file:src/payments/paymentGateway.ts",
+        "file:src/pricing/discount.ts",
+        "file:src/pricing/subtotal.ts",
+        "file:src/pricing/tax.ts",
+        "file:src/shipping/shipping.ts",
+        "class:src/app/checkout.ts:574",
+        "function:src/app/checkout.ts:1376",
+        "external:src/cart/cart.ts:127",
+        "external:src/inventory/stock.ts:93",
+        "external:src/notifications/mailer.ts:108",
+        "external:src/orders/order.ts:146",
+        "external:src/orders/order.ts:45",
+        "external:src/orders/orderRepository.ts:123",
+        "external:src/orders/orderRepository.ts:41",
+        "external:src/payments/paymentGateway.ts:100",
+        "external:src/payments/paymentGateway.ts:67",
+        "external:src/pricing/discount.ts:0",
+        "external:src/pricing/subtotal.ts:49",
+        "external:src/pricing/tax.ts:0",
+        "external:src/shipping/shipping.ts:109"
+      ],
+      "nodes": [
+        {
+          "id": "folder:src",
+          "kind": "folder",
+          "x": 0,
+          "y": 0,
+          "w": 3748,
+          "h": 2376
+        },
+        {
+          "id": "folder:src/app",
+          "kind": "folder",
+          "x": 34,
+          "y": 122,
+          "w": 804,
+          "h": 576,
+          "parent": "folder:src"
+        },
+        {
+          "id": "folder:src/cart",
+          "kind": "folder",
+          "x": 1008,
+          "y": 122,
+          "w": 464,
+          "h": 498,
+          "parent": "folder:src"
+        },
+        {
+          "id": "folder:src/inventory",
+          "kind": "folder",
+          "x": 1642,
+          "y": 122,
+          "w": 464,
+          "h": 498,
+          "parent": "folder:src"
+        },
+        {
+          "id": "folder:src/notifications",
+          "kind": "folder",
+          "x": 2276,
+          "y": 122,
+          "w": 464,
+          "h": 498,
+          "parent": "folder:src"
+        },
+        {
+          "id": "folder:src/orders",
+          "kind": "folder",
+          "x": 2910,
+          "y": 122,
+          "w": 804,
+          "h": 1020,
+          "parent": "folder:src"
+        },
+        {
+          "id": "folder:src/payments",
+          "kind": "folder",
+          "x": 34,
+          "y": 1322,
+          "w": 804,
+          "h": 498,
+          "parent": "folder:src"
+        },
+        {
+          "id": "folder:src/pricing",
+          "kind": "folder",
+          "x": 1008,
+          "y": 1322,
+          "w": 1030,
+          "h": 1020,
+          "parent": "folder:src"
+        },
+        {
+          "id": "folder:src/shipping",
+          "kind": "folder",
+          "x": 2208,
+          "y": 1322,
+          "w": 464,
+          "h": 498,
+          "parent": "folder:src"
+        },
+        {
+          "id": "file:src/app/checkout.ts:0",
+          "kind": "file",
+          "x": 68,
+          "y": 244,
+          "w": 736,
+          "h": 420,
+          "parent": "folder:src/app"
+        },
+        {
+          "id": "file:src/cart/cart.ts",
+          "kind": "file",
+          "x": 1042,
+          "y": 244,
+          "w": 396,
+          "h": 342,
+          "parent": "folder:src/cart"
+        },
+        {
+          "id": "file:src/inventory/stock.ts",
+          "kind": "file",
+          "x": 1676,
+          "y": 244,
+          "w": 396,
+          "h": 342,
+          "parent": "folder:src/inventory"
+        },
+        {
+          "id": "file:src/notifications/mailer.ts",
+          "kind": "file",
+          "x": 2310,
+          "y": 244,
+          "w": 396,
+          "h": 342,
+          "parent": "folder:src/notifications"
+        },
+        {
+          "id": "file:src/orders/order.ts",
+          "kind": "file",
+          "x": 2944,
+          "y": 244,
+          "w": 736,
+          "h": 342,
+          "parent": "folder:src/orders"
+        },
+        {
+          "id": "file:src/orders/orderRepository.ts",
+          "kind": "file",
+          "x": 2944,
+          "y": 766,
+          "w": 736,
+          "h": 342,
+          "parent": "folder:src/orders"
+        },
+        {
+          "id": "file:src/payments/paymentGateway.ts",
+          "kind": "file",
+          "x": 68,
+          "y": 1444,
+          "w": 736,
+          "h": 342,
+          "parent": "folder:src/payments"
+        },
+        {
+          "id": "file:src/pricing/discount.ts",
+          "kind": "file",
+          "x": 1042,
+          "y": 1444,
+          "w": 396,
+          "h": 342,
+          "parent": "folder:src/pricing"
+        },
+        {
+          "id": "file:src/pricing/subtotal.ts",
+          "kind": "file",
+          "x": 1608,
+          "y": 1444,
+          "w": 396,
+          "h": 342,
+          "parent": "folder:src/pricing"
+        },
+        {
+          "id": "file:src/pricing/tax.ts",
+          "kind": "file",
+          "x": 1042,
+          "y": 1966,
+          "w": 396,
+          "h": 342,
+          "parent": "folder:src/pricing"
+        },
+        {
+          "id": "file:src/shipping/shipping.ts",
+          "kind": "file",
+          "x": 2242,
+          "y": 1444,
+          "w": 396,
+          "h": 342,
+          "parent": "folder:src/shipping"
+        },
+        {
+          "id": "class:src/app/checkout.ts:574",
+          "kind": "code",
+          "x": 436,
+          "y": 368,
+          "w": 260,
+          "h": 236,
+          "parent": "file:src/app/checkout.ts:0"
+        },
+        {
+          "id": "function:src/app/checkout.ts:1376",
+          "kind": "code",
+          "x": 96,
+          "y": 368,
+          "w": 190,
+          "h": 64,
+          "parent": "file:src/app/checkout.ts:0"
+        },
+        {
+          "id": "external:src/cart/cart.ts:127",
+          "kind": "code",
+          "x": 1070,
+          "y": 368,
+          "w": 190,
+          "h": 67.5,
+          "parent": "file:src/cart/cart.ts"
+        },
+        {
+          "id": "external:src/inventory/stock.ts:93",
+          "kind": "code",
+          "x": 1704,
+          "y": 368,
+          "w": 194.94,
+          "h": 67.5,
+          "parent": "file:src/inventory/stock.ts"
+        },
+        {
+          "id": "external:src/notifications/mailer.ts:108",
+          "kind": "code",
+          "x": 2338,
+          "y": 368,
+          "w": 195.3,
+          "h": 67.5,
+          "parent": "file:src/notifications/mailer.ts"
+        },
+        {
+          "id": "external:src/orders/order.ts:146",
+          "kind": "code",
+          "x": 3312,
+          "y": 368,
+          "w": 190,
+          "h": 67.5,
+          "parent": "file:src/orders/order.ts"
+        },
+        {
+          "id": "external:src/orders/order.ts:45",
+          "kind": "code",
+          "x": 2972,
+          "y": 368,
+          "w": 190,
+          "h": 67.5,
+          "parent": "file:src/orders/order.ts"
+        },
+        {
+          "id": "external:src/orders/orderRepository.ts:123",
+          "kind": "code",
+          "x": 3312,
+          "y": 890,
+          "w": 260,
+          "h": 67.5,
+          "parent": "file:src/orders/orderRepository.ts"
+        },
+        {
+          "id": "external:src/orders/orderRepository.ts:41",
+          "kind": "code",
+          "x": 2972,
+          "y": 890,
+          "w": 260,
+          "h": 67.5,
+          "parent": "file:src/orders/orderRepository.ts"
+        },
+        {
+          "id": "external:src/payments/paymentGateway.ts:100",
+          "kind": "code",
+          "x": 436,
+          "y": 1568,
+          "w": 260,
+          "h": 67.5,
+          "parent": "file:src/payments/paymentGateway.ts"
+        },
+        {
+          "id": "external:src/payments/paymentGateway.ts:67",
+          "kind": "code",
+          "x": 96,
+          "y": 1568,
+          "w": 260,
+          "h": 67.5,
+          "parent": "file:src/payments/paymentGateway.ts"
+        },
+        {
+          "id": "external:src/pricing/discount.ts:0",
+          "kind": "code",
+          "x": 1070,
+          "y": 1568,
+          "w": 224.54,
+          "h": 67.5,
+          "parent": "file:src/pricing/discount.ts"
+        },
+        {
+          "id": "external:src/pricing/subtotal.ts:49",
+          "kind": "code",
+          "x": 1636,
+          "y": 1568,
+          "w": 239.89,
+          "h": 67.5,
+          "parent": "file:src/pricing/subtotal.ts"
+        },
+        {
+          "id": "external:src/pricing/tax.ts:0",
+          "kind": "code",
+          "x": 1070,
+          "y": 2090,
+          "w": 190,
+          "h": 67.5,
+          "parent": "file:src/pricing/tax.ts"
+        },
+        {
+          "id": "external:src/shipping/shipping.ts:109",
+          "kind": "code",
+          "x": 2270,
+          "y": 1568,
+          "w": 244.22,
+          "h": 67.5,
+          "parent": "file:src/shipping/shipping.ts"
+        }
+      ],
+      "edges": [
+        {
+          "id": "calls:method:src/app/checkout.ts:729->external:src/inventory/stock.ts:93@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/inventory/stock.ts:93",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->external:src/inventory/stock.ts:93@@items <- cart.items@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/inventory/stock.ts:93",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:method:src/app/checkout.ts:729->method:src/app/checkout.ts:1073@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "class:src/app/checkout.ts:574",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->method:src/app/checkout.ts:1073@@cart <- cart@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "class:src/app/checkout.ts:574",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->method:src/app/checkout.ts:1073@@couponCode <- couponCode@@arg#1",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "class:src/app/checkout.ts:574",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:method:src/app/checkout.ts:729->external:src/payments/paymentGateway.ts:100@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/payments/paymentGateway.ts:100",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->external:src/payments/paymentGateway.ts:100@@customerId <- cart.customerId@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/payments/paymentGateway.ts:100",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->external:src/payments/paymentGateway.ts:100@@amount <- total@@arg#1",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/payments/paymentGateway.ts:100",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:method:src/app/checkout.ts:729->external:src/orders/order.ts:146@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/orders/order.ts:146",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->external:src/orders/order.ts:146@@cart <- cart@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/orders/order.ts:146",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->external:src/orders/order.ts:146@@total <- total@@arg#1",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/orders/order.ts:146",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->external:src/orders/order.ts:146@@paymentId <- payment.id@@arg#2",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/orders/order.ts:146",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:method:src/app/checkout.ts:729->external:src/orders/orderRepository.ts:123@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/orders/orderRepository.ts:123",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->external:src/orders/orderRepository.ts:123@@order <- order@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/orders/orderRepository.ts:123",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:method:src/app/checkout.ts:729->external:src/notifications/mailer.ts:108@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/notifications/mailer.ts:108",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:729->external:src/notifications/mailer.ts:108@@order <- order@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/notifications/mailer.ts:108",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:method:src/app/checkout.ts:1073->external:src/pricing/subtotal.ts:49@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/pricing/subtotal.ts:49",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/subtotal.ts:49@@items <- cart.items@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/pricing/subtotal.ts:49",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:method:src/app/checkout.ts:1073->external:src/pricing/discount.ts:0@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/pricing/discount.ts:0",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/discount.ts:0@@subtotal <- subtotal@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/pricing/discount.ts:0",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/discount.ts:0@@couponCode <- couponCode@@arg#1",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/pricing/discount.ts:0",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:method:src/app/checkout.ts:1073->external:src/shipping/shipping.ts:109@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/shipping/shipping.ts:109",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:1073->external:src/shipping/shipping.ts:109@@items <- cart.items@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/shipping/shipping.ts:109",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:1073->external:src/shipping/shipping.ts:109@@region <- cart.region@@arg#1",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/shipping/shipping.ts:109",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "calls:method:src/app/checkout.ts:1073->external:src/pricing/tax.ts:0@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/pricing/tax.ts:0",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/tax.ts:0@@amount <- discounted + shipping@@arg#0",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/pricing/tax.ts:0",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "dataflow:method:src/app/checkout.ts:1073->external:src/pricing/tax.ts:0@@taxRate <- TAX_RATE@@arg#1",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/pricing/tax.ts:0",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "constructs:function:src/app/checkout.ts:1376->class:src/app/checkout.ts:574@@@@",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "class:src/app/checkout.ts:574",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:function:src/app/checkout.ts:1376->class:src/app/checkout.ts:574@@orders <- new OrderRepository()@@arg#0",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "class:src/app/checkout.ts:574",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "dataflow:function:src/app/checkout.ts:1376->class:src/app/checkout.ts:574@@payments <- new PaymentGateway()@@arg#1",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "class:src/app/checkout.ts:574",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "constructs:function:src/app/checkout.ts:1376->external:src/orders/orderRepository.ts:41@@@@",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "external:src/orders/orderRepository.ts:41",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "constructs:function:src/app/checkout.ts:1376->external:src/payments/paymentGateway.ts:67@@@@",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "external:src/payments/paymentGateway.ts:67",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "calls:function:src/app/checkout.ts:1376->method:src/app/checkout.ts:729@@@@",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "class:src/app/checkout.ts:574",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "dataflow:function:src/app/checkout.ts:1376->method:src/app/checkout.ts:729@@cart <- cart@@arg#0",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "class:src/app/checkout.ts:574",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "dataflow:function:src/app/checkout.ts:1376->method:src/app/checkout.ts:729@@couponCode <- couponCode@@arg#1",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "class:src/app/checkout.ts:574",
+          "kind": "dataflow",
+          "members": []
+        },
+        {
+          "id": "references:class:src/app/checkout.ts:574->external:src/orders/orderRepository.ts:41@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/orders/orderRepository.ts:41",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "references:class:src/app/checkout.ts:574->external:src/payments/paymentGateway.ts:67@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/payments/paymentGateway.ts:67",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "references:method:src/app/checkout.ts:729->external:src/cart/cart.ts:127@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/cart/cart.ts:127",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "references:method:src/app/checkout.ts:729->external:src/orders/order.ts:45@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/orders/order.ts:45",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "references:method:src/app/checkout.ts:1073->external:src/cart/cart.ts:127@@@@",
+          "source": "class:src/app/checkout.ts:574",
+          "target": "external:src/cart/cart.ts:127",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "references:function:src/app/checkout.ts:1376->external:src/cart/cart.ts:127@@@@",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "external:src/cart/cart.ts:127",
+          "kind": "control",
+          "members": []
+        },
+        {
+          "id": "references:function:src/app/checkout.ts:1376->external:src/orders/order.ts:45@@@@",
+          "source": "function:src/app/checkout.ts:1376",
+          "target": "external:src/orders/order.ts:45",
+          "kind": "control",
+          "members": []
+        }
+      ]
+    }
+  },
+  "analysis": {},
+  "provenance": {
+    "included": true,
+    "state": "unavailable",
+    "summary": "Git information is unavailable (the built-in Git extension is not available or is disabled). Source links are not included.",
+    "repos": [],
+    "counts": {
+      "verified": 0,
+      "unverified": 0,
+      "local-only": 0,
+      "modified": 0,
+      "unavailable": 1
+    },
+    "files": [
+      {
+        "file": "src/app/checkout.ts",
+        "state": "unavailable",
+        "reason": "file is not in a Git repository known to VS Code"
+      }
+    ],
+    "notices": [
+      "Recipients need access to the repository to open source links; private repositories are not reachable without it.",
+      "A link only shows where the file was at the recorded commit; Cogic made no network request to check that the commit exists remotely."
+    ]
+  },
+  "privacy": {
+    "absolutePathsRemoved": true,
+    "scrubbedStrings": 0,
+    "sourceTextIncluded": false,
+    "runtimeValuesIncluded": false,
+    "notice": "Absolute local paths were removed from ids, paths and names. Text you choose to share elsewhere (for example symbol names or comments) is not anonymised."
+  },
+  "limitations": [
+    "Shows the static analysis graph at the level and filter in effect when exported.",
+    "Semantic Zoom level in effect: symbol. Groups collapsed at this level hide the symbols inside them."
+  ]
+}

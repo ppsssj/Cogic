@@ -1,0 +1,667 @@
+[
+  {
+    "id": "F-invariance-folder",
+    "status": "PASS",
+    "detail": {
+      "layoutStatsBefore": {
+        "changes": 5,
+        "compensations": 1
+      },
+      "layoutStatsAfter": {
+        "changes": 5,
+        "compensations": 1
+      },
+      "viewportBefore": {
+        "x": 100.60096153846158,
+        "y": 45.75000000000006,
+        "zoom": 0.7331730769230768
+      },
+      "viewportAfter": {
+        "x": 100.60096153846158,
+        "y": 45.75000000000006,
+        "zoom": 0.7331730769230768
+      }
+    }
+  },
+  {
+    "id": "F-svg-engine-folder",
+    "status": "PASS",
+    "detail": {
+      "foreignObject": false,
+      "renderer": "webgl"
+    }
+  },
+  {
+    "id": "F-nodes-svg-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "svg": 4,
+      "json": 4,
+      "jsonOnly": [],
+      "svgOnly": []
+    }
+  },
+  {
+    "id": "F-nodes-geometry-live-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "compared": 4,
+      "mismatches": [],
+      "mismatchCount": 0
+    }
+  },
+  {
+    "id": "F-nodes-position-svg-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "mismatches": []
+    }
+  },
+  {
+    "id": "F-hierarchy-folder",
+    "status": "PASS",
+    "detail": {
+      "parentMismatch": [],
+      "kinds": [
+        "folder",
+        "file"
+      ]
+    }
+  },
+  {
+    "id": "F-edges-live-vs-svg-folder",
+    "status": "PASS",
+    "detail": {
+      "liveDrawn": 5,
+      "svgEdges": 5,
+      "matchedByRouteGeometry": 5,
+      "unmatched": [],
+      "endpointNodeMismatch": []
+    }
+  },
+  {
+    "id": "F-aggregate-members-folder",
+    "status": "PASS",
+    "detail": {
+      "aggregates": 4,
+      "memberCountMismatch": []
+    }
+  },
+  {
+    "id": "F-edges-svg-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "svg": 5,
+      "json": 5,
+      "onlySvg": [],
+      "onlyJson": [],
+      "memberDiff": 0,
+      "endpointDiff": 0
+    }
+  },
+  {
+    "id": "F-arrowheads-folder",
+    "status": "PASS",
+    "detail": {
+      "edges": 5,
+      "withoutArrowPath": 0,
+      "note": "arrowhead = a closed second path in the edge group"
+    }
+  },
+  {
+    "id": "F-labels-badges-folder",
+    "status": "PASS",
+    "detail": {
+      "liveVisibleLabels": 4,
+      "svgLabels": 4
+    }
+  },
+  {
+    "id": "F-level-collapse-folder",
+    "status": "PASS",
+    "detail": {
+      "jsonLevel": "folder",
+      "live": {
+        "mode": "folder",
+        "applied": "folder",
+        "lod": "symbol"
+      },
+      "collapsedFiles": 5,
+      "collapsedFolders": 2
+    }
+  },
+  {
+    "id": "F-theme-folder",
+    "status": "PASS",
+    "detail": {
+      "theme": "dark"
+    }
+  },
+  {
+    "id": "F-html-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "embeddedJson": true,
+      "nodeCountEqual": true,
+      "htmlSvgNodes": 4,
+      "jsonDisplayNodes": 4
+    }
+  },
+  {
+    "id": "F-jpg-contract-folder",
+    "status": "PASS",
+    "detail": {
+      "jpg": [
+        1240,
+        2464
+      ],
+      "expected": [
+        1240,
+        2464
+      ],
+      "worldWithPadding": [
+        620,
+        1232
+      ],
+      "resolution": 2,
+      "budgetCapped": false
+    }
+  },
+  {
+    "id": "F-jpg-nodes-painted-folder",
+    "status": "PASS",
+    "detail": {
+      "width": 1240,
+      "height": 2464,
+      "bg": [
+        18,
+        19,
+        21,
+        255
+      ],
+      "painted": 3,
+      "total": 3,
+      "missed": []
+    }
+  },
+  {
+    "id": "F-jpg-metadata-folder",
+    "status": "PASS",
+    "detail": {
+      "hasExif": false,
+      "bytes": 89622
+    }
+  },
+  {
+    "id": "F-privacy-svg-folder",
+    "status": "PASS",
+    "detail": {
+      "bytes": 27313
+    }
+  },
+  {
+    "id": "F-privacy-html-folder",
+    "status": "PASS",
+    "detail": {
+      "bytes": 64316
+    }
+  },
+  {
+    "id": "F-privacy-json-folder",
+    "status": "PASS",
+    "detail": {
+      "bytes": 42880
+    }
+  },
+  {
+    "id": "F-invariance-file",
+    "status": "PASS",
+    "detail": {
+      "layoutStatsBefore": {
+        "changes": 6,
+        "compensations": 1
+      },
+      "layoutStatsAfter": {
+        "changes": 6,
+        "compensations": 1
+      },
+      "viewportBefore": {
+        "x": 39.706483644859844,
+        "y": 45.75000000000006,
+        "zoom": 0.44538551401869153
+      },
+      "viewportAfter": {
+        "x": 39.706483644859844,
+        "y": 45.75000000000006,
+        "zoom": 0.44538551401869153
+      }
+    }
+  },
+  {
+    "id": "F-svg-engine-file",
+    "status": "PASS",
+    "detail": {
+      "foreignObject": false,
+      "renderer": "webgl"
+    }
+  },
+  {
+    "id": "F-nodes-svg-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "svg": 9,
+      "json": 9,
+      "jsonOnly": [],
+      "svgOnly": []
+    }
+  },
+  {
+    "id": "F-nodes-geometry-live-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "compared": 9,
+      "mismatches": [],
+      "mismatchCount": 0
+    }
+  },
+  {
+    "id": "F-nodes-position-svg-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "mismatches": []
+    }
+  },
+  {
+    "id": "F-hierarchy-file",
+    "status": "PASS",
+    "detail": {
+      "parentMismatch": [],
+      "kinds": [
+        "folder",
+        "file"
+      ]
+    }
+  },
+  {
+    "id": "F-edges-live-vs-svg-file",
+    "status": "PASS",
+    "detail": {
+      "liveDrawn": 11,
+      "svgEdges": 11,
+      "matchedByRouteGeometry": 11,
+      "unmatched": [],
+      "endpointNodeMismatch": []
+    }
+  },
+  {
+    "id": "F-aggregate-members-file",
+    "status": "PASS",
+    "detail": {
+      "aggregates": 6,
+      "memberCountMismatch": []
+    }
+  },
+  {
+    "id": "F-edges-svg-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "svg": 11,
+      "json": 11,
+      "onlySvg": [],
+      "onlyJson": [],
+      "memberDiff": 0,
+      "endpointDiff": 0
+    }
+  },
+  {
+    "id": "F-arrowheads-file",
+    "status": "PASS",
+    "detail": {
+      "edges": 11,
+      "withoutArrowPath": 0,
+      "note": "arrowhead = a closed second path in the edge group"
+    }
+  },
+  {
+    "id": "F-labels-badges-file",
+    "status": "PASS",
+    "detail": {
+      "liveVisibleLabels": 0,
+      "svgLabels": 0
+    }
+  },
+  {
+    "id": "F-level-collapse-file",
+    "status": "PASS",
+    "detail": {
+      "jsonLevel": "file",
+      "live": {
+        "mode": "file",
+        "applied": "file",
+        "lod": "symbol"
+      },
+      "collapsedFiles": 5,
+      "collapsedFolders": 2
+    }
+  },
+  {
+    "id": "F-theme-file",
+    "status": "PASS",
+    "detail": {
+      "theme": "dark"
+    }
+  },
+  {
+    "id": "F-html-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "embeddedJson": true,
+      "nodeCountEqual": true,
+      "htmlSvgNodes": 9,
+      "jsonDisplayNodes": 9
+    }
+  },
+  {
+    "id": "F-jpg-contract-file",
+    "status": "PASS",
+    "detail": {
+      "jpg": [
+        2217,
+        3608
+      ],
+      "expected": [
+        2217.2,
+        3608.2
+      ],
+      "worldWithPadding": [
+        1170,
+        1904
+      ],
+      "resolution": 1.895,
+      "budgetCapped": true
+    }
+  },
+  {
+    "id": "F-jpg-nodes-painted-file",
+    "status": "PASS",
+    "detail": {
+      "width": 2217,
+      "height": 3608,
+      "bg": [
+        18,
+        19,
+        21,
+        255
+      ],
+      "painted": 6,
+      "total": 6,
+      "missed": []
+    }
+  },
+  {
+    "id": "F-jpg-metadata-file",
+    "status": "PASS",
+    "detail": {
+      "hasExif": false,
+      "bytes": 232422
+    }
+  },
+  {
+    "id": "F-privacy-svg-file",
+    "status": "PASS",
+    "detail": {
+      "bytes": 41109
+    }
+  },
+  {
+    "id": "F-privacy-html-file",
+    "status": "PASS",
+    "detail": {
+      "bytes": 78108
+    }
+  },
+  {
+    "id": "F-privacy-json-file",
+    "status": "PASS",
+    "detail": {
+      "bytes": 45346
+    }
+  },
+  {
+    "id": "F-invariance-symbol",
+    "status": "PASS",
+    "detail": {
+      "layoutStatsBefore": {
+        "changes": 7,
+        "compensations": 1
+      },
+      "layoutStatsAfter": {
+        "changes": 7,
+        "compensations": 1
+      },
+      "viewportBefore": {
+        "x": 27.589285714285722,
+        "y": 88.41135421745491,
+        "zoom": 0.19616955143832276
+      },
+      "viewportAfter": {
+        "x": 27.589285714285722,
+        "y": 88.41135421745491,
+        "zoom": 0.19616955143832276
+      }
+    }
+  },
+  {
+    "id": "F-svg-engine-symbol",
+    "status": "PASS",
+    "detail": {
+      "foreignObject": false,
+      "renderer": "webgl"
+    }
+  },
+  {
+    "id": "F-nodes-svg-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "svg": 33,
+      "json": 33,
+      "jsonOnly": [],
+      "svgOnly": []
+    }
+  },
+  {
+    "id": "F-nodes-geometry-live-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "compared": 33,
+      "mismatches": [],
+      "mismatchCount": 0
+    }
+  },
+  {
+    "id": "F-nodes-position-svg-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "mismatches": []
+    }
+  },
+  {
+    "id": "F-hierarchy-symbol",
+    "status": "PASS",
+    "detail": {
+      "parentMismatch": [],
+      "kinds": [
+        "folder",
+        "file",
+        "code"
+      ]
+    }
+  },
+  {
+    "id": "F-edges-live-vs-svg-symbol",
+    "status": "PASS",
+    "detail": {
+      "liveDrawn": 92,
+      "svgEdges": 92,
+      "matchedByRouteGeometry": 92,
+      "unmatched": [],
+      "endpointNodeMismatch": []
+    }
+  },
+  {
+    "id": "F-aggregate-members-symbol",
+    "status": "PASS",
+    "detail": {
+      "aggregates": 1,
+      "memberCountMismatch": []
+    }
+  },
+  {
+    "id": "F-edges-svg-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "svg": 92,
+      "json": 92,
+      "onlySvg": [],
+      "onlyJson": [],
+      "memberDiff": 0,
+      "endpointDiff": 0
+    }
+  },
+  {
+    "id": "F-arrowheads-symbol",
+    "status": "PASS",
+    "detail": {
+      "edges": 92,
+      "withoutArrowPath": 0,
+      "note": "arrowhead = a closed second path in the edge group"
+    }
+  },
+  {
+    "id": "F-labels-badges-symbol",
+    "status": "PASS",
+    "detail": {
+      "liveVisibleLabels": 0,
+      "svgLabels": 0
+    }
+  },
+  {
+    "id": "F-level-collapse-symbol",
+    "status": "PASS",
+    "detail": {
+      "jsonLevel": "symbol",
+      "live": {
+        "mode": "symbol",
+        "applied": "symbol",
+        "lod": "folder"
+      },
+      "collapsedFiles": 5,
+      "collapsedFolders": 2
+    }
+  },
+  {
+    "id": "F-theme-symbol",
+    "status": "PASS",
+    "detail": {
+      "theme": "dark"
+    }
+  },
+  {
+    "id": "F-html-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "embeddedJson": true,
+      "nodeCountEqual": true,
+      "htmlSvgNodes": 33,
+      "jsonDisplayNodes": 33
+    }
+  },
+  {
+    "id": "F-jpg-contract-symbol",
+    "status": "PASS",
+    "detail": {
+      "jpg": [
+        2360,
+        3390
+      ],
+      "expected": [
+        2359.6,
+        3390.5
+      ],
+      "worldWithPadding": [
+        2536,
+        3644
+      ],
+      "resolution": 0.9304,
+      "budgetCapped": true
+    }
+  },
+  {
+    "id": "F-jpg-nodes-painted-symbol",
+    "status": "PASS",
+    "detail": {
+      "width": 2360,
+      "height": 3390,
+      "bg": [
+        18,
+        19,
+        21,
+        255
+      ],
+      "painted": 24,
+      "total": 24,
+      "missed": []
+    }
+  },
+  {
+    "id": "F-jpg-metadata-symbol",
+    "status": "PASS",
+    "detail": {
+      "hasExif": false,
+      "bytes": 677246
+    }
+  },
+  {
+    "id": "F-privacy-svg-symbol",
+    "status": "PASS",
+    "detail": {
+      "bytes": 264241
+    }
+  },
+  {
+    "id": "F-privacy-html-symbol",
+    "status": "PASS",
+    "detail": {
+      "bytes": 301161
+    }
+  },
+  {
+    "id": "F-privacy-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "bytes": 66879
+    }
+  },
+  {
+    "id": "environment",
+    "status": "OBS",
+    "detail": {
+      "renderer": "webgl",
+      "scenarios": [
+        "fidelity"
+      ],
+      "workspace": "small",
+      "git": true,
+      "node": "v24.12.0",
+      "freeMiB": 1706
+    }
+  },
+  {
+    "id": "F-csp-no-violations",
+    "status": "PASS",
+    "detail": {
+      "violations": [],
+      "count": 0
+    }
+  }
+]

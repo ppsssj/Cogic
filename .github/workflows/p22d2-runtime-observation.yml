@@ -1,0 +1,73 @@
+name: P22-D.2 Runtime Observation Fixture
+
+on:
+  push:
+    branches:
+      - feat/p22-unified-graph-debugger
+    paths:
+      - .github/workflows/p22d2-runtime-observation.yml
+      - src/test/runtimeObservationLifecycle.test.ts
+      - e2e/p22-runtime-observation/fixture.cjs
+      - src/runtime/runtimeObservationLifecycle.ts
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA to validate (must match the selected ref HEAD)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-observation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify requested commit
+        env:
+          EXPECTED_COMMIT: ${{ inputs.commit || github.sha }}
+        run: |
+          test "$EXPECTED_COMMIT" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webview-ui/package-lock.json
+      - name: Install virtual display
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends xvfb
+      - name: Install locked dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix webview-ui --no-audit --no-fund
+      - name: Build extension and webview
+        run: npm run build:all
+      - name: Run focused Runtime observation tests in VS Code Extension Host
+        env:
+          COGIC_TEST_FILES: '["out/test/runtimeObservation.test.js","out/test/runtimeObservationLifecycle.test.js"]'
+          COGIC_RUNTIME_INTERMEDIATE_ONLY: '1'
+        run: xvfb-run -a node scripts/run-vscode-tests.mjs
+      - name: Record runtime environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/p22d2-runtime-observation"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/p22d2-runtime-observation/COMMIT.txt"
+          printf 'runner=ubuntu-24.04\nrenderer=not applicable (Extension Host DAP fixture)\n' > "$RUNNER_TEMP/p22d2-runtime-observation/ENVIRONMENT.txt"
+          free -h > "$RUNNER_TEMP/p22d2-runtime-observation/MEMORY.txt"
+          if [ -d "$HOME/.vscode-test/logs" ]; then
+            cp -R "$HOME/.vscode-test/logs" "$RUNNER_TEMP/p22d2-runtime-observation/vscode-logs"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p22d2-runtime-observation-${{ github.sha }}
+          path: ${{ runner.temp }}/p22d2-runtime-observation/
+          retention-days: 7
+          if-no-files-found: warn

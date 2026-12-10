@@ -1,0 +1,990 @@
+[
+  {
+    "id": "explorer-folder: SVG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 29985,
+      "ms": 2205,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          32.271,
+          44.143,
+          0.513
+        ],
+        "nodes": 6,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          32.271,
+          44.143,
+          0.513
+        ],
+        "nodes": 6,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-folder: JPG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 181486,
+      "ms": 2587,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          32.271,
+          44.143,
+          0.513
+        ],
+        "nodes": 6,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          32.271,
+          44.143,
+          0.513
+        ],
+        "nodes": 6,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-folder: Analysis report",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 69903,
+      "ms": 2318,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          32.271,
+          44.143,
+          0.513
+        ],
+        "nodes": 6,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          32.271,
+          44.143,
+          0.513
+        ],
+        "nodes": 6,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-folder: JSON export",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 47892,
+      "ms": 2213,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          32.271,
+          44.143,
+          0.513
+        ],
+        "nodes": 6,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          32.271,
+          44.143,
+          0.513
+        ],
+        "nodes": 6,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-file: SVG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 51819,
+      "ms": 2157,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.589,
+          57.424,
+          0.313
+        ],
+        "nodes": 12,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.589,
+          57.424,
+          0.313
+        ],
+        "nodes": 12,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-file: JPG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 255015,
+      "ms": 2823,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.589,
+          57.424,
+          0.313
+        ],
+        "nodes": 12,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.589,
+          57.424,
+          0.313
+        ],
+        "nodes": 12,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-file: Analysis report",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 91733,
+      "ms": 2297,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.589,
+          57.424,
+          0.313
+        ],
+        "nodes": 12,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.589,
+          57.424,
+          0.313
+        ],
+        "nodes": 12,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-file: JSON export",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 50687,
+      "ms": 2299,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.589,
+          57.424,
+          0.313
+        ],
+        "nodes": 12,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.589,
+          57.424,
+          0.313
+        ],
+        "nodes": 12,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-symbol: SVG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 287466,
+      "ms": 2320,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.589,
+          82.54,
+          0.158
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.589,
+          82.54,
+          0.158
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-symbol: JPG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 697686,
+      "ms": 2748,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.589,
+          82.54,
+          0.158
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.589,
+          82.54,
+          0.158
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-symbol: Analysis report",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 327301,
+      "ms": 2277,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.589,
+          82.54,
+          0.158
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.589,
+          82.54,
+          0.158
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "explorer-symbol: JSON export",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 72998,
+      "ms": 2159,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.589,
+          82.54,
+          0.158
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.589,
+          82.54,
+          0.158
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "focus-single: SVG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 241426,
+      "ms": 2391,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "focus-single: JPG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 208262,
+      "ms": 2913,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "focus-single: Analysis report",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 281283,
+      "ms": 2287,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "focus-single: JSON export",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 48325,
+      "ms": 2319,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "focus-multi: SVG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 288838,
+      "ms": 2302,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "focus-multi: JPG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 722923,
+      "ms": 2908,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "focus-multi: Analysis report",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 328673,
+      "ms": 2305,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "focus-multi: JSON export",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 72998,
+      "ms": 2294,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          -1330.1,
+          -68,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "static: SVG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 238400,
+      "ms": 2352,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "static: JPG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 176871,
+      "ms": 2918,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "static: Analysis report",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 278257,
+      "ms": 2304,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "static: JSON export",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 47719,
+      "ms": 2274,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "architecture: SVG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 240348,
+      "ms": 2335,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "architecture: JPG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 160260,
+      "ms": 2905,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "architecture: Analysis report",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 281647,
+      "ms": 2300,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "architecture: JSON export",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 52646,
+      "ms": 2274,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "narrow-layout",
+    "status": "PASS",
+    "detail": {
+      "present": true,
+      "w": 308,
+      "scrollW": 351,
+      "vw": 351,
+      "clipped": 0
+    }
+  },
+  {
+    "id": "cancel-dialog",
+    "status": "PASS",
+    "detail": {
+      "dialogShownAndCancelled": true,
+      "error": 0,
+      "busy": 0,
+      "fileExists": false,
+      "filesInExports": 0
+    }
+  },
+  {
+    "id": "after-cancel: SVG snapshot",
+    "status": "PASS",
+    "detail": {
+      "dialogKind": "simple",
+      "bytes": 238143,
+      "ms": 2210,
+      "unchanged": true,
+      "leak": false,
+      "before": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      },
+      "after": {
+        "level": null,
+        "viewport": [
+          27.1,
+          -4330.1,
+          1.2
+        ],
+        "nodes": 38,
+        "selected": null,
+        "graphDebugger": null
+      }
+    }
+  },
+  {
+    "id": "environment",
+    "status": "OBS",
+    "detail": {
+      "renderer": "webgl",
+      "git": "repo+remote",
+      "hostileFile": true
+    }
+  }
+]

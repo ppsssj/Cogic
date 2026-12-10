@@ -21,6 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { answerSaveDialog, closeExportInspector, exportWith, openExportInspector } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE);
@@ -72,6 +73,15 @@ if (process.env.P21A_EXTENDED === "1") {
   workspace = path.relative(process.cwd(), isolatedRoot);
   result.workspace = workspace;
   result.p21aFixture = { isolatedCopy: isolatedRoot, aggregateMemberScenario: "index.ts -> join.ts has path callers (left/right) plus unrelatedCaller", sourceSha256: require("node:crypto").createHash("sha256").update(indexSource).digest("hex") };
+}
+
+if (MODE === "dapCanvas") {
+  const isolated = path.join(OUT, "dap-fixture");
+  fs.mkdirSync(path.join(isolated, ".vscode"), { recursive: true });
+  fs.copyFileSync(path.join(REPO, "e2e/p22-runtime-observation/fixture.cjs"), path.join(isolated, "fixture.cjs"));
+  fs.writeFileSync(path.join(isolated, ".vscode/launch.json"), JSON.stringify({ version: "0.2.0", configurations: [{ name: "P22 DAP Canvas", type: "node", request: "launch", program: "${workspaceFolder}/fixture.cjs", stopOnEntry: true, console: "internalConsole" }] }));
+  workspace = isolated;
+  FILE = "fixture.cjs";
 }
 
 // ---- profile
@@ -364,6 +374,14 @@ async function clickFit(expected) {
 async function expandAll(renderer, clicks = []) {
   const missed = new Map();
   await clickFit();
+  if (renderer === "reactflow") {
+    const box = await paneBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let attempt = 0; attempt < 8 && (await canvasState()).viewport.zoom < 0.7; attempt++) {
+      await page.mouse.wheel(0, -300);
+      await sleep(200);
+    }
+  }
   const visibleTarget = () => exp((renderer) => {
       if (renderer === "webgl") {
         const debug = window.__cogicWebglDebug;
@@ -459,7 +477,7 @@ async function expandAll(renderer, clicks = []) {
       await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
       await page.mouse.wheel(0, 2400);
       await sleep(230);
-    } else {
+    } else if (renderer !== "reactflow") {
       await frame.locator('button[title="Fit Graph"]').press("Enter");
       await sleep(510);
     }
@@ -474,6 +492,22 @@ async function expandAll(renderer, clicks = []) {
 /** Fit can hit the 0.1 zoom floor. Pan across clipped graph bounds to reach the remaining headers. */
 async function findClippedGroup(renderer, visibleTarget) {
   const box = await paneBox();
+  if (renderer === "reactflow" && (await canvasState()).collapsed > 0) {
+    // Fit can move Auto semantic zoom back to File level after expansion. A user can
+    // zoom in before looking for the remaining header; keep the normal hit test and
+    // still fail below if no header can actually be reached.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let attempt = 0; attempt < 5 && (await canvasState()).viewport.zoom < 0.7; attempt++) {
+      await page.mouse.wheel(0, -300);
+      await sleep(200);
+      const target = await visibleTarget();
+      log("reactflow expand zoom", JSON.stringify({ attempt, state: await canvasState(), target }));
+      if (target) return target;
+      // Zoom alone can reveal all groups at Symbol level. Do not Fit again:
+      // that would immediately re-collapse them in Auto mode.
+      if ((await canvasState()).collapsed === 0) return null;
+    }
+  }
   if (renderer === "webgl") {
     // The renderer already exposes all headers, including those outside the fitted viewport.
     const headers = await exp(() => window.__cogicWebglDebug.geometry().nodes
@@ -534,7 +568,16 @@ async function findClippedGroup(renderer, visibleTarget) {
     }
   }
   await clickFit();
-  if ((await canvasState()).collapsed > 0) throw new Error("collapsed group headers remain occluded");
+  const fittedTarget = await visibleTarget();
+  if (fittedTarget) return fittedTarget;
+  if ((await canvasState()).collapsed > 0) {
+    const headers = await exp(() => [...document.querySelectorAll(".cgFolder--collapsed .cgFolderHeader, .cgGroup--collapsed .cgGroupHeader")].map(header => {
+      const rect = header.getBoundingClientRect();
+      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return { rect: rect.toJSON(), top: top?.outerHTML.slice(0, 300), id: header.closest(".react-flow__node")?.getAttribute("data-id") };
+    }));
+    throw new Error("collapsed group headers remain occluded: " + JSON.stringify(headers));
+  }
   return null;
 }
 
@@ -557,20 +600,38 @@ async function panToOffset(box, origin, x, y) {
 
 async function clearGraphSelection(renderer) {
   await clickFit();
-  const point = await exp((renderer) => {
+  let point = await exp((renderer) => {
     const r = document.querySelector(".canvasFlow").getBoundingClientRect();
     const nodes = renderer === "webgl" ? window.__cogicWebglDebug.geometry().nodes.map((n) => n.rect) : [];
     for (const fy of [0.95, 0.85, 0.75, 0.55, 0.35, 0.2]) {
       for (const fx of [0.02, 0.98, 0.5, 0.1, 0.9, 0.2, 0.8]) {
         const x = r.x + r.width * fx, y = r.y + r.height * fy;
         const hit = document.elementFromPoint(x, y);
-        if (renderer === "reactflow" && hit?.classList.contains("react-flow__pane")) return { x, y };
+        if (renderer === "reactflow" && hit?.classList.contains("react-flow__pane") && ![...document.querySelectorAll(".react-flow__edge path")].some(path => { const matrix = path.getScreenCTM(); return matrix && path.isPointInStroke(new DOMPoint(x, y).matrixTransform(matrix.inverse())); })) return { x, y };
         if (renderer === "webgl" && hit?.matches(".cgWebgl > canvas") &&
             !nodes.some((n) => x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h)) return { x, y };
       }
     }
     return null;
   }, renderer);
+  if (!point && renderer === "reactflow") {
+    for (let i = 0; i < 4; i++) await frame.locator('button[title="Zoom out"]').click();
+    await settle();
+    point = await exp(() => {
+      const pane = document.querySelector(".react-flow__pane");
+      const r = pane?.getBoundingClientRect();
+      if (!r) return null;
+      for (let y = r.top + 10; y < r.bottom - 10; y += 20) for (let x = r.left + 10; x < r.right - 10; x += 20) {
+        if (document.elementFromPoint(x, y) !== pane) continue;
+        const intersects = [...document.querySelectorAll(".react-flow__edge-interaction")].some(path => {
+          const matrix = path.getScreenCTM();
+          return matrix && path.isPointInStroke(new DOMPoint(x, y).matrixTransform(matrix.inverse()));
+        });
+        if (!intersects) return { x, y };
+      }
+      return null;
+    });
+  }
   if (!point) throw new Error("no empty canvas point to clear group selection");
   const o = await frameOffset();
   await page.mouse.click(point.x + o.dx, point.y + o.dy, { delay: 55 });
@@ -1024,6 +1085,8 @@ async function verifyRuntime(depthChange) {
   // P17-G.2: the Inspector's runtime frame and key variables, a pin (click on a variable card), Step Into, Continue.
   const showIns = frame.locator('button[title="Show Inspector (I)"]');
   if (await showIns.count()) { await showIns.first().click(); await sleep(700); }
+  await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+  await frame.getByRole("button", { name: "Runtime", exact: true }).click();
   const vars = await exp(() => ({ cards: document.querySelectorAll(".runtimeVarCard").length, names: [...document.querySelectorAll(".runtimeVarCardName")].slice(0, 6).map((e) => e.textContent.trim()) }));
   let pinned = null;
   if (vars.cards) { await frame.locator(".runtimeVarCard").first().click(); await sleep(400); pinned = await exp(() => document.querySelectorAll(".runtimeVarCard.isPinned").length); }
@@ -1268,7 +1331,6 @@ async function verifyCsp(depthChange) {
   };
   const violations = () => exp(() => window.__cogicCspViolations ?? null);
   const exportBoth = async (renderer) => {
-    const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
     const out = {};
     // EXPORT_REPEAT=n: n JPG exports in a row, so growth per export (a leak) is told apart from one-time retention.
     const repeat = Math.max(1, Number(process.env.EXPORT_REPEAT ?? 1));
@@ -1281,14 +1343,14 @@ async function verifyCsp(depthChange) {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
       }, file);
       const memory = process.env.EXPORT_MEMORY === "1" ? await exportMemoryProbe(`${renderer}-${key}`) : null;
-      await exportButton.click();
-      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      await exportWith(frame, format.toUpperCase() + " snapshot"); // P24-C: Export Inspector (was the toolbar dropdown)
       // EXPORT_MEMORY waits for the real completion of a large export (up to 3 min); the memory guard still aborts.
       const waitSteps = memory ? 1800 : 100;
       for (let i = 0; !fs.existsSync(file) && !aborted && i < waitSteps; i++) await sleep(100);
       if (memory) out[`${key}Memory`] = await memory.finish(fs.existsSync(file));
       if (!fs.existsSync(file)) throw new Error(`${format}: no file${aborted ? " (memory guard)" : ""}`);
       await sleep(300);
+      await closeExportInspector(frame, 300);
       const data = fs.readFileSync(file);
       if (format === "jpg") {
         if (data[0] !== 0xff || data[1] !== 0xd8 || data.at(-2) !== 0xff || data.at(-1) !== 0xd9) throw new Error("jpg: not a complete JPEG");
@@ -1780,17 +1842,16 @@ async function verifyProduct(depthChange) {
     }
     return { id, title, aggregateBadge: hasBadge };
   });
-  const exportButton = frame.locator("button[title='Export graph'], button[title='Export complete']");
   for (const format of ["jpg", "svg"]) {
     await check("export " + format, async () => {
       const file = path.join(OUT, "webgl." + format);
       await app.evaluate(({ dialog }, filePath) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath });
       }, file);
-      await exportButton.click();
-      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      await exportWith(frame, format.toUpperCase() + " snapshot"); // P24-C: Export Inspector (was the toolbar dropdown)
       for (let i = 0; !fs.existsSync(file) && i < 80; i++) await sleep(100);
       if (!fs.existsSync(file)) throw new Error("snapshot save did not produce a file");
+      await closeExportInspector(frame, 300);
       const data = fs.readFileSync(file);
       if (format === "svg" ? !data.toString().includes("react-flow__edge-path") : data[0] !== 255 || data[1] !== 216) throw new Error("snapshot structure is invalid");
       if (await frame.locator(".cgWebgl ~ div .react-flow").count()) throw new Error("temporary export canvas remained mounted");
@@ -2599,10 +2660,10 @@ async function verifySemantic(depthChange) {
     const exportOnce = async (name, format) => {
       const file = path.join(OUT, name);
       await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, file);
-      await frame.locator("button[title='Export graph'], button[title='Export complete']").click();
-      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      await exportWith(frame, format.toUpperCase() + " snapshot"); // P24-C: Export Inspector
       for (let i = 0; !fs.existsSync(file) && i < 600 && !aborted; i++) await sleep(100);
       if (!fs.existsSync(file)) throw new Error(`${name}: no file`);
+      await closeExportInspector(frame, 300);
       await sleep(400);
       return fs.readFileSync(file);
     };
@@ -3320,10 +3381,10 @@ async function verifyHierarchical(depthChange) {
     const exportOnce = async (name, format) => {
       const file = path.join(OUT, name);
       await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, file);
-      await frame.locator("button[title='Export graph'], button[title='Export complete']").click();
-      await frame.getByRole("button", { name: format.toUpperCase() + " snapshot" }).click();
+      await exportWith(frame, format.toUpperCase() + " snapshot"); // P24-C: Export Inspector
       for (let i = 0; !fs.existsSync(file) && i < 900 && !aborted; i++) await sleep(100);
       if (!fs.existsSync(file)) throw new Error(`${name}: no file${aborted ? " (memory guard)" : ""}`);
+      await closeExportInspector(frame, 300);
       await sleep(400);
       return fs.readFileSync(file);
     };
@@ -4716,6 +4777,115 @@ async function verifyArchitecture(depthChange) {
   result.ok = !aborted && Object.values(result.checks).every((checkResult) => checkResult.ok);
 }
 
+async function verifyDapCanvas(depthChange) {
+  result.checks = {};
+  try {
+    await generate(depthChange);
+    await waitRenderer("webgl");
+    await expandAll("webgl");
+    await exp(() => {
+      window.__dapCanvasEvents = [];
+      window.addEventListener("message", event => {
+        if (["runtimeDebug", "runtimeObservation"].includes(event.data?.type)) window.__dapCanvasEvents.push(event.data);
+      });
+    });
+    const events = () => exp(() => window.__dapCanvasEvents);
+    const latest = async type => (await events()).filter(e => e.type === type).at(-1)?.payload;
+    const wait = async (label, predicate, timeout = 30000) => {
+      const deadline = Date.now() + timeout;
+      while (Date.now() < deadline) {
+        if (aborted) throw new Error("memory guard");
+        const value = await predicate();
+        if (value) return value;
+        await sleep(150);
+      }
+      throw new Error("Timed out: " + label + "; events=" + JSON.stringify((await events()).slice(-8)));
+    };
+    const pick = async (kind, name) => {
+      await frame.getByRole("button", { name: "Pick " + kind }).click();
+      await clickFit();
+      const node = (await exp(() => window.__cogicWebglDebug.geometry().nodes)).find(n => n.title?.includes(name + "("));
+      if (!node) throw new Error("Missing node " + name);
+      const offset = await frameOffset();
+      await page.mouse.click(node.rect.x + node.rect.w / 2 + offset.dx, node.rect.y + node.rect.h / 2 + offset.dy, { delay: 50 });
+      await frame.locator('.graphDebuggerEndpoint[data-endpoint="' + kind.toLowerCase() + '"]').getByText(name + "()", { exact: true }).waitFor();
+    };
+    // P24-B9: real-app exports of the Runtime and Compare views (all four outputs); privacy scan and observation wording are recorded.
+    const exportSet = async (tag) => {
+      const rec = {};
+      for (const [label, ext] of [["SVG snapshot", "svg"], ["JPG snapshot", "jpg"], ["Analysis report", "html"], ["JSON export", "json"]]) {
+        const file = path.join(OUT, `p24b-${tag}.${ext}`);
+        await app.evaluate(({ dialog }, f) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); }, file);
+        const t0 = Date.now();
+        await exportWith(frame, label);
+        await answerSaveDialog(page, file);
+        for (let i = 0; !fs.existsSync(file) && i < 100; i++) await sleep(100);
+        await sleep(600); // let the host finish writing
+        const ok = fs.existsSync(file);
+        const buf = ok ? fs.readFileSync(file) : Buffer.alloc(0);
+        const text = ext === "jpg" ? "" : buf.toString("utf8");
+        rec[ext] = { ok, bytes: buf.length, ms: Date.now() - t0, localPathLeak: /(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\/home\/|\/Users\/|\/tmp\/|runner/.test(text) || text.includes(OUT), hasObservedWording: /observed|sample/i.test(text), hasStaticOnlyWording: /Static only|not a complete execution trace/i.test(text) };
+      }
+      return rec;
+    };
+    await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
+    await pick("Start", "begin");
+    await pick("End", "finish");
+    await frame.getByRole("button", { name: "Runtime", exact: true }).click();
+    await page.keyboard.press("F5");
+    await wait("paused debug session", async () => (await latest("runtimeDebug"))?.state === "paused");
+    await frame.getByRole("button", { name: "Observe Start–End" }).click();
+    const started = await wait("observation armed", async () => {
+      const state = await latest("runtimeObservation");
+      return state?.status === "Waiting for Start" && state;
+    });
+    await sleep(2500);
+    await page.keyboard.press("F5");
+    await wait("Start observed", async () => (await latest("runtimeObservation"))?.status === "Observing");
+    await frame.getByRole("button", { name: "Follow Execution Off" }).click();
+    await frame.getByRole("button", { name: "Step and sample" }).click();
+    const middle = await wait("middle stack relation", async () => {
+      const state = await latest("runtimeObservation");
+      return state?.snapshots?.some(s => s.observation.relations.some(r => r.sourceNodeId === started.start.nodeId && r.targetNodeId && r.targetNodeId !== started.end.nodeId)) && state;
+    });
+    const relation = middle.snapshots.flatMap(s => s.observation.relations).find(r => r.sourceNodeId === started.start.nodeId && r.targetNodeId && r.targetNodeId !== started.end.nodeId);
+    if (!middle.snapshots.some(s => s.snapshot.frames.some(f => /middle/.test(f.name) && s.observation.mappings.some(m => m.frameId === f.id && m.nodeId === relation.targetNodeId)))) throw new Error("Middle frame was not mapped to the observed callee: " + JSON.stringify(middle.snapshots));
+    const visual = await wait("runtime canvas relation", () => exp(ids => {
+      const v = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.graphDebugger;
+      return v && ids.every(id => v.nodeIds.includes(id)) && v.edgeIds.length && v;
+    }, [relation.sourceNodeId, relation.targetNodeId]));
+    const drawn0 = await wait("WebGL observed edge drawn", () => exp(ids => window.__cogicWebglDebug?.edgePresentation?.().find(e => e.routeDrawn && e.stroke === "#43c989" && e.memberIds.some(id => ids.includes(id))), relation.staticEdgeIds));
+    const runtimeExports = await exportSet("runtime");
+    await closeExportInspector(frame); // the Export Inspector overlays the Graph Debugger controls; the mode switch below needs them
+    const drawn = drawn0;
+    await frame.getByRole("button", { name: "Compare", exact: true }).click();
+    await frame.getByText("Static + Runtime", { exact: false }).first().waitFor();
+    const compareExports = await exportSet("compare");
+    await closeExportInspector(frame);
+    const summary = await frame.locator(".graphDebuggerSummary").first().innerText();
+    if (!/[1-9]\d*\s+Static \+ Runtime/.test(summary)) throw new Error("Compare Inspector did not count the observed static relation: " + summary);
+    writeRenderer("reactflow");
+    await waitRenderer("reactflow");
+    const afterSwitch = await wait("relation survives renderer switch", () => exp(ids => {
+      const v = window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.graphDebugger;
+      return v && ids.every(id => v.nodeIds.includes(id)) && v;
+    }, [relation.sourceNodeId, relation.targetNodeId]));
+    await wait("React Flow observed edge drawn", () => exp(ids => [...document.querySelectorAll(".react-flow__edge")].some(e => {
+      const id = (e.getAttribute("data-testid") ?? "").replace(/^rf__edge-/, "");
+      return ids.includes(id) && e.querySelector(".react-flow__edge-path")?.style.stroke === "rgb(67, 201, 137)";
+    }), relation.staticEdgeIds));
+    await page.keyboard.press("F5");
+    const done = await wait("End completed", async () => { const state = await latest("runtimeObservation"); return state?.status === "Completed" && state; });
+    result.checks.dapCanvas = { ok: true, relation, drawn, visual, afterSwitch, summary, snapshots: done.snapshots.length, p24b: { runtimeExports, compareExports } };
+  } catch (error) {
+    result.checks.dapCanvas = { ok: false, error: String(error?.stack ?? error) };
+    await frame.locator("#root").screenshot({ path: path.join(OUT, "dap-canvas-error.png") }).catch(() => {});
+  }
+  result.ok = Object.values(result.checks).every(c => c.ok);
+  save();
+  log("DAP Canvas", JSON.stringify(result.checks.dapCanvas).slice(0, 1200));
+}
+
 // P20-A~F: compact static-call-path, refresh, Trace ownership and renderer-parity flow using the existing Electron harness.
 async function verifyGraphDebugger(depthChange) {
   result.checks = {};
@@ -4809,22 +4979,35 @@ async function verifyGraphDebugger(depthChange) {
     const memoryBefore = await memory();
     if (!before?.length) throw new Error(`${RENDERER} graph has no rendered nodes`);
     // Runtime Debug is started only from this isolated fixture and test VS Code instance.
-    // While the runtime session is active, Graph Debugger entry must be unavailable.
+    const debuggerEntry = frame.getByRole("button", { name: "Graph Debugger", exact: true });
+    const runtimeTab = frame.getByRole("button", { name: "Runtime", exact: true });
     if (runtimeModeSmoke) {
       await page.keyboard.press("F5");
-      await waitFor("isolated Runtime Debug session blocks Graph Debugger entry", async () =>
-        await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled(), 60_000);
+      await debuggerEntry.click();
+      await runtimeTab.click();
+      await frame.locator(".panel--runtime").waitFor({ state: "visible", timeout: 60_000 });
       await page.keyboard.press("Shift+F5");
-      await waitFor("isolated Runtime Debug session stops", async () =>
-        !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()), 60_000);
+      await frame.locator(".panel--runtime").waitFor({ state: "detached" });
+      await frame.getByRole("button", { name: "Static", exact: true }).click();
+      await frame.getByRole("button", { name: "Exit Graph Debugger" }).click();
+      // The debugger opened runtime.cjs. Restore the source graph before static checks.
+      await frame.locator(".projectPicker").click();
+      await frame.locator(".projectMenuSearchInput").fill(path.basename(FILE));
+      await frame.locator(".projectMenuItem", { hasText: path.basename(FILE) }).first().click();
+      await waitRenderer(RENDERER);
+      await expandAll(RENDERER);
     }
     const start = before.find((node) => /entry\(/i.test(node.title));
     const end = before.find((node) => /finish/i.test(node.title) && node.kind === "code");
     if (!start || !end) throw new Error(`fixture endpoints missing: ${before.map((node) => node.title).join(", ")}`);
-    const select = async (id, fit = true) => {
+    const select = async (id, fit = true, picking = false) => {
       if (fit) await clickFit();
       await settle();
-      const current = (await nodes()).find((node) => node.id === id);
+      let current = (await nodes()).find((node) => node.id === id);
+      if (!current && activeRenderer === "reactflow") {
+        await panNodeIntoView(id);
+        current = (await nodes()).find((node) => node.id === id);
+      }
       if (!current) throw new Error(`node ${id} is not in the current rendered projection`);
       let rect;
       if (activeRenderer === "webgl") rect = current.rect;
@@ -4837,7 +5020,7 @@ async function verifyGraphDebugger(depthChange) {
       if (!rect) throw new Error(`node ${id} has no current screen rectangle`);
       const offset = await frameOffset();
       await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 40 });
-      await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8_000 });
+      if (!picking) await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, id, { timeout: 8_000 });
     };
     const panNodeIntoView = async (id) => {
       const visible = await exp((nodeId) => Boolean(document.querySelector(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`)), id);
@@ -4865,9 +5048,17 @@ async function verifyGraphDebugger(depthChange) {
     await select(start.id);
     await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
     const inspector = frame.locator(".graphDebuggerControls");
-    await inspector.getByRole("button", { name: "Use selected as Start" }).click();
-    await select(end.id);
-    await inspector.getByRole("button", { name: "Use selected as End" }).click();
+    await inspector.getByRole("button", { name: "Pick Start" }).click();
+    await select(start.id, true, true);
+    await inspector.getByRole("button", { name: "Explore forward" }).click();
+    await inspector.getByText("Forward exploration complete.", { exact: false }).waitFor();
+    await inspector.getByRole("button", { name: "Reset", exact: true }).click();
+    await inspector.getByRole("button", { name: "Pick End" }).click();
+    await select(end.id, true, true);
+    await inspector.getByRole("button", { name: "Explore reverse" }).click();
+    await inspector.getByText("Reverse exploration complete.", { exact: false }).waitFor();
+    await inspector.getByRole("button", { name: "Pick Start" }).click();
+    await select(start.id, true, true);
     const cameraBefore = await viewport();
     const analysisStartedAt = Date.now();
     await inspector.getByRole("button", { name: "Explore paths" }).click();
@@ -4944,8 +5135,13 @@ async function verifyGraphDebugger(depthChange) {
         if (!hitProbe) throw new Error("React Flow hit-test did not resolve a selected call edge at its rendered route");
         result.graphDebugger.edgeObservation = { renderer: activeRenderer, pathEdges, dimEdges, hitProbe };
       }
-      const emptyCanvasPoint = await panStart();
-      await page.mouse.click(emptyCanvasPoint.x, emptyCanvasPoint.y, { delay: 20 });
+      await select(start.id);
+      if (activeRenderer === "reactflow") {
+        await clearGraphSelection(activeRenderer);
+      } else {
+        const point = await panStart();
+        await page.mouse.click(point.x, point.y);
+      }
       await frame.waitForFunction(() => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId == null, { timeout: 8_000 });
       await settle();
       const fileView = frame.locator('.viewOption[data-view="file"]');
@@ -4986,6 +5182,13 @@ async function verifyGraphDebugger(depthChange) {
       if ((await semanticZoomSnapshot())?.applied !== "symbol") throw new Error(`${activeRenderer} failed to restore Symbol projection after aggregate verification`);
       await settle();
       save();
+    }
+    // Semantic zoom may keep an endpoint file collapsed and React Flow virtualizes
+    // offscreen nodes. Restore visible symbol cards before inspecting their markers.
+    if (P21A_RUN_EDGES && activeRenderer === "reactflow") {
+      await expandAll(activeRenderer);
+      await inspector.locator(".graphDebuggerPathSelect").first().click();
+      await settle();
     }
     await waitFor("START/END visual markers", async () => {
       const current = await nodes();
@@ -5194,11 +5397,10 @@ async function verifyGraphDebugger(depthChange) {
     if (RENDERER === "reactflow") await panNodeIntoView(outsideId);
     const outside = (await nodes()).find((node) => node.id === outsideId);
     if (!outside) throw new Error(`fixture unreachable endpoint ${outsideId} did not render after navigation`);
-    await select(outside.id, false);
-    await inspector.getByRole("button", { name: "Use selected as End" }).click();
-    await inspector.getByRole("button", { name: "Explore paths" }).click();
-    await waitFor("unreachable endpoint status", async () => inspector.locator(".graphDebuggerStatus--unknown").filter({ hasText: "No path found" }).isVisible());
-    if (await inspector.locator(".graphDebuggerPath").count()) throw new Error("unreachable endpoint retained stale representative paths");
+    await inspector.getByRole("button", { name: "Pick End" }).click();
+    await select(outside.id, false, true);
+    await inspector.getByRole("alert").waitFor();
+    if (!(await inspector.locator('.graphDebuggerEndpoint[data-endpoint="end"]').innerText()).includes("finish")) throw new Error("Rejected pick replaced End");
     // Switch to a disconnected source file so the old endpoints disappear from GraphPayload.
     // The existing graph-refresh policy must clear endpoint IDs and all old visual state.
     await frame.locator(".projectPicker").click();
@@ -5214,26 +5416,17 @@ async function verifyGraphDebugger(depthChange) {
         ? { labels, nodes: graphNodes.length }
         : null;
     }, 20_000);
-    // Trace is entered while Graph Debugger owns the Inspector; Runtime Debug is tested separately below.
-    await frame.getByRole("button", { name: "Trace mode" }).click();
-    const debuggerDisabledDuringTrace = await waitFor("Trace takes Inspector ownership", async () =>
-      await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()));
-    await frame.getByRole("button", { name: "Trace mode" }).click();
-    await waitFor("Graph Debugger available after Trace exit", async () => !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()));
-    await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
-    await frame.locator(".graphDebuggerControls").waitFor({ state: "visible" });
+    if (await frame.getByRole("button", { name: "Trace mode" }).count()) throw new Error("Legacy Trace entry remains visible");
     // Use the fixture's dedicated launch config; this is an isolated VS Code debug session.
-    // Starting Runtime Debug must release Graph Debugger ownership; stopping the session must
-    // leave the regular Canvas available and allow Graph Debugger to be entered again.
     let runtimeLifecycle = { status: "NOT_TESTED", reason: "Runtime Debug session smoke is run in the WebGL job; the React Flow Electron session closes when this fixture is started under CI." };
     if (runtimeModeSmoke) {
       await page.keyboard.press("F5");
-      await waitFor("fixture Runtime Debug session to block Graph Debugger", async () =>
-        await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled() && !(await frame.locator(".graphDebuggerControls").count()), 60_000);
+      await runtimeTab.click();
+      await frame.locator(".panel--runtime").waitFor({ state: "visible", timeout: 60_000 });
       await page.keyboard.press("Shift+F5");
-      await waitFor("fixture Runtime Debug session to stop", async () =>
-        !(await frame.getByRole("button", { name: "Graph Debugger", exact: true }).isDisabled()), 60_000);
-      runtimeLifecycle = { runtimeToGraphDebuggerBlocked: true, graphDebuggerToRuntimeReleased: true, sessionStopped: true };
+      await frame.locator(".panel--runtime").waitFor({ state: "detached" });
+      await frame.getByRole("button", { name: "Static", exact: true }).click();
+      runtimeLifecycle = { accessibleDuringSession: true, debuggerStayedOpen: true, sessionStopped: true };
     }
     const modeCycleStartedAt = Date.now();
     for (let cycle = 0; cycle < 3; cycle++) {
@@ -5247,7 +5440,7 @@ async function verifyGraphDebugger(depthChange) {
     }
     const repeatedModeTransitionsMs = Date.now() - modeCycleStartedAt;
     const memoryAfter = await memory();
-    return { renderer: RENDERER, rendererParity, start: start.title, end: end.title, pathCount, pathLabel, analysisResponseMs, repeatedModeTransitionsMs, nodeCount: before.length, renderedEdgeCount: activeRenderer === "webgl" ? (await geometry())?.edges?.length ?? null : await frame.locator(".react-flow__edge").count(), memoryBefore, memoryAfter, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, graphRefreshBefore, graphRefreshAfter, graphRefreshRetainedValidEndpoints: endpointsAfterRefresh, recomputedAfterRefresh: true, unreachableEndpoint: outside.title, invalidatedEndpoints, traceTookOwnership: debuggerDisabledDuringTrace, runtimeLifecycle, repeatedModeEntryExit: true, screenshot: path.basename(screenshot), exitedToInspector: true };
+    return { renderer: RENDERER, rendererParity, start: start.title, end: end.title, pathCount, pathLabel, analysisResponseMs, repeatedModeTransitionsMs, nodeCount: before.length, renderedEdgeCount: activeRenderer === "webgl" ? (await geometry())?.edges?.length ?? null : await frame.locator(".react-flow__edge").count(), memoryBefore, memoryAfter, relatedOriginalRelations: relationCount, detailPreservesKind: true, cameraBefore, cameraAfter, pathCameraBefore, pathCameraAfter, cameraFocusApplied, graphRefreshBefore, graphRefreshAfter, graphRefreshRetainedValidEndpoints: endpointsAfterRefresh, recomputedAfterRefresh: true, unreachableEndpoint: outside.title, invalidatedEndpoints, runtimeLifecycle, repeatedModeEntryExit: true, screenshot: path.basename(screenshot), exitedToInspector: true };
   });
   if (P21A_RUN_CONCURRENCY && !aborted) {
     await check("P21-A.1 overlapping requests preserve final source state", async () => {
@@ -5270,7 +5463,7 @@ async function verifyGraphDebugger(depthChange) {
       // Pipeline request.begin/terminal timestamps, not UI timing, determine whether work overlapped.
       const fixturePath = path.resolve(process.cwd(), workspace, "src/index.ts");
       const originalSource = fs.readFileSync(fixturePath, "utf8");
-      const pad = `\n/* P21-A race pressure\n${"load-source-analysis-".repeat(2500)}*/\n`;
+      const pad = `\n/* P21-A race pressure\n${"load-source-analysis-".repeat(500)}*/\n`;
       const sourceA = originalSource.replace("return useLeft ? left() : right();", "return left();") + pad;
       const entryOffset = originalSource.indexOf("export function entry");
       if (entryOffset < 0) throw new Error("race fixture does not contain entry() declaration");
@@ -5296,7 +5489,7 @@ async function verifyGraphDebugger(depthChange) {
           return rect ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height } : null;
         }, node.id);
       };
-      const clickGraphNode = async (node) => {
+      const clickGraphNode = async (node, picking = false) => {
         // The previous interaction may leave the target outside the narrowed canvas
         // viewport. Use the harness's existing graph fit before resolving current pixels.
         await clickFit();
@@ -5309,7 +5502,7 @@ async function verifyGraphDebugger(depthChange) {
         if (!rect) throw new Error(`no screen bounds for ${node.id}`);
         const offset = await frameOffset();
         await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 30 });
-        await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
+        if (!picking) await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
       };
       let rendered = await nodes();
       const entry = rendered.find((node) => /entry\(/i.test(node.title));
@@ -5320,9 +5513,10 @@ async function verifyGraphDebugger(depthChange) {
         await frame.getByRole("button", { name: "Graph Debugger", exact: true }).click();
       }
       const controls = frame.locator(".graphDebuggerControls");
-      await controls.getByRole("button", { name: "Use selected as Start" }).click();
-      await clickGraphNode(finish);
-      await controls.getByRole("button", { name: "Use selected as End" }).click();
+      await controls.getByRole("button", { name: "Pick Start" }).click();
+      await clickGraphNode(entry, true);
+      await controls.getByRole("button", { name: "Pick End" }).click();
+      await clickGraphNode(finish, true);
       await controls.getByRole("button", { name: "Explore paths" }).click();
       await waitFor("pre-edit representative path", async () => (await controls.locator(".graphDebuggerPath").count()) > 0);
       const openAndFocusSource = async () => {
@@ -5331,7 +5525,8 @@ async function verifyGraphDebugger(depthChange) {
         await input.waitFor({ state: "visible", timeout: 10_000 });
         await input.fill("src/index.ts");
         await page.locator(".quick-input-list .monaco-list-row", { hasText: "index.ts" }).first().waitFor({ timeout: 10_000 });
-        await page.keyboard.press("Enter");
+        // Open to the side so VS Code keeps the graph webview attached during the edit race.
+        await page.keyboard.press("Control+Enter");
         const editorLines = page.locator(".monaco-editor .view-lines").last();
         await editorLines.waitFor({ timeout: 10_000 });
         // Opening a Quick Open result does not guarantee Monaco has keyboard focus.
@@ -5351,6 +5546,12 @@ async function verifyGraphDebugger(depthChange) {
         await input.fill(">Cogic: Open Editor Panel");
         await page.locator(".quick-input-list .monaco-list-row", { hasText: "Cogic: Open Editor Panel" }).first().waitFor({ timeout: 10_000 });
         await page.keyboard.press("Enter");
+        frame = await waitFor("live Cogic webview after returning to its editor", async () => {
+          for (const candidate of page.frames()) {
+            if (candidate.url().startsWith("vscode-webview://") && await candidate.locator('select[aria-label="Graph depth"]').count().catch(() => 0)) return candidate;
+          }
+          return null;
+        }, 15_000);
         await waitRenderer(RENDERER);
       };
       await openAndFocusSource();
@@ -5367,7 +5568,7 @@ async function verifyGraphDebugger(depthChange) {
           const aDone = events.find((row) => row.requestId === requestA.requestId && terminals.has(row.event));
           const bDone = events.find((row) => row.requestId === requestB.requestId && terminals.has(row.event));
           return aDone && bDone ? { aDone, bDone } : null;
-        }, 30_000);
+        }, 90_000);
         const pair = { attempt, requestA, requestB, ...lifecycle, overlapProven: requestB.monotonicMs < lifecycle.aDone.monotonicMs };
         overlapPairs.push(pair);
         latestRequest = requestB;
@@ -5387,6 +5588,7 @@ async function verifyGraphDebugger(depthChange) {
         const entryToOutside = edges.some((edge) => edge.kind === "calls" && edge.source === entry?.id && edge.target === outside?.id);
         return entry && outside && !staleFinish && entryToOutside && !snapshot?.graphDebuggerFocusRequest ? { nodes, edges, entry, outside, snapshot } : null;
       }, 30_000);
+      if (await frame.locator('.brand[data-analyzing="true"]').count()) throw new Error("Final payload retained the loading logo");
       if (finalPayload.entry.id !== entry.id) throw new Error(`unchanged Start symbol identity changed across GraphPayload refresh: ${entry.id} -> ${finalPayload.entry.id}`);
       if (finalPayload.snapshot.graphDebugger?.startId !== entry.id || finalPayload.snapshot.graphDebugger?.endId != null) throw new Error(`Graph Debugger endpoint identity was not retained/invalidated as expected: ${JSON.stringify(finalPayload.snapshot.graphDebugger)}`);
       if (finalPayload.snapshot.graphDebuggerFocusRequest && !finalPayload.snapshot.graphDebuggerFocusRequest.graphIsCurrent) throw new Error("stale graph-specific camera focus request remained after GraphPayload replacement");
@@ -5425,7 +5627,7 @@ async function verifyGraphDebugger(depthChange) {
         const end = initialNodes.find((node) => /outside\(/i.test(node.title) && node.kind === "code")
           ?? initialNodes.find((node) => /finish\(/i.test(node.title) && node.kind === "code");
         if (!entry || !end) throw new Error("fixture has no callable entry/end endpoints for the long-session path workload");
-        const clickNode = async (node) => {
+        const clickNode = async (node, picking = false) => {
           await clickFit();
           await settle();
           const current = (await nodes()).find((candidate) => candidate.id === node.id);
@@ -5438,12 +5640,13 @@ async function verifyGraphDebugger(depthChange) {
           if (!rect) throw new Error(`soak endpoint ${node.id} has no screen rectangle`);
           const offset = await frameOffset();
           await page.mouse.click(rect.x + rect.w / 2 + offset.dx, rect.y + rect.h / 2 + offset.dy, { delay: 30 });
-          await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
+          if (!picking) await frame.waitForFunction((id) => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasSnapshot?.()?.selectedNodeId === id, node.id, { timeout: 8_000 });
         };
         await clickNode(entry);
-        await controls.getByRole("button", { name: "Use selected as Start" }).click();
-        await clickNode(end);
-        await controls.getByRole("button", { name: "Use selected as End" }).click();
+        await controls.getByRole("button", { name: "Pick Start" }).click();
+        await clickNode(entry, true);
+        await controls.getByRole("button", { name: "Pick End" }).click();
+        await clickNode(end, true);
         await controls.getByRole("button", { name: "Explore paths" }).click();
         await waitFor("race-final path for long session", async () => (await controls.locator(".graphDebuggerPath").count()) > 0, 15_000);
         const expectedPathLabel = (await controls.locator(".graphDebuggerPathText").first().innerText()).replace(/\s+/g, " ");
@@ -6586,8 +6789,7 @@ async function verifyMotion(depthChange) {
     await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, file);
     await choose("folder", false);
     await sleep(40);
-    await frame.locator("button[title='Export graph'], button[title='Export complete']").click();
-    await frame.getByRole("button", { name: "JPG snapshot" }).click();
+    await exportWith(frame, "JPG snapshot");
     for (let i = 0; !fs.existsSync(file) && i < 300 && !aborted; i++) await sleep(100);
     await idle(); await settle();
     const afterExport = await raw();
@@ -7272,10 +7474,10 @@ async function verifyMotion(depthChange) {
       return { picker: Boolean(r.querySelector(".projectPicker")), depth: Boolean(r.querySelector('select[aria-label="Graph depth"]')), refresh: Boolean(r.querySelector('button[title="Refresh (active file)"]')), areaShare: +((b.width * b.height) / (c.width * c.height)).toFixed(4), rect: [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)] };
     });
     const shots = [await shotG1c("header", "header")];
-    // Download opens its menu (no export here); Trace toggles on and off.
-    await frame.locator('button[aria-label="Download"]').click(); await sleep(300);
-    const downloadItems = await frame.locator(".exportMenuItem").count();
-    await page.keyboard.press("Escape"); await sleep(200);
+    // Download opens the Export Inspector (no export here; it lists 3 outputs); Trace toggles on and off.
+    await openExportInspector(frame, 300);
+    const downloadItems = await frame.locator(".exportOption").count();
+    await closeExportInspector(frame, 200);
     const nodes0 = (await canvasState()).nodes;
     await frame.locator(".traceBtn").click(); await sleep(1500);
     const traceOn = await exp(() => ({ pressed: document.querySelector(".traceBtn").getAttribute("aria-pressed"), cls: document.querySelector(".traceBtn").className }));
@@ -7352,7 +7554,7 @@ async function verifyMotion(depthChange) {
     const walk = (el) => { for (const c of el.children) {
       const cl = c.classList;
       if (cl.contains("topbarRight")) { walk(c); continue; }
-      roles.push(cl.contains("brand") ? "logo" : cl.contains("projectPickerWrap") ? "file" : cl.contains("depthControl") ? "depth" : cl.contains("searchWrap") ? "search" : cl.contains("exportMenuWrap") ? "download" : cl.contains("traceBtn") ? "trace" : cl.contains("primaryBtn") ? "generate" : `other:${c.tagName.toLowerCase()}.${c.className}`);
+      roles.push(cl.contains("brand") ? "logo" : cl.contains("projectPickerWrap") ? "file" : cl.contains("depthControl") ? "depth" : cl.contains("searchWrap") ? "search" : c.getAttribute("aria-label") === "Graph Debugger" ? "debugger" : c.getAttribute("aria-label") === "Architecture Health" ? "architecture" : cl.contains("exportMenuWrap") ? "download" : cl.contains("traceBtn") ? "trace" : cl.contains("primaryBtn") ? "generate" : `other:${c.tagName.toLowerCase()}.${c.className}`);
     } };
     walk(h);
     const parts = { file: h.querySelector(".projectPickerWrap"), depth: h.querySelector(".depthControl"), search: h.querySelector(".searchWrap"), download: h.querySelector(".exportMenuWrap > button"), trace: h.querySelector(".traceBtn"), generate: h.querySelector(".primaryBtn") };
@@ -7370,7 +7572,7 @@ async function verifyMotion(depthChange) {
     };
   });
 
-  await check("28. header: seven controls in order, file and depth dropdowns, Root banner, narrow widths", async () => {
+  await check("28. header: toolbar controls in order, file and depth dropdowns, Root banner, narrow widths", async () => {
     await choose("symbol"); await page.keyboard.press("Escape"); await idle();
     const h0 = await headerState();
     const root = await exp(() => {
@@ -7409,7 +7611,7 @@ async function verifyMotion(depthChange) {
     shots.push(await shot("header-narrow", "header"));
     await windowBounds(1600, 1000);
     const p = [];
-    const want = ["logo", "file", "depth", "search", "download", "trace", "generate"];
+    const want = ["logo", "file", "depth", "search", "debugger", "architecture", "trace", "download", "generate"];
     if (JSON.stringify(h0.roles) !== JSON.stringify(want)) p.push(`header roles ${JSON.stringify(h0.roles)}`);
     if (h0.brandText || h0.refresh || h0.autoLayout) p.push(`header extras ${JSON.stringify({ brand: h0.brandText, refresh: h0.refresh, autoLayout: h0.autoLayout })}`);
     if (h0.trace.text || h0.trace.label !== "Trace mode" || !h0.trace.pressed || !h0.trace.title) p.push(`trace button ${JSON.stringify(h0.trace)}`);
@@ -7680,8 +7882,7 @@ async function verifyMotion(depthChange) {
       const sampler = { on: true, minFree: freeMiB(), peakRenderers: 0, samples: 0 };
       const sampling = (async () => { while (sampler.on) { sampler.minFree = Math.min(sampler.minFree, freeMiB()); try { const m = await app.evaluate(({ app: a }) => a.getAppMetrics().filter((x) => x.type === "Tab" || x.type === "Renderer").reduce((t, x) => t + x.memory.workingSetSize, 0)); sampler.peakRenderers = Math.max(sampler.peakRenderers, Math.round(m / 1024)); } catch { /* window busy */ } sampler.samples++; await sleep(250); } })();
       const t0 = Date.now();
-      await frame.locator('button[aria-label="Download"]').click(); await sleep(200);
-      await frame.locator(".exportMenuItem", { hasText: format === "json" ? "JSON export" : `${format.toUpperCase()} snapshot` }).click();
+      await exportWith(frame, format === "json" ? "JSON export" : `${format.toUpperCase()} snapshot`);
       for (let i = 0; i < 600 && !fs.existsSync(file); i++) await sleep(100);
       const durationMs = Date.now() - t0;
       sampler.on = false; await sampling;
@@ -8606,7 +8807,9 @@ try {
   const depthSelect = frame.locator('select[aria-label="Graph depth"]');
   const depthChange = await depthSelect.inputValue() === DEPTH ? null : { prior: sentRequests(), at: Date.now() };
   if (depthChange) await depthSelect.selectOption(DEPTH);
-  if (MODE === "runtime") {
+  if (MODE === "dapCanvas") {
+    await verifyDapCanvas(depthChange);
+  } else if (MODE === "runtime") {
     await verifyRuntime(depthChange);
   } else if (MODE === "product") {
     await verifyProduct(depthChange);

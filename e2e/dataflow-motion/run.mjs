@@ -7,6 +7,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { makeFixture, SHAPE } from "./make-fixture.mjs";
+import { exportWith, openExportInspector } from "../lib/exportInspector.mjs";
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
@@ -35,6 +36,7 @@ const baseSettings = {
   "window.restoreWindows": "none",
   "window.commandCenter": false,
   "git.enabled": false,
+  ...JSON.parse(process.env.COGIC_E2E_SETTINGS ?? "{}"),
   "chat.disableAIFeatures": true,
   "workbench.secondarySideBar.defaultVisibility": "hidden",
   "files.simpleDialog.enable": true,
@@ -368,10 +370,10 @@ try {
   await fit();
   await selectMain();
   await highlightFlow();
+  await openExportInspector(frame); // P24-B9: the Inspector's own resize is not part of the export
   const exportState = await state();
   const svgFile = path.join(OUT, "focused-export.svg");
-  await frame.locator('button[title="Export graph"]').click();
-  await frame.locator(".exportMenuItemTitle", { hasText: "SVG snapshot" }).click();
+  await exportWith(frame, "SVG snapshot");
   const input = page.locator(".quick-input-widget input.input").first();
   await until("save dialog", async () => (await input.isVisible().catch(() => false)) || fs.existsSync(svgFile), 30_000);
   if (!fs.existsSync(svgFile)) {

@@ -205,3 +205,15 @@
   min-width: 0;
   min-height: 0;
 }
+
+/* P23-QA-F3: in a narrow webview (sidebar view, narrow editor group) Filters and View each stay on one line and scroll
+   sideways instead of wrapping into three or four rows that take the canvas's height. */
+@media (max-width: 640px) {
+  .filtersBar { min-height: 0; padding: 6px 10px; gap: 4px 8px; }
+  .filtersGroup,
+  .viewGroup { width: 100%; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .viewControl { flex-wrap: nowrap; width: max-content; max-width: none; }
+  .viewOptions { flex-wrap: nowrap; }
+  .filtersGroup > *, .viewControl > * { flex: 0 0 auto; }
+  .filtersDivider { display: none; }
+}

@@ -48,6 +48,19 @@ export type WebviewToExtMessage =
   | { type: "setGraphDepth"; payload: { graphDepth: number } }
   | { type: "cancelAnalysis"; payload: { requestId: string } }
   | {
+      type: "startRuntimeObservation";
+      payload: {
+        requestId?: string;
+        graph: GraphPayload;
+        graphRevision: string;
+        graphDepth: number;
+        startNodeId: string;
+        endNodeId: string;
+      };
+    }
+  | { type: "cancelRuntimeObservation"; payload?: { reason?: string } }
+  | { type: "stepRuntimeObservation" }
+  | {
       type: "setAnalysisCacheEnabled";
       payload: { enabled: boolean };
     }
@@ -81,6 +94,10 @@ export type WebviewToExtMessage =
         title: string;
         filters: Record<string, string[]>;
       };
+    }
+  | {
+      type: "requestExportProvenance";
+      payload: { requestId: string; files: string[]; analysisAt: number };
     }
   | {
       type: "openLocation";
@@ -230,12 +247,34 @@ export type RuntimeDebugFrame = {
   endColumn?: number;
 };
 
+/** One frame returned by a bounded DAP stackTrace request. `presentationHint` is retained so virtual/label frames are not treated as ordinary calls. */
+export type RuntimeDebugStackFrame = RuntimeDebugFrame & {
+  stackIndex: number;
+  presentationHint?: string;
+};
+
+/** A point-in-time DAP stack snapshot; it is not an execution history or complete call trace. */
+export type RuntimeDebugStackSnapshot = {
+  sessionId: string;
+  threadId: number;
+  observedAt: string;
+  frames: RuntimeDebugStackFrame[];
+  totalFrames?: number;
+  requestedFrameLimit: number;
+  stopReason?: string;
+  hitBreakpointIds?: number[];
+  stopEventId?: number;
+  /** null means the adapter omitted totalFrames and the request reached its cap. */
+  truncated: boolean | null;
+};
+
 export type RuntimeDebugPayload = {
   state: "inactive" | "running" | "paused";
   session?: RuntimeDebugSessionInfo;
   reason?: string;
   threadId?: number;
   frame?: RuntimeDebugFrame | null;
+  stack?: RuntimeDebugStackSnapshot;
   variables?: RuntimeDebugVariablePreview[];
   updatedAt: string;
 };
@@ -358,6 +397,8 @@ export type ExtToWebviewMessage =
   | {
       type: "analysisResult";
       payload: {
+        /** P24-C2: when the sources were actually analysed (a cache hit keeps the original time), for export provenance. */
+        analyzedAt?: number;
         uri: string;
         fileName: string;
         languageId: string;
@@ -393,6 +434,10 @@ export type ExtToWebviewMessage =
       payload: UINotice;
     }
   | {
+      type: "exportProvenance";
+      payload: import("./exportProvenance").ExportProvenanceReply;
+    }
+  | {
       type: "flowExportResult";
       payload:
         | {
@@ -408,4 +453,8 @@ export type ExtToWebviewMessage =
   | {
       type: "runtimeDebug";
       payload: RuntimeDebugPayload;
+    }
+  | {
+      type: "runtimeObservation";
+      payload: unknown;
     };

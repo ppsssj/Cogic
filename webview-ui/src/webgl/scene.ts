@@ -17,6 +17,7 @@ import {
 import { getViewportForBounds } from "reactflow";
 import { badgeShownInOverview, createLowDetailMode, createOverviewBadgeMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
+import { groupBodyStale } from "../../../src/shared/layoutTransition";
 import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/shared/edgeHitIndex";
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
@@ -35,6 +36,9 @@ import { getLabelBlocked, labelObstaclesVersion, subscribeLabelPlacement } from 
 import { badgeSize, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
 import { ROUTE_HEADER_LEFT } from "../../../src/shared/routeRefiner";
 import type { Cmd } from "../../../src/shared/pathGeometry";
+import { commandsToPath } from "../../../src/shared/edgeRoute";
+import { escapeXml, scrubLabelPath } from "../../../src/shared/exportPortable";
+import { SvgContext, SvgPath } from "./svgContext";
 import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
 import {
   badgeParts,
@@ -59,6 +63,7 @@ export type Viewport = { x: number; y: number; zoom: number };
 
 export type SceneCallbacks = {
   onNodeClick: (event: MouseEvent, node: FlowNode) => void;
+  onNodeHover?: (nodeId: string | null) => void;
   onNodeDoubleClick: (event: MouseEvent, node: FlowNode) => void;
   onNodeContextMenu: (event: MouseEvent, node: FlowNode) => void;
   onPaneClick: (event: MouseEvent) => void;
@@ -231,6 +236,11 @@ function ease(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
 
+/** Thrown by the export entry points when the live scene is still animating; the caller waits and retries. */
+export class ExportNotSettled extends Error {
+  constructor() { super("The graph is still settling (transition, camera animation or route refinement)."); this.name = "ExportNotSettled"; }
+}
+
 export class GraphScene {
   private renderer!: Renderer;
   private host: HTMLElement;
@@ -273,6 +283,7 @@ export class GraphScene {
   private overviewBadges = createOverviewBadgeMode();
   private dpr = window.devicePixelRatio || 1;
   private hover: { kind: "child" | "header" | "badge" | "card" | "edge"; id: string; others?: string[] } | null = null;
+  private pickingHoverId: string | null = null;
   /** P18-E: drawn edges by id, the hit index over their drawn centrelines, its pending sync and the hover outline */
   private edgeById = new Map<string, FlowEdge>();
   private edgeHit = new EdgeHitIndex();
@@ -532,7 +543,7 @@ export class GraphScene {
       v.x = box.x; v.y = box.y; v.w = box.w; v.h = box.h;
       d.container.position.set(box.x, box.y + (d.transition?.offset ?? 0));
       if (!d.transition) d.container.alpha = box.alpha;
-      if (v.kind !== "code" && d.body && d.bodySize && (Math.abs(d.bodySize.w - v.w) > 0.5 || Math.abs(d.bodySize.h - v.h) > 0.5)) this.drawGroupBody(v, d);
+      if (v.kind !== "code" && d.body && groupBodyStale(d.bodySize, v)) this.drawGroupBody(v, d);
     }
     this.edgeRebuildPending = true;
     this.keyboardDirty = true;
@@ -663,7 +674,8 @@ export class GraphScene {
 
   /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */
   private hideSecondaryText() {
-    return !this.exporting && (this.semanticLod === "file" || this.semanticLod === "folder");
+    // P24-B1: an export keeps the level's compact cards, like the screen (it used to show the secondary line).
+    return this.semanticLod === "file" || this.semanticLod === "folder";
   }
 
   private ghostSink: ((id: string, display: NodeDisplay) => void) | null = null;
@@ -721,6 +733,8 @@ export class GraphScene {
         d.key = v.key;
         d.texKey = undefined; // repaint on next frame if visible
       }
+      // P23-C.2: the key has no height, and a transition replaced by a non-animated update leaves the body at its mid-transition size: repaint it to the vnode size.
+      else if (v.kind !== "code" && d.body && groupBodyStale(d.bodySize, v)) this.drawGroupBody(v, d);
       this.checkPulse(v);
     }
     for (const [id, d] of this.displays) {
@@ -1559,11 +1573,16 @@ export class GraphScene {
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
-    for (const v of this.vnodes.values()) {
-      x0 = Math.min(x0, v.x);
-      y0 = Math.min(y0, v.y);
-      x1 = Math.max(x1, v.x + v.w);
-      y1 = Math.max(y1, v.y + v.h);
+    // P23-QA-F1: during a layout transition the vnodes hold the displayed (in-between) boxes; a fit must frame the target
+    // layout, not the first frames of the move.
+    const target = new Map<string, { x: number; y: number; w: number; h: number }>();
+    for (const plan of this.trans?.plans ?? []) if (plan.role !== "exiting") target.set(plan.id, plan.to);
+    for (const [id, v] of this.vnodes) {
+      const b = target.get(id) ?? v;
+      x0 = Math.min(x0, b.x);
+      y0 = Math.min(y0, b.y);
+      x1 = Math.max(x1, b.x + b.w);
+      y1 = Math.max(y1, b.y + b.h);
     }
     const vp = getViewportForBounds({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, this.renderer.width, this.renderer.height, opts?.minZoom ?? MIN_ZOOM, opts?.maxZoom ?? MAX_ZOOM, opts?.padding ?? 0.1);
     void this.setViewport(vp, { duration: opts?.duration });
@@ -1641,14 +1660,26 @@ export class GraphScene {
     this.requestRender();
   }
 
+  /** P24-B9: true when no layout transition, camera animation, coarse-route refinement or pending rebuild is in flight. */
+  isSettled(): boolean {
+    return !this.trans && !this.anim && !this.coarseRoutes && !this.edgeRebuildPending && !this.nodesRebuildPending && !this.labelsRefreshPending;
+  }
+
+  /** P24-B9: the displayed node/edge/aggregate model with layout geometry, read-only (no painting, no picture). */
+  presentation() {
+    const nodes = this.drawOrder.map((v) => ({ id: v.id, kind: v.kind as string, x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100, w: Math.round(v.w * 100) / 100, h: Math.round(v.h * 100) / 100, parent: v.flow.parentNode ?? null }));
+    const edges = this.edges.map((e) => {
+      const d = (e.data ?? {}) as { aggregate?: { kind?: string; members?: Array<{ id: string }> }; kind?: string };
+      return { id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(d.aggregate?.kind ?? d.kind ?? e.type ?? ""), members: d.aggregate?.members?.map((m) => m.id) ?? [], routed: this.routes.has(e.id) };
+    });
+    return { nodes, edges };
+  }
+
   exportJpeg(padding: number, background: string): string {
     if (this.contextUnavailable || this.destroyed || !this.nodes.length) throw new Error("Graph canvas is not ready");
-    // P17-F: export the settled state, never an in-between frame.
-    this.finishTransition();
-    if (this.anim) { const { to, resolve } = this.anim; this.anim = null; this.applyViewport(to, false); resolve(); }
-    // P18-C1: an export always draws the exact routes.
-    if (this.coarseRoutes) { window.clearTimeout(this.refineTimer); this.coarseRoutes = false; this.exactIds.clear(); this.edgeRebuildPending = true; }
-    if (this.edgeRebuildPending) { this.edgeRebuildPending = false; this.rebuildEdges(); }
+    // P24-B9: export the settled state, never an in-between frame, and never force the live scene to settle: the caller waits
+    // (isSettled) and this refuses to run otherwise. Nothing in the live scene is advanced, so camera and layout stay as the user has them.
+    if (!this.isSettled()) throw new ExportNotSettled();
     const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
     for (const node of this.vnodes.values()) {
       bounds.left = Math.min(bounds.left, node.x);
@@ -1690,6 +1721,109 @@ export class GraphScene {
       this.exporting = false;
       this.requestRender();
     }
+  }
+
+  /**
+   * P24-B7: the settled scene as vector SVG, painted by the scene's own painters (no second renderer). Read-only: nothing the user
+   * sees changes (the same settle-to-target step as the JPG export). `idOf` maps scene ids to the portable ids written in data attributes.
+   */
+  exportVector(padding: number, background: string, idOf: (id: string) => string, title: string) {
+    if (this.contextUnavailable || this.destroyed || !this.nodes.length) throw new Error("Graph canvas is not ready");
+    if (!this.isSettled()) throw new ExportNotSettled();
+    const b = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const v of this.vnodes.values()) { b.left = Math.min(b.left, v.x); b.top = Math.min(b.top, v.y); b.right = Math.max(b.right, v.x + v.w); b.bottom = Math.max(b.bottom, v.y + v.h); }
+    if (!Number.isFinite(b.left) || !Number.isFinite(b.right)) throw new Error("Graph bounds are invalid");
+    const width = Math.max(320, Math.ceil(b.right - b.left + 2 * padding));
+    const height = Math.max(240, Math.ceil(b.bottom - b.top + 2 * padding));
+    const ids = { next: 1 };
+    const defs: string[] = [];
+    const measure = document.createElement("canvas").getContext("2d")!;
+    const fmt = (n: number) => String(Math.round(n * 1000) / 1000);
+    const nodes: string[] = [];
+    const edges: string[] = [];
+    const labels: string[] = [];
+    const missing = new Set<string>();
+    // The painters truncate long names with an ellipsis; the full text stays available as the group's <title> (tooltip, screen readers, search).
+    const titleOf = (v: VNode) => { const t = String((v.flow.data as { title?: string }).title ?? ""); return t ? `<title>${escapeXml(scrubLabelPath(t))}</title>` : ""; };
+    const displayNodes: Array<{ id: string; kind: string; x: number; y: number; w: number; h: number; parent: string | null }> = [];
+    const displayEdges: Array<{ id: string; source: string; target: string; type: string; kind: string; members: string[] }> = [];
+    const RealPath2D = globalThis.Path2D;
+    (globalThis as unknown as { Path2D: unknown }).Path2D = SvgPath;
+    try {
+      const hide = this.hideSecondaryText();
+      for (const v of this.drawOrder) {
+        displayNodes.push({ id: v.id, kind: v.kind, x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100, w: Math.round(v.w * 100) / 100, h: Math.round(v.h * 100) / 100, parent: v.flow.parentNode ?? null });
+        const ctx = new SvgContext(ids, measure);
+        const c = ctx as unknown as CanvasRenderingContext2D;
+        if (v.kind === "code") {
+          paintCode(c, v, this.probe, null, hide, false);
+        } else {
+          const gs = this.probe.groupStyle(v.kind, v.groupStates ?? "");
+          const bw = gs.body.top.width;
+          // A dashed border is drawn as a dashed stroke (paintBox draws solid borders only).
+          paintBox(c, 0, 0, v.w, v.h, gs.dashed ? { ...gs.body, top: { ...gs.body.top, width: 0 }, right: { ...gs.body.right, width: 0 }, bottom: { ...gs.body.bottom, width: 0 }, left: { ...gs.body.left, width: 0 } } : gs.body);
+          if (gs.dashed && bw > 0) {
+            const r = Math.max(0, Math.min(gs.body.radius, v.w / 2, v.h / 2) - bw / 2);
+            ctx.raw(`<rect x="${fmt(bw / 2)}" y="${fmt(bw / 2)}" width="${fmt(v.w - bw)}" height="${fmt(v.h - bw)}" rx="${fmt(r)}" fill="none" stroke="${escapeXml(gs.body.top.color)}" stroke-width="${fmt(bw)}" stroke-dasharray="${fmt(3 * bw)} ${fmt(3 * bw)}"/>`);
+          }
+          for (const k of ["in-control", "out-control", "in-dataflow", "out-dataflow"]) {
+            const hb = gs.handles[k];
+            const bwh = hb.box.top.width;
+            ctx.raw(`<circle cx="${fmt(hb.xa * v.w + hb.xb + hb.w / 2)}" cy="${fmt(hb.ya * v.h + hb.yb + hb.h / 2)}" r="${fmt(hb.w / 2 - bwh / 2)}" fill="${escapeXml(hb.box.backgroundColor)}" stroke="${escapeXml(hb.box.top.color)}" stroke-width="${fmt(bwh)}"/>`);
+          }
+          const body = ctx.markup();
+          const hctx = new SvgContext(ids, measure);
+          paintHeader(hctx as unknown as CanvasRenderingContext2D, v, this.probe, false);
+          defs.push(...ctx.defs, ...hctx.defs);
+          nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="${v.kind}" transform="translate(${fmt(v.x)} ${fmt(v.y)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${titleOf(v)}${body}<g transform="translate(${fmt(v.header!.x)} ${fmt(v.header!.y)})">${hctx.markup()}</g></g>`);
+          continue;
+        }
+        defs.push(...ctx.defs);
+        nodes.push(`<g data-node-id="${escapeXml(idOf(v.id))}" data-kind="code" transform="translate(${fmt(v.x)} ${fmt(v.y)})"${v.alpha < 1 ? ` opacity="${fmt(v.alpha)}"` : ""}>${titleOf(v)}${ctx.markup()}</g>`);
+      }
+      const css = this.probe.edgeStroke();
+      for (const e of this.edges) {
+        const route = this.routes.get(e.id);
+        if (!route) { missing.add(e.id); continue; }
+        const cmds = route.geometry.cmds;
+        const data = (e.data ?? {}) as { aggregate?: AggregateData; kind?: string };
+        const role = ["incoming", "outgoing", "internal", "cycle"].find((name) => e.className?.includes(`cgArchitectureEdge--${name}`));
+        const arch = role ? getComputedStyle(this.host).getPropertyValue(`--cg-architecture-${role}`).trim() || null : null;
+        const strokeCss = arch ?? e.style?.stroke ?? css.color;
+        const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
+        const focusContext = e.className?.includes("cgFocus--context");
+        const opacity = focusContext ? 0.12 : Number(e.style?.opacity ?? 1);
+        const dash = edgeDash(e.style?.strokeDasharray);
+        const members = (data.aggregate?.members as Array<{ id: string }> | undefined)?.map((m) => idOf(m.id)) ?? [];
+        displayEdges.push({ id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(data.aggregate?.kind ?? data.kind ?? e.type ?? ""), members: (data.aggregate?.members as Array<{ id: string }> | undefined)?.map((m) => m.id) ?? [] });
+        const attrs = `data-edge-id="${escapeXml(idOf(e.id))}" data-source="${escapeXml(idOf(e.source))}" data-target="${escapeXml(idOf(e.target))}" data-type="${escapeXml(String(e.type ?? ""))}" data-kind="${escapeXml(String(data.aggregate?.kind ?? data.kind ?? e.type ?? ""))}"${members.length ? ` data-members="${escapeXml(members.slice(0, 200).join(" "))}"` : ""}`;
+        let arrow = "";
+        const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
+        if (marker && cmds.length) {
+          const last = cmds[cmds.length - 1];
+          const end = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
+          const ang = endAngle(cmds);
+          const k = ((marker.width ?? 12.5) * width) / 20;
+          const tp = (x: number, y: number) => `${fmt(end.x + (x * Math.cos(ang) - y * Math.sin(ang)) * k)} ${fmt(end.y + (x * Math.sin(ang) + y * Math.cos(ang)) * k)}`;
+          const mc = escapeXml(arch ?? marker.color ?? css.color);
+          arrow = `<path d="M${tp(-5, -4)}L${tp(0, 0)}L${tp(-5, 4)}Z" fill="${mc}" stroke="${mc}" stroke-width="${fmt(k)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+        }
+        edges.push(`<g ${attrs}${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ""}><path d="${commandsToPath(cmds)}" fill="none" stroke="${escapeXml(strokeCss)}" stroke-width="${fmt(width)}"${dash ? ` stroke-dasharray="${dash.map(fmt).join(" ")}"` : ""}/>${arrow}</g>`);
+      }
+      for (const l of this.labels) {
+        if (l.covered) continue;
+        const ctx = new SvgContext(ids, measure);
+        ctx.translate(l.margin, l.margin);
+        l.paint(ctx as unknown as CanvasRenderingContext2D, false);
+        defs.push(...ctx.defs);
+        const x = l.x - (l.w / 2 + l.margin), y = l.y + l.offsetY - (l.h / 2 + l.margin);
+        labels.push(`<g${l.edgeId ? ` data-label-for="${escapeXml(idOf(l.edgeId))}"` : ""} transform="translate(${fmt(x)} ${fmt(y)})"${l.alpha < 1 ? ` opacity="${fmt(l.alpha)}"` : ""}>${ctx.markup()}</g>`);
+      }
+    } finally {
+      (globalThis as unknown as { Path2D: unknown }).Path2D = RealPath2D;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(title)}"><title>${escapeXml(title)}</title><defs>${defs.join("")}</defs><rect width="${width}" height="${height}" fill="${escapeXml(background)}"/><g id="graph" transform="translate(${fmt(padding - b.left)} ${fmt(padding - b.top)})"><g id="nodes">${nodes.join("")}</g><g id="edges">${edges.join("")}</g><g id="labels">${labels.join("")}</g></g></svg>`;
+    return { svg, width, height, nodeCount: this.drawOrder.length, edgeCount: edges.length, edgesWithoutRoute: missing.size, labelCount: labels.length, bounds: { x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top }, display: { nodes: displayNodes, edges: displayEdges } };
   }
 
   private invalidateSpriteTextures() {
@@ -1779,6 +1913,22 @@ export class GraphScene {
       if (r) edges.push({ id: e.id, cmds: r.geometry.cmds, ends: [e.source, e.target] });
     }
     return measureGeometry(edges, obstacles);
+  }
+
+  /** P23-C.2: what the Pixi objects actually show (world space): each group's painted body bounds and each card's container position, next to the vnode's computed box. */
+  debugBodies() {
+    return this.drawOrder.map((v) => {
+      const d = this.displays.get(v.id);
+      const b = d?.body && v.kind !== "code" ? d.body.getLocalBounds() : null;
+      return {
+        id: v.id, kind: v.kind, parent: v.flow.parentNode ?? null,
+        vnode: { x: v.x, y: v.y, w: v.w, h: v.h },
+        container: d ? { x: d.container.position.x, y: d.container.position.y } : null,
+        alpha: d ? { container: d.container.alpha, vnode: v.alpha } : null,
+        bodySize: d?.bodySize ?? null,
+        painted: b && d ? { x: d.container.position.x + b.x, y: d.container.position.y + b.y, w: b.width, h: b.height } : null,
+      };
+    });
   }
 
   debugGeometry() {
@@ -2061,6 +2211,7 @@ export class GraphScene {
 
   private onPointerLeave = () => {
     this.pointer = null;
+    if (this.pickingHoverId !== null) { this.pickingHoverId = null; this.cb.onNodeHover?.(null); }
     if (!this.drag && this.hover) {
       if (this.hover.kind === "edge") this.setEdgeHover(null);
       this.hover = null;
@@ -2071,6 +2222,8 @@ export class GraphScene {
 
   private updateHover(clientX: number, clientY: number) {
     const hit = this.hitTest(clientX, clientY);
+    const pickingHoverId = hit.type === "child" ? hit.item.id : hit.type === "node" && hit.node.kind === "code" ? hit.node.id : null;
+    if (pickingHoverId !== this.pickingHoverId) { this.pickingHoverId = pickingHoverId; this.cb.onNodeHover?.(pickingHoverId); }
     let next: GraphScene["hover"] = null;
     if (hit.type === "child" && (hit.item.onClick || hit.item.onDoubleClick)) next = { kind: "child", id: hit.item.id };
     else if (hit.type === "header") next = { kind: "header", id: hit.node.id };

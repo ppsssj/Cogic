@@ -76,6 +76,7 @@ type Props = {
   onExitArchitecture?: () => void;
   graphDebuggerMode?: boolean;
   graphDebuggerContent?: ReactNode;
+  graphDebuggerRuntime?: boolean;
   onExitGraphDebugger?: () => void;
   /** P17-D.1 Edge Focus: relation cards can add their other node or the relation itself to the focus. */
   edgeFocus?: { nodes: readonly string[]; edges: readonly string[] };
@@ -161,7 +162,6 @@ type Props = {
   onRefreshActive: () => void;
   onResetGraph: () => void;
   onExpandExternal: (filePath: string) => void;
-  traceMode?: boolean;
   rootTarget?:
     | {
         kind: "file" | "folder";
@@ -593,10 +593,11 @@ function InspectorNodeIcon({ kind }: { kind: GraphNode["kind"] }) {
   return <Icon size={18} aria-hidden="true" />;
 }
 
-export function Inspector({
+function InspectorCore({
   architectureMode = false,
   graphDebuggerMode = false,
   graphDebuggerContent,
+  graphDebuggerRuntime = false,
   architectureContent,
   onExitArchitecture,
   onExitGraphDebugger,
@@ -635,7 +636,6 @@ export function Inspector({
   onRefreshActive,
   onResetGraph,
   onExpandExternal,
-  traceMode = false,
   rootTarget = null,
   onClearRoot,
   collapsed = false,
@@ -1510,7 +1510,7 @@ export function Inspector({
     </>),
   };
   const areaSections: Record<typeof inspectorArea, SectionKey[]> = {
-    inspect: selectedAggregate ? [] : ["selected", "flow", ...(runtimeDebug && runtimeDebug.state !== "inactive" ? ["runtime" as const] : [])],
+    inspect: selectedAggregate ? [] : ["selected", "flow"],
     context: ["root", "snapshot", ...(selection?.selectionText ? ["selection" as const] : [])],
     analysis: ["analysis"],
   };
@@ -1560,11 +1560,11 @@ export function Inspector({
 
   if (graphDebuggerMode) {
     return <aside className={["inspector", `inspector--${effectivePlacement}`].join(" ")} style={expandedStyle}>
-      <div className="inspectorHeader"><div><h1>Graph Debugger</h1><p>STATIC CALL PATH EXPLORER</p></div><div className="inspectorHeaderActions">
+      <div className="inspectorHeader"><div><h1>Graph Debugger</h1></div><div className="inspectorHeaderActions">
         <button className="iconBtn subtle" type="button" title="Hide Inspector (I)" aria-label="Hide Inspector" onClick={onToggleCollapsed}>{collapseIcon}</button>
         <button className="iconBtn subtle architectureExitButton" type="button" title="Exit Graph Debugger" aria-label="Exit Graph Debugger" onClick={onExitGraphDebugger}><X className="icon" aria-hidden="true" /></button>
       </div></div>
-      <div className="inspectorBody"><div className="inspectorPad">{graphDebuggerContent}</div></div>
+      <div className="inspectorBody"><div className="inspectorPad">{graphDebuggerContent}{graphDebuggerRuntime && runtimeDebug && runtimeDebug.state !== "inactive" ? sectionNodes.runtime : null}</div></div>
     </aside>;
   }
 
@@ -1635,7 +1635,7 @@ export function Inspector({
           <button className="smallBtn" type="button" onClick={onResetGraph}>
             Reset Graph
           </button>
-          {selectedNode && selectedNode.kind === "external" && !traceMode ? (
+          {selectedNode && selectedNode.kind === "external" ? (
             <button
               className="smallBtn"
               type="button"
@@ -1913,7 +1913,6 @@ export function Inspector({
             </div>
           ) : (selectedAggregate || inlineRelation) && inspectorArea === "inspect" ? null : selectedNodeIds.length > 1 && inspectorArea === "inspect" ? (<>
             <MultiSelectionInspector graph={graph} getInitialDirection={() => multiDirectionRef.current} onDirectionChange={(direction) => { multiDirectionRef.current = direction; }} onLensSelectionChange={onLensSelectionChange} onRegisterLensClose={onRegisterLensClose} selectedIds={selectedNodeIds} onRemove={onRemoveSelectedNode} onClear={onClearSelectedNodes} onOpenMember={onOpenAggregateMember} onOpenSite={onOpenRelationSite} edgeFocus={edgeFocus} edgeFocusAvailable={edgeFocusAvailable} onToggleFocusEdge={onToggleFocusEdge} onPreview={onPreviewRelation} onFocus={onFocusParamFlow} />
-            {runtimeDebug && runtimeDebug.state !== "inactive" && sectionVisible.runtime ? sectionNodes.runtime : null}
           </>) : visibleOrderedSections.length > 0 ? (
             visibleOrderedSections.map((key) => (
               <Fragment key={key}>{sectionNodes[key]}</Fragment>
@@ -1933,5 +1932,47 @@ export function Inspector({
         </div>
       </div>
     </aside>
+  );
+}
+
+type ExportOverlayProps = {
+  /** P24-B3: the Export Inspector is a transient overlay: while it is open the current Inspector (node, Graph Debugger or
+   *  Architecture Health) stays mounted and hidden, so no state, effect or running analysis is touched. */
+  exportMode?: boolean;
+  exportContent?: ReactNode;
+  onExitExport?: () => void;
+};
+
+export function Inspector(props: Props & ExportOverlayProps) {
+  const { exportMode = false, exportContent, onExitExport, ...core } = props;
+  const placement = core.effectivePlacement;
+  const exportAsideRef = useRef<HTMLElement | null>(null);
+  // P24-C: keyboard users land inside the Export panel when it opens (the checked output option), and Escape closes it.
+  useEffect(() => {
+    if (!exportMode) return;
+    const target = exportAsideRef.current?.querySelector<HTMLElement>("input[type=radio]:checked") ?? exportAsideRef.current?.querySelector<HTMLElement>("button, input");
+    target?.focus();
+  }, [exportMode]);
+  const style = placement === "bottom"
+    ? { flexBasis: core.height ?? 280, height: core.height ?? 280, minHeight: 180, maxHeight: 520, width: "100%", maxWidth: "none" }
+    : core.width ? { width: core.width } : undefined;
+  return (
+    <>
+      {/* display: contents keeps the hidden Inspector's own aside as the grid item when the overlay is closed */}
+      <div style={{ display: exportMode ? "none" : "contents" }} inert={exportMode ? true : undefined}>
+        <InspectorCore {...core} />
+      </div>
+      {exportMode ? (
+        <aside ref={exportAsideRef} className={["inspector", `inspector--${placement}`].join(" ")} style={style} aria-label="Export" onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); onExitExport?.(); } }}>
+          <div className="inspectorHeader">
+            <div><h1>Export</h1><p>CURRENT GRAPH</p></div>
+            <div className="inspectorHeaderActions">
+              <button className="iconBtn subtle architectureExitButton" type="button" title="Close Export" aria-label="Close Export" onClick={onExitExport}><X className="icon" aria-hidden="true" /></button>
+            </div>
+          </div>
+          <div className="inspectorBody exportBody"><div className="inspectorPad">{exportContent}</div></div>
+        </aside>
+      ) : null}
+    </>
   );
 }

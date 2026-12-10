@@ -53,12 +53,8 @@
   }
 }
 
-/* Extra small: hide brand title, tighten buttons */
+/* Extra small: tighten controls */
 @media (max-width: 420px) {
-  .brandTitle {
-    display: none;
-  }
-
   .projectName {
     max-width: 140px;
   }
@@ -133,10 +129,6 @@
 
 /* 초소형 폭: 타이틀/버튼 압축 */
 @container app (max-width: 420px) {
-  .brandTitle {
-    display: none;
-  }
-
   .projectPicker {
     max-width: 70cqw;
   }
@@ -145,4 +137,10 @@
     width: 30px;
     height: 30px;
   }
+}
+
+/* P23-QA-F6: VS Code gives a webview 20 px side padding; in a narrow sidebar/editor group (<= 400 px) that gutter is the difference
+   between fitting and a horizontal scrollbar, so the app uses the full width there. */
+@media (max-width: 400px) {
+  html body { padding-left: 0; padding-right: 0; min-width: 0; } /* index.css keeps a 320 px template min-width */
 }

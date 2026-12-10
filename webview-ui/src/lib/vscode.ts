@@ -83,6 +83,8 @@ export function isExtToWebviewMessage(x: unknown): x is ExtToWebviewMessage {
     t === "edgeRouting" ||
     t === "uiNotice" ||
     t === "flowExportResult" ||
-    t === "runtimeDebug"
+    t === "exportProvenance" ||
+    t === "runtimeDebug" ||
+    t === "runtimeObservation"
   );
 }

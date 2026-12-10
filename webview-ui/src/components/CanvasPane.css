@@ -19,6 +19,32 @@
   isolation: isolate;
 }
 
+.cgEndpointPickStamp {
+  position: absolute;
+  z-index: 10000;
+  display: grid;
+  gap: 1px;
+  min-width: 74px;
+  padding: 5px 8px;
+  border: 1px solid var(--vscode-focusBorder);
+  border-radius: 4px;
+  background: var(--vscode-editorWidget-background, var(--vscode-sideBar-background));
+  color: var(--vscode-foreground);
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .3));
+  pointer-events: none;
+  visibility: hidden;
+  white-space: nowrap;
+}
+.cgEndpointPickStamp strong { font-size: 10px; letter-spacing: .06em; }
+.cgEndpointPickStamp small { color: var(--vscode-descriptionForeground); font-size: 9px; }
+.cgEndpointPickStamp--start strong { color: var(--vscode-terminal-ansiGreen, var(--vscode-textLink-foreground)); }
+.cgEndpointPickStamp--end strong { color: var(--vscode-terminal-ansiMagenta, var(--vscode-textLink-foreground)); }
+.cgEndpointPickStamp.is-invalid { border-color: var(--vscode-editorWarning-foreground); }
+.cgEndpointPickStamp.is-invalid small { color: var(--vscode-editorWarning-foreground); }
+.cgEndpointPick--hover { outline: 2px solid var(--vscode-focusBorder) !important; outline-offset: 1px; }
+.cgChildNode.cgEndpointPick--hover { background: var(--vscode-list-activeSelectionBackground) !important; }
+@media (prefers-reduced-motion: reduce) { .cgEndpointPickStamp { transition: none; animation: none; } }
+
 .canvasFlow .react-flow {
   width: 100%;
   height: 100%;
@@ -1389,41 +1415,6 @@ body.vscode-light .canvas {
   background: var(--cg-ov-hover);
 }
 
-/* Trace scope (moved from the header, P17-G.1d) and the hint before a trace is loaded */
-.cgTraceScope select {
-  height: 26px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--vscode-editor-foreground, #ccc);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cgTraceScope select:hover {
-  background: var(--cg-ov-hover);
-}
-
-.cgTraceScope select option {
-  background: var(--vscode-editor-background, #1e1e1e);
-  color: var(--vscode-editor-foreground, #ccc);
-}
-
-.cgTraceControls .cgTraceScope {
-  padding-right: 4px;
-  margin-right: 2px;
-  box-shadow: 1px 0 0 var(--cg-ov-ring);
-}
-
-.cgTraceHint {
-  padding: 0 8px;
-  font-size: 12px;
-  color: var(--cg-ov-muted);
-  white-space: nowrap;
-}
-
 /* shared compact buttons on the canvas */
 .canvas .btnGhost {
   padding: 4px 10px;
@@ -1512,41 +1503,6 @@ body.vscode-light .canvas {
   font-weight: 600;
 }
 
-/* trace stepper */
-.cgTraceDock {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  padding: 3px;
-  border-radius: 8px;
-  background: var(--cg-ov-surface);
-  box-shadow: 0 0 0 1px var(--cg-ov-ring), var(--cg-ov-shadow);
-}
-
-.cgTraceControls {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.canvas .cgTraceStep {
-  padding: 4px 10px;
-  box-shadow: none;
-  background: transparent;
-}
-
-.canvas .cgTraceStep:hover:not(:disabled) {
-  background: var(--cg-ov-hover);
-}
-
-.cgTraceCount {
-  min-width: 72px;
-  font-size: 12px;
-  text-align: center;
-  color: var(--vscode-editor-foreground, #ccc);
-}
-
 /* compatibility mode (WebGL failed; never shown for a chosen React Flow) */
 .cgCompatNotice {
   position: absolute;
@@ -1616,9 +1572,10 @@ body.vscode-light .canvas {
 }
 
 /* P17-G.1d TypeScript diagnostics summary: severity icons and counts; the details are in the Inspector (Analysis) */
+/* P23-QA-F3: top row, left of the zoom controls. It used to sit under the root banner at the canvas's top-left, where group titles are drawn after a fit. */
 .cgDiagSummary {
   position: absolute;
-  left: 12px;
+  right: 64px;
   top: 12px;
   display: inline-flex;
   align-items: center;
@@ -1638,10 +1595,6 @@ body.vscode-light .canvas {
 
 .cgDiagSummary:hover {
   background: color-mix(in srgb, var(--cg-ov-surface) 88%, var(--vscode-editor-foreground, #ccc) 12%);
-}
-
-.rootBanner ~ .cgDiagSummary {
-  top: 50px;
 }
 
 .cgDiagSummaryPart {
@@ -1706,4 +1659,9 @@ body.vscode-light .canvas {
 
 .canvasFlow .react-flow__edge.cgEdgeHover .react-flow__edge-path {
   stroke-width: 3.2;
+}
+
+/* P23-QA-F6: in a narrow canvas the Diagnostics chip leaves the top row (root banner, zoom controls) for the bottom-left corner. */
+@media (max-width: 520px) {
+  .cgDiagSummary { right: auto; top: auto; left: 12px; bottom: 12px; }
 }

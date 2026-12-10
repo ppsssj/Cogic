@@ -1,4 +1,5 @@
 // import "./../App.css";
+import { CogicLoader } from "./CogicLoader";
 import { isPreviewedRelation, RELATION_PREVIEW_STYLE } from "../../../src/shared/relationPreview";
 import "reactflow/dist/style.css";
 import "./CanvasPane.css";
@@ -18,6 +19,7 @@ import {
   type MutableRefObject,
   type RefObject,
   type MouseEvent as ReactDomMouseEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import ReactFlow, {
   Background,
@@ -42,7 +44,6 @@ import ReactFlow, {
 import {
   Crosshair,
   Focus as FocusIcon,
-  Loader2,
   CircleX,
   Info,
   FileCode2,
@@ -68,6 +69,7 @@ import type { ArchitectureView } from "../../../src/architecture/architectureVie
 import { architectureFocusBounds } from "../../../src/architecture/architectureFocus";
 import type { ArchitectureMetric } from "../../../src/architecture/architectureViewState";
 import { createCallPathDisplayEdgeRoleResolver, type CallPathVisualState } from "../../../src/graphDebugger/callPathVisualization";
+import { endpointPickDecision, type EndpointPickingMode } from "../../../src/graphDebugger/endpointPicking";
 import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, architectureFileUnit, architectureFolderUnit, architectureLegendSummary, architectureNodeUnit, architectureNodeVisuals, architectureOverviewEdgeRoles, architecturePairKey, architectureSelectionUnits, type ArchitectureLegendSummary, type ArchitectureNodeVisual, type ArchitecturePairRole } from "../../../src/architecture/architectureVisualization";
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
@@ -81,7 +83,6 @@ import {
 } from "../../../src/shared/dataflowMotion";
 import { withTemporaryStyles } from "../../../src/shared/temporaryStyles";
 import { selectExportStyleProperties, type ExportStyleSelection } from "../../../src/shared/exportStyles";
-import { classifyTraceStep } from "../../../src/shared/traceSteps";
 import {
   classifyFocusEdge,
   computeFocusNeighborhood,
@@ -197,7 +198,8 @@ function traceGroupToggle(entry: Omit<GroupToggleTrace, "t">) {
   list.push({ t: performance.now(), ...entry });
   if (list.length > 200) list.splice(0, list.length - 200);
 }
-import type { WebglSnapshot } from "../webgl/PixiGraphCanvas";
+import type { WebglProbe, WebglSnapshot, WebglVector } from "../webgl/PixiGraphCanvas";
+import type { SnapshotExporter, SnapshotRequest, SnapshotResult } from "../lib/snapshotTypes";
 import { loadedWebglRenderer, loadWebglRenderer, type WebglModule } from "../webgl/loadRenderer";
 import type { CanvasRenderer } from "../../../src/shared/protocol";
 
@@ -312,7 +314,6 @@ function measureProfile<T>(fn: () => T, record: (duration: number) => void): T {
 type NodeWithAbsolutePosition = Node<CanvasNodeData> & {
   positionAbsolute?: { x: number; y: number };
 };
-type SnapshotFormat = "jpg" | "svg";
 
 const EXPORT_PADDING = 96;
 /** Inline style properties export changes on the canvas elements and the viewport. */
@@ -2175,6 +2176,12 @@ export const CanvasPane = memo(function CanvasPane({
   architectureMode = false,
   graphDebuggerMode = false,
   graphDebuggerVisual = null,
+  graphDebuggerPickingEndpoint = null,
+  graphDebuggerPickableNodeIds,
+  graphDebuggerPickHoverId = null,
+  onGraphDebuggerPickHover,
+  onGraphDebuggerPickEndpoint,
+  onGraphDebuggerPickRejected,
   graphDebuggerFocusRequest = null,
   onGraphDebuggerDisplayedEdges,
   onGraphDebuggerRelationSelect,
@@ -2191,6 +2198,7 @@ export const CanvasPane = memo(function CanvasPane({
   activeFilePath,
   activeFilter,
   searchQuery,
+  searchSubmitToken = 0,
   rootTarget,
   graphDepth,
   onClearRoot,
@@ -2214,15 +2222,8 @@ export const CanvasPane = memo(function CanvasPane({
   notice,
   traceVisible,
   traceCursor,
-  traceTotal,
   traceFocusEvent,
-  onTracePrev,
-  onTraceNext,
-  onTraceFinish,
   onShowDiagnostics,
-  traceMode = false,
-  traceScope = "single-file",
-  onTraceScopeChange,
   workspaceRoot,
   onRegisterSnapshotExporter,
   selectedAggregate,
@@ -2257,6 +2258,8 @@ export const CanvasPane = memo(function CanvasPane({
     if (debugStore) debugStore.canvasRenders = (debugStore.canvasRenders ?? 0) + 1;
   }
   const webglSnapshotRef = useRef<WebglSnapshot | null>(null);
+  const webglVectorRef = useRef<WebglVector | null>(null);
+  const webglProbeRef = useRef<WebglProbe | null>(null);
   const fallbackViewportRef = useRef<Viewport | null>(null);
   // P17-G.1c: why WebGL stopped (null while it runs). A fallback keeps every exploration state here and in App; only
   // the drawing moves to React Flow, the compatibility renderer, until the user retries.
@@ -2361,12 +2364,57 @@ export const CanvasPane = memo(function CanvasPane({
   const profileTimes = useRef({ nodesMs: 0, drawnEdgesMs: 0, edgesMs: 0 });
   const explorationViewportRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
   const canvasFlowRef = useRef<HTMLDivElement | null>(null);
+  const graphDebuggerPickStampRef = useRef<HTMLDivElement | null>(null);
+  const graphDebuggerPickHoverRef = useRef<string | null>(null);
   const lastVisibleHasDataRef = useRef<boolean | null>(null);
   const lastRecoveryAtRef = useRef(0);
   const snapshotTimersRef = useRef<number[]>([]);
-  const [renderAllForExport, setRenderAllForExport] = useState(false);
   // P17-A: export draws the complete representation; trace and runtime debug never hide information.
-  const semanticSuspension = renderAllForExport ? "export" : traceVisible ? "trace" : runtimeSessionActive ? "runtime" : null;
+  // P24-B1: an export never suspends the level; it is a snapshot of the current state (QA-007/013).
+  const semanticSuspension = traceVisible ? "trace" : runtimeSessionActive ? "runtime" : null;
+  const reportGraphDebuggerPickHover = useCallback((nodeId: string | null) => {
+    const next = graphDebuggerPickingEndpoint ? nodeId : null;
+    if (graphDebuggerPickHoverRef.current === next) return;
+    graphDebuggerPickHoverRef.current = next;
+    onGraphDebuggerPickHover?.(next);
+  }, [graphDebuggerPickingEndpoint, onGraphDebuggerPickHover]);
+  const handleGraphDebuggerPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!graphDebuggerPickingEndpoint) return;
+    const host = canvasFlowRef.current, stamp = graphDebuggerPickStampRef.current;
+    if (!host || !stamp) return;
+    const rect = host.getBoundingClientRect();
+    const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    const inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+    if (!inside) { stamp.style.visibility = "hidden"; reportGraphDebuggerPickHover(null); return; }
+    const left = Math.max(0, Math.min(rect.width - stamp.offsetWidth, x + 16));
+    const top = Math.max(0, Math.min(rect.height - stamp.offsetHeight, y + 16));
+    stamp.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+    stamp.style.visibility = "visible";
+    if (activeWebgl) return;
+    const target = event.target as HTMLElement | null;
+    const child = target?.closest<HTMLElement>(".cgChildNode[data-node-id]");
+    const node = target?.closest<HTMLElement>(".react-flow__node[data-id]");
+    reportGraphDebuggerPickHover(child?.dataset.nodeId ?? node?.dataset.id ?? null);
+  }, [activeWebgl, graphDebuggerPickingEndpoint, reportGraphDebuggerPickHover]);
+  const handleGraphDebuggerPointerLeave = useCallback(() => {
+    if (graphDebuggerPickStampRef.current) graphDebuggerPickStampRef.current.style.visibility = "hidden";
+    reportGraphDebuggerPickHover(null);
+  }, [reportGraphDebuggerPickHover]);
+  const handleGraphDebuggerPickClick = useCallback((nodeId: string, event?: { preventDefault?: () => void; stopPropagation?: () => void }) => {
+    const decision = endpointPickDecision(graphDebuggerPickingEndpoint, nodeId, graphDebuggerPickableNodeIds ?? new Set<string>());
+    if (decision.kind === "ignore") return false;
+    if (decision.kind === "reject") { onGraphDebuggerPickRejected?.(decision.endpoint, decision.nodeId); return false; }
+    event?.preventDefault?.(); event?.stopPropagation?.();
+    onGraphDebuggerPickEndpoint?.(decision.endpoint, decision.nodeId);
+    return true;
+  }, [graphDebuggerPickableNodeIds, graphDebuggerPickingEndpoint, onGraphDebuggerPickEndpoint, onGraphDebuggerPickRejected]);
+  useEffect(() => {
+    if (graphDebuggerPickingEndpoint) return;
+    graphDebuggerPickHoverRef.current = null;
+    if (graphDebuggerPickStampRef.current) graphDebuggerPickStampRef.current.style.visibility = "hidden";
+    onGraphDebuggerPickHover?.(null);
+  }, [graphDebuggerPickingEndpoint, onGraphDebuggerPickHover]);
+  useEffect(() => { reportGraphDebuggerPickHover(null); }, [activeWebgl, reportGraphDebuggerPickHover]);
   useLayoutEffect(() => {
     semanticZoom.setEnabled(semanticZoomEnabled);
     semanticZoom.setSuspended(semanticSuspension);
@@ -2466,11 +2514,6 @@ export const CanvasPane = memo(function CanvasPane({
     const r = resolveExternalDuplicates(filtered);
     return { filteredGraph: r.graph, analyzedGraph: filtered, externalResolution: r.resolution };
   }, [graph, activeFilter, traceVisible]);
-  // Tells an intended empty trace step (before the first event, or only the file so far) apart
-  // from a filter that hides the step and from a real rendering problem.
-  const traceStepView = traceVisible
-    ? classifyTraceStep(traceTotal, traceCursor, graph, filteredGraph)
-    : "none";
   const visibleFilePathSet = useMemo(() => {
     if (!filteredGraph) return new Set<string>();
     return new Set(filteredGraph.nodes.map((node) => normalizePath(node.file)));
@@ -2863,6 +2906,20 @@ export const CanvasPane = memo(function CanvasPane({
   // programmatic camera move in progress (Focus Selection, group follow) suspends the layout's camera correction.
   const pendingLayoutAnchorRef = useRef<{ id: string; at: number } | null>(null);
   const cameraIntentUntilRef = useRef(0);
+  // P23-QA-F1: camera framing contract. A framing (first Generate, a new analysis, Fit Graph) puts the whole graph in view.
+  // While the user has not moved the camera since, a later layout change that follows from the framing itself (Auto level
+  // flips because the fit changed the zoom, the layout is replaced) re-frames against the final layout, at most twice,
+  // and stops. A user's own pan/zoom/Focus ends the contract, so their view is never overwritten.
+  const framingRef = useRef<{ lod: SemanticLod | null; key: string; refits: number; at: number } | null>(null);
+  const layoutKeyRef = useRef("");
+  const userCameraRef = useRef(false);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const frameGraph = useCallback((inst: ReactFlowInstance | null, duration = 400) => {
+    if (!inst) return;
+    framingRef.current = { lod: semanticLodRef.current, key: layoutKeyRef.current, refits: 0, at: Date.now() };
+    userCameraRef.current = false;
+    fitGraphView(inst, duration);
+  }, []);
   const activeWebglRef = useRef(activeWebgl);
   useLayoutEffect(() => {
     activeWebglRef.current = activeWebgl;
@@ -3131,7 +3188,7 @@ export const CanvasPane = memo(function CanvasPane({
     runtimeSessionActive,
     runtimeActiveNodeId,
     flowHighlightId: highlightedEdgeId,
-    exporting: renderAllForExport,
+    exporting: false, // P24-B1: the export shows the current focus/highlight state
   });
   // P17-D.1 Edge Focus (WebGL): the focus set chooses which relations are drawn. It is presentation state from App;
   // the analyzed graph, filters and projection are untouched. Paused like Focus mode (trace, runtime debug, an
@@ -3182,6 +3239,7 @@ export const CanvasPane = memo(function CanvasPane({
         runtimeActiveNodeId,
         focusPulseRequests,
         (nodeId, visibleNodeId, options) => {
+          if (handleGraphDebuggerPickClick(nodeId)) return;
           const target = graph?.nodes.find((node) => node.id === nodeId);
           pushWebviewDebugEvent("canvas.embedded-node.click", {
             nodeId,
@@ -3245,6 +3303,7 @@ export const CanvasPane = memo(function CanvasPane({
       expandingFolderPathSet,
       filteredGraph,
       graph,
+      handleGraphDebuggerPickClick,
       handleToggleFileGroup,
       handleToggleFolderGroup,
       onOpenNode,
@@ -3505,15 +3564,18 @@ export const CanvasPane = memo(function CanvasPane({
     });
   }, [architectureActive, architectureCycleContextUnits, architectureCyclePathUnits, architectureEmphasis.units, architectureExplorerSelection, architectureMetric, architectureSelectedUnits, architectureView, architectureVisuals, focusedDisplayNodes, hasArchitectureSelection, resolveVisibleNodeId, validArchitectureSelectedIds, workspaceRoot]);
   const graphDebuggerDisplayNodes = useMemo(() => {
-    if (!graphDebuggerMode || !graphDebuggerVisual) return displayNodes;
-    const related = new Set(graphDebuggerVisual.nodeIds);
-    for (const id of graphDebuggerVisual.nodeIds) { const representative = resolveVisibleNodeId(id); if (representative) related.add(representative); }
-    const startDisplayId = resolveVisibleNodeId(graphDebuggerVisual.startId), endDisplayId = resolveVisibleNodeId(graphDebuggerVisual.endId);
+    if ((!graphDebuggerMode || !graphDebuggerVisual) && !graphDebuggerPickingEndpoint) return displayNodes;
+    const visual = graphDebuggerMode ? graphDebuggerVisual : null;
+    const related = new Set(visual?.nodeIds ?? []);
+    for (const id of visual?.nodeIds ?? []) { const representative = resolveVisibleNodeId(id); if (representative) related.add(representative); }
+    const startDisplayId = resolveVisibleNodeId(visual?.startId ?? null), endDisplayId = resolveVisibleNodeId(visual?.endId ?? null);
     const decorate = <T extends { architectureClass?: string; architectureTitle?: string; architectureLabel?: string }>(id: string, data: T): T => {
-      const isStart = id === graphDebuggerVisual.startId || id === startDisplayId, isEnd = id === graphDebuggerVisual.endId || id === endDisplayId;
-      const classes = [!related.has(id) ? "cgGraphDebugger--dim" : "cgGraphDebugger--related", isStart ? "cgGraphDebugger--start" : "", isEnd ? "cgGraphDebugger--end" : ""].filter(Boolean).join(" ");
+      const isStart = id === visual?.startId || id === startDisplayId, isEnd = id === visual?.endId || id === endDisplayId;
+      const pickingHover = Boolean(graphDebuggerPickingEndpoint && graphDebuggerPickHoverId === id && graphDebuggerPickableNodeIds?.has(id));
+      const classes = [visual ? !related.has(id) ? "cgGraphDebugger--dim" : "cgGraphDebugger--related" : "", visual?.phase === "candidate" ? "cgGraphDebugger--candidate" : "", pickingHover ? "cgEndpointPick--hover" : "", isStart ? "cgGraphDebugger--start" : "", isEnd ? "cgGraphDebugger--end" : ""].filter(Boolean).join(" ");
       const label = isStart && isEnd ? "START / END" : isStart ? "START" : isEnd ? "END" : undefined;
-      return { ...data, architectureClass: [data.architectureClass, classes].filter(Boolean).join(" "), architectureTitle: [data.architectureTitle, label].filter(Boolean).join(" · "), architectureLabel: label ?? data.architectureLabel };
+      const reachabilityLabel = visual?.mode === "from-start" ? `${visual.phase === "candidate" ? "Candidate preview: " : ""}Statically reachable from Start in current GraphPayload` : visual?.mode === "to-end" ? `${visual.phase === "candidate" ? "Candidate preview: " : ""}Can statically reach End in current GraphPayload` : undefined;
+      return { ...data, architectureClass: [data.architectureClass, classes].filter(Boolean).join(" "), architectureTitle: [data.architectureTitle, label, reachabilityLabel].filter(Boolean).join(" · "), architectureLabel: label ?? data.architectureLabel };
     };
     return displayNodes.map((node) => {
       const data = node.data as CodeNodeData | FileGroupData | FolderGroupData;
@@ -3523,7 +3585,17 @@ export const CanvasPane = memo(function CanvasPane({
       }
       return { ...node, data: next };
     });
-  }, [displayNodes, graphDebuggerMode, graphDebuggerVisual, resolveVisibleNodeId]);
+  }, [displayNodes, graphDebuggerMode, graphDebuggerVisual, graphDebuggerPickingEndpoint, graphDebuggerPickHoverId, graphDebuggerPickableNodeIds, resolveVisibleNodeId]);
+  // React Flow rebuilds controlled node internals on decoration updates. Preserve the
+  // last measured box: unchanged DOM sizes do not trigger a new ResizeObserver event.
+  const compatibilityNodes = useMemo(() => {
+    if (activeWebgl || !graphDebuggerMode || !rfRef.current) return graphDebuggerDisplayNodes;
+    const measured = new Map(rfRef.current.getNodes().map(node => [node.id, node]));
+    return graphDebuggerDisplayNodes.map(node => {
+      const box = measured.get(node.id);
+      return box?.width && box.height ? { ...node, width: box.width, height: box.height } : node;
+    });
+  }, [activeWebgl, graphDebuggerMode, graphDebuggerDisplayNodes]);
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -3704,6 +3776,10 @@ export const CanvasPane = memo(function CanvasPane({
     return { id: e.id, kind: e.kind, kindLabel: e.kindLabel, architecture: e.architecture, source: e.source, target: e.target, members: e.members, siblings, overlapping };
   }, [architectureEdgeModel.selections, drawnEdgeById, drawnEdges]);
   const selectEdge = useCallback((id: string, overlappingIds: readonly string[] = []) => {
+    if (graphDebuggerMode && graphDebuggerVisual?.observation?.overlay.some(e => e.id === id)) {
+      onGraphDebuggerRelationSelect?.([id]);
+      return;
+    }
     const sel = edgeSelectionOf(id, overlappingIds);
     pushWebviewDebugEvent("canvas.edge.select", { edgeId: id, members: sel?.members.length ?? null, overlapping: overlappingIds.length });
     if (graphDebuggerMode && sel) {
@@ -3720,7 +3796,7 @@ export const CanvasPane = memo(function CanvasPane({
     return () => { if (edgeSelectorRef.current) edgeSelectorRef.current = null; };
   }, [edgeSelectorRef, selectEdge]);
   // badges hand over their own selection; it gets the same context as a line click
-  const selectAggregateWithContext = useCallback((sel: AggregateSelection) => onSelectAggregate(edgeSelectionOf(sel.id) ?? sel), [edgeSelectionOf, onSelectAggregate]);
+  const selectAggregateWithContext = useCallback((sel: AggregateSelection) => graphDebuggerMode ? selectEdge(sel.id) : onSelectAggregate(edgeSelectionOf(sel.id) ?? sel), [graphDebuggerMode, selectEdge, edgeSelectionOf, onSelectAggregate]);
   const endName = useCallback((id: string) => {
     const n = nodeNameById.get(id);
     if (n) return n;
@@ -3754,10 +3830,10 @@ export const CanvasPane = memo(function CanvasPane({
       const pt = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
       if (!path.isPointInStroke(pt)) continue;
       const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, "");
-      if (id && (drawnEdgeById.has(id) || architectureEdgeModel.selections.has(id))) return id;
+      if (id && (drawnEdgeById.has(id) || architectureEdgeModel.selections.has(id) || graphDebuggerVisual?.observation?.overlay.some(edge => edge.id === id))) return id;
     }
     return null;
-  }, [architectureEdgeModel.selections, drawnEdgeById]);
+  }, [architectureEdgeModel.selections, drawnEdgeById, graphDebuggerVisual]);
   /** P18-E, React Flow: the pointer is on an expanded group's body (not its header, not a card inside it) */
   const rfGroupBody = useCallback((event: ReactMouseEvent, node: Node) => {
     if (node.type !== "fileGroup" && node.type !== "folderGroup") return false;
@@ -3887,19 +3963,27 @@ export const CanvasPane = memo(function CanvasPane({
   const renderedEdges = useMemo(() => {
     if (!graphDebuggerMode || !graphDebuggerVisual) return edges;
     const displayEdgeRole = createCallPathDisplayEdgeRoleResolver(graphDebuggerVisual);
-    return edges.map((edge) => {
+    const projection = graphDebuggerVisual.observation;
+    const overlays: Edge<DataflowEdgeData>[] = (projection?.overlay ?? []).flatMap(e => {
+      const source = resolveVisibleNodeId(e.source), target = resolveVisibleNodeId(e.target);
+      return source && target ? [{ id: e.id, source, target, style: { stroke: "#c091ff", strokeWidth: 3, strokeDasharray: "7 4" } }] : [];
+    });
+    const styled = edges.map((edge) => {
       const members = edge.data?.aggregate?.members ?? [];
       const role = displayEdgeRole({ id: edge.id, members });
+      const ids = [edge.id, ...members.map(m => m.id)];
+      const color = ids.some(id => projection?.observed.has(id)) ? "#43c989" : ids.some(id => projection?.uncertain.has(id)) ? "#ffbd52" : "#4da3ff";
       const call = role === "call";
       const flow = role === "dataflow";
       return {
         ...edge,
-        className: [edge.className, call ? "cgGraphDebuggerEdge--call" : flow ? "cgGraphDebuggerEdge--dataflow" : "cgGraphDebuggerEdge--dim"].filter(Boolean).join(" "),
-        style: { ...edge.style, stroke: call ? "#4da3ff" : flow ? "#b98eff" : "#7d8590", strokeWidth: call || flow ? 2.4 : 1, strokeDasharray: flow ? "6 5" : edge.style?.strokeDasharray, opacity: call || flow ? 1 : 0.14 },
+        className: [edge.className, graphDebuggerVisual.phase === "candidate" && call ? "cgGraphDebuggerEdge--candidate" : call ? "cgGraphDebuggerEdge--call" : flow ? "cgGraphDebuggerEdge--dataflow" : "cgGraphDebuggerEdge--dim"].filter(Boolean).join(" "),
+        style: { ...edge.style, stroke: call ? color : flow ? "#b98eff" : "#7d8590", strokeWidth: call || flow ? 2.4 : 1, strokeDasharray: flow ? "6 5" : edge.style?.strokeDasharray, opacity: call || flow ? 1 : 0.14 },
         data: edge.data ? { ...edge.data, marker: flow ? false : edge.data.marker } : edge.data,
       };
     });
-  }, [edges, graphDebuggerMode, graphDebuggerVisual]);
+    return [...styled, ...overlays];
+  }, [edges, graphDebuggerMode, graphDebuggerVisual, resolveVisibleNodeId]);
   const displayedGraphDebuggerEdgeSignature = useRef("");
   useEffect(() => {
     if (!graphDebuggerMode) { displayedGraphDebuggerEdgeSignature.current = ""; onGraphDebuggerDisplayedEdges?.([]); return; }
@@ -4068,8 +4152,11 @@ export const CanvasPane = memo(function CanvasPane({
           }
         }
         const targetDrawnIds = new Set(targetEdges.map((edge) => edge.id)), worldPoints: Array<{ x: number; y: number }> = [];
-        if (activeWebgl) for (const edge of window.__cogicWebglDebug?.geometry()?.edges ?? []) if (targetDrawnIds.has(edge.id)) for (const point of edge.points) worldPoints.push(world(point));
-        else for (const path of canvas.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction")) {
+        if (activeWebgl) {
+          for (const edge of window.__cogicWebglDebug?.geometry()?.edges ?? []) {
+            if (targetDrawnIds.has(edge.id)) for (const point of edge.points) worldPoints.push(world(point));
+          }
+        } else for (const path of canvas.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction")) {
           const id = path.closest(".react-flow__edge")?.getAttribute("data-testid")?.replace(/^rf__edge-/, ""), matrix = path.getScreenCTM();
           if (!id || !targetDrawnIds.has(id) || !matrix) continue;
           try { const length = path.getTotalLength(); for (let i = 0; i <= 24; i++) worldPoints.push(world(path.getPointAtLength(length * i / 24).matrixTransform(matrix))); } catch { /* Edge route is being replaced. */ }
@@ -4125,6 +4212,7 @@ export const CanvasPane = memo(function CanvasPane({
     [nodes],
   );
   const layoutKey = useMemo(() => layoutSignature(layoutBoxes), [layoutBoxes]);
+  layoutKeyRef.current = layoutKey;
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.
   const routeRefinerRef = useRef<RouteRefiner | null>(null);
@@ -4170,7 +4258,8 @@ export const CanvasPane = memo(function CanvasPane({
   );
   useEffect(() => { setLabelObstacles(labelObstacleIndex); }, [labelObstacleIndex]);
   // React Flow renders every element only for an export: then it places the labels in one pass like WebGL.
-  useEffect(() => { setLabelPlacementMode(renderAllForExport ? "global" : "edge"); }, [renderAllForExport]);
+  // P24-B1: only the hidden export tree (WebGL SVG) uses the one-pass placement; the live canvas never changes mode.
+  useEffect(() => { setLabelPlacementMode(exportFlow !== null ? "global" : "edge"); }, [exportFlow]);
   const routeRefiner = useMemo(() => {
     if (edgeRoutingMode === "canonical" || !layoutBoxes.size || !headersReady) return null;
     const config = ROUTING_CONFIG[edgeRoutingMode];
@@ -4221,6 +4310,10 @@ export const CanvasPane = memo(function CanvasPane({
     // button keeps the selection's representative; otherwise the selection, then the viewport centre.
     const levelChanged = prev.lod !== semanticLod;
     const byWheel = levelChanged && semanticViewMode === "auto" && prev.mode === "auto";
+    const framing = framingRef.current;
+    if (pending) framingRef.current = null; // a group toggle is a user action: the framing contract ends
+    const reframe = activeWebgl && Boolean(framingRef.current) && Boolean(inst) && !traceVisible && !userCameraRef.current && framing!.refits < 2 && !pending
+      && (framing!.key !== layoutKey) && Date.now() >= cameraIntentUntilRef.current;
     let anchor = pending ? chooseAnchor(before, layoutBoxes, { toggled: pending.id }) : null;
     let cursorVia: string | null = null;
     if (!anchor && byWheel && viewport) {
@@ -4241,7 +4334,14 @@ export const CanvasPane = memo(function CanvasPane({
     layoutStatsRef.current.changes++;
     let skipped: string | undefined;
     let cameraAfter: Viewport | undefined;
-    if (!activeWebgl) skipped = "react-flow";
+    if (reframe && framing && inst) {
+      // The framing's own consequence (level flip / replaced layout): frame the final layout again instead of compensating.
+      framing.refits++;
+      framing.lod = semanticLod;
+      framing.key = layoutKey;
+      fitGraphView(inst, 240);
+      skipped = "reframed";
+    } else if (!activeWebgl) skipped = "react-flow";
     else if (prev.graph !== filteredGraphSignature) skipped = "graph changed";
     else if (traceVisible) skipped = "trace";
     else if (Date.now() < cameraIntentUntilRef.current) skipped = "camera move in progress";
@@ -4261,6 +4361,77 @@ export const CanvasPane = memo(function CanvasPane({
     // Positions only: selection and edges are read at the change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layoutKey]);
+  // P23-QA-F1: the canvas changes size (Inspector or Architecture Health opens/closes/moves, panel resized). Contract: the world
+  // point that was at the canvas centre stays at the centre; zoom and layout are untouched and nothing is fitted. Exceptions:
+  // a framing request that is still in flight (its target was computed for the old size) is re-evaluated for the new size,
+  // and a user-moved camera is never fitted. Selection visibility is a separate policy applied afterwards (below).
+  const selectionBoxRef = useRef<LayoutBox | null>(null);
+  selectionBoxRef.current = visibleSelectedNodeId ? layoutBoxes.get(visibleSelectedNodeId) ?? null : null;
+  useEffect(() => {
+    const el = canvasFlowRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let last = el.getBoundingClientRect();
+    let timer = 0;
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const next = el.getBoundingClientRect();
+        const dw = next.width - last.width, dh = next.height - last.height;
+        if (Math.abs(dw) < 2 && Math.abs(dh) < 2) return;
+        const prev = last;
+        last = next;
+        const inst = rfRef.current;
+        if (!inst || next.width < 2 || next.height < 2 || traceVisible) return;
+        const framing = framingRef.current;
+        if (framing && !userCameraRef.current && Date.now() - framing.at < 700) {
+          framing.at = Date.now();
+          fitGraphView(inst, 160);
+          return;
+        }
+        if (Date.now() < cameraIntentUntilRef.current) return;
+        const vp = inst.getViewport();
+        let x = vp.x + dw / 2, y = vp.y + dh / 2;
+        const box = selectionBoxRef.current;
+        if (box) {
+          // Selection policy: only when the resize itself hid a node that was fully in view.
+          const m = 24;
+          const fits = (vx: number, vy: number, w: number, h: number) => {
+            const l = box.x * vp.zoom + vx, t = box.y * vp.zoom + vy;
+            return l >= 0 && t >= 0 && l + box.w * vp.zoom <= w && t + box.h * vp.zoom <= h;
+          };
+          if (fits(vp.x, vp.y, prev.width, prev.height) && !fits(x, y, next.width, next.height)) {
+            const l = box.x * vp.zoom + x, t = box.y * vp.zoom + y, r = l + box.w * vp.zoom, b = t + box.h * vp.zoom;
+            if (r > next.width - m) x -= r - (next.width - m);
+            if (l < m) x += m - l;
+            if (b > next.height - m) y -= b - (next.height - m);
+            if (t < m) y += m - t;
+          }
+        }
+        void inst.setViewport({ x, y, zoom: vp.zoom }, { duration: 160 } as never);
+      }, 120);
+    });
+    ro.observe(el);
+    return () => { window.clearTimeout(timer); ro.disconnect(); };
+  }, [activeWebgl, traceVisible, hasNodesForProfile]); // the canvas element only exists once there is a graph
+  // P23-QA-F4: Enter in the search box moves the camera to the first match drawn at the current level (zoom unchanged).
+  const lastSearchSubmitRef = useRef(searchSubmitToken);
+  useEffect(() => {
+    if (searchSubmitToken === lastSearchSubmitRef.current) return;
+    lastSearchSubmitRef.current = searchSubmitToken;
+    const inst = rfRef.current;
+    if (!inst || !searchHitIds.size) return;
+    let target: string | null = null;
+    for (const n of nodes) {
+      if (n.type !== "code") continue;
+      if (searchHitIds.has(n.id)) { target = n.id; break; }
+    }
+    if (!target) for (const id of searchHitIds) { const visible = resolveVisibleNodeId(id); if (visible && inst.getNode(visible)) { target = visible; break; } }
+    const node = target ? inst.getNode(target) : null;
+    if (!node) return;
+    cameraIntentUntilRef.current = Date.now() + 700;
+    userCameraRef.current = true;
+    focusCanvasNode(inst, node, inst.getViewport().zoom, 320);
+  }, [searchSubmitToken]); // eslint-disable-line react-hooks/exhaustive-deps
   // The visible edge set changes without a layout change too (focus): keep the "previous" side current.
   useEffect(() => {
     if (layoutPrevRef.current) layoutPrevRef.current.edges = visibleEdges.map((e): [string, string, string] => [e.id, e.source, e.target]);
@@ -4342,6 +4513,7 @@ export const CanvasPane = memo(function CanvasPane({
       renderer: activeWebgl ? "webgl" : "reactflow", requestedRenderer: renderer,
       semanticZoom: { ...semanticZoom.state, attribute: canvasFlowRef.current?.dataset.semanticLod ?? null },
       graphDebugger: p21aE2EObservability && graphDebuggerMode && graphDebuggerVisual ? {
+        phase: graphDebuggerVisual.phase,
         startId: graphDebuggerVisual.startId,
         endId: graphDebuggerVisual.endId,
         nodeIds: [...graphDebuggerVisual.nodeIds],
@@ -4699,6 +4871,7 @@ export const CanvasPane = memo(function CanvasPane({
     event: ReactMouseEvent,
     node: Node<CanvasNodeData>,
   ) => {
+    if (handleGraphDebuggerPickClick(node.id, event)) return;
     const toggle = isMultiSelectEvent(event);
     const graphNode = graph?.nodes.find((n) => n.id === node.id);
     pushWebviewDebugEvent("canvas.node.click", {
@@ -4779,11 +4952,12 @@ export const CanvasPane = memo(function CanvasPane({
     }
   };
 
-  const onZoomIn = () => rfRef.current?.zoomIn?.();
-  const onZoomOut = () => rfRef.current?.zoomOut?.();
+  const onZoomIn = () => { userCameraRef.current = true; rfRef.current?.zoomIn?.(); };
+  const onZoomOut = () => { userCameraRef.current = true; rfRef.current?.zoomOut?.(); };
   const onFocusSelection = () => {
     // P17-E: the move itself may cross a level (Auto); the layout must not correct the camera meanwhile.
     cameraIntentUntilRef.current = Date.now() + 900;
+    userCameraRef.current = true;
     const inst = rfRef.current;
     if (!inst || !visibleSelectedNodeId) return;
     // P17-B/D, Auto: File and Folder levels anchor to the Symbol layout, so the hidden element's Symbol position is
@@ -4806,39 +4980,84 @@ export const CanvasPane = memo(function CanvasPane({
     focusCanvasNode(inst, node, 1.2, 320);
   };
 
-  const exportFullGraphSnapshot = useCallback(async (format: SnapshotFormat) => {
+  // P24-B9: canvas-owned view state, read at the moment an export reads the canvas (latest render, no effect dependencies).
+  const exportViewRef = useRef({ collapsedFiles: [] as string[], collapsedFolders: [] as string[], level: null as string | null });
+  exportViewRef.current = { collapsedFiles: collapsedFilePaths, collapsedFolders: collapsedFolderPaths, level: semanticZoom.applied ?? null };
+  // DOM-measured sizes are noisy (sub-pixel re-measurement), so for the React Flow renderer the key uses node positions rounded to whole pixels
+  // and ignores sizes; the WebGL scene's own geometry is exact and is hashed in full.
+  const readExportView = useCallback((display: SnapshotResult["display"], coarse = !activeWebgl): SnapshotResult["view"] => {
+    const v = exportViewRef.current;
+    let h = 5381;
+    const mix = (s: string) => { for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; };
+    for (const n of display?.nodes ?? []) mix(coarse ? `${n.id}|${Math.round(n.x ?? 0)}|${Math.round(n.y ?? 0)};` : `${n.id}|${n.x ?? ""}|${n.y ?? ""}|${n.w ?? ""}|${n.h ?? ""};`);
+    for (const e of display?.edges ?? []) mix(`${e.id}|${e.members.length};`);
+    return { collapsedFiles: v.collapsedFiles, collapsedFolders: v.collapsedFolders, semanticLevel: v.level, key: `${v.level}|${v.collapsedFiles.join(",")}|${v.collapsedFolders.join(",")}|${display?.nodes.length ?? 0}|${display?.edges.length ?? 0}|${h}` };
+  }, [activeWebgl]);
+  const waitUntilSettled = async () => {
+    const probe = webglProbeRef.current;
+    if (!probe) return;
+    const t0 = performance.now();
+    // A running transition, camera animation or route refinement is never forced to finish: wait for it (bounded).
+    while (!probe.isSettled()) {
+      if (performance.now() - t0 > 6000) throw new Error("The graph kept moving for 6 s; export was not started. Try again when it is still.");
+      await new Promise((r) => window.setTimeout(r, 40));
+    }
+  };
+
+  const exportFullGraphSnapshot = useCallback(async (request: SnapshotRequest): Promise<SnapshotResult> => {
+    const { format } = request;
+    const notes: string[] = [];
     if (!visibleHasData) throw new Error("Graph canvas is not ready");
+    if (format === "presentation") {
+      // Graph Data: the displayed model, read-only; no picture is produced.
+      if (activeWebgl && webglProbeRef.current) {
+        const p = webglProbeRef.current.presentation();
+        const display = { nodes: p.nodes.map((n) => ({ id: n.id, kind: n.kind, x: n.x, y: n.y, w: n.w, h: n.h, parent: n.parent })), edges: p.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, type: e.type, kind: e.kind, members: e.members })) };
+        return { data: "", engine: "webgl-vector", display, notes, view: readExportView(display) };
+      }
+      const inst = rfRef.current;
+      if (!inst) throw new Error("Graph canvas is not ready");
+      const display = {
+        nodes: inst.getNodes().map((n) => ({ id: n.id, kind: String(n.type ?? ""), x: Math.round(n.position.x * 100) / 100, y: Math.round(n.position.y * 100) / 100, w: n.width ?? undefined, h: n.height ?? undefined, parent: n.parentNode ?? null })),
+        edges: inst.getEdges().map((e) => { const d = (e.data ?? {}) as { aggregate?: { kind?: string; members?: Array<{ id: string }> }; kind?: string }; return { id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(d.aggregate?.kind ?? d.kind ?? e.type ?? ""), members: d.aggregate?.members?.map((m) => m.id) ?? [] }; }),
+      };
+      return { data: "", engine: "dom-svg", display, notes, view: readExportView(display) };
+    }
+    if (activeWebgl) await waitUntilSettled();
     const mark = startExportTrace({ format, renderer: activeWebgl ? "webgl" : "reactflow" });
     if (activeWebgl && format === "jpg") {
       const snapshot = webglSnapshotRef.current;
       if (!snapshot) throw new Error("Graph canvas is not ready");
       const background = exportBackground(canvasFlowRef.current);
-      // P17-B: the export contract is the full graph in the user's group state. A semantic level changes the drawn
-      // graph, so suspend it (as React Flow export does) and let the scene receive the Structure graph first.
-      if (semanticZoom.applied === null) return snapshot(EXPORT_PADDING, background);
-      setRenderAllForExport(true);
+      // P24-B1: the export contract is the current state (level, groups, focus, theme). Nothing is switched for the
+      // export, so the camera, level and layout cannot change (no suspension, no re-layout, no camera compensation).
+      return { data: snapshot(EXPORT_PADDING, background), engine: "webgl-jpg", display: null, notes, view: readExportView(null) };
+    }
+    if (activeWebgl && format === "svg" && webglVectorRef.current) {
+      // P24-B7: vector SVG painted by the scene's own painters; the live scene is untouched (read-only settle step).
       try {
-        await waitForAnimationFrames(4);
-        return snapshot(EXPORT_PADDING, background);
-      } finally {
-        setRenderAllForExport(false);
+        // Test-only hook: lets a harness prove that a fallback to the DOM exporter is announced to the user.
+        if ((window as unknown as { __cogicForceVectorFailure?: boolean }).__cogicForceVectorFailure) throw new Error("forced for a test");
+        const out = webglVectorRef.current(EXPORT_PADDING, exportBackground(canvasFlowRef.current), request.idOf ?? ((id) => id), request.title ?? "Cogic graph");
+        mark("encoded", { length: out.svg.length, vector: true, nodes: out.nodeCount, edges: out.edgeCount, labels: out.labelCount });
+        if (out.edgesWithoutRoute) notes.push(`${out.edgesWithoutRoute} relation(s) had no drawn route and are not in the picture.`);
+        return { data: out.svg, engine: "webgl-vector", display: out.display, notes, view: readExportView(out.display) };
+      } catch (error) {
+        notes.push(`Vector export was not possible (${error instanceof Error ? error.message : String(error)}); the DOM export was used instead.`);
       }
     }
 
-    // P17-B: a semantic level applied now is suspended for the export (the full graph in the user's group state).
+    // P24-B9: the level is kept and the live canvas is not touched: both renderers draw into a separate hidden React Flow tree.
     const levelWasApplied = semanticZoom.applied !== null;
-    setRenderAllForExport(true);
     try {
-      const inst = activeWebgl
-        ? await new Promise<ReactFlowInstance>((resolve, reject) => {
-            const timeout = window.setTimeout(() => reject(new Error("SVG export canvas did not initialize")), 5000);
-            setExportFlow({ onInit: (instance) => {
-              window.clearTimeout(timeout);
-              resolve(instance);
-            } });
-          })
-        : rfRef.current;
-      const container = activeWebgl ? exportFlowRef.current : canvasFlowRef.current;
+      const inst = await new Promise<ReactFlowInstance>((resolve, reject) => {
+        const timeout = window.setTimeout(() => reject(new Error("SVG export canvas did not initialize")), 5000);
+        setExportFlow({ onInit: (instance) => {
+          window.clearTimeout(timeout);
+          resolve(instance);
+        } });
+      });
+      const container = exportFlowRef.current;
       if (!inst || !container) throw new Error("Graph canvas is not ready");
       await waitForAnimationFrames(2);
 
@@ -4853,6 +5072,13 @@ export const CanvasPane = memo(function CanvasPane({
         throw new Error("Graph canvas is not ready");
       }
 
+      const displayInfo: SnapshotResult["display"] = {
+        nodes: renderedNodes.map((n) => ({ id: n.id, kind: String(n.type ?? "") })),
+        edges: inst.getEdges().map((e) => {
+          const d = (e.data ?? {}) as { aggregate?: { kind?: string; members?: Array<{ id: string }> }; kind?: string };
+          return { id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(d.aggregate?.kind ?? d.kind ?? e.type ?? ""), members: d.aggregate?.members?.map((m) => m.id) ?? [] };
+        }),
+      };
       mark("mounted", { nodes: renderedNodes.length, edges: inst.getEdges().length, domElements: reactFlowRoot.querySelectorAll("*").length });
       const bounds = getNodesBounds(renderedNodes);
       if (
@@ -4918,7 +5144,7 @@ export const CanvasPane = memo(function CanvasPane({
                 filter: exportNodeFilter,
               });
               mark("encoded", { length: svg.length });
-              return svg;
+              return { data: svg, engine: "dom-svg" as const, display: displayInfo, notes, view: readExportView(displayInfo) };
             }
 
             const jpg = await renderJpeg(toSvg, reactFlowRoot, {
@@ -4934,7 +5160,7 @@ export const CanvasPane = memo(function CanvasPane({
               filter: exportNodeFilter,
             }, mark, SNAPSHOT_CANVAS_SETTINGS);
             mark("encoded", { length: jpg.length });
-            return jpg;
+            return { data: jpg, engine: "dom-jpg" as const, display: displayInfo, notes, view: readExportView(displayInfo) };
           },
         );
       } finally {
@@ -4945,10 +5171,9 @@ export const CanvasPane = memo(function CanvasPane({
       }
     } finally {
       setExportFlow(null);
-      setRenderAllForExport(false);
       mark("restored");
     }
-  }, [activeWebgl, semanticZoom, visibleHasData]);
+  }, [activeWebgl, readExportView, semanticZoom, visibleHasData]);
 
   useEffect(() => {
     onRegisterSnapshotExporter?.(exportFullGraphSnapshot);
@@ -5025,11 +5250,11 @@ export const CanvasPane = memo(function CanvasPane({
         void rfRef.current.setViewport(saved.viewport);
         return;
       }
-      fitGraphView(rfRef.current, 160);
+      frameGraph(rfRef.current, 160);
     });
 
     return () => window.cancelAnimationFrame(rafId);
-  }, [filteredGraphSignature, topologyFitSuppressedUntil, visibleHasData]);
+  }, [filteredGraphSignature, topologyFitSuppressedUntil, visibleHasData, frameGraph]);
 
   useEffect(() => {
     if (lastVisibleHasDataRef.current === visibleHasData) return;
@@ -5146,13 +5371,17 @@ export const CanvasPane = memo(function CanvasPane({
   useEffect(() => {
     const inst = rfRef.current;
     if (!inst) return;
+    if (graphDebuggerMode) {
+      explorationViewportRef.current = null;
+      return;
+    }
     if (runtimeSessionActive) {
       explorationViewportRef.current ??= inst.getViewport();
     } else if (explorationViewportRef.current) {
       void inst.setViewport(explorationViewportRef.current);
       explorationViewportRef.current = null;
     }
-  }, [runtimeSessionActive]);
+  }, [graphDebuggerMode, runtimeSessionActive]);
 
   useEffect(() => {
     if (!ENABLE_AUTO_VIEWPORT_EFFECTS) return;
@@ -5221,55 +5450,8 @@ export const CanvasPane = memo(function CanvasPane({
     handledGroupFollowTokenRef.current = groupFollowRequest.token;
   }, [groupFollowRequest, nodeTopologyKey]);
 
-  const isTraceAtEnd = traceCursor >= traceTotal;
-  const renderTraceEmptyState = (mode: "no-graph" | "no-visible") => {
-    const step = `${traceCursor} / ${traceTotal}`;
-    const fileNames = (graph?.nodes ?? [])
-      .filter((node) => node.kind === "file")
-      .map((node) => node.name)
-      .join(", ");
-    const text =
-      traceStepView === "ready"
-        ? {
-            title: "Trace ready",
-            sub: "Press -> (Next) to show the first analyzed step.",
-          }
-        : traceStepView === "file-only"
-          ? {
-              title: `Trace step ${step}: ${fileNames || "file"} added`,
-              sub: "The trace adds the file first. Its declarations appear from the next step.",
-            }
-          : {
-              title: `Trace step ${step} is hidden by the filter`,
-              sub: "The nodes of this step do not match the current filter. Choose All to see them.",
-            };
-    return (
-      <div
-        className={["emptyState", mode === "no-visible" ? "emptyState--overlay" : ""].join(" ")}
-        data-trace-state={traceStepView}
-      >
-        {notice && mode === "no-graph" ? (
-          <div
-            className={["canvasNotice", "canvasNotice--inline", `canvasNotice--${notice.severity}`].join(" ")}
-          >
-            <div className="canvasNoticeTitle">{notice.message}</div>
-            {notice.detail ? <div className="canvasNoticeDetail">{notice.detail}</div> : null}
-          </div>
-        ) : null}
-        <div className="emptyIcon">
-          <Sigma size={20} />
-        </div>
-        <div className="emptyTitle">{text.title}</div>
-        <div className="emptySub">{text.sub}</div>
-        <div style={{ marginTop: 8 }}>{renderTraceControls()}</div>
-      </div>
-    );
-  };
-
   const renderEmptyState = (mode: "no-graph" | "no-visible") =>
-    traceStepView === "ready" || traceStepView === "file-only" || traceStepView === "filtered" ? (
-      renderTraceEmptyState(mode)
-    ) : (
+    (
       <div className={["emptyState", mode === "no-visible" ? "emptyState--overlay" : ""].join(" ")}>
         {notice && mode === "no-graph" ? (
           <div
@@ -5301,43 +5483,8 @@ export const CanvasPane = memo(function CanvasPane({
             Generate from active file
           </button>
         </div>
-        {traceVisible || traceMode ? (
-          <div style={{ marginTop: 8 }}>{renderTraceControls()}</div>
-        ) : null}
       </div>
     );
-
-  // P17-G.1c: the trace stepper on the shared overlay surface (no inline colours). The button texts stay ("<-", "->",
-  // "끝"): they are its accessible names.
-  // P17-G.1d: the scope selector moved here from the header (same handler and options); the stepper is unchanged.
-  const renderTraceScope = () => (
-    <label className="cgTraceScope" title="Choose how far trace mode can expand">
-      <select value={traceScope} onChange={(e) => onTraceScopeChange?.(e.target.value as "single-file" | "current-depth")} aria-label="Trace scope">
-        <option value="single-file">Single File</option>
-        <option value="current-depth">Current Depth</option>
-      </select>
-    </label>
-  );
-  const renderTraceControls = () => (
-    <div className="cgTraceControls">
-      {traceMode ? renderTraceScope() : null}
-      <button className="btnGhost cgTraceStep" onClick={onTracePrev} disabled={traceCursor <= 0}>
-        {"<-"}
-      </button>
-      <div className="mono cgTraceCount">
-        {traceCursor} / {traceTotal}
-      </div>
-      {isTraceAtEnd ? (
-        <button className="btnGhost cgTraceStep" onClick={onTraceFinish}>
-          끝
-        </button>
-      ) : (
-        <button className="btnGhost cgTraceStep" onClick={onTraceNext} disabled={traceCursor >= traceTotal}>
-          {"->"}
-        </button>
-      )}
-    </div>
-  );
 
   const renderLoadingState = (mode: "overlay" | "inline") => (
     <div
@@ -5347,7 +5494,7 @@ export const CanvasPane = memo(function CanvasPane({
       ].join(" ")}
     >
       <div className="canvasLoadingIcon">
-        <Loader2 size={18} className="spin" />
+        <CogicLoader size="lg" />
       </div>
       <div className="canvasLoadingBody">
         <div className="canvasLoadingTitle">
@@ -5371,7 +5518,7 @@ export const CanvasPane = memo(function CanvasPane({
     const h = committedSceneRef.current;
     // P17-F: only with Semantic Zoom or Edge Focus on (both on by default since 0.1.0; each can be set to false).
     if (!semanticZoomEnabled && edgeFocus === undefined) return "none";
-    if (!h || !activeWebgl || traceVisible || renderAllForExport || h.graph !== filteredGraphSignature) return "none";
+    if (!h || !activeWebgl || traceVisible || h.graph !== filteredGraphSignature) return "none";
     if (h.lod !== semanticLod) return "level";
     if (h.layoutKey !== layoutKey) return "group";
     if (h.focus !== focusKey) return "focus";
@@ -5427,7 +5574,7 @@ export const CanvasPane = memo(function CanvasPane({
                 </button>
                 <button
                   className="iconBtn"
-                  onClick={() => fitGraphView(rfRef.current, 400)}
+                  onClick={() => frameGraph(rfRef.current, 400)}
                   title="Fit Graph"
                 >
                   <Network size={16} />
@@ -5517,18 +5664,7 @@ export const CanvasPane = memo(function CanvasPane({
                 />
               ) : null}
 
-              {traceVisible ? (
-                <div className="cgTraceDock canvasOverlay">
-                  {renderTraceControls()}
-                </div>
-              ) : traceMode ? (
-                <div className="cgTraceDock canvasOverlay">
-                  <div className="cgTraceControls">
-                    {renderTraceScope()}
-                    <span className="cgTraceHint">Load Trace to start</span>
-                  </div>
-                </div>
-              ) : null}
+
 
     </>
   );
@@ -5538,13 +5674,18 @@ export const CanvasPane = memo(function CanvasPane({
       {!hasData ? (
         loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
       ) : (
-        <div className={`canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`} ref={canvasFlowRef} onWheelCapture={(event) => {
+        <div className={`canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`} ref={canvasFlowRef} onPointerDownCapture={(event) => { dragStartRef.current = { x: event.clientX, y: event.clientY }; }} onPointerUpCapture={() => { dragStartRef.current = null; }} onPointerMoveCapture={(event) => {
+          const start = dragStartRef.current;
+          if (start && event.buttons && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) { userCameraRef.current = true; dragStartRef.current = null; }
+        }} onPointerMove={handleGraphDebuggerPointerMove} onPointerLeave={handleGraphDebuggerPointerLeave} onWheelCapture={(event) => {
+          userCameraRef.current = true;
           if (activeWebgl) return;
           const target = event.target;
           if (!(target instanceof Element) || !target.closest(".react-flow__renderer, .react-flow__pane")) return;
           const token = semanticZoom.noteWheelInput("reactflow", event.altKey);
           requestAnimationFrame(() => semanticZoom.clearPendingWheel(token));
         }}>
+          {graphDebuggerPickingEndpoint ? <div ref={graphDebuggerPickStampRef} className={`cgEndpointPickStamp cgEndpointPickStamp--${graphDebuggerPickingEndpoint}${graphDebuggerPickHoverId ? graphDebuggerPickableNodeIds?.has(graphDebuggerPickHoverId) ? " is-valid" : " is-invalid" : ""}`} aria-hidden="true"><strong>{graphDebuggerPickingEndpoint.toUpperCase()}</strong><small>{graphDebuggerPickHoverId ? graphDebuggerPickableNodeIds?.has(graphDebuggerPickHoverId) ? "Select this symbol" : "Unavailable" : "Choose a symbol"}</small></div> : null}
           {loadingState?.active ? renderLoadingState("inline") : null}
           {activeWebgl && !PixiGraphCanvas ? (
             <div className="cgWebgl" data-renderer="webgl" data-loading="true">
@@ -5554,6 +5695,8 @@ export const CanvasPane = memo(function CanvasPane({
             <PixiGraphCanvas
               transitionKind={transitionKind}
               onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
+              onVectorReady={(vector) => { webglVectorRef.current = vector; }}
+              onProbeReady={(probe) => { webglProbeRef.current = probe; }}
               onError={(error) => {
                 // P17-G.1c: only the first report of a failure counts. A failing scene can report again from later
                 // frames before it unmounts; that must not replace the camera saved for React Flow.
@@ -5572,6 +5715,7 @@ export const CanvasPane = memo(function CanvasPane({
               edges={renderedEdges}
               semanticZoom={semanticZoom}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
+              onNodeHover={reportGraphDebuggerPickHover}
               onNodeDoubleClick={(event, node) => handleNodeDoubleClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onNodeContextMenu={(event, node) => handleNodeContextMenu(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onPaneClick={onClearSelection}
@@ -5594,7 +5738,7 @@ export const CanvasPane = memo(function CanvasPane({
                 const retry = retryRef.current;
                 const kept = retry?.viewport ?? takeSwitchViewport();
                 if (kept) void inst.setViewport(kept);
-                else if (ENABLE_AUTO_VIEWPORT_EFFECTS) fitGraphView(inst, 0);
+                else if (ENABLE_AUTO_VIEWPORT_EFFECTS) frameGraph(inst, 0);
                 semanticZoom.attach("webgl", kept?.zoom ?? inst.getZoom());
                 if (retry) confirmRetry(retry);
               }}
@@ -5608,9 +5752,10 @@ export const CanvasPane = memo(function CanvasPane({
               // P17-G.1c: React Flow is the compatibility renderer: the WebGL graph design (webgl.css .cgDesign), its
               // symbol icons and captions; no transition engine, Edge Focus rendering or View UI here.
               className="cgDesign cgCompat"
-              nodes={graphDebuggerDisplayNodes}
+              nodes={compatibilityNodes}
               edges={renderedEdges}
               nodeTypes={nodeTypes}
+              onEdgeClick={(_, edge) => { if (graphDebuggerVisual?.observation?.overlay.some(e => e.id === edge.id)) selectEdge(edge.id); }}
               edgeTypes={edgeTypes}
               nodesDraggable={false}
               panOnDrag
@@ -5647,7 +5792,7 @@ export const CanvasPane = memo(function CanvasPane({
                 }
               }}
               fitView
-              onlyRenderVisibleElements={!renderAllForExport}
+              onlyRenderVisibleElements
               minZoom={0.1}
               maxZoom={2.2}
               proOptions={{ hideAttribution: true }}
@@ -5677,16 +5822,16 @@ export const CanvasPane = memo(function CanvasPane({
                   restoredCameraArmRef.current?.(restored);
                 } else if (ENABLE_AUTO_VIEWPORT_EFFECTS) {
                   // Initial mount frames the whole graph, same role as Fit Graph.
-                  fitGraphView(inst, 250);
+                  frameGraph(inst, 250);
                 }
                 // React Flow applies setViewport after onInit returns, so take the zoom from the camera set here.
                 semanticZoom.attach("reactflow", (fallbackViewport ?? kept)?.zoom ?? inst.getZoom());
               }}
             >
-              <LowDetailEdges containerRef={canvasFlowRef} suspended={renderAllForExport} />
+              <LowDetailEdges containerRef={canvasFlowRef} suspended={false} />
               <KeepRestoredCamera armRef={restoredCameraArmRef} restoringRef={restoringCameraRef} />
               <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} />
-              <AggregateBadgeScale containerRef={canvasFlowRef} suspended={renderAllForExport} />
+              <AggregateBadgeScale containerRef={canvasFlowRef} suspended={false} />
               {canvasOverlays}
             </ReactFlow>
           </ReactFlowProvider>
@@ -5694,8 +5839,9 @@ export const CanvasPane = memo(function CanvasPane({
           {exportFlow && (
             <div
               ref={exportFlowRef}
-              // WebGL's SVG export is drawn by this temporary React Flow canvas: give it the WebGL design (P17-C).
-              className="cgDesign"
+              // P24-B9: every DOM export is drawn by this temporary, hidden React Flow canvas, so the live canvas is never touched.
+              // WebGL gets the WebGL design (P17-C); the React Flow renderer gets its own screen styling.
+              className={activeWebgl ? "cgDesign" : `canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`}
               inert
               aria-hidden="true"
               style={{ position: "fixed", left: -100000, top: 0, width: 320, height: 240, pointerEvents: "none" }}
@@ -5725,6 +5871,12 @@ type Props = {
   architectureMode?: boolean;
   graphDebuggerMode?: boolean;
   graphDebuggerVisual?: CallPathVisualState | null;
+  graphDebuggerPickingEndpoint?: EndpointPickingMode | null;
+  graphDebuggerPickableNodeIds?: ReadonlySet<string>;
+  graphDebuggerPickHoverId?: string | null;
+  onGraphDebuggerPickHover?: (nodeId: string | null) => void;
+  onGraphDebuggerPickEndpoint?: (endpoint: EndpointPickingMode, nodeId: string) => void;
+  onGraphDebuggerPickRejected?: (endpoint: EndpointPickingMode, nodeId: string) => void;
   graphDebuggerFocusRequest?: { token: number; graph: GraphPayload; nodeIds: string[]; edgeIds: string[] } | null;
   onGraphDebuggerDisplayedEdges?: (ids: string[]) => void;
   onGraphDebuggerRelationSelect?: (ids: string[]) => void;
@@ -5746,6 +5898,7 @@ type Props = {
   activeFilePath?: string | null;
   activeFilter: ChipKey[];
   searchQuery: string;
+  searchSubmitToken?: number;
   rootTarget:
     | {
         kind: "file" | "folder";
@@ -5782,13 +5935,6 @@ type Props = {
   traceCursor: number;
   traceTotal: number;
   traceFocusEvent: GraphTraceEvent | null;
-  onTracePrev: () => void;
-  onTraceNext: () => void;
-  onTraceFinish: () => void;
-  /** P17-G.1d: Trace mode and its scope; the scope is chosen in the canvas trace controls (not the header). */
-  traceMode?: boolean;
-  traceScope?: "single-file" | "current-depth";
-  onTraceScopeChange?: (scope: "single-file" | "current-depth") => void;
   workspaceRoot?: string | null;
   selectedAggregate: AggregateSelection | null;
   onSelectAggregate: (selection: AggregateSelection) => void;
@@ -5811,7 +5957,7 @@ type Props = {
   edgeFocus?: EdgeFocus;
   /** The focus bar's own edits: removing one target, clearing all. */
   onEdgeFocusChange?: (next: EdgeFocus) => void;
-  onRegisterSnapshotExporter?: (exporter: ((format: SnapshotFormat) => Promise<string>) | null) => void;
+  onRegisterSnapshotExporter?: (exporter: SnapshotExporter | null) => void;
 };
 
 /** P17-G.1d: how many layout keys keep their collapse state (the explored graph, a trace, a few filter changes). */
@@ -5865,7 +6011,7 @@ ${notice.detail}` : notice.message}
 function CompatibilityNotice({ failure, pending, onRetry }: { failure: WebglFailure | null; pending: boolean; onRetry: () => void }) {
   return (
     <div className="cgCompatNotice canvasOverlay" role="status" aria-live="polite" data-state={pending ? "retrying" : failure?.retryFailed ? "retry-failed" : "fallback"} data-stage={failure?.stage ?? ""}>
-      {pending ? <Loader2 size={14} className="spin cgCompatNoticeIcon" /> : <TriangleAlert size={14} className="cgCompatNoticeIcon" />}
+      {pending ? <CogicLoader size="sm" className="cgCompatNoticeIcon" /> : <TriangleAlert size={14} className="cgCompatNoticeIcon" />}
       <div className="cgCompatNoticeText">
         <span className="cgCompatNoticeTitle">{pending ? "Restarting WebGL…" : failure?.retryFailed ? "Retry failed · compatibility mode" : "Compatibility mode"}</span>
         {!pending && failure ? <span className="cgCompatNoticeDetail">{failure.message}</span> : null}

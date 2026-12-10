@@ -1,0 +1,949 @@
+[
+  {
+    "id": "F-invariance-folder",
+    "status": "PASS",
+    "detail": {
+      "viewportBefore": {
+        "x": 27.58928571428575,
+        "y": 52.35753190164962,
+        "zoom": 0.5008948023653905
+      },
+      "viewportAfter": {
+        "x": 27.58928571428575,
+        "y": 52.35753190164962,
+        "zoom": 0.5008948023653905
+      }
+    }
+  },
+  {
+    "id": "F-svg-engine-folder",
+    "status": "PASS",
+    "detail": {
+      "foreignObject": false,
+      "renderer": "webgl"
+    }
+  },
+  {
+    "id": "F-nodes-svg-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "svg": 7,
+      "json": 7,
+      "jsonOnly": [],
+      "svgOnly": []
+    }
+  },
+  {
+    "id": "F-nodes-geometry-live-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "compared": 6,
+      "mismatches": [],
+      "mismatchCount": 0
+    }
+  },
+  {
+    "id": "F-nodes-position-svg-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "mismatches": []
+    }
+  },
+  {
+    "id": "F-hierarchy-folder",
+    "status": "PASS",
+    "detail": {
+      "parentMismatch": [],
+      "kinds": [
+        "folder",
+        "file"
+      ]
+    }
+  },
+  {
+    "id": "F-edges-live-vs-svg-folder",
+    "status": "PASS",
+    "detail": {
+      "liveDrawn": 11,
+      "svgEdges": 11,
+      "matchedByRouteGeometry": 11,
+      "unmatched": [],
+      "endpointNodeMismatch": []
+    }
+  },
+  {
+    "id": "F-aggregate-members-folder",
+    "status": "PASS",
+    "detail": {
+      "aggregates": 5,
+      "memberCountMismatch": []
+    }
+  },
+  {
+    "id": "F-edges-svg-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "svg": 11,
+      "json": 11,
+      "onlySvg": [],
+      "onlyJson": [],
+      "memberDiff": 0,
+      "endpointDiff": 0
+    }
+  },
+  {
+    "id": "F-arrowheads-folder",
+    "status": "PASS",
+    "detail": {
+      "edges": 11,
+      "withoutArrowPath": 0,
+      "note": "arrowhead = a closed second path in the edge group"
+    }
+  },
+  {
+    "id": "F-labels-badges-folder",
+    "status": "PASS",
+    "detail": {
+      "liveVisibleLabels": 0,
+      "svgLabels": 0
+    }
+  },
+  {
+    "id": "F-level-collapse-folder",
+    "status": "PASS",
+    "detail": {
+      "jsonLevel": "folder",
+      "live": null,
+      "collapsedFiles": 8,
+      "collapsedFolders": 3
+    }
+  },
+  {
+    "id": "F-theme-folder",
+    "status": "PASS",
+    "detail": {
+      "theme": "dark"
+    }
+  },
+  {
+    "id": "F-html-vs-json-folder",
+    "status": "PASS",
+    "detail": {
+      "embeddedJson": true,
+      "nodeCountEqual": true,
+      "htmlSvgNodes": 7,
+      "jsonDisplayNodes": 7
+    }
+  },
+  {
+    "id": "F-jpg-contract-folder",
+    "status": "PASS",
+    "detail": {
+      "jpg": [
+        2220,
+        3256
+      ],
+      "expected": [
+        2220,
+        3256
+      ],
+      "worldWithPadding": [
+        1110,
+        1628
+      ],
+      "resolution": 2,
+      "budgetCapped": false
+    }
+  },
+  {
+    "id": "F-jpg-nodes-painted-folder",
+    "status": "PASS",
+    "detail": {
+      "width": 2220,
+      "height": 3256,
+      "bg": [
+        0,
+        12,
+        24,
+        255
+      ],
+      "painted": 6,
+      "total": 6,
+      "missed": []
+    }
+  },
+  {
+    "id": "F-jpg-metadata-folder",
+    "status": "PASS",
+    "detail": {
+      "hasExif": false,
+      "bytes": 217266
+    }
+  },
+  {
+    "id": "F-privacy-svg-folder",
+    "status": "PASS",
+    "detail": {
+      "bytes": 34097
+    }
+  },
+  {
+    "id": "F-privacy-html-folder",
+    "status": "PASS",
+    "detail": {
+      "bytes": 75732
+    }
+  },
+  {
+    "id": "F-privacy-json-folder",
+    "status": "PASS",
+    "detail": {
+      "bytes": 50555
+    }
+  },
+  {
+    "id": "F-invariance-file",
+    "status": "PASS",
+    "detail": {
+      "viewportBefore": {
+        "x": 65.42802617230097,
+        "y": 44.14285714285717,
+        "zoom": 0.2808069792802617
+      },
+      "viewportAfter": {
+        "x": 65.42802617230097,
+        "y": 44.14285714285717,
+        "zoom": 0.2808069792802617
+      }
+    }
+  },
+  {
+    "id": "F-svg-engine-file",
+    "status": "PASS",
+    "detail": {
+      "foreignObject": false,
+      "renderer": "webgl"
+    }
+  },
+  {
+    "id": "F-nodes-svg-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "svg": 13,
+      "json": 13,
+      "jsonOnly": [],
+      "svgOnly": []
+    }
+  },
+  {
+    "id": "F-nodes-geometry-live-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "compared": 11,
+      "mismatches": [],
+      "mismatchCount": 0
+    }
+  },
+  {
+    "id": "F-nodes-position-svg-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "mismatches": []
+    }
+  },
+  {
+    "id": "F-hierarchy-file",
+    "status": "PASS",
+    "detail": {
+      "parentMismatch": [],
+      "kinds": [
+        "folder",
+        "file"
+      ]
+    }
+  },
+  {
+    "id": "F-edges-live-vs-svg-file",
+    "status": "PASS",
+    "detail": {
+      "liveDrawn": 17,
+      "svgEdges": 17,
+      "matchedByRouteGeometry": 17,
+      "unmatched": [],
+      "endpointNodeMismatch": []
+    }
+  },
+  {
+    "id": "F-aggregate-members-file",
+    "status": "PASS",
+    "detail": {
+      "aggregates": 7,
+      "memberCountMismatch": []
+    }
+  },
+  {
+    "id": "F-edges-svg-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "svg": 17,
+      "json": 17,
+      "onlySvg": [],
+      "onlyJson": [],
+      "memberDiff": 0,
+      "endpointDiff": 0
+    }
+  },
+  {
+    "id": "F-arrowheads-file",
+    "status": "PASS",
+    "detail": {
+      "edges": 17,
+      "withoutArrowPath": 0,
+      "note": "arrowhead = a closed second path in the edge group"
+    }
+  },
+  {
+    "id": "F-labels-badges-file",
+    "status": "PASS",
+    "detail": {
+      "liveVisibleLabels": 0,
+      "svgLabels": 0
+    }
+  },
+  {
+    "id": "F-level-collapse-file",
+    "status": "PASS",
+    "detail": {
+      "jsonLevel": "file",
+      "live": null,
+      "collapsedFiles": 8,
+      "collapsedFolders": 3
+    }
+  },
+  {
+    "id": "F-theme-file",
+    "status": "PASS",
+    "detail": {
+      "theme": "dark"
+    }
+  },
+  {
+    "id": "F-html-vs-json-file",
+    "status": "PASS",
+    "detail": {
+      "embeddedJson": true,
+      "nodeCountEqual": true,
+      "htmlSvgNodes": 13,
+      "jsonDisplayNodes": 13
+    }
+  },
+  {
+    "id": "F-jpg-contract-file",
+    "status": "PASS",
+    "detail": {
+      "jpg": [
+        2107,
+        3797
+      ],
+      "expected": [
+        2106.7,
+        3797.4
+      ],
+      "worldWithPadding": [
+        1560,
+        2812
+      ],
+      "resolution": 1.3504,
+      "budgetCapped": true
+    }
+  },
+  {
+    "id": "F-jpg-nodes-painted-file",
+    "status": "PASS",
+    "detail": {
+      "width": 2107,
+      "height": 3797,
+      "bg": [
+        0,
+        12,
+        24,
+        255
+      ],
+      "painted": 9,
+      "total": 9,
+      "missed": []
+    }
+  },
+  {
+    "id": "F-jpg-metadata-file",
+    "status": "PASS",
+    "detail": {
+      "hasExif": false,
+      "bytes": 242802
+    }
+  },
+  {
+    "id": "F-privacy-svg-file",
+    "status": "PASS",
+    "detail": {
+      "bytes": 55784
+    }
+  },
+  {
+    "id": "F-privacy-html-file",
+    "status": "PASS",
+    "detail": {
+      "bytes": 97415
+    }
+  },
+  {
+    "id": "F-privacy-json-file",
+    "status": "PASS",
+    "detail": {
+      "bytes": 53346
+    }
+  },
+  {
+    "id": "F-invariance-symbol",
+    "status": "PASS",
+    "detail": {
+      "viewportBefore": {
+        "x": 27.58928571428575,
+        "y": 136.18651364458333,
+        "zoom": 0.1322846457340128
+      },
+      "viewportAfter": {
+        "x": 27.58928571428575,
+        "y": 136.18651364458333,
+        "zoom": 0.1322846457340128
+      }
+    }
+  },
+  {
+    "id": "F-svg-engine-symbol",
+    "status": "PASS",
+    "detail": {
+      "foreignObject": false,
+      "renderer": "webgl"
+    }
+  },
+  {
+    "id": "F-nodes-svg-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "svg": 40,
+      "json": 40,
+      "jsonOnly": [],
+      "svgOnly": []
+    }
+  },
+  {
+    "id": "F-nodes-geometry-live-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "compared": 37,
+      "mismatches": [],
+      "mismatchCount": 0
+    }
+  },
+  {
+    "id": "F-nodes-position-svg-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "mismatches": []
+    }
+  },
+  {
+    "id": "F-hierarchy-symbol",
+    "status": "PASS",
+    "detail": {
+      "parentMismatch": [],
+      "kinds": [
+        "folder",
+        "file",
+        "code"
+      ]
+    }
+  },
+  {
+    "id": "F-edges-live-vs-svg-symbol",
+    "status": "PASS",
+    "detail": {
+      "liveDrawn": 99,
+      "svgEdges": 99,
+      "matchedByRouteGeometry": 99,
+      "unmatched": [],
+      "endpointNodeMismatch": []
+    }
+  },
+  {
+    "id": "F-aggregate-members-symbol",
+    "status": "PASS",
+    "detail": {
+      "aggregates": 1,
+      "memberCountMismatch": []
+    }
+  },
+  {
+    "id": "F-edges-svg-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "svg": 99,
+      "json": 99,
+      "onlySvg": [],
+      "onlyJson": [],
+      "memberDiff": 0,
+      "endpointDiff": 0
+    }
+  },
+  {
+    "id": "F-arrowheads-symbol",
+    "status": "PASS",
+    "detail": {
+      "edges": 99,
+      "withoutArrowPath": 0,
+      "note": "arrowhead = a closed second path in the edge group"
+    }
+  },
+  {
+    "id": "F-labels-badges-symbol",
+    "status": "PASS",
+    "detail": {
+      "liveVisibleLabels": 0,
+      "svgLabels": 0
+    }
+  },
+  {
+    "id": "F-level-collapse-symbol",
+    "status": "PASS",
+    "detail": {
+      "jsonLevel": "symbol",
+      "live": null,
+      "collapsedFiles": 8,
+      "collapsedFolders": 3
+    }
+  },
+  {
+    "id": "F-theme-symbol",
+    "status": "PASS",
+    "detail": {
+      "theme": "dark"
+    }
+  },
+  {
+    "id": "F-html-vs-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "embeddedJson": true,
+      "nodeCountEqual": true,
+      "htmlSvgNodes": 40,
+      "jsonDisplayNodes": 40
+    }
+  },
+  {
+    "id": "F-jpg-contract-symbol",
+    "status": "PASS",
+    "detail": {
+      "jpg": [
+        2594,
+        3084
+      ],
+      "expected": [
+        2593.7,
+        3084.4
+      ],
+      "worldWithPadding": [
+        3668,
+        4362
+      ],
+      "resolution": 0.7071,
+      "budgetCapped": true
+    }
+  },
+  {
+    "id": "F-jpg-nodes-painted-symbol",
+    "status": "PASS",
+    "detail": {
+      "width": 2594,
+      "height": 3084,
+      "bg": [
+        0,
+        12,
+        24,
+        255
+      ],
+      "painted": 27,
+      "total": 27,
+      "missed": []
+    }
+  },
+  {
+    "id": "F-jpg-metadata-symbol",
+    "status": "PASS",
+    "detail": {
+      "hasExif": false,
+      "bytes": 721731
+    }
+  },
+  {
+    "id": "F-privacy-svg-symbol",
+    "status": "PASS",
+    "detail": {
+      "bytes": 299098
+    }
+  },
+  {
+    "id": "F-privacy-html-symbol",
+    "status": "PASS",
+    "detail": {
+      "bytes": 340650
+    }
+  },
+  {
+    "id": "F-privacy-json-symbol",
+    "status": "PASS",
+    "detail": {
+      "bytes": 75941
+    }
+  },
+  {
+    "id": "fallback-announced",
+    "status": "PASS",
+    "detail": {
+      "notice": [
+        "Vector export was not possible (forced for a test); the DOM export was used instead. The picture was drawn by the DOM exporter instead of the vector exporter: it can be larger, may use embedded HTML (foreignObject) that some viewers do not render, and the report picture has no node selection."
+      ],
+      "foreignObject": true,
+      "bytes": 1608940,
+      "leak": false
+    }
+  },
+  {
+    "id": "fallback-state-unchanged",
+    "status": "PASS",
+    "detail": {
+      "before": {
+        "x": 65.42802617230097,
+        "y": 44.14285714285717,
+        "zoom": 0.2808069792802617
+      },
+      "after": {
+        "x": 65.42802617230097,
+        "y": 44.14285714285717,
+        "zoom": 0.2808069792802617
+      }
+    }
+  },
+  {
+    "id": "fallback-recovers",
+    "status": "PASS",
+    "detail": {
+      "foreignObject": false,
+      "noticeCleared": true
+    }
+  },
+  {
+    "id": "P-clean-tracked",
+    "status": "PASS",
+    "detail": {
+      "overall": "verified",
+      "files": {
+        "main.ts": "verified",
+        "a.ts": "verified",
+        "many.ts": "verified",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "verified",
+        "unicode-中文-م.ts": "verified"
+      },
+      "repos": [
+        {
+          "remote": "https://github.com/example/sample",
+          "webBase": "https://github.com/example/sample",
+          "commit": "0fd849b"
+        }
+      ],
+      "reasons": {
+        "main.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "a.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "many.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "unicode-中文-م.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)"
+      },
+      "links": 0,
+      "leak": false
+    }
+  },
+  {
+    "id": "P-modified-after-analysis",
+    "status": "PASS",
+    "detail": {
+      "overall": "modified",
+      "files": {
+        "main.ts": "verified",
+        "a.ts": "modified",
+        "many.ts": "verified",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "verified",
+        "unicode-中文-م.ts": "verified"
+      },
+      "repos": [
+        {
+          "remote": "https://github.com/example/sample",
+          "webBase": "https://github.com/example/sample",
+          "commit": "0fd849b"
+        }
+      ],
+      "reasons": {
+        "main.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "a.ts": "file has uncommitted changes",
+        "many.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "unicode-中文-م.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)"
+      },
+      "links": 0,
+      "leak": false
+    }
+  },
+  {
+    "id": "P-dirty-analysed",
+    "status": "PASS",
+    "detail": {
+      "overall": "modified",
+      "files": {
+        "main.ts": "verified",
+        "a.ts": "modified",
+        "many.ts": "verified",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "verified",
+        "unicode-中文-م.ts": "verified"
+      },
+      "repos": [
+        {
+          "remote": "https://github.com/example/sample",
+          "webBase": "https://github.com/example/sample",
+          "commit": "0fd849b"
+        }
+      ],
+      "reasons": {
+        "main.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "a.ts": "file has uncommitted changes",
+        "many.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "unicode-中文-م.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)"
+      },
+      "links": 0,
+      "leak": false
+    }
+  },
+  {
+    "id": "P-dirty-then-reverted",
+    "status": "PASS",
+    "detail": {
+      "overall": "modified",
+      "files": {
+        "main.ts": "verified",
+        "a.ts": "modified",
+        "many.ts": "verified",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "verified",
+        "unicode-中文-م.ts": "verified"
+      },
+      "repos": [
+        {
+          "remote": "https://github.com/example/sample",
+          "webBase": "https://github.com/example/sample",
+          "commit": "0fd849b"
+        }
+      ],
+      "reasons": {
+        "main.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "a.ts": "the file's uncommitted changes were reverted or committed after the analysis ran",
+        "many.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "unicode-中文-م.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)"
+      },
+      "links": 0,
+      "leak": false,
+      "note": "the analysis saw the dirty file; the revert makes the tree clean at export time"
+    }
+  },
+  {
+    "id": "P-head-moved-after-analysis",
+    "status": "PASS",
+    "detail": {
+      "before": {
+        "main.ts": "verified",
+        "a.ts": "verified",
+        "many.ts": "verified",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "verified",
+        "unicode-中文-م.ts": "verified"
+      },
+      "after": {
+        "main.ts": "modified",
+        "a.ts": "modified",
+        "many.ts": "modified",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "modified",
+        "unicode-中文-م.ts": "modified"
+      },
+      "reasons": {
+        "main.ts": "the repository commit changed after the analysis ran",
+        "a.ts": "the repository commit changed after the analysis ran",
+        "many.ts": "the repository commit changed after the analysis ran",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "the repository commit changed after the analysis ran",
+        "unicode-中文-م.ts": "the repository commit changed after the analysis ran"
+      }
+    }
+  },
+  {
+    "id": "P-local-only-commit",
+    "status": "PASS",
+    "detail": {
+      "overall": "local-only",
+      "files": {
+        "main.ts": "local-only",
+        "a.ts": "local-only",
+        "many.ts": "local-only",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "local-only",
+        "unicode-中文-م.ts": "local-only"
+      },
+      "repos": [
+        {
+          "remote": "https://github.com/example/sample",
+          "webBase": "https://github.com/example/sample",
+          "commit": "4d6350c"
+        }
+      ],
+      "reasons": {
+        "main.ts": "commit is ahead of its remote-tracking branch (not pushed)",
+        "a.ts": "commit is ahead of its remote-tracking branch (not pushed)",
+        "many.ts": "commit is ahead of its remote-tracking branch (not pushed)",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "commit is ahead of its remote-tracking branch (not pushed)",
+        "unicode-中文-م.ts": "commit is ahead of its remote-tracking branch (not pushed)"
+      },
+      "links": 0,
+      "leak": false
+    }
+  },
+  {
+    "id": "P-untracked",
+    "status": "PASS",
+    "detail": {
+      "overall": "modified",
+      "files": {
+        "main.ts": "modified",
+        "a.ts": "verified",
+        "many.ts": "verified",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "verified",
+        "unicode-中文-م.ts": "verified",
+        "untracked.ts": "modified"
+      },
+      "repos": [
+        {
+          "remote": "https://github.com/example/sample",
+          "webBase": "https://github.com/example/sample",
+          "commit": "4d6350c"
+        }
+      ],
+      "reasons": {
+        "main.ts": "file has uncommitted changes",
+        "a.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "many.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "unicode-中文-م.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "untracked.ts": "file is untracked"
+      },
+      "links": 0,
+      "leak": false
+    }
+  },
+  {
+    "id": "P-unsaved-buffer",
+    "status": "SKIP",
+    "detail": {
+      "reason": "not run in the real app; unit-tested"
+    }
+  },
+  {
+    "id": "P-non-github-remote",
+    "status": "PASS",
+    "detail": {
+      "overall": "verified",
+      "files": {
+        "main.ts": "verified",
+        "a.ts": "verified",
+        "many.ts": "verified",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "verified",
+        "unicode-中文-م.ts": "verified",
+        "untracked.ts": "verified"
+      },
+      "repos": [
+        {
+          "remote": "gitlab.example.invalid",
+          "commit": "d58e39e"
+        }
+      ],
+      "reasons": {
+        "main.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "a.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "many.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "unicode-中文-م.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)",
+        "untracked.ts": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)"
+      },
+      "links": 0,
+      "leak": false
+    }
+  },
+  {
+    "id": "P-submodule",
+    "status": "PASS",
+    "detail": {
+      "overall": "modified",
+      "files": {
+        "main.ts": "modified",
+        "a.ts": "local-only",
+        "many.ts": "local-only",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "local-only",
+        "unicode-中文-م.ts": "local-only",
+        "untracked.ts": "local-only"
+      },
+      "repos": [
+        {
+          "remote": "gitlab.example.invalid",
+          "commit": "f609ff1"
+        }
+      ],
+      "reasons": {
+        "main.ts": "file has uncommitted changes",
+        "a.ts": "commit is ahead of its remote-tracking branch (not pushed)",
+        "many.ts": "commit is ahead of its remote-tracking branch (not pushed)",
+        "evil<img src=x onerror=window.__pwned=1>&'q.ts": "commit is ahead of its remote-tracking branch (not pushed)",
+        "unicode-中文-م.ts": "commit is ahead of its remote-tracking branch (not pushed)",
+        "untracked.ts": "commit is ahead of its remote-tracking branch (not pushed)"
+      },
+      "links": 0,
+      "leak": false,
+      "note": "a file in a submodule belongs to another repository; it must not be reported as verified against the superproject"
+    }
+  },
+  {
+    "id": "P-credentials-removed",
+    "status": "PASS",
+    "detail": {
+      "note": "LEAK regex (SECRETTOKEN, someuser) applied to every provenance export above; any hit would have set leak:true",
+      "leaks": 0
+    }
+  },
+  {
+    "id": "environment",
+    "status": "OBS",
+    "detail": {
+      "renderer": "webgl",
+      "scenarios": [
+        "fidelity",
+        "fallback",
+        "provenance"
+      ],
+      "workspace": "small",
+      "git": true,
+      "node": "v22.23.5",
+      "freeMiB": 13697
+    }
+  }
+]
