@@ -4,9 +4,7 @@ All notable changes to the "cogic" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [0.2.0] - Unreleased
-
-Release date to be set when the extension is published.
+## [0.2.0] - 2026-12-10
 
 ### Added
 - **Graph Debugger** (toolbar): *Static* (forward / reverse reachability from a Start or End symbol, and a limited set
