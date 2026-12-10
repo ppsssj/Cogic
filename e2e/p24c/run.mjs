@@ -64,7 +64,8 @@ const EXTS = { "SVG snapshot": "svg", "JPG snapshot": "jpg", "Analysis report": 
 // VSIX=<file>: the packaged product (installed into this run's own extensions dir) instead of the source tree (P24-C2).
 if (process.env.VSIX) {
   const cli = path.join(path.dirname(EXE), "bin", process.platform === "win32" ? "code.cmd" : "code");
-  execFileSync(cli, ["--install-extension", process.env.VSIX, `--extensions-dir=${path.join(OUT, "extensions")}`, `--user-data-dir=${userData}`, "--force"], { stdio: "inherit", shell: process.platform === "win32" });
+  const q = (v) => (process.platform === "win32" ? `"${v}"` : v); // a Windows shell splits paths that contain spaces
+  execFileSync(q(cli), ["--install-extension", q(process.env.VSIX), q(`--extensions-dir=${path.join(OUT, "extensions")}`), q(`--user-data-dir=${userData}`), "--force"], { stdio: "inherit", shell: process.platform === "win32" });
 }
 let app; const cspMessages = [];
 try {
@@ -125,7 +126,8 @@ try {
     return { file, ok, buf, text: EXTS[label] === "jpg" ? "" : buf.toString("utf8"), before, after, unchanged: inv, kind, clickToDialogMs: dialogAt ? dialogAt - t1 : null, timings };
   };
   const UNSAFE = new RegExp("[" + [[0, 8], [0x0b, 0x0c], [0x0e, 0x1f], [0x7f, 0x7f], [0x200e, 0x200f], [0x61c, 0x61c], [0x2028, 0x2029], [0x202a, 0x202e], [0x2066, 0x2069]].map(([a, b]) => String.fromCharCode(a) + "-" + String.fromCharCode(b)).join("") + "]", "g");
-  const portable = (s) => String(s).replace(UNSAFE, "").split(workspace.replace(/\\/g, "/") + "/").join("").split(workspace.replace(/\\/g, "/")).join(".");
+  const WSN = workspace.split(String.fromCharCode(92)).join("/"), WSL = WSN.replace(/^([A-Za-z]):/, (m, d) => d.toLowerCase() + ":"); // live ids use OS separators and a lower-case drive letter (Windows)
+  const portable = (s) => { let t = String(s).replace(UNSAFE, "").split(String.fromCharCode(92)).join("/"); for (const w of new Set([WSN, WSL])) t = t.split(w + "/").join("").split(w).join("."); return t; };
 
   // ---- parse an SVG inside the page (DOMParser) into ids, world positions, edge endpoints
   const parseSvg = (text) => frame.evaluate((svgText) => {
@@ -181,7 +183,7 @@ try {
       record(`F-nodes-svg-vs-json-${level}`, svgIds.size === ids.size && [...ids].every((i) => svgIds.has(i)) ? "PASS" : "FAIL", { svg: svgIds.size, json: ids.size, jsonOnly: [...ids].filter((i) => !svgIds.has(i)).slice(0, 5), svgOnly: [...svgIds].filter((i) => !ids.has(i)).slice(0, 5) });
       const liveNodes = new Map(model.bodies.map((b) => [portable(b.id), b])); const geomBad = [];
       for (const n of display.nodes) { if (n.id.includes("external/")) continue; const b = liveNodes.get(n.id); if (!b) { geomBad.push({ id: n.id, why: "not live" }); continue; } const v = b.vnode; if (Math.abs(v.x - n.x) > 0.6 || Math.abs(v.y - n.y) > 0.6 || Math.abs(v.w - n.w) > 0.6 || Math.abs(v.h - n.h) > 0.6) geomBad.push({ id: n.id, live: v, json: [n.x, n.y, n.w, n.h] }); }
-      record(`F-nodes-geometry-live-vs-json-${level}`, geomBad.length === 0 ? "PASS" : "FAIL", { compared: display.nodes.filter((n) => !n.id.includes("external/")).length, mismatches: geomBad.slice(0, 5), mismatchCount: geomBad.length });
+      record(`F-nodes-geometry-live-vs-json-${level}`, geomBad.length === 0 ? "PASS" : "FAIL", { compared: display.nodes.filter((n) => !n.id.includes("external/")).length, mismatches: geomBad.slice(0, 5), mismatchCount: geomBad.length, ...(geomBad.length ? { liveIdSample: [...liveNodes.keys()].slice(0, 6), workspace } : {}) });
       const svgBad = svg.nodes.filter((s) => { const n = display.nodes.find((d) => d.id === s.id); return !n || Math.abs((n.x) - s.x) > 0.6 || Math.abs((n.y) - s.y) > 0.6; }).slice(0, 5);
       record(`F-nodes-position-svg-vs-json-${level}`, svgBad.length === 0 ? "PASS" : "FAIL", { mismatches: svgBad });
       const parentBad = display.nodes.filter((n) => { const b = liveNodes.get(n.id); return b && portable(b.parent ?? "") !== (n.parent ?? ""); }).slice(0, 5).map((n) => n.id);

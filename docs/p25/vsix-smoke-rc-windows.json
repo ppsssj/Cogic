@@ -1,0 +1,50 @@
+{
+ "cases": [
+  {
+   "id": "S-activation-webview",
+   "status": "PASS"
+  },
+  {
+   "id": "S-generate",
+   "status": "PASS",
+   "detail": {
+    "canvases": 1
+   }
+  },
+  {
+   "id": "S-graph-debugger-entry",
+   "status": "PASS",
+   "detail": {
+    "pressed": "true",
+    "hasTabs": true
+   }
+  },
+  {
+   "id": "S-architecture-health",
+   "status": "PASS",
+   "detail": {
+    "controls": 1
+   }
+  },
+  {
+   "id": "S-export-report",
+   "status": "PASS",
+   "detail": {
+    "bytes": 76715,
+    "dialog": "simple"
+   }
+  },
+  {
+   "id": "S-report-privacy",
+   "status": "PASS",
+   "detail": {}
+  },
+  {
+   "id": "S-csp-no-violations",
+   "status": "PASS",
+   "detail": {
+    "count": 0
+   }
+  }
+ ]
+}
