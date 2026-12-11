@@ -1,0 +1,13 @@
+import { attach, cogicFrame, sleep } from "./cap.mjs";
+import { clickAt } from "./show.mjs";
+import fs from "node:fs";
+const ctx = await attach(9334), p = ctx.page, f = await cogicFrame(ctx);
+const out = "s2"; const insp = async () => { const t = await f.locator("body").innerText(); const i = t.indexOf("Inspector"); return t.slice(i, i + 3000); };
+ctx.cursor = { x: 1200, y: 600 };
+await clickAt(ctx, 1785, 396, 500); await sleep(1200);
+fs.writeFileSync(`${out}/2-relations.inspector.txt`, await insp()); await p.screenshot({ path: `${out}/2-relations.png` });
+await clickAt(ctx, 1638, 396, 400); await sleep(600);
+await clickAt(ctx, 1637, 534, 500); await sleep(1500);
+fs.writeFileSync(`${out}/3-paramflow.inspector.txt`, await insp()); await p.screenshot({ path: `${out}/3-paramflow.png` });
+console.log((await insp()).slice(0, 2500));
+process.exit(0);

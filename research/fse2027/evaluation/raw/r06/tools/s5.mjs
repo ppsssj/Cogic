@@ -1,0 +1,21 @@
+import { attach, cogicFrame, frameOffset, sleep } from "./cap.mjs";
+import { clickAt } from "./show.mjs";
+import fs from "node:fs";
+const ctx = await attach(9334), p = ctx.page, f = await cogicFrame(ctx);
+fs.mkdirSync("s5", { recursive: true });
+const san = (s) => s.replace(/<WS>/gi, "<WS>");
+const geo = () => f.evaluate(() => window.__cogicWebglDebug.geometry());
+const lvl = () => f.evaluate(() => document.querySelector(".viewControl")?.getAttribute("data-applied-level"));
+await f.getByRole("button", { name: "Generate", exact: true }).click(); for (let i = 0; i < 60; i++) { await sleep(300); if ((await f.evaluate(() => window.__cogicWebglDebug?.geometry().nodes.length ?? 0).catch(() => 0)) > 5) break; } await sleep(1000);
+await f.locator('.viewOption[data-view="symbol"]').click(); await sleep(1800); await f.locator('button[title="Fit Graph"]').click(); await sleep(1000);
+const o = await frameOffset(ctx); ctx.cursor = { x: 1200, y: 700 };
+let g = await geo(); const cs = g.nodes.find((n) => /CheckoutService/.test(n.title)); const row = cs.children.find((c) => /priceCart/.test(c.title));
+await clickAt(ctx, o.dx + row.rect.x + row.rect.w / 2, o.dy + row.rect.y + row.rect.h / 2, 600); await sleep(1500);
+const focusText = async () => (await f.locator("body").innerText()).split("\n").filter((l) => /^Focus|node|nodes$/.test(l)).slice(0, 6);
+const state = async (tag) => { const gg = await geo(); const alphas = gg.nodes.filter((n) => n.kind === "code").map((n) => `${n.title}:${n.alpha}`); fs.writeFileSync(`s5/${tag}.geometry.json`, san(JSON.stringify(gg))); await p.screenshot({ path: `s5/${tag}.png` }); const b = (await f.locator("body").innerText()); const i = b.indexOf("Focus"); console.log(tag, lvl && await lvl(), "selected", gg.nodes.filter((n) => n.selected).map((n) => n.title).join("/"), "|", b.slice(Math.max(0,i), i + 60).replace(/\n/g, " "), "| alphas", alphas.join(", ")); };
+await state("0-focus-priceCart");
+g = await geo(); const es = g.nodes.find((n) => /estimateShipping/.test(n.title)); console.log("es", es && es.title, es && es.rect);
+await clickAt(ctx, o.dx + es.rect.x + es.rect.w / 2, o.dy + es.rect.y + es.rect.h / 2, 700, { modifiers: ["Control"] }); await sleep(1500);
+await state("1-multifocus");
+for (const v of ["file", "folder", "symbol"]) { await f.locator(`.viewOption[data-view="${v}"]`).click(); await sleep(2200); await state(`2-multifocus-${v}`); }
+process.exit(0);

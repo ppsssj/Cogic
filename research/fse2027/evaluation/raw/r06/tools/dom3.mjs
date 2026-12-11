@@ -1,0 +1,13 @@
+import { attach, cogicFrame, sleep } from "./cap.mjs";
+import fs from "node:fs";
+const ctx = await attach(9334), p = ctx.page, f = await cogicFrame(ctx);
+const insp = async () => { const t = await f.locator("body").innerText(); const i = t.indexOf("SELECTED NODE"); return t.slice(i, i + 3500); };
+await f.locator("button", { hasText: /^Relations/ }).first().click(); await sleep(1500);
+fs.writeFileSync("s2/2-relations.inspector.txt", await insp()); await p.screenshot({ path: "s2/2-relations.png" });
+console.log((await insp()).slice(0, 1500));
+await f.locator("button", { hasText: /^Structure/ }).first().click(); await sleep(600);
+const pf = f.locator("button, summary, [role=button]", { hasText: /PARAM FLOW/i }).first(); console.log("pf", await pf.count());
+await pf.click(); await sleep(1500);
+fs.writeFileSync("s2/3-paramflow.inspector.txt", await insp()); await p.screenshot({ path: "s2/3-paramflow.png" });
+console.log("----PF\n" + (await insp()).slice(0, 2500));
+process.exit(0);

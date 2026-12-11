@@ -1,0 +1,26 @@
+import { attach, cogicFrame, frameOffset, sleep } from "./cap.mjs";
+import { glide, clickAt, dblclickAt, zoomGesture } from "./show.mjs";
+import fs from "node:fs";
+const ctx = await attach(9334), p = ctx.page, f = await cogicFrame(ctx);
+const san = (s) => s.replace(/<WS>/gi, "<WS>");
+const out = "s2"; fs.mkdirSync(out, { recursive: true });
+const geo = () => f.evaluate(() => window.__cogicWebglDebug.geometry());
+const o = await frameOffset(ctx);
+const find = async (re) => { const g = await geo(); return g.nodes.find((x) => new RegExp(re).test(x.title)); };
+const inspector = async () => (await f.locator(".inspector, [class*=nspector]").first().innerText().catch(() => "")).slice(0, 1500);
+const save = async (tag, extra = {}) => { const g = await geo(); fs.writeFileSync(`${out}/${tag}.geometry.json`, san(JSON.stringify(g))); await p.screenshot({ path: `${out}/${tag}.png` }); const insp = await inspector(); fs.writeFileSync(`${out}/${tag}.inspector.txt`, insp); console.log(tag, "applied", await f.evaluate(() => document.querySelector(".viewControl")?.getAttribute("data-applied-level")), JSON.stringify(extra)); };
+// clear search, symbol level, fit
+const s = f.locator('input[placeholder^="Search"]'); await s.fill(""); await sleep(500);
+await f.locator('.viewOption[data-view="symbol"]').click(); await sleep(1500);
+await f.locator('button[title="Fit Graph"]').click(); await sleep(900);
+let cs = await find("CheckoutService"); console.log("cs", cs && cs.rect);
+await glide(ctx, o.dx + cs.rect.x + cs.rect.w / 2, o.dy + cs.rect.y + cs.rect.h / 2, 600);
+await zoomGesture(ctx, -2400, 2200, { stepDelta: 16, until: async () => { const c = await find("CheckoutService"); return Boolean(c && c.rect.w >= 175); } });
+await sleep(1200); cs = await find("CheckoutService");
+console.log("cs after zoom", cs.rect, "children", cs.children.map((c) => c.title));
+await save("0-zoomed");
+const row = cs.children.find((c) => /priceCart/.test(c.title));
+const rx = o.dx + row.rect.x + Math.min(60, row.rect.w * 0.35), ry = o.dy + row.rect.y + row.rect.h / 2;
+await clickAt(ctx, rx, ry, 700); await sleep(1800);
+await save("1-priceCart-selected", { selected: (await geo()).nodes.filter((n) => n.selected).map((n) => n.title) });
+process.exit(0);

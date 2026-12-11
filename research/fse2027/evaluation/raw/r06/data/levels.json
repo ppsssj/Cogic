@@ -1,0 +1,75 @@
+[
+ {
+  "step": 0,
+  "click": "Folder",
+  "applied": "folder",
+  "nodes": 9,
+  "kinds": {
+   "folder": 9
+  },
+  "edges": 17,
+  "badges": 8
+ },
+ {
+  "step": 1,
+  "click": "File",
+  "applied": "file",
+  "nodes": 20,
+  "kinds": {
+   "folder": 9,
+   "file": 11
+  },
+  "edges": 24,
+  "badges": 7
+ },
+ {
+  "step": 2,
+  "click": "Symbol",
+  "applied": "symbol",
+  "nodes": 35,
+  "kinds": {
+   "folder": 9,
+   "file": 11,
+   "code": 15
+  },
+  "edges": 42,
+  "badges": 0
+ },
+ {
+  "step": 3,
+  "click": "Detail",
+  "applied": "detail",
+  "nodes": 35,
+  "kinds": {
+   "folder": 9,
+   "file": 11,
+   "code": 15
+  },
+  "edges": 42,
+  "badges": 0
+ },
+ {
+  "step": 4,
+  "click": "Folder",
+  "applied": "folder",
+  "nodes": 9,
+  "kinds": {
+   "folder": 9
+  },
+  "edges": 17,
+  "badges": 8
+ },
+ {
+  "step": 5,
+  "click": "Symbol",
+  "applied": "symbol",
+  "nodes": 35,
+  "kinds": {
+   "folder": 9,
+   "file": 11,
+   "code": 15
+  },
+  "edges": 42,
+  "badges": 0
+ }
+]

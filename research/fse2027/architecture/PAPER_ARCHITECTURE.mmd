@@ -1,0 +1,41 @@
+%% F1 source (editable). Every box maps to a module in figures/architecture/F1_EVIDENCE_MAP.md. Solid = verified at module level in 02_PRODUCT_ARCHITECTURE.md; dashed = conceptual grouping (not a code unit).
+flowchart LR
+  SRC[(Workspace source / tsconfig)]
+  subgraph EH[VS Code Extension Host]
+    PANEL[CodeGraphPanel]
+    subgraph STATIC[Static analysis]
+      AN[analyzer/index + depth]
+      TSC[TypeScript Program + TypeChecker]
+      AD[framework adapters]
+      CACHE[(analysis caches)]
+    end
+    DBG[panel/runtimeDebug + runtime/*]
+    PROV[export provenance host]
+  end
+  DAP{{VS Code Debug API / DAP}}
+  subgraph WV[Webview]
+    GP[GraphPayload nodes / edges]
+    SZ[Semantic projection + Semantic Zoom]
+    LAY[Layout + edge routing]
+    REN[Renderer WebGL default / React Flow fallback]
+    INS[Inspector]
+    GD[Graph Debugger: static paths + observation projection]
+    ARCH[Architecture Health]
+    EXP[Export]
+  end
+  SRC --> AN --> TSC --> AD
+  AN <--> CACHE
+  AN --> PANEL
+  PANEL -- "postMessage GraphPayload" --> GP
+  GP --> SZ --> LAY --> REN
+  GP --> INS
+  GP --> GD
+  GP --> ARCH
+  GD -- "observe request" --> PANEL --> DBG <--> DAP
+  DBG -- "stack snapshots / mappings" --> GD
+  REN -. "openLocation" .-> PANEL
+  INS -. "openLocation" .-> PANEL
+  GP --> EXP
+  PROV --> EXP
+  classDef concept stroke-dasharray: 4 3;
+  class STATIC concept;

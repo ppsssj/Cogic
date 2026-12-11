@@ -57,3 +57,15 @@ P13/P1-L/EXP-02·03/P11은 여러 문서에 재인용되므로 각각 한 행(E0
 | E24 | Semantic Zoom 표현 불변식 | MEASURED | 4 fixture 위반 0(사후 보정 A1: 프로토콜 기대 오류 1건 보존) — `R04_RESULTS.md` |
 | E25 | Compare 분류 계약 충실도 | MEASURED | 17/17 일치, Node 스택 기반(DAP 아님) — `R02_RESULTS.md` |
 | E26 | 스크립트 과제 비교 | MEASURED | Cogic Depth 2에서 정답 경로 복원, 사용자 연구 아님 — `R01_TASK_COMPARISON_RESULTS.md` |
+
+## R06-A 추가 행 (E27–E31) — Live UI / DAP 검증 (스크립트 근거 E24–E26과 구분)
+
+| ID | 구분 | 상태 | 요약 |
+|---|---|---|---|
+| E27 | Live UI | MEASURED | 라이브 표시 간선 17/24/42/42 = R4 투영값 |
+| E28 | Live UI | MEASURED | Inspector Relations 15·인자 매핑·소스 이동 |
+| E29 | Live UI | MEASURED | Static 경로 2개·관계 3개 |
+| E30 | DAP integration | MEASURED | 실제 Node DAP: 1 S+R / 2 Static Only / 0 Runtime Only; Runtime Only·Uncertain 간선 미재현 |
+| E31 | Live UI | MEASURED | Multi-Focus 유지, 표시 간선 15/9/5 |
+
+사용자 평가(User evaluation)는 여전히 없음. 설계 원칙 D1–D3 / 기여 C1–C3 매핑: E27→C1·D1, E28→C2·D1·D2, E29→C2·C3·D3, E30→C3·D3, E31→C1·C2·D2.

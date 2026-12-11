@@ -1,0 +1,11 @@
+import { attach, cogicFrame, sleep } from "./cap.mjs";
+import fs from "node:fs";
+const ctx = await attach(9334), p = ctx.page, f = await cogicFrame(ctx);
+await f.getByRole("button", { name: "Runtime", exact: true }).click(); await sleep(1500);
+await p.screenshot({ path: "s4/7-runtime-tab-final.png" });
+const t = await f.locator("body").innerText(); fs.writeFileSync("s4/7-runtime-tab-body.txt", t);
+const i = t.indexOf("RUNTIME OBSERVATION"); console.log(t.slice(i, i + 3500));
+await p.keyboard.press("Control+Shift+d"); await sleep(1500);
+await p.screenshot({ path: "s4/8-callstack-vscode.png" });
+console.log((await p.locator(".debug-call-stack, .debug-pane").first().innerText().catch(()=> "")).slice(0, 800));
+process.exit(0);

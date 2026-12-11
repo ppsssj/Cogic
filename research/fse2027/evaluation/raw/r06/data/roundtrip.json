@@ -1,0 +1,70 @@
+[
+ {
+  "k": "source-jump status",
+  "v": " 0 0 TypeScript CRLF UTF-8 Spaces: 2 Ln 35, Col 4 (296 selected)"
+ },
+ {
+  "k": "editor selection line",
+  "v": 592
+ },
+ {
+  "k": "selected before",
+  "v": {
+   "before": [
+    "src",
+    "app",
+    "checkout.ts",
+    "class CheckoutService"
+   ],
+   "insp": "SELECTED NODE | CheckoutService.priceCart | method · checkout.ts · 30:3 -> 35:4 | Structure | Relations 15 | (cart: Cart, couponCode: string): number | "
+  }
+ },
+ {
+  "k": "after file",
+  "v": {
+   "applied": "file",
+   "selected": [
+    "src",
+    "app",
+    "checkout.ts"
+   ],
+   "insp": "SELECTED NODE | CheckoutService.priceCart | method · checkout.ts · 30:3 -> 35:4 | Structure | Relations 15 | (cart: Cart, couponCode: string): number | "
+  }
+ },
+ {
+  "k": "after folder",
+  "v": {
+   "applied": "folder",
+   "selected": [
+    "src",
+    "app"
+   ],
+   "insp": "SELECTED NODE | CheckoutService.priceCart | method · checkout.ts · 30:3 -> 35:4 | Structure | Relations 15 | (cart: Cart, couponCode: string): number | "
+  }
+ },
+ {
+  "k": "after file",
+  "v": {
+   "applied": "file",
+   "selected": [
+    "src",
+    "app",
+    "checkout.ts"
+   ],
+   "insp": "SELECTED NODE | CheckoutService.priceCart | method · checkout.ts · 30:3 -> 35:4 | Structure | Relations 15 | (cart: Cart, couponCode: string): number | "
+  }
+ },
+ {
+  "k": "after symbol",
+  "v": {
+   "applied": "symbol",
+   "selected": [
+    "src",
+    "app",
+    "checkout.ts",
+    "class CheckoutService"
+   ],
+   "insp": "SELECTED NODE | CheckoutService.priceCart | method · checkout.ts · 30:3 -> 35:4 | Structure | Relations 15 | (cart: Cart, couponCode: string): number | "
+  }
+ }
+]

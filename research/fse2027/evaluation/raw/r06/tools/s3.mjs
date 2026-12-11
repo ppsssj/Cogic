@@ -1,0 +1,17 @@
+import { ctxInit, record, linger, glide, clickAt, generate, sleep } from "./dbg-common.mjs";
+import fs from "node:fs";
+const { c, p, f, btn, point } = await ctxInit();
+const panel = async () => (await f.locator(".graphDebuggerControls").innerText().catch(() => "")).replace(/\s+/g, " ");
+await generate(f); await sleep(1500);
+fs.mkdirSync("s3", { recursive: true });
+const g = await f.evaluate(() => window.__cogicWebglDebug.geometry());
+console.log("nodes", JSON.stringify(g.nodes.map((n) => n.title)));
+await p.screenshot({ path: "s3/0-graph.png" });
+await btn("Graph Debugger", 500); await sleep(800); await btn("Static", 300);
+await btn("Pick Start", 300); let q = await point("checkoutCart()"); await clickAt(c, q.x, q.y, 500); await sleep(700);
+await btn("Pick End", 300); q = await point("addVat()"); await clickAt(c, q.x, q.y, 500); await sleep(700);
+await btn("Explore paths", 400); await sleep(3000);
+fs.writeFileSync("s3/static-panel.txt", await panel()); console.log("PANEL", (await panel()).slice(0, 1500));
+await p.screenshot({ path: "s3/1-static.png" });
+fs.writeFileSync("s3/static.geometry.json", (JSON.stringify(await f.evaluate(() => window.__cogicWebglDebug.geometry()))).replace(/<WS>/gi, "<WS>"));
+process.exit(0);

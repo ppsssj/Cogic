@@ -1,0 +1,95 @@
+compareDemo.ts
+0 · file only
+1 · direct
+2 · one more
+3 · two more
+Generate
+Filters:
+All
+Functions
+Classes
+Files
+Interfaces
+Variables
+View:
+Auto
+Folder
+File
+Symbol
+Detail
+Root file: compareDemo.ts
+Clear root
+Graph
+Graph Debugger
+Static
+Compare
+Runtime
+RUNTIME OBSERVATION
+Debug session: paused. DAP stops are sampled snapshots, not a complete execution trace.
+Completed
+Observe Start–End
+Step and sample
+Cancel
+Choose functions or methods in absolute TypeScript or JavaScript source files. Executable source positions are checked when observation starts.
+Follow Execution Off
+Return to current frame
+4
+stack samples
+user-stepped-stops
+capture mode
+0
+runtime-only observations
+global.checkoutCart
+2026-12-11T09:42:14.121Z · mapped
+global.sumLines
+2026-12-11T09:42:16.577Z · mapped
+global.sumLines
+2026-12-11T09:42:21.699Z · mapped
+global.addVat
+2026-12-11T09:42:25.785Z · mapped
+Green · observed static call. Purple dashed · runtime only. Blue · static only. Amber · uncertain candidate. Unmapped frames have no canvas edge.
+START / END
+START
+checkoutCart()
+END
+addVat()
+Pick Start
+Pick End
+Endpoint candidates use directed calls/constructs from the current GraphPayload (Graph Depth: 1); collapsed canvas groups do not remove candidates.
+REACHABLE END CANDIDATES
+sumLines
+function · Set End
+applyCoupon
+function · Set End
+addVat
+function · Set End
+quoteShipping
+function · Set End
+checkoutCart
+function · Set End
+START CANDIDATES THAT REACH END
+addVat
+function · Set Start
+quoteShipping
+function · Set Start
+checkoutCart
+function · Set Start
+Swap
+Reset
+RUNTIME FRAME
+paused
+addVat
+global.addVat
+compareDemo.ts:23:3
+Matched by exact range
+Key Variables
+LOCAL amount
+68.4
+LOCAL this
+global
+LOCAL vatRate
+0.1
+ARG addVat
+ƒ addVat(amount , vat...
+ARG applyCoupon
+ƒ applyCoupon(subtota...

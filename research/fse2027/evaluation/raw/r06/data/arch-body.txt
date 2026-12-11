@@ -1,0 +1,126 @@
+checkout.ts
+0 · file only
+1 · direct
+2 · one more
+3 · two more
+Generate
+Filters:
+All
+Functions
+Classes
+Files
+Interfaces
+Variables
+View:
+Auto
+Folder
+File
+Symbol
+Detail
+Root file: checkout.ts
+Clear root
+Graph
+Focus 2 nodes
+CheckoutService.priceCart
+estimateShipping (shipping.ts)
+Clear
+Architecture Health
+
+CURRENT GRAPH
+
+ANALYSIS UNIT
+Symbol
+View: Symbol · Symbol
+METRIC
+Fan-in
+Fan-out
+Cycles
+Instability
+DEPENDENCY POLICY
+All
+Value
+Type
+FAN-IN · SYMBOL
+Overview dependency
+0
+2
+
+0 to 2 (p90 cap; larger values share the top color).
+
+n/a unavailable or unmapped · ? unknown coverage · * referenced-only.
+
+15 dependency pair(s) have no visible Canvas edge.
+
+CURRENT GRAPH OVERVIEW
+18 units
+21 directed pairs
+0 units in cycles
+1 analyzed files
+10 referenced-only files
+1 graph depth
+
+Current graph scope · symbol · default. Not project-wide.
+
+HIGHEST INCOMING DEPENDENCIES
+Cart (cart.ts)
+external:<WS>/src/cart/cart.ts:127
+3
+Order (order.ts)
+external:<WS>/src/orders/order.ts:45
+2
+new OrderRepository (orderRepository.ts)
+external:<WS>/src/orders/orderRepository.ts:41
+2
+new PaymentGateway (paymentGateway.ts)
+external:<WS>/src/payments/paymentGateway.ts:67
+2
+CheckoutService
+class:<WS>/src/app/checkout.ts:574
+1
+reserveStock (stock.ts)
+external:<WS>/src/inventory/stock.ts:93
+1
+sendReceipt (mailer.ts)
+external:<WS>/src/notifications/mailer.ts:108
+1
+createOrder (order.ts)
+external:<WS>/src/orders/order.ts:146
+1
+OrderRepository.save (orderRepository.ts)
+external:<WS>/src/orders/orderRepository.ts:123
+1
+PaymentGateway.charge (paymentGateway.ts)
+external:<WS>/src/payments/paymentGateway.ts:100
+1
+applyDiscount (discount.ts)
+external:<WS>/src/pricing/discount.ts:0
+1
+calculateSubtotal (subtotal.ts)
+external:<WS>/src/pricing/subtotal.ts:49
+1
+addTax (tax.ts)
+external:<WS>/src/pricing/tax.ts:0
+1
+estimateShipping (shipping.ts)
+external:<WS>/src/shipping/shipping.ts:109
+1
+CheckoutService.priceCart
+method:<WS>/src/app/checkout.ts:1073
+1
+CheckoutService.placeOrder
+method:<WS>/src/app/checkout.ts:729
+1
+checkout.ts
+file:<WS>/src/app/checkout.ts:0
+0
+checkout
+function:<WS>/src/app/checkout.ts:1376
+0
+Showing 18 of 18
+SCOPE & COVERAGE
+
+file root: checkout.ts · depth 1
+
+1 analyzed · 10 referenced-only · 18 symbol units
+
+Current graph, not project-wide Not project-wide.
