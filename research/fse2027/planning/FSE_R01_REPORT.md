@@ -1,6 +1,6 @@
 # FSE-R01 최종 보고서 — 연구 증거 감사
 
-- 기준: `v0.2.0` (`ef26a8a3edd58468003a56407f85fc7193e97547`), 작업 브랜치 `research/fse2027-r01` (worktree `<LOCAL>\fse-r01`, 커밋하지 않음)
+- 기준: `v0.2.0` (`ef26a8a3edd58468003a56407f85fc7193e97547`), 작업 브랜치 `research/fse2027-r01` (worktree `<LOCAL>\fse-r01`; 이 보고서 작성 시점의 R01 산출물은 커밋 `7e1c51d`로 이미 커밋·푸시됨 — "커밋하지 않음"은 R01 작업 중 상태였으며 정정)
 - 변경한 것(R01.1 포함): `research/fse2027/` 아래 새 문서뿐. 제품 코드, main, 태그, 기존 실험 데이터, GT, scorer는 건드리지 않았다.
 - 한계: 조사 범위가 매우 넓어 대부분은 **문서 판독**이다. 원시 데이터와 직접 대조한 것은 EXP-02 재집계(원문과 일치)와 P14-A가 기록한 재채점 일치 확인의 인용이다. `npm test`와 벤치마크는 재실행하지 않았다. Supabase는 접근 불가였다.
 
@@ -39,7 +39,10 @@
 - P13 비교는 구버전 기준이며 대형 그래프에서는 Cogic이 약했다는 부정 결과가 있다.
 - 정확도 PROVISIONAL 결과는 개선 CI 하한이 0이고 개선이 Vue 2 사례에 집중된다.
 - P24/P25의 CI 전체 실행은 레거시 하네스 8 job 실패로 Failure다. "모든 테스트 통과"라고 쓰면 안 된다.
-- P23-QA의 release-blocking 결함(QA-001/002)이 v0.2.0에서 해결되었는지 이번에 확인하지 못했다.
+- (정정, R01.1 반영) P23-QA의 release-blocking 결함 QA-001/002는 R01.1에서 확인되어 해결(Fixed; `5b18e50`, v0.2.0 포함)로 기록됨. 위 G8 행 참조. 이전 "확인하지 못했다" 문장은 폐기.
 
 ## 산출물
 README · evidence/00, 01(md, csv) · architecture/02, 03 · evaluation/04, 05, 06 · planning/07, 10 · demonstration/08 · figures/09 — 모두 `research/fse2027/`.
+
+## 부록 — P24-C2 Runtime-Follow + Inspector/resize 검증 범위 (R03-E 정정)
+출처 `docs/p24/P24-C2_RELEASE_GATE.md` L36. **검증됨**: Runtime-Follow 활성 상태에서 Inspector 닫기/다시 열기(`i`), 창 크기 wide/narrow 변경, 닫고 다시 열기 — 양 렌더러 PASS(오버플로 없음, 캔버스>0, Follow 상태 복원, 오류 배너 없음, frame 카드 복원). **미검증(기록 없음)**: Inspector 패널 자체의 드래그 리사이즈, Follow 중 실제 DAP 이동 중 리사이즈, 다른 해상도/DPI.

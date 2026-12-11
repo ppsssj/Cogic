@@ -49,3 +49,11 @@ P13/P1-L/EXP-02·03/P11은 여러 문서에 재인용되므로 각각 한 행(E0
 - P11(E05): p11-conditions.csv에서 active-edit 중앙값·SF hit 비율·유지 힙을 재집계해 문서와 일치함을 확인했다(1,425건 일치 비교는 raw에서 재현하지 못함).
 - EXP-02 Group A cogic active-edit: OFF 795.75 / SF-only 221.37 / Full 218.75 ms, 감소 72.2% / 72.5% (원문과 일치). Group B: OFF 772.11 / SF 223.02 (−71.1%) / Full 218.14 (−71.7%). 도구: `scratchpad/agg.py` 상당(30 표본, type-7 중앙값).
 - Group B 표의 감소율 71.1%는 이번 재집계 값이다(원문 표는 이 구간을 읽지 못했다).
+
+## R03-E 추가 행 (E24–E26)
+
+| ID | 주제 | 상태 | 요약 |
+|---|---|---|---|
+| E24 | Semantic Zoom 표현 불변식 | MEASURED | 4 fixture 위반 0(사후 보정 A1: 프로토콜 기대 오류 1건 보존) — `R04_RESULTS.md` |
+| E25 | Compare 분류 계약 충실도 | MEASURED | 17/17 일치, Node 스택 기반(DAP 아님) — `R02_RESULTS.md` |
+| E26 | 스크립트 과제 비교 | MEASURED | Cogic Depth 2에서 정답 경로 복원, 사용자 연구 아님 — `R01_TASK_COMPARISON_RESULTS.md` |
