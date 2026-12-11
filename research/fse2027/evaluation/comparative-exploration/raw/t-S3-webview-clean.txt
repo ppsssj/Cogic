@@ -1,0 +1,44 @@
+calls
+calls
+calls
+calls
+calls
+ƒ
+FUNCTION
+
+checkoutCart()
+
+c:\tmp\r06b-demo\src\debug\compareDemo.ts
+
+ƒ
+FUNCTION
+
+sumLines()
+
+c:\tmp\r06b-demo\src\debug\compareDemo.ts
+
+ƒ
+FUNCTION
+
+applyCoupon()
+
+c:\tmp\r06b-demo\src\debug\compareDemo.ts
+
+ƒ
+FUNCTION
+
+quoteShipping()
+
+c:\tmp\r06b-demo\src\debug\compareDemo.ts
+
+ƒ
+FUNCTION
+
+addVat()
+
+c:\tmp\r06b-demo\src\debug\compareDemo.ts
+
+checkoutCart call graph
+Visible Nodes: 5
+Reset Layout
+Hide Map

@@ -1,0 +1,14 @@
+{
+ "stop1": [
+  "Session compareDemo.ts [8064] « Run compare demo Paused on breakpoint",
+  "Stack Frame <anonymous>, line 38, src/debug/compareDemo.ts",
+  "Show 8 More Stack Frames"
+ ],
+ "stop2": [
+  "Session compareDemo.ts [8064] « Run compare demo Paused on breakpoint",
+  "Stack Frame global.addVat, line 23, src/debug/compareDemo.ts",
+  "Stack Frame global.checkoutCart, line 34, src/debug/compareDemo.ts",
+  "Stack Frame <anonymous>, line 38, src/debug/compareDemo.ts",
+  "Show 8 More Stack Frames"
+ ]
+}

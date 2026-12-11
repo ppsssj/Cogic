@@ -1,0 +1,33 @@
+{
+ "depth0-default": {
+  "kinds": {
+   "folder": 2,
+   "file": 1,
+   "code": 2
+  },
+  "edges": 9,
+  "code": [
+   "class CheckoutService",
+   "checkout()"
+  ],
+  "applied": "symbol"
+ },
+ "depth1": {
+  "kinds": {
+   "folder": 9,
+   "file": 11
+  },
+  "edges": 24,
+  "code": [],
+  "applied": "file"
+ },
+ "depth2": {
+  "kinds": {
+   "folder": 10,
+   "file": 12
+  },
+  "edges": 32,
+  "code": [],
+  "applied": "file"
+ }
+}

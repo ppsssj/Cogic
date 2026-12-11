@@ -1,0 +1,25 @@
+{
+ "root": [
+  "checkoutCart, has actions",
+  "sumLines, has actions",
+  "applyCoupon, has actions",
+  "quoteShipping, has actions",
+  "addVat, has actions"
+ ],
+ "title": "References: Calls From",
+ "outgoing": [
+  "checkoutCart, has actions",
+  "sumLines, has actions",
+  "applyCoupon, has actions",
+  "quoteShipping, has actions",
+  "addVat, has actions"
+ ],
+ "expanded": [
+  "checkoutCart, has actions",
+  "sumLines, has actions",
+  "applyCoupon, has actions",
+  "quoteShipping, has actions",
+  "addVat, has actions",
+  "addVat, has actions"
+ ]
+}

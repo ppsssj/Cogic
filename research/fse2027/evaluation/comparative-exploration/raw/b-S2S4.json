@@ -1,0 +1,16 @@
+{
+ "sighelp": "estimateShipping(items: CartItem[], region: \"domestic\" | \"international\"): number",
+ "afterF12": {
+  "status": " 0 0 TypeScript CRLF UTF-8 Spaces: 2 Ln 1, Col 17",
+  "tabs": [
+   "checkout.ts",
+   "discount.ts"
+  ]
+ },
+ "afterBack": {
+  "status": " 0 0 TypeScript CRLF UTF-8 Spaces: 2 Ln 32, Col 35",
+  "tabs": [
+   "checkout.ts"
+  ]
+ }
+}

@@ -1,0 +1,50 @@
+File call graph: checkout.ts
+9 nodes · 5 edges · 0% typed
+▶ auto trace
+⏩ step-by-step
+AI
+function calls
+narrate
+reset
+clear
+↻ refresh
+src.app.checkout
+-
+src.inventory.stock
+-
+src.notifications.mailer
+-
+src.orders.order
+-
+src.shipping.shipping
+-
+-
+C
++
+M
++
+M
++
+M
++
+F
++
+F
++
+F
++
+F
++
+F
++
+collapse all
+expand all
+MODULES
+src.app.checkout
+src.inventory.stock
+src.notifications.mailer
+src.orders.order
+src.shipping.shipping
+TRACE
+—
+Auto or step mode

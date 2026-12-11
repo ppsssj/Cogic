@@ -1,0 +1,66 @@
+SELECTED NODE
+CheckoutService.priceCart
+method · checkout.ts · 30:3 -> 35:4
+Structure
+Relations 15
+3 incoming · 12 outgoing
+Search relations
+Direction
+All
+Incoming
+Outgoing
+Called By
+Relation
+CheckoutService.placeOrder
+Arguments Passed Into This Node
+Relation
+CheckoutService.placeOrder
+Parameter mapping: cart <- cart
+Arguments Passed Into This Node
+Relation
+CheckoutService.placeOrder
+Parameter mapping: couponCode <- couponCode
+Calls From This Node
+Relation
+calculateSubtotal (subtotal.ts)
+Arguments Passed From Here
+Relation
+calculateSubtotal (subtotal.ts)
+Parameter mapping: items <- cart.items
+Calls From This Node
+Relation
+applyDiscount (discount.ts)
+Arguments Passed From Here
+Relation
+applyDiscount (discount.ts)
+Parameter mapping: subtotal <- subtotal
+Arguments Passed From Here
+Relation
+applyDiscount (discount.ts)
+Parameter mapping: couponCode <- couponCode
+Calls From This Node
+Relation
+estimateShipping (shipping.ts)
+Arguments Passed From Here
+Relation
+estimateShipping (shipping.ts)
+Parameter mapping: items <- cart.items
+Arguments Passed From Here
+Relation
+estimateShipping (shipping.ts)
+Parameter mapping: region <- cart.region
+Calls From This Node
+Relation
+addTax (tax.ts)
+Arguments Passed From Here
+Relation
+addTax (tax.ts)
+Parameter mapping: amount <- discounted + shipping
+Arguments Passed From Here
+Relation
+addTax (tax.ts)
+Parameter mapping: taxRate <- TAX_RATE
+Reads / Captures From Here
+Relation
+Cart (cart.ts)
+PARAM FLOW

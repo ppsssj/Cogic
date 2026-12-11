@@ -1,0 +1,12 @@
+priceCart(cart: Cart, couponCode: string): number
+src/app/checkout.ts:30 · 6 lines
+    const subtotal = calculateSubtotal(cart.items);
+    const discounted = applyDiscount(subtotal, couponCode);
+    const shipping = estimateShipping(cart.items, cart.region);
+    return addTax(discounted + shipping, TAX_RATE);
+  }
+Whole function: 6 lines · Open function to edit
+called by 1: placeOrder · calls 7: calculateSubtotal, calculateSubtotal, applyDiscount …
+↗ calls 7 functions in other files (hidden: “Only calls within a file”)
+Open function
+Open file

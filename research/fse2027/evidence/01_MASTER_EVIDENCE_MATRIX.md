@@ -69,3 +69,13 @@ P13/P1-L/EXP-02·03/P11은 여러 문서에 재인용되므로 각각 한 행(E0
 | E31 | Live UI | MEASURED | Multi-Focus 유지, 표시 간선 15/9/5 |
 
 사용자 평가(User evaluation)는 여전히 없음. 설계 원칙 D1–D3 / 기여 C1–C3 매핑: E27→C1·D1, E28→C2·D1·D2, E29→C2·C3·D3, E30→C3·D3, E31→C1·C2·D2.
+
+## R06-B 추가 행 (E32–E35) — 비교 탐색 시나리오 (직접 UI 실행, 단일 실행)
+| ID | 항목 | 상태 |
+|---|---|---|
+| E32 | Comparative S2 relation/argument mapping | MEASURED |
+| E33 | Comparative S5 runtime | MEASURED |
+| E34 | Comparative procedure | MEASURED |
+| E35 | Competitor environment | MEASURED |
+
+E01–E31 변경 없음. 매핑: E32→C2·D1, E33→C3·D3, E34→D2·D1, E35→환경.
