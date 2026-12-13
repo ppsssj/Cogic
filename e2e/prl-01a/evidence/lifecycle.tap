@@ -1,0 +1,268 @@
+TAP version 13
+# Subtest: L01 control: a request that completes before its successor is posted
+ok 1 - L01 control: a request that completes before its successor is posted
+  ---
+  duration_ms: 273.9881
+  type: 'test'
+  ...
+# Subtest: L01/L08 reverse completion posts only the latest request and ends each request under its own id
+ok 2 - L01/L08 reverse completion posts only the latest request and ends each request under its own id
+  ---
+  duration_ms: 15.0459
+  type: 'test'
+  ...
+# Subtest: L02 host-side cancelAnalysis drops the pending result
+ok 3 - L02 host-side cancelAnalysis drops the pending result
+  ---
+  duration_ms: 2.9941
+  type: 'test'
+  ...
+# Subtest: L03 observed: setGraphDepth or setGraphRoot alone does not cancel an in-flight analysis
+ok 4 - L03 observed: setGraphDepth or setGraphRoot alone does not cancel an in-flight analysis
+  ---
+  duration_ms: 6.6701
+  type: 'test'
+  ...
+# Subtest: L03 a new request with another depth supersedes the old depth
+ok 5 - L03 a new request with another depth supersedes the old depth
+  ---
+  duration_ms: 8.5195
+  type: 'test'
+  ...
+# Subtest: expand result of an earlier generation is dropped
+ok 6 - expand result of an earlier generation is dropped
+  ---
+  duration_ms: 4.8346
+  type: 'test'
+  ...
+# Subtest: L05/L06 PRL-D1: closing the panel cancels in-flight analysis
+not ok 7 - L05/L06 PRL-D1: closing the panel cancels in-flight analysis # TODO PRL-D1
+  ---
+  duration_ms: 3.9381
+  type: 'test'
+  location: 'e2e\\prl-01a\\panel.test.mjs:81:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (e2e/prl-01a/panel.test.mjs:85:10)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: L06 PRL-D1: a late result does not touch the disposed webview
+not ok 8 - L06 PRL-D1: a late result does not touch the disposed webview # TODO PRL-D1
+  ---
+  duration_ms: 7.3116
+  type: 'test'
+  location: 'e2e\\prl-01a\\panel.test.mjs:88:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'analysisResult',
+    +   'analysisLifecycle'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'analysisResult'
+    1: 'analysisLifecycle'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (e2e/prl-01a/panel.test.mjs:93:10)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: L06 PRL-D1: a pending file selection does not open an editor after close
+not ok 9 - L06 PRL-D1: a pending file selection does not open an editor after close # TODO PRL-D1
+  ---
+  duration_ms: 3.9578
+  type: 'test'
+  location: 'e2e\\prl-01a\\panel.test.mjs:97:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '/ws/b.ts'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '/ws/b.ts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (e2e/prl-01a/panel.test.mjs:105:10)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: L07 a reopened panel receives only its own request
+ok 10 - L07 a reopened panel receives only its own request
+  ---
+  duration_ms: 3.754
+  type: 'test'
+  ...
+# Subtest: L10 a newly posted graph cancels the observation and keeps the user breakpoint
+ok 11 - L10 a newly posted graph cancels the observation and keeps the user breakpoint
+  ---
+  duration_ms: 13.1167
+  type: 'test'
+  ...
+# Subtest: L10 a superseded analysis does not cancel the observation
+ok 12 - L10 a superseded analysis does not cancel the observation
+  ---
+  duration_ms: 16.8819
+  type: 'test'
+  ...
+# Subtest: L10 a graph posted while endpoints are resolving prevents breakpoint registration
+ok 13 - L10 a graph posted while endpoints are resolving prevents breakpoint registration
+  ---
+  duration_ms: 11.1296
+  type: 'test'
+  ...
+# Subtest: L05 closing the panel removes only Cogic's breakpoints
+ok 14 - L05 closing the panel removes only Cogic's breakpoints
+  ---
+  duration_ms: 3.7998
+  type: 'test'
+  ...
+# Subtest: control: stops received after Start observation move Waiting -> Observing -> Completed
+ok 15 - control: stops received after Start observation move Waiting -> Observing -> Completed
+  ---
+  duration_ms: 15.5969
+  type: 'test'
+  ...
+# Subtest: late stackTrace reply after a session switch is not recorded
+ok 16 - late stackTrace reply after a session switch is not recorded
+  ---
+  duration_ms: 3.9383
+  type: 'test'
+  ...
+# Subtest: late stackTrace reply after continued is not recorded
+ok 17 - late stackTrace reply after continued is not recorded
+  ---
+  duration_ms: 3.17
+  type: 'test'
+  ...
+# Subtest: stops replying in reverse order record only the newest
+ok 18 - stops replying in reverse order record only the newest
+  ---
+  duration_ms: 3.6787
+  type: 'test'
+  ...
+# Subtest: another thread's stop and a repeated frame selection are ignored while observing
+ok 19 - another thread's stop and a repeated frame selection are ignored while observing
+  ---
+  duration_ms: 4.4297
+  type: 'test'
+  ...
+# Subtest: a previous request's in-flight reply cannot fill the next request after continued
+ok 20 - a previous request's in-flight reply cannot fill the next request after continued
+  ---
+  duration_ms: 3.8877
+  type: 'test'
+  ...
+# Subtest: cancel during endpoint resolution registers no breakpoint
+ok 21 - cancel during endpoint resolution registers no breakpoint
+  ---
+  duration_ms: 3.3018
+  type: 'test'
+  ...
+# Subtest: source edit during Observing cancels and removes owned breakpoints
+ok 22 - source edit during Observing cancels and removes owned breakpoints
+  ---
+  duration_ms: 8.382
+  type: 'test'
+  ...
+# Subtest: session end alone is Incomplete, user cancel is Cancelled
+ok 23 - session end alone is Incomplete, user cancel is Cancelled
+  ---
+  duration_ms: 6.0701
+  type: 'test'
+  ...
+# Subtest: PRL-C1 (order assumed, not observed in VS Code): active switch before terminate still ends Incomplete
+not ok 24 - PRL-C1 (order assumed, not observed in VS Code): active switch before terminate still ends Incomplete # TODO PRL-C1
+  ---
+  duration_ms: 3.4387
+  type: 'test'
+  location: 'e2e\\prl-01a\\runtime.test.mjs:144:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'Cancelled'
+    - 'Incomplete'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Incomplete'
+  actual: 'Cancelled'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (e2e/prl-01a/runtime.test.mjs:150:10)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: PRL-D2: a stop that happened before Start observation is not sampled
+not ok 25 - PRL-D2: a stop that happened before Start observation is not sampled # TODO PRL-D2
+  ---
+  duration_ms: 5.4626
+  type: 'test'
+  location: 'e2e\\prl-01a\\runtime.test.mjs:153:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'Observing'
+    - 'Waiting for Start'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Waiting for Start'
+  actual: 'Observing'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (e2e/prl-01a/runtime.test.mjs:160:10)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: L01/L08 an older request neither applies nor releases the newer owner
+ok 26 - L01/L08 an older request neither applies nor releases the newer owner
+  ---
+  duration_ms: 0.2636
+  type: 'test'
+  ...
+# Subtest: previous request, session, revision, depth and endpoints are rejected
+ok 27 - previous request, session, revision, depth and endpoints are rejected
+  ---
+  duration_ms: 0.1905
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 5
+# duration_ms 551.008
