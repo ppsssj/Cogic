@@ -36,6 +36,7 @@ import ReactFlow, {
   type EdgeProps,
   type Edge,
   type Node,
+  type NodeChange,
   // type NodeMouseHandler,
   type ReactFlowInstance,
   type Viewport,
@@ -3588,14 +3589,30 @@ export const CanvasPane = memo(function CanvasPane({
   }, [displayNodes, graphDebuggerMode, graphDebuggerVisual, graphDebuggerPickingEndpoint, graphDebuggerPickHoverId, graphDebuggerPickableNodeIds, resolveVisibleNodeId]);
   // React Flow rebuilds controlled node internals on decoration updates. Preserve the
   // last measured box: unchanged DOM sizes do not trigger a new ResizeObserver event.
-  const compatibilityNodes = useMemo(() => {
-    if (activeWebgl || !graphDebuggerMode || !rfRef.current) return graphDebuggerDisplayNodes;
-    const measured = new Map(rfRef.current.getNodes().map(node => [node.id, node]));
-    return graphDebuggerDisplayNodes.map(node => {
-      const box = measured.get(node.id);
-      return box?.width && box.height ? { ...node, width: box.width, height: box.height } : node;
+  // PIT-02C: React Flow keeps a node's measured size only if the controlled nodes carry it. Without that, a node
+  // update landing between a measurement and the next render erases the size, nothing re-measures (the DOM size did
+  // not change) and the node stays `visibility: hidden` for good.
+  const [measuredSizes, setMeasuredSizes] = useState<ReadonlyMap<string, { width: number; height: number }>>(() => new Map());
+  const handleCompatibilityNodesChange = useCallback((changes: NodeChange[]) => {
+    setMeasuredSizes((current) => {
+      let next: Map<string, { width: number; height: number }> | null = null;
+      for (const change of changes) {
+        if (change.type !== "dimensions" || !change.dimensions) continue;
+        const { width, height } = change.dimensions;
+        const known = current.get(change.id);
+        if (known?.width === width && known.height === height) continue;
+        (next ??= new Map(current)).set(change.id, { width, height });
+      }
+      return next ?? current;
     });
-  }, [activeWebgl, graphDebuggerMode, graphDebuggerDisplayNodes]);
+  }, []);
+  const compatibilityNodes = useMemo(() => {
+    if (activeWebgl) return graphDebuggerDisplayNodes;
+    return graphDebuggerDisplayNodes.map((node) => {
+      const size = measuredSizes.get(node.id);
+      return size ? { ...node, width: size.width, height: size.height } : node;
+    });
+  }, [activeWebgl, graphDebuggerDisplayNodes, measuredSizes]);
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -5753,6 +5770,7 @@ export const CanvasPane = memo(function CanvasPane({
               // symbol icons and captions; no transition engine, Edge Focus rendering or View UI here.
               className="cgDesign cgCompat"
               nodes={compatibilityNodes}
+              onNodesChange={handleCompatibilityNodesChange}
               edges={renderedEdges}
               nodeTypes={nodeTypes}
               onEdgeClick={(_, edge) => { if (graphDebuggerVisual?.observation?.overlay.some(e => e.id === edge.id)) selectEdge(edge.id); }}
