@@ -1,0 +1,128 @@
+[
+ {
+  "file": "agg-szoff.json",
+  "records": 1,
+  "sourceSha256": "bc94bc1f39ccb78b059ae9c43bce8c59264c1082ea42921cdefa10ec918d0a4c",
+  "copySha256": "2b740d172df36e80b5f353d163da7b5c65a34537a40b5a31c00804e36bc3771c",
+  "replaced": true
+ },
+ {
+  "file": "agg-upd.json",
+  "records": 1,
+  "sourceSha256": "33564079c429db4dbd42e58cc336ea745e3544864ca89e58001e9348e176fada",
+  "copySha256": "8cd381236bdc0993eca3b5e5d940392aebad4abc5d225d606baf2997b2d804f2",
+  "replaced": true
+ },
+ {
+  "file": "cwd-installed.json",
+  "records": 1,
+  "sourceSha256": "4d9fc5f4ec897cd5ff77946226fa97a721bfb3b9728e70808f61188fd0f4c9cd",
+  "copySha256": "804066314affc3921d2c048f73de90a657bc6f40975df2d7da7d53a89ef3ed24",
+  "replaced": true
+ },
+ {
+  "file": "cwd-vscodetest.json",
+  "records": 1,
+  "sourceSha256": "573efc7f712569f5d5cacfbbc90cb7daf07baca9b1242ba41aff003972fb574d",
+  "copySha256": "273a265ebf0da2d19aebfd47d84681d3b4982b0e78f1b726a8578e117a460372",
+  "replaced": true
+ },
+ {
+  "file": "diag-reactflow-sz-off.json",
+  "records": 1,
+  "sourceSha256": "bdda5dd57aafe7fd412ad6e5d2543a834ffbefcd6f9a0a54d0321a62a8564a69",
+  "copySha256": "bdda5dd57aafe7fd412ad6e5d2543a834ffbefcd6f9a0a54d0321a62a8564a69",
+  "replaced": false
+ },
+ {
+  "file": "diag-reactflow-sz-on.json",
+  "records": 1,
+  "sourceSha256": "11a5143d77cff1f924fc9ab9cda56cf9f4bcb924a2b0fd3bb4153287797372ea",
+  "copySha256": "11a5143d77cff1f924fc9ab9cda56cf9f4bcb924a2b0fd3bb4153287797372ea",
+  "replaced": false
+ },
+ {
+  "file": "diag-reactflow.json",
+  "records": 1,
+  "sourceSha256": "f0d1a34891c5274709ce011ca3a0eee5020619361e9623d21e2ecacc6cae1feb",
+  "copySha256": "f0d1a34891c5274709ce011ca3a0eee5020619361e9623d21e2ecacc6cae1feb",
+  "replaced": false
+ },
+ {
+  "file": "diag-webgl.json",
+  "records": 1,
+  "sourceSha256": "79882e1160d49ac53e450ed9bf1a592923593e65a33ccfc6b7872df32c0412b1",
+  "copySha256": "79882e1160d49ac53e450ed9bf1a592923593e65a33ccfc6b7872df32c0412b1",
+  "replaced": false
+ },
+ {
+  "file": "fitloop-reactflow.json",
+  "records": 1,
+  "sourceSha256": "86dbc22228ffb5798c7e8be3009bea8e35b445be5314dea895cd635ffa80bddc",
+  "copySha256": "86dbc22228ffb5798c7e8be3009bea8e35b445be5314dea895cd635ffa80bddc",
+  "replaced": false
+ },
+ {
+  "file": "fitloop-webgl.json",
+  "records": 1,
+  "sourceSha256": "608414706e5a503af892bd91669038e282ccec703693a07399a354ed90cc5003",
+  "copySha256": "608414706e5a503af892bd91669038e282ccec703693a07399a354ed90cc5003",
+  "replaced": false
+ },
+ {
+  "file": "member-click-trials.jsonl",
+  "records": 16,
+  "sourceSha256": "f04822229f04fe8b017259c0ac8310d7029d8c6420db96153d22ef2fe4e3f370",
+  "copySha256": "f04822229f04fe8b017259c0ac8310d7029d8c6420db96153d22ef2fe4e3f370",
+  "replaced": false
+ },
+ {
+  "file": "probe-member.json",
+  "records": 1,
+  "sourceSha256": "080f4e6bfcf444b873a2c8057f309c1eeee09e754266b5f44631cb27d499f16c",
+  "copySha256": "ed0d153d90898452a829cfc7228f71cd7f64b2eb94c523a30d5552a57712988b",
+  "replaced": true
+ },
+ {
+  "file": "stages.jsonl",
+  "records": 40,
+  "sourceSha256": "b6ea674d3be74ca67eb5923123d76072f424b17747a30b515fd014811ef5684f",
+  "copySha256": "00aa55ddea774169a083e4dc7dfe6fb3dff6a4c04f81f613db996d726049f644",
+  "replaced": true
+ },
+ {
+  "file": "suite-rf-1.json",
+  "records": 1,
+  "sourceSha256": "a943567103c32c9f4ed819ef22f7717523db685baa55681027a0508e3857c3c8",
+  "copySha256": "f2789d21e2662516b7c72bc10452c8ccf1a4c197a0ec246ce29dbe564f2c765e",
+  "replaced": true
+ },
+ {
+  "file": "suite-rf-2.json",
+  "records": 1,
+  "sourceSha256": "239dbbec5a079ff1c339a4edfabc7964f82cec3c6e54c57e148ec38392004222",
+  "copySha256": "709c13fc25a846b41b200aad9b05c1c4e6739b9ff124bc222f0e7de0a3b93976",
+  "replaced": true
+ },
+ {
+  "file": "types-resolution-fixprobe.json",
+  "records": 1,
+  "sourceSha256": "643f677c34e56ea8ffad46bcc5b1700b850f2b8ee63fc42015187434ca52f29b",
+  "copySha256": "643f677c34e56ea8ffad46bcc5b1700b850f2b8ee63fc42015187434ca52f29b",
+  "replaced": false
+ },
+ {
+  "file": "types-resolution.json",
+  "records": 1,
+  "sourceSha256": "571d8264e6f252a017b9ba148c3e301ad74c090708a30b0e13dbc56098e12329",
+  "copySha256": "571d8264e6f252a017b9ba148c3e301ad74c090708a30b0e13dbc56098e12329",
+  "replaced": false
+ },
+ {
+  "file": "webgl-drill.json",
+  "records": 1,
+  "sourceSha256": "00ac4d884a5e5e7c581cf5f937d743d406bb75a646543e9d53b6b45bada32f57",
+  "copySha256": "00ac4d884a5e5e7c581cf5f937d743d406bb75a646543e9d53b6b45bada32f57",
+  "replaced": false
+ }
+]

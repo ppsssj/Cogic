@@ -1,0 +1,158 @@
+{
+ "checks": [
+  {
+   "name": "all groups expanded",
+   "pass": true,
+   "detail": [
+    {
+     "id": "folder:<scratch>/p02/suite-rf-1/workspace/src",
+     "collapsed": false
+    },
+    {
+     "id": "folder:<scratch>/p02/suite-rf-1/workspace/src/app",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/suite-rf-1/workspace/src/app/many.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "folder:<scratch>/p02/suite-rf-1/workspace/src/svc",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/suite-rf-1/workspace/src/svc/b.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/suite-rf-1/workspace/src/svc/c.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/suite-rf-1/workspace/src/svc/d.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/suite-rf-1/workspace/src/main.ts:0",
+     "collapsed": false
+    }
+   ]
+  },
+  {
+   "name": "expanded: both same-label relations are reachable",
+   "pass": true,
+   "detail": {
+    "twins": [
+     "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+     "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ],
+    "aggregates": [
+     {
+      "relation": "dataflow ×2",
+      "ids": [
+       "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+       "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+      ],
+      "labels": [
+       "parameter ← argument: value <- word",
+       "parameter ← argument: value <- word"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "expanded: the same-label pair is one edge with a badge",
+   "pass": true,
+   "detail": [
+    {
+     "relation": "dataflow ×2",
+     "ids": [
+      "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+      "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+     ],
+     "labels": [
+      "parameter ← argument: value <- word",
+      "parameter ← argument: value <- word"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "expanded: no relation appears twice",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "expanded: 25 calls out of many.ts",
+   "pass": true
+  },
+  {
+   "name": "expanded: Param Flow focuses the chosen original",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×2",
+    "ids": [
+     "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+     "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ],
+    "labels": [
+     "parameter ← argument: value <- word",
+     "parameter ← argument: value <- word"
+    ],
+    "active": [
+     "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ]
+   }
+  },
+  {
+   "name": "no exception",
+   "pass": false,
+   "detail": "locator.innerText: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.cgAggregateBadge--dataflow[data-count=\"2\"]')\u001b[22m\n\n    at <repo>\\e2e\\aggregate-inspector\\run.mjs:216:98"
+  }
+ ],
+ "memory": {
+  "before": 2656,
+  "minimum": 1428,
+  "aborted": false
+ },
+ "initialGroups": [
+  {
+   "id": "folder:<scratch>/p02/suite-rf-1/workspace/src",
+   "collapsed": false
+  },
+  {
+   "id": "folder:<scratch>/p02/suite-rf-1/workspace/src/app",
+   "collapsed": true
+  },
+  {
+   "id": "folder:<scratch>/p02/suite-rf-1/workspace/src/svc",
+   "collapsed": true
+  },
+  {
+   "id": "file:<scratch>/p02/suite-rf-1/workspace/src/main.ts:0",
+   "collapsed": false
+  }
+ ],
+ "expanded": {
+  "drawn": 92,
+  "reachable": 93,
+  "aggregates": [
+   {
+    "relation": "dataflow ×2",
+    "ids": [
+     "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+     "dataflow:function:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:564->class:<scratch>/p02/suite-rf-1/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ],
+    "labels": [
+     "parameter ← argument: value <- word",
+     "parameter ← argument: value <- word"
+    ]
+   }
+  ]
+ }
+}

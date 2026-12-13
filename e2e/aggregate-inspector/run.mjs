@@ -27,6 +27,11 @@ fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({
   "extensions.autoUpdate": false,
   "window.restoreWindows": "none",
   "window.commandCenter": false,
+  // PIT-02A: this suite drives React Flow and assumes Fit Graph never changes which groups are open. Both defaults
+  // changed after it was written (WebGL renderer; Auto Semantic Zoom). The Fit + Semantic Zoom behaviour in React Flow
+  // is a separate open issue (docs/product-refinement/PIT-02A.md), reproduced by e2e/pit-02a/diagnose-aggregate.mjs.
+  "cogic.experimental.renderer": "reactflow",
+  "cogic.experimental.semanticZoom": false,
   "git.enabled": false,
   "chat.disableAIFeatures": true,
   // P18-C3A: extra settings for a run (e.g. {"cogic.experimental.edgeRouting":"hybrid"}); none by default.
@@ -137,7 +142,7 @@ try {
     if (!p) return null;
     const items = [...p.querySelectorAll(".aggregateItem")];
     return {
-      relation: p.querySelector(".kvRow .kvVal").textContent,
+      relation: p.querySelector(".inspectorRelationIdentity .inspectorRelationKind").textContent,
       ids: items.map((e) => e.dataset.edgeId),
       labels: items.map((e) => e.querySelector(".aggregateLabel")?.textContent ?? null),
       active: items.filter((e) => e.classList.contains("aggregateItem--active")).map((e) => e.dataset.edgeId),

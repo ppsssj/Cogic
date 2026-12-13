@@ -1,0 +1,234 @@
+{
+ "renderer": "reactflow",
+ "steps": [
+  {
+   "step": "before-fit",
+   "zoom": 0.479981,
+   "pane": [
+    515,
+    859
+   ],
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [
+    {
+     "id": "folder:src",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/app",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "file:src/app/a.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/app/a.ts:82",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/app/a.ts:166",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/app/a.ts:234",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "class:src/app/a.ts:311",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/app/a.ts:564",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/app/a.ts:640",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "class:src/app/a.ts:693",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "file:src/main.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/main.ts:99",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    }
+   ],
+   "webglNodes": null,
+   "badges": 1
+  },
+  {
+   "step": "after-fit",
+   "zoom": 0.19617,
+   "pane": [
+    515,
+    859
+   ],
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [
+    {
+     "id": "folder:src",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/app",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/svc",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "file:src/main.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": true,
+     "inPane": true
+    }
+   ],
+   "webglNodes": null,
+   "badges": 4
+  },
+  {
+   "step": "pass0-scan",
+   "zoom": 0.19617,
+   "pane": [
+    515,
+    859
+   ],
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [
+    {
+     "id": "folder:src",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/app",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/svc",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "file:src/main.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": true,
+     "inPane": true
+    }
+   ],
+   "webglNodes": null,
+   "badges": 4
+  },
+  {
+   "step": "pass0-after-fit",
+   "target": "folder:src/app",
+   "zoom": 0.737466,
+   "pane": [
+    515,
+    859
+   ],
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [
+    {
+     "id": "folder:src",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "file:src/main.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/main.ts:99",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    }
+   ],
+   "webglNodes": null,
+   "badges": 0
+  },
+  {
+   "step": "pass0-target-missing",
+   "target": "folder:src/app",
+   "inDisplayModel": null,
+   "zoom": 0.737466,
+   "pane": [
+    515,
+    859
+   ],
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [
+    {
+     "id": "folder:src",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "file:src/main.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/main.ts:99",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    }
+   ],
+   "webglNodes": null,
+   "badges": 0
+  }
+ ]
+}

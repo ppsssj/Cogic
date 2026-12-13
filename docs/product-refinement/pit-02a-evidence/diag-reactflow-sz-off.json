@@ -1,0 +1,194 @@
+{
+ "renderer": "reactflow",
+ "steps": [
+  {
+   "step": "before-fit",
+   "zoom": 0.479981,
+   "lodAttr": null,
+   "hasSnapshot": false,
+   "pane": [
+    515,
+    859
+   ],
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [
+    {
+     "id": "folder:src",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/app",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/svc",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "file:src/main.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/main.ts:99",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    }
+   ],
+   "webglNodes": null,
+   "badges": 4
+  },
+  {
+   "step": "after-fit",
+   "zoom": 0.479981,
+   "lodAttr": null,
+   "hasSnapshot": false,
+   "pane": [
+    515,
+    859
+   ],
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [
+    {
+     "id": "folder:src",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/app",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/svc",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "file:src/main.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/main.ts:99",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    }
+   ],
+   "webglNodes": null,
+   "badges": 4
+  },
+  {
+   "step": "pass0-scan",
+   "zoom": 0.479981,
+   "lodAttr": null,
+   "hasSnapshot": false,
+   "pane": [
+    515,
+    859
+   ],
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [
+    {
+     "id": "folder:src",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/app",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/svc",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "file:src/main.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/main.ts:99",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    }
+   ],
+   "webglNodes": null,
+   "badges": 4
+  },
+  {
+   "step": "pass0-after-fit",
+   "target": "folder:src/app",
+   "zoom": 0.479981,
+   "lodAttr": null,
+   "hasSnapshot": false,
+   "pane": [
+    515,
+    859
+   ],
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [
+    {
+     "id": "folder:src",
+     "header": "cgFolderHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/app",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "folder:src/svc",
+     "header": "cgFolderHeader",
+     "collapsed": true,
+     "inPane": true
+    },
+    {
+     "id": "file:src/main.ts:0",
+     "header": "cgGroupHeader",
+     "collapsed": false,
+     "inPane": true
+    },
+    {
+     "id": "function:src/main.ts:99",
+     "header": null,
+     "collapsed": false,
+     "inPane": true
+    }
+   ],
+   "webglNodes": null,
+   "badges": 4
+  },
+  {
+   "step": "error",
+   "message": "locator.click: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.react-flow__node[data-id$=\"folder:src/app\"] :is(.cgGroupHeader, .cgFolderHeader)').first()\u001b[22m\n"
+  }
+ ]
+}

@@ -1,0 +1,208 @@
+{
+ "checks": [
+  {
+   "name": "all groups expanded",
+   "pass": true,
+   "detail": [
+    {
+     "id": "folder:<scratch>/p02/probe-member/workspace/src",
+     "collapsed": false
+    },
+    {
+     "id": "folder:<scratch>/p02/probe-member/workspace/src/app",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/probe-member/workspace/src/app/a.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/probe-member/workspace/src/app/many.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "folder:<scratch>/p02/probe-member/workspace/src/svc",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/probe-member/workspace/src/svc/b.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/probe-member/workspace/src/svc/c.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/probe-member/workspace/src/svc/d.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/probe-member/workspace/src/main.ts:0",
+     "collapsed": false
+    }
+   ]
+  },
+  {
+   "name": "expanded: both same-label relations are reachable",
+   "pass": true,
+   "detail": {
+    "twins": [
+     "dataflow:function:<scratch>/p02/probe-member/workspace/src/app/a.ts:564->class:<scratch>/p02/probe-member/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+     "dataflow:function:<scratch>/p02/probe-member/workspace/src/app/a.ts:564->class:<scratch>/p02/probe-member/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ],
+    "aggregates": [
+     {
+      "relation": "dataflow ×2",
+      "ids": [
+       "dataflow:function:<scratch>/p02/probe-member/workspace/src/app/a.ts:564->class:<scratch>/p02/probe-member/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+       "dataflow:function:<scratch>/p02/probe-member/workspace/src/app/a.ts:564->class:<scratch>/p02/probe-member/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+      ],
+      "labels": [
+       "parameter ← argument: value <- word",
+       "parameter ← argument: value <- word"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "expanded: the same-label pair is one edge with a badge",
+   "pass": true,
+   "detail": [
+    {
+     "relation": "dataflow ×2",
+     "ids": [
+      "dataflow:function:<scratch>/p02/probe-member/workspace/src/app/a.ts:564->class:<scratch>/p02/probe-member/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+      "dataflow:function:<scratch>/p02/probe-member/workspace/src/app/a.ts:564->class:<scratch>/p02/probe-member/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+     ],
+     "labels": [
+      "parameter ← argument: value <- word",
+      "parameter ← argument: value <- word"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "expanded: no relation appears twice",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "name": "expanded: 25 calls out of many.ts",
+   "pass": true
+  },
+  {
+   "name": "no exception",
+   "pass": false,
+   "detail": "Error: probe end\n    at file:///<repo>/e2e/aggregate-inspector/_probe.mjs:219:9"
+  }
+ ],
+ "memory": {
+  "before": 2792,
+  "minimum": 1606,
+  "aborted": false
+ },
+ "initialGroups": [
+  {
+   "id": "folder:<scratch>/p02/probe-member/workspace/src",
+   "collapsed": false
+  },
+  {
+   "id": "folder:<scratch>/p02/probe-member/workspace/src/app",
+   "collapsed": true
+  },
+  {
+   "id": "folder:<scratch>/p02/probe-member/workspace/src/svc",
+   "collapsed": true
+  },
+  {
+   "id": "file:<scratch>/p02/probe-member/workspace/src/main.ts:0",
+   "collapsed": false
+  }
+ ],
+ "expanded": {
+  "drawn": 92,
+  "reachable": 93,
+  "aggregates": [
+   {
+    "relation": "dataflow ×2",
+    "ids": [
+     "dataflow:function:<scratch>/p02/probe-member/workspace/src/app/a.ts:564->class:<scratch>/p02/probe-member/workspace/src/app/a.ts:311@@value <- word@@arg#0",
+     "dataflow:function:<scratch>/p02/probe-member/workspace/src/app/a.ts:564->class:<scratch>/p02/probe-member/workspace/src/app/a.ts:311@@value <- word@@arg#1"
+    ],
+    "labels": [
+     "parameter ← argument: value <- word",
+     "parameter ← argument: value <- word"
+    ]
+   }
+  ]
+ },
+ "probe": [
+  {
+   "label": "0-before",
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "pane": [
+    515,
+    859
+   ],
+   "nodes": 33,
+   "badges": 1,
+   "inPane": 33
+  },
+  {
+   "label": "1-panel-open",
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "pane": [
+    515,
+    859
+   ],
+   "nodes": 33,
+   "badges": 1,
+   "inPane": 33
+  },
+  {
+   "label": "2-end-clicked",
+   "transform": "translate(-726.35px, -293.95px) scale(1.05)",
+   "pane": [
+    515,
+    859
+   ],
+   "nodes": 8,
+   "badges": 1,
+   "inPane": 8
+  },
+  {
+   "label": "3-six-seconds-later",
+   "transform": "translate(-726.35px, -293.95px) scale(1.05)",
+   "pane": [
+    515,
+    859
+   ],
+   "nodes": 8,
+   "badges": 1,
+   "inPane": 8
+  },
+  {
+   "label": "4-panel-closed",
+   "transform": "translate(-726.35px, -293.95px) scale(1.05)",
+   "pane": [
+    515,
+    859
+   ],
+   "nodes": 8,
+   "badges": 1,
+   "inPane": 8
+  },
+  {
+   "label": "5-after-fit",
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "pane": [
+    515,
+    859
+   ],
+   "nodes": 33,
+   "badges": 1,
+   "inPane": 33
+  }
+ ]
+}

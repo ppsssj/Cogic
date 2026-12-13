@@ -1,0 +1,64 @@
+{
+ "typescript": "5.9.3",
+ "analyzer": [
+  {
+   "cwd": "project",
+   "tsconfigExtra": {},
+   "atTypesInProgram": [
+    "projectdep"
+   ],
+   "configFilePathSet": false,
+   "unresolvedName": false,
+   "graphNodes": 2
+  },
+  {
+   "cwd": "elsewhere",
+   "tsconfigExtra": {},
+   "atTypesInProgram": [
+    "foreigndep"
+   ],
+   "configFilePathSet": false,
+   "unresolvedName": true,
+   "graphNodes": 2
+  },
+  {
+   "cwd": "elsewhere",
+   "tsconfigExtra": {
+    "types": []
+   },
+   "atTypesInProgram": [],
+   "configFilePathSet": false,
+   "unresolvedName": true,
+   "graphNodes": 2
+  },
+  {
+   "cwd": "elsewhere",
+   "tsconfigExtra": {
+    "types": [
+     "projectdep"
+    ]
+   },
+   "atTypesInProgram": [],
+   "configFilePathSet": false,
+   "unresolvedName": true,
+   "graphNodes": 2
+  },
+  {
+   "cwd": "elsewhere",
+   "tsconfigExtra": {
+    "typeRoots": [
+     "./node_modules/@types"
+    ]
+   },
+   "atTypesInProgram": [
+    "projectdep"
+   ],
+   "configFilePathSet": false,
+   "unresolvedName": false,
+   "graphNodes": 2
+  }
+ ],
+ "referenceWithConfigFileName": [
+  "projectdep"
+ ]
+}
