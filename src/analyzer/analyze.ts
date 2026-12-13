@@ -312,8 +312,14 @@ export function analyzeTypeScriptWithTypes(args: {
   const defaultHost = ts.createCompilerHost(compilerOptions, true);
   const inMemoryFileName = fileName;
 
+  // No config here: type lookup starts at the host's current directory. Anchor it to the file, never the process cwd.
+  // A buffer without a location (untitled) has no project, so no automatic @types apply to it.
+  const baseDirectory = path.isAbsolute(fileName) ? path.dirname(fileName) : undefined;
+  if (!baseDirectory) {compilerOptions.types = [];}
+
   const host: ts.CompilerHost = {
     ...defaultHost,
+    ...(baseDirectory ? { getCurrentDirectory: () => baseDirectory } : null),
     getSourceFile: (
       requested,
       languageVersion,
@@ -482,6 +488,8 @@ export function analyzeWithWorkspace(args: {
   const defaultHost = ts.createCompilerHost(options, true);
   const host: ts.CompilerHost = {
     ...defaultHost,
+    // Used where no config path exists (no tsconfig.json): type lookup starts at the workspace, not the process cwd.
+    getCurrentDirectory: () => workspaceRoot,
     fileExists: (fileName) => {
       if (samePath(fileName, activeFile)) {return true;}
       return defaultHost.fileExists(fileName);
@@ -697,6 +705,10 @@ function readParsedTsConfig(tsconfigPath: string) {
     cfg.config,
     ts.sys,
     configDir,
+    undefined,
+    // Sets `options.configFilePath`: automatic @types and `types` entries then resolve from the config's directory
+    // (as in tsc) instead of the process cwd, which in the extension host is the VS Code install directory.
+    tsconfigPath,
   );
 
   return {
@@ -722,6 +734,11 @@ function resolveReferencedTsconfigPath(
   return fs.existsSync(tsconfigPath) ? tsconfigPath : null;
 }
 
+/** Whether a parsed config set anything itself; `configFilePath` is bookkeeping that is always present. */
+function hasCompilerSettings(options: ts.CompilerOptions) {
+  return Object.keys(options).some((key) => key !== "configFilePath");
+}
+
 function buildWorkspaceRoots(args: {
   workspaceRoot: string;
   filePaths: string[];
@@ -745,7 +762,7 @@ function buildWorkspaceRoots(args: {
       };
 
       const hasResolvedConfig =
-        parsed.fileNames.length > 0 || Object.keys(parsed.options).length > 0;
+        parsed.fileNames.length > 0 || hasCompilerSettings(parsed.options);
 
       if (hasResolvedConfig) {
         return {
@@ -773,11 +790,14 @@ function buildWorkspaceRoots(args: {
           {},
         );
 
-        if (Object.keys(mergedReferenceOptions).length > 0) {
+        if (hasCompilerSettings(mergedReferenceOptions)) {
           return {
             rootNames: filePaths,
             options: {
               ...mergedReferenceOptions,
+              // One Program for all references: type lookup starts at the solution config, not at whichever
+              // referenced config happened to be merged last.
+              configFilePath: options.configFilePath,
               noEmit: true,
               skipLibCheck: mergedReferenceOptions.skipLibCheck ?? true,
             },
