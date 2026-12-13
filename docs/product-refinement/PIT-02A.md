@@ -72,6 +72,8 @@ File 보기의 배지 6개(`×4, ×4, ×6, ×6, calls ×25, dataflow ×25`)와 S
 
 ## 5. 결함 D — `@types` 탐색 기준
 
+> **정정 (PIT-02B, 2026-12-14):** 아래의 "PIT-01B의 5개↔10개 노드 차이가 이것입니다"는 틀렸습니다. 결함 원인과 최소 재현은 유효합니다. 근거는 [PIT-02B.md](PIT-02B.md) §4입니다.
+
 ### 원인
 
 `src/analyzer/analyze.ts:696`의 `ts.parseJsonConfigFileContent(cfg.config, ts.sys, configDir)`가 설정 파일 이름을 넘기지 않습니다. 그래서 `options.configFilePath`가 비고, TypeScript는 자동 `@types` 탐색을 `process.cwd()`에서 시작합니다.

@@ -107,6 +107,8 @@ PRL-01A가 가정한 "종료 전에 활성 세션이 전환되는" 순서는 관
 
 ## 5. 관찰 사항 (결함으로 확정하지 않음)
 
+> **정정 (PIT-02B, 2026-12-14):** 아래 1·3번의 "5개 대신 10개 노드"는 `@types` 때문이 아닙니다(해당 fixture는 `types: []`이며 10노드가 정상). `node_modules/@types/node` 혼입 관찰은 aggregate fixture에 대해 유효합니다. 근거는 [PIT-02B.md](PIT-02B.md) §4입니다.
+
 1. **분석기가 VS Code 프로세스 위치의 `@types`를 읽는 것으로 보입니다.** VS Code 실행 파일이 저장소의 `.vscode-test` 안에 있으면 같은 fixture가 5개 대신 10개 노드가 되고 저장소의 `node_modules/@types/node`가 그래프에 나타났습니다. 설치본에서는 나타나지 않습니다. TypeScript가 현재 디렉터리를 기준으로 `@types`를 찾기 때문이라는 것은 추정이며 코드로 확인하지 않았습니다. 사실이라면 일반 설치에서 워크스페이스의 `@types` 해석에도 영향이 있을 수 있어 별도 조사가 필요합니다.
 2. 위 환경에서 WebGL의 SVG·HTML export가 파일을 만들지 못하고 E2E가 시간 초과됐습니다. 설치본에서는 재현되지 않았고, 같은 환경의 React Flow는 통과했습니다. 원인 미확정입니다.
 3. 5단계의 `product-webgl.json`·`product-reactflow.json`(10개 노드)은 `.vscode-test` VS Code에서 얻은 것이라 `@types` 노드가 섞였을 수 있습니다.

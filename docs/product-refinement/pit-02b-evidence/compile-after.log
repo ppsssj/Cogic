@@ -1,0 +1,4 @@
+
+> cogic@0.2.0 compile
+> tsc -p ./
+

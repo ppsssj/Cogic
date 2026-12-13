@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: T01 the whole result is the same from the project, an unrelated folder, an install folder and an empty folder
+ok 1 - T01 the whole result is the same from the project, an unrelated folder, an install folder and an empty folder
+  ---
+  duration_ms: 4549.8158
+  type: 'test'
+  ...
+# Subtest: T02 T03 project @types and external modules are used, unrelated @types are not
+ok 2 - T02 T03 project @types and external modules are used, unrelated @types are not
+  ---
+  duration_ms: 680.5672
+  type: 'test'
+  ...
+# Subtest: T04 explicit types selects from the project
+ok 3 - T04 explicit types selects from the project
+  ---
+  duration_ms: 683.4444
+  type: 'test'
+  ...
+# Subtest: T05 types: [] includes none
+ok 4 - T05 types: [] includes none
+  ---
+  duration_ms: 683.0667
+  type: 'test'
+  ...
+# Subtest: T06 explicit typeRoots replaces the default roots
+ok 5 - T06 explicit typeRoots replaces the default roots
+  ---
+  duration_ms: 689.4034
+  type: 'test'
+  ...
+# Subtest: T07a inherited types and typeRoots
+ok 6 - T07a inherited types and typeRoots
+  ---
+  duration_ms: 1385.8072
+  type: 'test'
+  ...
+# Subtest: T07b a solution config still merges its referenced configs
+not ok 7 - T07b a solution config still merges its referenced configs
+  ---
+  duration_ms: 690.2848
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'otherdep',
+        'projectdep'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'projectdep'
+  actual:
+    0: 'otherdep'
+    1: 'projectdep'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:117:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: T07c references without settings keep the project's types
+ok 8 - T07c references without settings keep the project's types
+  ---
+  duration_ms: 676.21
+  type: 'test'
+  ...
+# Subtest: T08 without tsconfig.json the lookup starts at the workspace
+ok 9 - T08 without tsconfig.json the lookup starts at the workspace
+  ---
+  duration_ms: 1597.8844
+  type: 'test'
+  ...
+# Subtest: T09 single file: lookup starts at the file; an untitled buffer gets no automatic types
+ok 10 - T09 single file: lookup starts at the file; an untitled buffer gets no automatic types
+  ---
+  duration_ms: 1152.5324
+  type: 'test'
+  ...
+# Subtest: T09 multi-root: each workspace root brings its own types
+ok 11 - T09 multi-root: each workspace root brings its own types
+  ---
+  duration_ms: 1120.1278
+  type: 'test'
+  ...
+# Subtest: T10 cache and Program session do not change the result, and new or edited types are picked up
+ok 12 - T10 cache and Program session do not change the result, and new or edited types are picked up
+  ---
+  duration_ms: 1420.0648
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 11
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15611.9957
