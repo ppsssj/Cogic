@@ -1,0 +1,9 @@
+{
+  "rootAShared": "export function sourceA() { return 1; }\nexport function callA() { return sourceA(); }\n",
+  "rootAExtra": "export function sourceExtra() { return 5; }\nexport function callExtra() { return sourceExtra(); }\n",
+  "unsavedShared": "export function sourceUnsaved() { return 2; }\nexport function callUnsaved() { return sourceUnsaved(); }\n",
+  "rootBShared": "export function sourceB() { return 3; }\n",
+  "multiEntry": "import { sourceB } from '../../root-b/src/shared';\nexport function callB() { return sourceB(); }\n",
+  "childLib": "export function childSource() { return 4; }\n",
+  "submoduleEntry": "import { childSource } from '../vendor/child/lib';\nexport function callChild() { return childSource(); }\n"
+}
