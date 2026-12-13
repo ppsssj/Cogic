@@ -317,6 +317,11 @@ export class RuntimeDebugBridge implements vscode.Disposable {
     }
   }
 
+  /** Highest stop ID assigned so far. IDs increase across all sessions of this bridge; a re-read of a stop keeps its ID. */
+  getLatestStopEventId() {
+    return this.nextStopEventId;
+  }
+
   getLastPayload() {
     return this.lastPayload;
   }

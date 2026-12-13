@@ -150,7 +150,7 @@ test("PRL-C1 (order assumed, not observed in VS Code): active switch before term
   assert.equal(t.state().status, "Incomplete");
 });
 
-test("PRL-D2: a stop that happened before Start observation is not sampled", { todo: "PRL-D2" }, async () => {
+test("PRL-D2: a stop that happened before Start observation is not sampled", async () => {
   const t = await setup();
   await t.stop(); await t.reply(atStart);
   await t.lifecycle.start(request);
@@ -159,4 +159,97 @@ test("PRL-D2: a stop that happened before Start observation is not sampled", { t
   await t.flush(); await t.reply(atStart);
   assert.equal(t.state().status, "Waiting for Start");
   assert.equal(t.state().snapshots.length, 0);
+});
+
+// PRL-01B / D2: collection starts when the observation becomes active; earlier stops never count.
+const selectFrame = async (t, threadId = 1) => {
+  t.host.events.stackItem.fire({ session: t.s1, threadId, frameId: 1 });
+  await t.flush();
+};
+/** Start an observation whose endpoint source read is held, so stops can arrive during initialization. */
+async function initializing(t) {
+  const gate = deferred();
+  const read = t.host.vscode.workspace.fs.readFile;
+  t.host.vscode.workspace.fs.readFile = async (uri) => { await gate.promise; return read(uri); };
+  const started = t.lifecycle.start(request);
+  return async () => { gate.resolve(); await started; };
+}
+const untouched = (t) => {
+  assert.equal(t.state().status, "Waiting for Start");
+  assert.equal(t.state().snapshots.length, 0);
+};
+
+test("D2-T01 an earlier stop whose reply arrives after activation is ignored", async () => {
+  const t = await setup();
+  await t.stop();
+  await t.lifecycle.start(request);
+  await t.reply(atStart);
+  assert.equal(t.emitted.length, 1);
+  untouched(t);
+});
+
+test("D2-T03 a new Start stop is collected after an ignored one", async () => {
+  const t = await setup();
+  await t.stop(); await t.reply(atStart);
+  await t.lifecycle.start(request);
+  await selectFrame(t); await t.reply(atStart);
+  untouched(t);
+  t.event(t.s1, "continued", {});
+  await t.stop(); await t.reply(atStart);
+  assert.equal(t.state().status, "Observing");
+  assert.equal(t.state().snapshots.length, 1);
+});
+
+for (const replyBeforeActivation of [true, false]) {
+  test(`D2-T05 a stop during initialization is excluded (reply ${replyBeforeActivation ? "before" : "after"} activation)`, async () => {
+    const t = await setup();
+    const activate = await initializing(t);
+    await t.stop();
+    if (replyBeforeActivation) await t.reply(atStart);
+    await activate();
+    if (!replyBeforeActivation) await t.reply(atStart);
+    await selectFrame(t); await t.reply(atStart);
+    untouched(t);
+  });
+}
+
+test("D2-T06 another session's stop is not collected", async () => {
+  const t = await setup();
+  await t.lifecycle.start(request);
+  await t.stop(1, "breakpoint", t.s2);
+  for (let i = 0; i < t.stacks.length; i += 1) await t.reply(atStart, i);
+  untouched(t);
+});
+
+test("D2-T07 while Waiting, the first new Start stop fixes the thread", async () => {
+  const t = await setup();
+  await t.stop(1); await t.reply(atStart);
+  await t.lifecycle.start(request);
+  await t.stop(2); await t.reply(atStart);
+  assert.equal(t.state().threadId, 2);
+  await t.stop(1); await t.reply(atEnd);
+  assert.equal(t.state().status, "Observing");
+});
+
+test("D2-T08 a cancelled and restarted observation takes a new boundary", async () => {
+  const t = await setup();
+  await t.lifecycle.start(request);
+  await t.stop(); await t.reply(atStart);
+  t.lifecycle.cancel();
+  await t.lifecycle.start({ ...request, requestId: "obs-2" });
+  await selectFrame(t); await t.reply(atStart);
+  untouched(t);
+  await t.stop(); await t.reply(atStart);
+  assert.equal(t.state().status, "Observing");
+  assert.equal(t.state().requestId, "obs-2");
+});
+
+test("D2-T09 the previous revision's pending reply is dropped after a restart", async () => {
+  const t = await setup();
+  await t.lifecycle.start(request);
+  await t.stop();
+  await t.lifecycle.start({ ...request, requestId: "obs-2" });
+  await t.reply(atStart);
+  assert.equal(t.emitted.length, 1);
+  untouched(t);
 });

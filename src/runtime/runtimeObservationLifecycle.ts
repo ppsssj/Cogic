@@ -124,6 +124,8 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
   private endNodeId: string | undefined;
   private targetSessionId: string | undefined;
   private lastStopEventId: number | undefined;
+  /** Stops received up to activation belong to the time before this observation, however late their stacks arrive. */
+  private stopBoundary = 0;
   private revision = 0;
   private ownedBreakpoints: vscode.Breakpoint[] = [];
   private sourceWatchers: vscode.FileSystemWatcher[] = [];
@@ -239,6 +241,8 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
       this.ownedBreakpoints = [...created.values()];
       if (this.ownedBreakpoints.length) {vscode.debug.addBreakpoints(this.ownedBreakpoints);}
 
+      // Activation: taken in the same synchronous turn as the registration, so no stop can be reported in between.
+      this.stopBoundary = this.bridge.getLatestStopEventId();
       this.graph = request.graph;
       this.startNodeId = start.nodeId;
       this.endNodeId = end.nodeId;
@@ -313,7 +317,8 @@ export class RuntimeObservationLifecycle implements vscode.Disposable {
 
   private onStackSnapshot(snapshot: RuntimeDebugStackSnapshot) {
     if (!this.isActive() || snapshot.sessionId !== this.targetSessionId || !this.graph) {return;}
-    if (snapshot.stopEventId === undefined || snapshot.stopEventId === this.lastStopEventId) {return;}
+    if (snapshot.stopEventId === undefined || snapshot.stopEventId <= this.stopBoundary ||
+        snapshot.stopEventId === this.lastStopEventId) {return;}
     const state = this.state;
     if (state.status === "Observing" && snapshot.threadId !== state.threadId) {return;}
     this.lastStopEventId = snapshot.stopEventId;
