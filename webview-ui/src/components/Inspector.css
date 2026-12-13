@@ -320,6 +320,13 @@
   overflow-wrap: anywhere;
 }
 
+.inspectorReferenceContext {
+  min-width: 0;
+  font-size: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .panel--runtime .kvVal {
   width: 100%;
   max-width: 100%;

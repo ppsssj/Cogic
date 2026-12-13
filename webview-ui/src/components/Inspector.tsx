@@ -33,6 +33,7 @@ import { FlowGroups, MultiSelectionInspector, type RelationDirection } from "./M
 import { ActiveFileSnapshot } from "./ActiveFileSnapshot";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
+import { ReferenceContext } from "./ReferenceContext";
 import type { AggregateSelection } from "./AggregateEdge";
 import { formatSignature } from "../../../src/shared/semanticProjection";
 import { inspectorChildren, inspectorRelationCounts } from "../../../src/shared/inspectorStructure";
@@ -378,7 +379,7 @@ function describeEdgeReason(
     if (edge.label === "initializer") {
       return `${sourceName} uses ${targetName} as its initializer.`;
     }
-    return `${sourceName} reads from or captures ${targetName}.`;
+    return `${sourceName} references ${targetName}.`;
   }
   return `${sourceName} is connected to ${targetName}.`;
 }
@@ -400,7 +401,7 @@ function getEvidenceHeading(
     return direction === "outgoing" ? "Updates From This Node" : "Updated By";
   }
   if (kind === "references") {
-    return direction === "outgoing" ? "Reads / Captures From Here" : "Referenced By";
+    return direction === "outgoing" ? "References From This Node" : "Referenced By";
   }
   return direction === "outgoing" ? "Outgoing Connection" : "Incoming Connection";
 }
@@ -418,8 +419,8 @@ function getEvidenceLabelText(
   if (kind === "updates") {
     return `Update trigger: ${label}`;
   }
-  if (kind === "references") {
-    return `Reference type: ${label}`;
+  if (kind === "references" && (label === "reducer" || label === "initializer")) {
+    return `Reference role: ${label}`;
   }
   return `Analyzer label: ${label}`;
 }
@@ -738,6 +739,7 @@ function InspectorCore({
             id: edge.id,
             kind: edge.kind,
             label: edge.label ?? null,
+            referenceContexts: edge.referenceContexts,
             direction,
             otherId,
             otherName: relationEndpointName(otherNode, otherId),
@@ -1325,6 +1327,7 @@ function InspectorCore({
                     <div
                       key={edge.id}
                       className="selectedNodeEvidenceCard"
+                      data-edge-id={edge.id}
                       onMouseEnter={() => onPreviewRelation?.(edge.id)}
                       onMouseLeave={() => onPreviewRelation?.(null)}
                       onFocus={() => onPreviewRelation?.(edge.id)}
@@ -1377,6 +1380,12 @@ function InspectorCore({
                           ) : null}
                         </div>
                       </div>
+                      {edge.kind === "references" ? (
+                        <>
+                          <div className="inspectorReferenceContext">{edge.reason}</div>
+                          <ReferenceContext contexts={edge.referenceContexts} />
+                        </>
+                      ) : null}
                       {getEvidenceLabelText(edge.kind, edge.label) ? (
                         <div className="mono" style={{ fontSize: 11, opacity: 0.72 }}>
                           {getEvidenceLabelText(edge.kind, edge.label)}
