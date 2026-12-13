@@ -1,6 +1,7 @@
 // P24-B2: the common Export Snapshot. Built once from the live analysis/display state (read-only), mapped to portable ids at this
 // boundary, and then written by independent writers (Graph Data JSON, Analysis Report HTML, SVG metadata). Pure: no DOM, no vscode.
 import type { GraphEdge, GraphNode, GraphPayload } from "./protocol";
+import { COMPARISON_METRICS, UNCERTAINTY_NOTE } from "./runtimeComparisonPresentation";
 import { PortableIds, scrubLocalPaths } from "./exportPortable";
 import { buildSourceLink, parseRemote, sourceStateFor, type FileFacts, type ParsedRemote, type RepoFacts, type SourceState } from "./exportProvenance";
 
@@ -64,7 +65,7 @@ const MODE_LIMITATIONS: Record<ExportMode, string[]> = {
   explorer: ["Shows the static analysis graph at the level and filter in effect when exported."],
   static: ["Static analysis: relations are possible calls found in source, not executions.", "Representative paths are a limited sample, not every path between the endpoints."],
   runtime: ["Runtime content is a set of observed stack samples; it is not a complete execution trace.", "Absent observations do not mean a relation never executes."],
-  compare: ["'Static Only' means no observation matched it; it does not mean the relation is not executable.", "Relation counts and observation counts are reported separately and must not be added together."],
+  compare: [`Static Only: ${COMPARISON_METRICS.staticOnly.description}`, UNCERTAINTY_NOTE],
   architecture: ["Architecture Health describes only the analysed graph scope and policy shown; it is not an assessment of the whole repository."],
 };
 
