@@ -1,5 +1,5 @@
 // I10: production CodeGraphPanel message handling with a gated analyzer and a fake webview.
-// `todo` cases assert the expected contract and currently fail; they record defects without hiding them.
+// The PRL-D1 cases were `todo` in PRL-01A; PRL-01B fixed the defect and kept their assertions.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deferred, load, openPanel, settle } from "./harness.mjs";
@@ -78,23 +78,23 @@ test("expand result of an earlier generation is dropped", async () => {
   assert.equal(p.states("web-X").includes("completed"), false);
 });
 
-test("L05/L06 PRL-D1: closing the panel cancels in-flight analysis", { todo: "PRL-D1" }, async () => {
+test("L05/L06 PRL-D1: closing the panel cancels in-flight analysis", async () => {
   const p = await setup();
   await p.send(analyze("web-A"));
   p.panel.dispose();
   assert.equal(p.calls[0].args.isCancelled(), true);
 });
 
-test("L06 PRL-D1: a late result does not touch the disposed webview", { todo: "PRL-D1" }, async () => {
+test("L06 PRL-D1: a late result does not touch the disposed webview", async () => {
   const p = await setup();
   await p.send(analyze("web-A"));
   p.panel.dispose();
   p.calls[0].finish(); await settle();
   assert.deepEqual(p.host.log.throwsAfterDispose, []);
-  assert.deepEqual(p.host.events.message.rejections, []);
+  assert.deepEqual(p.panel.messages.rejections, []);
 });
 
-test("L06 PRL-D1: a pending file selection does not open an editor after close", { todo: "PRL-D1" }, async () => {
+test("L06 PRL-D1: a pending file selection does not open an editor after close", async () => {
   const p = await setup();
   const opening = deferred();
   const open = p.host.vscode.workspace.openTextDocument;

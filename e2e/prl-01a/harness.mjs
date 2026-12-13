@@ -32,8 +32,7 @@ export function fakeVscode() {
   const events = {
     startSession: emitter(), terminateSession: emitter(), activeSession: emitter(), stackItem: emitter(),
     activeEditor: emitter(), selection: emitter(), config: emitter(), textChange: emitter(), save: emitter(),
-    create: emitter(), delete: emitter(), rename: emitter(), dispose: emitter(), message: emitter(),
-  };
+    create: emitter(), delete: emitter(), rename: emitter(), };
   const log = { posted: [], shown: [], added: [], removed: [], throwsAfterDispose: [] };
   const trackers = [];
   class Position { constructor(line, character) { this.line = line; this.character = character; } }
@@ -48,10 +47,12 @@ export function fakeVscode() {
   const panels = [];
   // One object per createWebviewPanel call, so a closed panel cannot post into its successor.
   const makePanel = () => {
-    const panel = { viewColumn: 2, disposed: false, posted: [], reveal() {}, onDidDispose: events.dispose };
+    const messages = emitter();
+    const disposal = emitter();
+    const panel = { viewColumn: 2, disposed: false, posted: [], reveal() {}, messages, onDidDispose: disposal };
     panel.webview = {
       options: {}, html: "",
-      onDidReceiveMessage: (listener) => events.message(listener),
+      onDidReceiveMessage: (listener) => messages(listener),
       postMessage(message) {
         if (panel.disposed) {
           log.throwsAfterDispose.push(message.type);
@@ -62,7 +63,7 @@ export function fakeVscode() {
         return Promise.resolve(true);
       },
     };
-    panel.dispose = () => { if (!panel.disposed) { panel.disposed = true; events.dispose.fire(); } };
+    panel.dispose = () => { if (!panel.disposed) { panel.disposed = true; disposal.fire(); } };
     panels.push(panel);
     return panel;
   };
@@ -72,6 +73,8 @@ export function fakeVscode() {
     Position, Range, Location, SourceBreakpoint, Uri,
     RelativePattern: class {},
     ViewColumn: { Beside: -2 },
+    Selection: class { constructor(start, end) { this.start = start; this.end = end; } },
+    TextEditorRevealType: { InCenter: 2 },
     OverviewRulerLane: { Right: 4 },
     DecorationRangeBehavior: { ClosedClosed: 1 },
     window: {
@@ -185,13 +188,14 @@ export async function openPanel(host) {
   host.vscode.window.activeTextEditor = host.editor("/ws/a.ts");
   host.CodeGraphPanel.open({ extensionPath: "/ext", extensionUri: {}, subscriptions: [], workspaceState: { get: () => false, update: async () => {} } });
   await settle();
+  const panel = host.panels.at(-1);
   const send = async (message) => {
-    host.events.message.fire(message);
+    panel.messages.fire(message);
     await settle();
   };
   const results = () => host.log.posted.filter((m) => m.type === "analysisResult");
   const states = (requestId) => host.log.posted.filter((m) => m.type === "analysisLifecycle" && m.requestId === requestId).map((m) => m.state);
-  return { calls, send, results, states, panel: host.panels.at(-1) };
+  return { calls, send, results, states, panel };
 }
 
 function analysis(tag) {
