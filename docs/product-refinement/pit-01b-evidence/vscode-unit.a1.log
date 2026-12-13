@@ -1,0 +1,919 @@
+- Resolving version...
+√ Validated version: 1.149.0
+- Found at https://update.code.visualstudio.com/1.149.0/win32-x64-archive/stable?released=true
+√ Found at https://update.code.visualstudio.com/1.149.0/win32-x64-archive/stable?released=true
+- Downloading (379.09 MB)
+√ Downloaded VS Code into <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0
+[vscode-test] patched update mutex check in <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0\fd90a6deb0\resources\app\product.json
+(node:21052) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+[main 2026-12-13T13:28:38.907Z] [node-compile-cache] main: packaged cache enabled (status: enabled, configured: <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0\fd90a6deb0\resources\app\node-compile-cache\main, active: <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0\fd90a6deb0\resources\app\node-compile-cache\main\v24.22.3-x64-c7cbf323)
+[main 2026-12-13T13:28:39.561Z] StorageMainService: creating application shared storage
+[main 2026-12-13T13:28:39.686Z] [shared storage] Creating shared storage database at ':memory:' (wasCreated: true)
+[main 2026-12-13T13:28:39.687Z] [shared storage] Initializing fallback application storage (path: in-memory)
+[main 2026-12-13T13:28:39.722Z] [shared storage] Fallback application storage initialized with 3 items
+[main 2026-12-13T13:28:39.722Z] update#setState disabled
+[main 2026-12-13T13:28:39.722Z] update#ctor - updates are disabled by the environment
+Via 'product.json#extensionEnabledApiProposals' extension 'ms-vscode.remote-repositories' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.vscode-pull-request-github' wants API proposal 'agentsWindowActivation' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.remotehub' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[AgentHost:renderer] Acquiring MessagePort to agent host...
+[main 2026-12-13T13:28:41.446Z] AgentHostProcessManager: agent host started
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[AgentHost:renderer] MessagePort acquired, creating client...
+Started local extension host with pid 9944.
+Started initializing default profile extensions in extensions installation folder. file:///c%3A/dev/p13/cogic-refinement/.vscode-test/extensions
+Completed initializing default profile extensions in extensions installation folder. file:///c%3A/dev/p13/cogic-refinement/.vscode-test/extensions
+Loading development extension at <repo>
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+Settings Sync: Account status changed from uninitialized to unavailable
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[RemoteAgentHostProtocol] Sending initialize: address=local clientId=5264be05-0a6d-4b0d-b614-a42cb460ecde requestId=1
+[RemoteAgentHostProtocol] Initialized: address=local clientId=5264be05-0a6d-4b0d-b614-a42cb460ecde durationMs=5750
+[AgentHost:renderer] Protocol connection established; clientId=5264be05-0a6d-4b0d-b614-a42cb460ecde
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-bde978c4-d915-4c66-976b-0965f44e41d8" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-bde978c4-d915-4c66-976b-0965f44e41d8" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[main 2026-12-13T13:28:49.231Z] [AgentHost:stderr] (node:4948) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+Extension host (LocalProcess pid: 9944) is unresponsive.
+
+Extension host (LocalProcess pid: 9944) is responsive.
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+  P17-G.1b adaptive layout
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+(node:9944) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+    √ a profile only exists for a usable canvas size; tall, balanced and wide canvases
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+    √ the layout follows the canvas: tall < balanced < wide, each sound, each closer to its target than the fixed widths
+    √ rows are as tall as their own cards: a large class card no longer sets every row's height
+    √ files with internal calls keep their direction; a crowded depth level is split, not stacked into one tall column
+    √ deterministic: the same state and profile give the same coordinates, independent of input order
+    √ a fixed profile keeps world coordinates whatever the canvas does later (Inspector, window resize)
+    √ group toggles and level changes with a fixed profile: sound, no drift, nested folders contained
+    √ opening the large file moves less than with the fixed widths
+    √ candidate row widths are deterministic and never narrower than the widest item
+  Analyzer Test Suite
+    √ caches disk SourceFiles without mixing active unsaved text (2743ms)
+    √ captures default export declarations as default (598ms)
+    √ tracks mixed imports and re-exports from a barrel-style file (74ms)
+    √ promotes object literal methods into graph owners (69ms)
+    √ resolves calls through barrel re-exports (79ms)
+    √ resolves tsconfig path alias imports (530ms)
+    √ adds reference edges for local arrow function values (505ms)
+    √ adds reference edges for local member access without invocation (68ms)
+    √ resolves dynamic import calls into module files (68ms)
+    √ treats local JSX component usage as a call edge (66ms)
+    √ resolves imported JSX components across workspace files (83ms)
+    √ promotes React hook callbacks into separate graph owners (74ms)
+    √ connects useState and useReducer updates back to hook sources (68ms)
+    √ recognizes aliased React hooks via symbol resolution (66ms)
+    √ promotes Vue composition callbacks into separate graph owners (63ms)
+    √ recognizes aliased and namespace Vue composition callbacks (63ms)
+    √ creates Vue state source nodes and tracks watch callbacks (66ms)
+    √ promotes Express route callbacks into separate graph owners (65ms)
+    √ connects Express named handlers and middleware to route owners (61ms)
+    √ promotes Nest controller methods into route owners (63ms)
+    √ resolves workspace calls across sibling files (73ms)
+    √ typed React (untyped): setter and dispatch calls are updates to their hook sources (256ms)
+    √ typed React (tuple-one-line): setter and dispatch calls are updates to their hook sources (232ms)
+    √ typed React (alias-split): setter and dispatch calls are updates to their hook sources (230ms)
+    √ typed React: functions that only look like setters stay ordinary calls (215ms)
+    √ typed React: calling the state value is not turned into an update (213ms)
+    √ shorthand: plain functions and arrow-function values are referenced; plain locals and self are not (222ms)
+    √ shorthand (tuple-one-line): React useState / useReducer values reference their state sources (229ms)
+    √ shorthand (alias-split): React useState / useReducer values reference their state sources (242ms)
+    √ shorthand: Vue ref and reactive values reference their state sources, mixed with functions (219ms)
+    √ shorthand: same names in other scopes, key: value, destructuring and imports are not misattributed (216ms)
+    √ constructors: local explicit, implicit and nested constructors target the class line (216ms)
+    √ constructors: imported explicit, implicit and inherited constructors target the class declaration (207ms)
+    √ constructors: overloads, generics, optional/default and rest parameters use the selected signature (230ms)
+    √ constructors: negatives, indirect constructor variables and built-ins create no constructs (249ms)
+    √ owner: constructor body relations belong to the class, parameters and methods keep theirs (220ms)
+    √ owner: instance field initializers belong to the class; static and function-valued fields do not (221ms)
+  Coverage: decorators (C1-4)
+    √ method and method-parameter decorator factories are calls with dataflow, owned like class decorators (506ms)
+    √ decorator relations are not attributed to the decorated method or class (495ms)
+    √ a decorator of a class declared inside a function is owned by that function (493ms)
+  Coverage: default parameter initializers
+    √ calls, constructs and dataflow inside default values belong to the callable (constructor: the class) (521ms)
+    √ plain default values add no relation; a function passed as a value stays a reference (481ms)
+  Coverage: call / apply / bind / super
+    √ call and apply call the target; thisArg is not a parameter; bound calls start after bound arguments (492ms)
+    √ bind alone is not a call; the receiver stays a reference (488ms)
+    √ user-defined call/apply/bind methods, reassignable bound values and unknown targets are not Function.prototype calls (502ms)
+    √ super(...) calls the base class with arguments to its constructor; super.method() calls the base method; same file and other file (484ms)
+  Coverage: JSX props (JP-0 stage 1) and JSX tag references (D-4)
+    √ props are named properties with value kinds and how the component receives them; sites stay separate (500ms)
+    √ props make no dataflow and no positional argIndex; JSX tags make no references (D-4); intrinsic tags make nothing (475ms)
+    √ a ref prop is marked as React-version dependent; a component in another file still gets props (521ms)
+  Coverage: argument positions with a `this` parameter and bound rest parameters
+    √ a TypeScript `this` parameter takes no argument position (plain call, call, apply, tuple, bind) (1025ms)
+    √ after the bound arguments use up the fixed parameters, later arguments go to the rest parameter (516ms)
+  Architecture cycle path extraction
+    √ extracts actual directed cycles deterministically and excludes cross-SCC links
+    √ samples multiple distinct real cycles without reversing edge direction
+    √ bounds path count and edge expansions and reports truncation
+  Architecture explorer model
+    √ ranks actual values descending, distinguishes null from zero, and stabilizes ties
+    √ resolves policy-included original edge members per directed unit pair
+    √ pages rankings past 200 without overstating remaining rows
+  Architecture dependency camera bounds
+    √ includes selected and related displayed node bounds
+    √ includes edge path points beyond the endpoint nodes
+    √ returns null when no displayed geometry is available
+  P19-A architecture metrics
+    √ file level: distinct-unit fan, relation counts, internal, externals, instability, the 3-file cycle
+    √ folder level and symbol level
+    √ policies: dataflow only when asked; type and value views split references
+    √ iterative Tarjan: a 200,000-node chain and ring without stack overflow; deterministic output (52ms)
+    √ POSIX case is significant; unknown references are not invented as type or value
+    √ dataflow alongside a call does not add another dependency relation
+    √ resolved external and analyzed copies do not duplicate the same relation
+    √ Windows drive paths compare without case distinctions
+    √ file-value-only units stay stable across policies
+    √ construction suppresses parallel dataflow but independent dataflow remains
+  Architecture Inspector mode
+    √ entry opens a closed Inspector; exit preserves the current open state
+  Architecture mode data
+    √ maps original nodes to stable units and reports current graph coverage
+    √ webview and analyzer merge retains use metadata and reference contexts
+  Architecture level follows the applied Semantic View
+    √ maps manual Views and Auto applied LODs to metric levels
+    √ uses Symbol when Semantic View is off or uninitialized and holds level during export
+    √ keeps Instability preference while substituting Fan-in only at Symbol level
+  Architecture view result cache
+    √ reuses matching inputs, distinguishes policy and level, and isolates replaced GraphPayload objects
+    √ bounds entries per graph
+  Architecture visualization model
+    √ uses a robust fan scale and a fixed Instability range
+    √ keeps null Instability, self-loops and SCC membership distinct
+    √ directs Fan-in/Fan-out emphasis and groups multi-selection internal pairs
+    √ selects only the SCC containing a selected unit
+    √ overview keeps all dependencies neutral except internal edges of each SCC
+    √ builds a compact Inspector summary from the shared visualization state
+    √ uses a robust p90 cap for an outlier and handles a zero-only graph
+    √ normalizes selected nodes without merging unrelated visual representatives
+    √ emphasizes an aggregate only when every visible member agrees with policy and role
+    √ aggregates Calls and References by directed Architecture endpoint and preserves reverse direction
+    √ shares normalized path keys with the metric engine on Windows, UNC, and POSIX
+    √ selects only relation members accepted by the same policy and analyzer deduplication rules
+  Static directed call-path analysis
+    √ computes deterministic forward endpoint candidates using only calls and constructs
+    √ computes reverse candidates and permits the existing same-endpoint rule
+    √ forward and reverse explorations preserve branch, merge, cycle, self-call, and isolated-node semantics
+    √ refreshing GraphPayload recomputes candidates and stale endpoints can be removed
+    √ finds a direct call and preserves its original edge ID
+    √ keeps both directed branch and merge paths in one relevant subgraph
+    √ reports recursive and mutually recursive cycles separately from representative simple paths
+    √ returns an empty relevant subgraph when End is unreachable
+    √ accepts equal endpoints and distinguishes the trivial identity path from a self-loop
+    √ includes calls and constructs but excludes references, dataflow, updates, and JSX
+    √ excludes missing endpoint edges and validates endpoint existence and kinds
+    √ retains endpoint IDs still present after graph refresh and drops removed IDs
+    √ does not conflate same-named methods from different classes
+    √ connects proven external duplicates across analyzed files and preserves original edge IDs
+    √ handles empty and disconnected graphs without throwing
+    √ is deterministic and reports bounded representative path search
+  Graph Debugger visual state
+    √ uses the same renderer-neutral emphasis model for start-only and end-only regions
+    √ matches standalone and aggregated displayed edges to original relation IDs
+    √ selects only a real representative path while retaining Start/End identity
+    √ maps selected original relation endpoints to resolved display nodes
+  P17-C canvas renderer setting
+    √ WebGL unless React Flow is chosen explicitly
+  Dataflow motion policy
+    √ legacy is exactly the expression it replaces, for all 32 input combinations
+    √ focused animates only an eligible edge that holds the highlighted relation
+    √ focused with nothing highlighted: no dataflow edge moves
+    √ never: calls, collapsed bridges, or edges dimmed by Focus + Context, in either policy
+    √ safe and safe-marker: no dash moves, for all 32 input combinations
+    √ the marker: only safe-marker, only where focused would animate
+    √ the setting: the four policies by name; nothing set or anything else is safe (P15-RC)
+    √ the default moves no dash and shows no marker, for every input
+    √ legacy chosen by name still animates as before
+    √ the setting stays undeclared in package.json, so no declared default can disagree with the parser
+  Semantic edge aggregation
+    √ collapsed relations share one edge and keep every original
+    √ a single collapsed relation is not an aggregate and keeps its ID
+    √ expanded relations stay individual
+    √ expanded relations with equal labels share one edge that keeps every original
+    √ expanded relations with different labels are never merged
+    √ kind, direction and handles are never merged
+    √ dataflow labels survive aggregation
+    √ a repeated relation ID counts once
+    √ IDs do not depend on input order and differ between groups
+    √ input is not modified and no relation is lost or repeated
+  Low-detail edges hysteresis
+    √ enters at 0.20 and below, leaves at 0.25 and above
+    √ the band keeps whichever mode the view came with
+    √ a pause for export keeps the mode: the table of P15-S4
+    √ a zoom change during the pause follows the normal rules on resume
+    √ the old behaviour, for comparison: a fresh mode on resume loses low detail in the band
+    √ a new canvas mount starts from the initial policy (normal detail)
+  P17-D.1 edge focus: scope
+    √ empty focus: no scope, every drawn edge visible
+    √ single node: its incoming and outgoing relations, in both directions, and their other ends
+    √ a plain click replaces the focus; Ctrl/Cmd adds and removes
+    √ multi-focus: the union of each node's relations, each relation once
+    √ explicit relation: added and removed on its own; its ends are emphasised; other focus kept
+    √ filters: a relation the filters removed is never brought back by the focus
+    √ focus is independent of the primary selection (the module never reads it)
+    √ clearing restores every relation
+    √ a file or folder group as focus: the relations with an end inside it
+  P17-D.1 edge focus: Semantic Projection
+    √ at the File and Folder levels only aggregates holding a focused relation are drawn; counts stay total
+    √ focus IDs survive level changes: back at Symbol the same relations are drawn
+    √ a hidden member focused: its class card's relations are not all drawn, only its own
+  P17-D.1 edge focus: data changes
+    √ IDs that no longer exist are dropped, order kept, groups kept while they hold nodes
+    √ visible edge changes are recorded as added and removed (for a later transition engine)
+  0.1.0 release defaults: settings
+    √ Edge Focus is on unless the setting is explicitly false
+    √ Semantic Zoom and Edge Focus are read independently (every combination)
+    √ renderer: WebGL by default, React Flow only when chosen explicitly
+  P18-E edge hit index
+    √ straight line: inside the tolerance hits, outside does not (analytic distances)
+    √ a curve given as the renderer's strip: points on the analytic circle hit, points 10 px off do not
+    √ parallel lines: 1 px apart is ambiguous (both, nearest first); 4 px apart is not
+    √ equal distances are ordered by id (deterministic)
+    √ replace and delete: a changed route (new key) is hit at its new place only; same key is a no-op
+    √ accept filters edges (hidden ones are never hit)
+    √ random polylines: the grid agrees with a brute-force search over every segment
+    √ tolerance: 6 px, wider for wide strokes
+  Graph Debugger endpoint picking
+    √ toggles the same mode off and switches directly between endpoints
+    √ accepts only allowed endpoint candidates and rejects other canvas targets
+  P24-B portable ids and escaping
+    √ single root: ids become root-relative, references stay consistent
+    √ two roots with the same relative path never collide
+    √ a nested root wins over its parent
+    √ outside-workspace paths get a deterministic alias without the original path
+    √ distinct originals that map to the same text get distinct ids
+    √ unicode, spaces and special characters survive
+    √ scrub and gate find leftovers
+    √ escaping: JSON in HTML cannot close the script; XML drops control chars and bidi overrides
+    √ urls: only https without credentials
+  P24-B9 label scrubbing
+    √ shortened absolute folder labels lose the home segment; project-relative labels are untouched
+  P24-C invisible and override characters
+    √ ids lose bidi overrides, control characters and separators once, so every output holds the same id
+    √ two originals that differ only by an invisible character do not collide
+  P24-C path() strips invisible characters too
+    √ a file path field never carries a bidi override
+  P24-B5 provenance rules
+    √ parse remotes; credentials and tokens never survive
+    √ states
+    √ links only when the source matches the commit
+  P24-B2/B4/B6 snapshot, Graph Data and report
+    √ Graph Data: no local path anywhere, ids unique, no dangling references
+    √ two roots with identical relative paths stay distinct
+    √ provenance: states are conservative and links only for matching files
+    √ provenance not included / git unavailable
+    √ mode contracts are stated
+    √ report: self-contained, CSP hash matches the script, data cannot break out, nothing local
+    √ ids written to a picture and ids in the snapshot agree when they share the mapping
+  P17-G.2b export style properties
+    √ standard properties are all kept, in the computed style's order
+    √ a custom property referenced verbatim (attribute, style attribute, <style> text) is kept
+    √ a referenced variable the root does not list is still kept; duplicates are listed once
+    √ references are found only in var() calls
+  Extension Test Suite
+    √ Sample test
+  Focus + Context 1-hop neighborhood
+    √ includes the center, its callers and its callees
+    √ leaves out two-hop and unrelated nodes
+    √ includes dataflow and the other relation kinds
+    √ keeps original IDs, so direction and kind come from the graph
+    √ a self relation counts once and adds no other node
+    √ is off without a center, for a missing center and for a file node
+    √ with Focus off, no edge gets a focus state
+    √ an aggregate is related when some of its members touch the center
+    √ does not modify the graph
+  Focus precedence
+    √ no runtime session and no matching node: active
+    √ runtime session without a matching node: paused
+    √ runtime session with a matching node: paused
+    √ the session ending brings Focus back
+    √ trace, Param Flow and export also pause; pausing never turns Focus off
+  P17-C graph size specification
+    √ class card height follows the measured row metrics
+    √ a row always holds its card plus slack, and plain cards keep the minimum row
+  Expanded group body hit testing
+    √ empty expanded group body follows the canvas background path
+    √ a real edge inside the body keeps edge selection priority
+    √ collapsed groups retain node/card click behavior
+  P16-E-F1 group toggle transitions
+    √ expanded collapses, collapsing expands, collapsed expands, expanding collapses
+    √ rapid toggles from either start state end in the parity state, with no leftover transition
+    √ a decision taken on a stale view repeats the previous action (the defect the latest view avoids)
+    √ other groups are untouched and items are not duplicated
+    √ a semantic projection overrides default collapse when deciding a user toggle
+    √ stored file paths are compared normalized and the normalized key is stored
+  Inspector multi-selection relations
+    √ unions overlapping folder, file, class and child selection without duplicate edges
+    √ selecting both ends makes their relations internal
+    √ POSIX paths remain case-sensitive while Windows paths match case-insensitively
+    √ initial relation direction favors internal, then incoming, then outgoing
+  Inspector recorded structure
+    √ file and class show only recorded direct children
+    √ counts edges rather than neighbors, without double-counting a self edge
+  P17-E canonical layout
+    √ the same state always gives the same layout
+    √ File and Folder levels reclaim the space of hidden symbols
+    √ expanding and collapsing a group: room is made and reclaimed, nested boundaries hold, nothing overlaps
+    √ a change moves only what follows it; what comes before keeps its exact position
+    √ relative order is kept: siblings stay in the same order in every state
+    √ no drift: any sequence of changes back to a state restores its exact layout
+    √ manual collapse survives every level; the layout never changes graph data or relations
+    √ a focus change has no input into the layout
+  P17-E anchor and transition contract
+    √ anchor priority: toggled group, then selection representative, then the viewport centre
+    √ the camera keeps the anchor's screen position (zoom unchanged, nodes not moved)
+    √ transition: entering, persisting, exiting, previous and target boxes
+    √ an older layout result never overrides a newer one
+    √ card crossings: through an unrelated card counts; its own ends and group areas do not
+  P23-C.2 group body size sync
+    √ a height-only change makes the drawn body stale, so it is repainted without a key change
+    √ a width change, and a body that was never drawn, are stale too
+  P17-F.1 semantic edge anchors
+    √ a file's top-level code starts at its file header, never across the file name
+    √ a file or folder group's own relations meet its side border at the header row
+    √ a class card's own relations meet its header; a plain card uses its full height
+  P17-F.1 edge badges scale like nodes
+    √ world-space labels: on screen they scale with the zoom exactly like a node
+  P17-F.1 group containment
+    √ cards laid out by the flow layout stay inside their file group (tall class card)
+    √ the old fixed 210 x 72 centring overflowed (regression guard)
+    √ nested folders contain their files and files their cards in every state
+  P17-F.1 in-between frames
+    √ a growing group never shows a new child outside its current box
+    √ a shrinking group: leaving children are gone before they would stick out
+    √ rapid retargets: each new plan starts where the last frame was and ends exactly on the newest target
+  P12-B Program session (no tsconfig)
+    √ Depth 2 with a session builds the same graph as without one, and reuses Program structure (1265ms)
+    √ cross-file calls, arguments and class member ownership survive the session (519ms)
+    √ an unsaved active buffer is analyzed, and the session result equals the non-session result (794ms)
+    √ Depth 0 and 1 do not create a session (699ms)
+    √ the analysis cache setting off disables the session (3896ms)
+    √ an unreadable expansion target is skipped the same way with and without a session (807ms)
+    √ a same-size edit that keeps the mtime is not reused once the file is invalidated (1013ms)
+    √ a size change is detected without an invalidation event (1032ms)
+    √ a created source file stops structure reuse for the rest of the session (1011ms)
+    √ changed root names or compiler options are never reused (1024ms)
+    √ clearAnalyzerCaches and dispose end reuse; a disposed session falls back safely (1573ms)
+    √ switching to another project inside one session does not reuse the other Program (1107ms)
+  P12-B Program session (tsconfig)
+    √ Depth 2 with a session builds the same graph as without one, and reuses Program structure (1233ms)
+    √ cross-file calls, arguments and class member ownership survive the session (523ms)
+    √ an unsaved active buffer is analyzed, and the session result equals the non-session result (768ms)
+    √ Depth 0 and 1 do not create a session (693ms)
+    √ the analysis cache setting off disables the session (3840ms)
+    √ an unreadable expansion target is skipped the same way with and without a session (805ms)
+    √ a same-size edit that keeps the mtime is not reused once the file is invalidated (989ms)
+    √ a size change is detected without an invalidation event (983ms)
+    √ a created source file stops structure reuse for the rest of the session (1073ms)
+    √ changed root names or compiler options are never reused (1030ms)
+    √ clearAnalyzerCaches and dispose end reuse; a disposed session falls back safely (1551ms)
+    √ switching to another project inside one session does not reuse the other Program (1080ms)
+  P12-C pipeline diagnostics
+    √ keeps request IDs, clock domains, incomplete, duplicate and dropped requests distinct
+    √ disabled output and diagnostic write failures do not throw
+    √ JSONL events preserve order and request IDs
+    √ depth profiling preserves the complete result and records frontier order (1007ms)
+  P12-D cooperative cancellation
+    √ explicit work suppresses only duplicate activation, never edits or a different file
+    √ activation identity changes when content, scope, root or invalidation changes
+    √ superseded analysis stops after a pending read and a later analysis remains correct (1033ms)
+    √ pre-cancelled trace and debug requests stop before building a Program
+  P12-D request ownership
+    √ A cannot release B or replace B, including after B fails
+    √ automatic results do not replace pending user work and unrelated terminals do not clear it
+    √ delayed A completion cannot release or apply over B after B fails
+    √ completion or cancellation only releases its own current request
+  P12-D selection ordering
+    √ older slow document open cannot activate after newer selection
+    √ newer selection activates after an in-flight older show
+  P14 call ownership
+    √ resolves typed fields and distinct private owners without inventing reference calls (499ms)
+    √ keeps selected parameter names, indices and excludes uncertain spread positions (468ms)
+    √ preserves ordinary methods, super calls, overloads and rejects non-function fields (478ms)
+    √ workspace imports remain external and cache on/off graphs match (1026ms)
+  P18-B projection: member -> own class (Q4)
+    √ member -> own class and class -> own member are drawn; a symbol to itself stays a self-loop
+    √ inside a collapsed file the same relations stay internal
+  P18-B projection: external duplicates (Q3)
+    √ an external is resolved only on the same file, declaration start and range, to exactly one node
+    √ the display graph keeps every relation ID, records the original end, and draws the analyzed row
+    √ module externals (declaration -1) and graphs without duplicates are unchanged
+  P18-B anchors: ports and routes
+    √ ports: centred, PORT_GAP apart up to capacity, then bundled without leaving the span
+    √ a member end starts AT the row and leaves the card straight; the arrow end arrives at the row
+    √ a same-card relation is a bracket right of the card: no point inside the card
+    √ dataflow lanes spread along top / bottom borders only; left / right ends use their ports
+    √ right-side target handles resolve through the source handle at the same place
+  P18-B anchors: one class header anchor for both renderers
+    √ React Flow's CSS uses CLASS_HEADER_ANCHOR_Y (WebGL's handleAnchor reads the constant)
+  P18-C1 canonical route: React Flow parity
+    √ bezierCommands = React Flow getBezierPath (curvature 0.25), ahead and going back
+    √ smoothStepCommands = React Flow getSmoothStepPath (reference outputs of reactflow 11)
+    √ the SVG string of the canonical route parses back to the same commands (2 decimals)
+    √ dataflow routes use the numeric smooth-step (no string round trip) with lanes along the border
+  P18-C1 geometry metrics (for P18-C2 / C3)
+    √ segment primitives
+    √ crossings, obstacle intersections (own ends excluded), bends, length and overlap
+  P18-C3A selective obstacle-aware routing
+    √ a canonical route through an unrelated card is detected with its blocker
+    √ hybrid routing removes the hit, keeps both anchors, no NaN, deterministic
+    √ a clear route is reused unchanged; same-card brackets are never re-routed
+    √ an end's own card is passable only on its stub: re-entering it on the interior counts as own re-entry
+    √ spatial invalidation: only routes whose corridor meets the old or new obstacle box are affected
+    √ refiner: canonical first, one swap after the idle batch; candidates carried across states by corridor signature
+    √ refiner: a drawn subset (Edge Focus) after the swap changes no route and starts no batch
+    √ obstacles of a box set: cards, rows (owned by their card), headers, collapsed group bodies only
+    √ evaluation reports hits by kind and crossing positions; nudging keeps anchors and never adds hits
+    √ C3A2 simplification keeps anchors and stubs and never adds hits; corner metrics count direction changes
+    √ C3A2 crossing guard: deterministic; G1 never adds crossings against the other chosen routes
+    √ C3A2 validated nudging: anchors kept; a nudge that would add hits, crossings or corners is not applied
+    √ C3B resumable batch: stepping one unit at a time gives exactly the synchronous result; refiner swaps once
+    √ C3B §13: header obstacle sits where .cgDesign draws it (inside, top-left); a collapsed group is one box
+    √ C3C crossing grid: packed, versioned, stamped grid counts exactly what a brute-force pair test counts
+    √ C3C header width: a reported drawn width narrows the header obstacle, never below the drawn header
+    √ C3C R4-A spread: deterministic per edge id, obstacle-free, independent of the other edges of the state
+    √ C3C R4-C border: a run riding an unrelated card's border moves outside it; nothing else changes
+  P18-D follow-up (P18-E)
+    √ A: a gap between cards that the coarse fractions miss is found; the badge box touches no card
+    √ A: a clear coarse candidate is kept as before (no change where nothing was wrong)
+    √ A: placeLabels uses the same search in one pass (deterministic)
+    √ B: a dataflow relation the Focus counts as related is never muted by the selection rule
+    √ C: overview badges below the legibility zoom with hysteresis; selected and Focus-related stay
+  P18-D edge label placement
+    √ the point lies on the drawn route, away from both ends, and is deterministic
+    √ a card on the preferred point moves the label along the route, still on it
+    √ the refined route, not the canonical one, carries the badge (the C3A defect)
+    √ placeLabels: siblings on one route do not overlap; the result does not depend on the input order
+    √ placeLabels: the badge with more relations gets the preferred point when two routes compete
+  P19-A2 analysis foundations
+    √ type and value references coexist on one stable edge and policies include both (492ms)
+    √ constant uses resolve aliases, barrel and shorthand; unused imports and shadowing do not count (975ms)
+    √ class methods from another file resolve by declaration identity, including returned objects (975ms)
+    √ graph merging preserves mixed contexts and deduplicates file uses
+    √ single-file pruning excludes file uses outside its scope
+  References coverage (D1 cross-file, D2 anonymous callback, D3 top-level)
+    √ D1: a reference to a function declared in another file (472ms)
+    √ D2: a reference inside an anonymous callback belongs to the enclosing owner (469ms)
+    √ D3: module top-level references, same file and other file, come from the file node (1024ms)
+    √ no references for direct calls, unused or aliased import names, export specifiers, shadowed names, plain variables; duplicates collapse (472ms)
+    √ a JSX tag of a component in another file stays a JSX call, not a reference (491ms)
+  Inspector relation preview
+    √ calls: original member maps to projected aggregate and clears on leave
+    √ constructs: original member maps to projected aggregate and clears on leave
+    √ dataflow: original member maps to projected aggregate and clears on leave
+    √ updates: original member maps to projected aggregate and clears on leave
+    √ references: original member maps to projected aggregate and clears on leave
+    √ preview style is visible and renderer-neutral
+    √ hover overrides the selected lens and leave restores it until close
+  Runtime observation foundation
+    √ accepts only executable source candidates and unconditional matching breakpoints
+    √ maps functions and class methods by normalized file path and source range
+    √ uses source location, not a shared name, to distinguish same-named functions
+    √ preserves POSIX case sensitivity and normalizes Windows paths and UNC paths
+    √ chooses the innermost nested function range and reports equal-range ambiguity
+    √ extracts recursive adjacency and distinguishes static and runtime-only relations
+    √ matches cross-file external aliases without changing original graph or relation IDs
+    √ does not infer a synchronous relation across a virtual frame
+    √ leaves external or out-of-range frames unmapped
+    √ invalidates asynchronous replies after continued, session switch, or newer sync
+    √ keeps stop metadata attached to the stopped thread
+    √ resolves executable positions inside the current TS/JS declaration range
+  Scoped observation display
+    √ classifies same-snapshot evidence, merges repeated overlays and preserves static topology
+    √ scope changes invalidate observation overlays
+    √ accepts an error only for its current request and debug session
+    √ excludes out-of-scope static observations without inventing runtime-only edges
+    √ hover revisits reuse analysis and leaving a candidate clears the preview
+    √ return while follow is off targets only the requested frame
+  Selection escape policy
+    √ lens closes before selection, then selection clears, then escape does nothing
+    √ only selection-owned focus nodes are removed
+  P17-B semantic projection: nodes
+    √ representatives and reasons for nested files and folders
+    √ a hidden selection maps to its representative group; only semantic hiding is reported as such
+    √ Overview collapses every file without touching the user's set
+  P17-B semantic projection: relations
+    √ every analyzed relation is drawn, internal or excluded, exactly once, in every state
+    √ Overview: same kind and direction aggregate; other kinds and directions stay separate; internal kept
+    √ Structure keeps class-member relations and drops true self-loops and missing endpoints
+    √ projection is deterministic and independent of relation order
+    √ returning to Structure gives exactly the Structure projection back
+  P17-D Folder level projection
+    √ folder groups are the real folder chains; leaves are folders without folder groups below them
+    √ levels add to the user's group state and never remove from it
+    √ representatives: leaf folders stand for their files and symbols; a container's own files stay file groups
+    √ relation conservation: every relation drawn, internal or excluded once; kinds and directions separate
+    √ relations inside one leaf folder are that folder's internal relations
+    √ returning from Folder to Symbol gives exactly the Symbol projection back
+  Semantic projection separates default and explicit group state
+    √ Symbol and Detail ignore active-file defaults but preserve explicit file and folder collapses
+    √ File and Folder LODs use their whole-graph projection instead of default layout folds
+    √ explicit expand overrides a default fold while explicit collapse survives its default value
+    √ records explicit collapse intent before the layout transition commits
+  P17-B semantic projection: layout, summaries, signatures
+    √ anchoring: a folder collapsed by the level keeps its own size at its Symbol position
+    √ anchoring keeps Structure positions and folder sizes; a collapsed file keeps its own size
+    √ summaries count only what the graph holds; count text shared by both renderers
+    √ signatures as the Inspector shows them
+  P17-A/D semantic zoom policy
+    √ thresholds are ordered hysteresis bands inside the 0.1-2.2 zoom range
+    √ initial camera: decided from Symbol with the enter rules
+    √ entering and leaving each level at the exact boundaries
+    √ hysteresis: a zoom inside a band keeps the level it came from
+    √ large jumps cross several levels directly in both directions
+    √ rapid zoom in and out around each threshold changes level only when a band edge is crossed
+    √ unusable zoom values keep the current level
+    √ the same input always gives the same decision
+    √ setting and view mode parsers
+  P17-A/D semantic zoom controller
+    √ disabled by default: tracks the level but applies nothing
+    √ zoom before attach and from another renderer is ignored
+    √ renderer switch keeps the level and its hysteresis
+    √ suspension shows the existing representation and resumes the tracked level
+    √ listeners hear only changes; transitions count level changes after the first decision
+    √ manual level ignores the zoom; Auto returns to the level of the current zoom
+    √ manual level before any camera, and while suspended
+    √ Alt wheel holds Auto LOD through key release and resumes only on a real ordinary wheel zoom
+    √ Selection Lock and geometric hold are independent and Auto resumes after both clear
+    √ an explicit Auto group drill advances Selection Lock once and re-locks the new LOD
+    √ a geometric LOD hold still blocks an explicit Selection Lock drill request
+    √ manual View and explicit graph reset do not leave stale geometric locks
+    √ disabling Semantic Zoom clears geometric hold and re-enabling uses the current camera zoom
+  Analyzer SourceFile cache policy
+    √ a working set larger than 800 files is reused on the next edit (no LRU thrash) (2098ms)
+    √ cached analysis produces the same graph as uncached analysis (3347ms)
+    √ a changed file on disk is not served from the cache (2041ms)
+  Disk SourceFile ScriptKind
+    √ matches the kind TypeScript infers from the file name
+    √ cache on and off give the same analysis for a JSON module, .mjs and .cjs (1113ms)
+  P17-C.1 symbol caption
+    √ splits a card subtitle into kind and location
+    √ a subtitle without a kind stays whole
+  Export restores temporary styles
+    √ a normal export restores the viewport transform and removes added properties
+    √ a conversion failure after the changes still restores everything
+    √ a failure halfway through the changes still restores everything
+    √ the priority of an inline value is kept
+    √ consecutive exports each return to the same state
+  Trace exit
+    √ the graph from before the trace comes back when nothing changed
+    √ no graph before the trace: analyze the target, or show the empty state
+    √ a root chosen during the trace is analyzed instead
+    √ without a root, another active editor is another target
+    √ another depth or workspace is analyzed instead
+    √ an edit during the trace makes the old graph out of date
+    √ without a trace result the extension generation is unknown, so it analyzes again
+    √ the snapshot is not changed by the decision
+  Trace exit: analysis target and root rules
+    √ a file root is analyzed itself, with or without an active file
+    √ a folder root analyzes an active file directly in it
+    √ a folder root with the active file outside it, or below it, has nothing to analyze
+    √ a folder root without an active file has nothing to analyze
+    √ without a root the active file is analyzed, and nothing without one
+  Trace exit: late responses
+    √ leaving while the trace is analyzed: its result arrives later and is dropped
+    √ a trace result of the ended session from the extension itself is dropped
+    √ an empty result of the ended session does not clear the graph
+    √ the new normal analysis after the exit applies, and old results stay out
+    √ a new trace right after the exit gets only its own results
+    √ a trace payload whose start was reported only after the exit still cannot apply
+    √ before any trace, nothing changes for normal results
+  Trace exit: race A (start reported after the exit)
+    √ a trace-session analysis whose start arrives after the exit cannot replace the restored graph
+    √ after it, a new normal analysis applies
+    √ a new trace session gets its own results, not the old session's late one
+  Trace exit: race B (generation)
+    √ an analysis started after A moves the extension on: the restore is not kept, nothing is expanded with A's generation
+    √ without such an analysis the restore is confirmed and waiting expansions go out
+    √ what the old rule did: A's generation is refused once B started
+    √ a report from trace mode, or with no restore waiting, changes nothing
+  Trace exit: acknowledgement correlation
+    √ A: an earlier session's acknowledgement does not settle the current check
+    √ C: an old acknowledgement with another generation does not throw the restore away
+    √ D: the current request's acknowledgement with a newer generation analyzes again
+    √ B: a repeated acknowledgement acts once (the check is used up)
+    √ the same file asked twice while waiting is expanded once
+    √ A -> B -> C: each exit is settled only by its own acknowledgement
+  Trace steps
+    √ a trace without events shows nothing and is not a trace step
+    √ cursor 0 is the intended empty start
+    √ cursor 1 holds only the file node, so there is no code node yet
+    √ the first function node makes the step visible
+    √ edge events add relations with their original IDs
+    √ Next, Prev, Next gives the same graph at each cursor
+    √ a step whose code nodes the filter hides is told apart
+    √ the event order is kept, a cursor past the end is clamped, and events are not changed
+  P17-F transition math
+    √ easing and interpolation: exact start and end, monotonic, no overshoot
+    √ durations: within the proposed ranges, reduced motion turns them off, none is immediate
+    √ entering, persisting and exiting elements; children ride their group
+    √ retargeting mid-transition starts from what is displayed, never from the old start or end
+    √ an element that was leaving and comes back fades back from its current opacity
+    √ edges: kept ones stay, leaving ones fade out before arriving ones fade in (never both at once)
+    √ camera on the transition clock keeps the anchor fixed on screen in every frame
+    √ stale results never apply: only the newest revision is current
+  P17-F cursor anchor across layouts
+    √ the same element: exact (its own offset)
+    √ a resized persistent group keeps the cursor's local offset instead of stretching it with the group
+    √ when a group shrinks past the old local point, the cursor anchor clamps inside the new box
+    √ an aggregated symbol: its representative group (approximate, recorded as such)
+    √ only an enclosing group remains: its matching point; nothing under the cursor: none
+  P16 WebGL renderer: CSS values
+    √ colors: rgb, rgba, slash alpha, color(srgb), hex and transparent
+    √ top-level split ignores separators inside functions
+    √ computed linear gradients: default angle, explicit angle, stop positions filled in
+    √ box shadows: inset, offsets, blur, spread and color
+  P16 WebGL renderer: edge path geometry
+    √ parses React Flow bezier and smooth-step paths
+    √ the marker angle follows the end tangent (orient=auto)
+    √ dashes follow stroke-dasharray from offset 0 and keep their lengths across corners
+  P16-D webview bundle
+    √ index.html loads one module entry and no modulepreload links
+    √ the renderer, export library and Pixi live outside the entry chunk (150ms)
+    √ the served page carries the nonce-only CSP before any script
+  Exploration workflow policy
+    √ keeps the graph when a debug session opens a file
+    √ keeps normal editor navigation automatic when root allows it
+  503 passing (1m)
+[main 2026-12-13T13:30:02.058Z] Extension host with pid 9944 exited with code: 0, signal: unknown.
+[main 2026-12-13T13:30:03.070Z] AgentHostStarter: cannot create window connection: Agent Host process manager is shutting down.
+Exit code:   0

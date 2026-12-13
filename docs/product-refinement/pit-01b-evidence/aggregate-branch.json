@@ -1,0 +1,32 @@
+{
+ "checks": [
+  {
+   "name": "no exception",
+   "pass": false,
+   "detail": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.react-flow__node[data-id=\"folder:<scratch>/agg3/workspace/src/app\"] .cgGroupHeader, .react-flow__node[data-id=\"folder:<scratch>/agg3/workspace/src/app\"] .cgFolderHeader').first()\u001b[22m\n\n    at toggle (<repo>\\e2e\\aggregate-inspector\\run.mjs:130:150)\n    at async file:///<repo>/e2e/aggregate-inspector/run.mjs:191:5"
+  }
+ ],
+ "memory": {
+  "before": 2795,
+  "minimum": 1592,
+  "aborted": false
+ },
+ "initialGroups": [
+  {
+   "id": "folder:<scratch>/agg3/workspace/src",
+   "collapsed": false
+  },
+  {
+   "id": "folder:<scratch>/agg3/workspace/src/app",
+   "collapsed": true
+  },
+  {
+   "id": "folder:<scratch>/agg3/workspace/src/svc",
+   "collapsed": true
+  },
+  {
+   "id": "file:<scratch>/agg3/workspace/src/main.ts:0",
+   "collapsed": true
+  }
+ ]
+}

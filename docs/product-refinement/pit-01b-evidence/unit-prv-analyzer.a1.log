@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: T1 optional one-file analyzer GraphPayload without VS Code
+ok 1 - T1 optional one-file analyzer GraphPayload without VS Code
+  ---
+  duration_ms: 1668.4339
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1791.1255

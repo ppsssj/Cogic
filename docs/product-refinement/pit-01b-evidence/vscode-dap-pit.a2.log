@@ -1,0 +1,181 @@
+- Resolving version...
+√ Validated version: 1.149.0
+√ Found existing install in <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0
+(node:23896) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+[main 2026-12-13T13:33:51.871Z] [node-compile-cache] main: packaged cache enabled (status: enabled, configured: <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0\fd90a6deb0\resources\app\node-compile-cache\main, active: <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0\fd90a6deb0\resources\app\node-compile-cache\main\v24.22.3-x64-c7cbf323)
+[main 2026-12-13T13:33:51.890Z] StorageMainService: creating application shared storage
+[main 2026-12-13T13:33:51.975Z] [shared storage] Creating shared storage database at ':memory:' (wasCreated: true)
+[main 2026-12-13T13:33:51.976Z] [shared storage] Initializing fallback application storage (path: in-memory)
+[main 2026-12-13T13:33:52.002Z] [shared storage] Fallback application storage initialized with 3 items
+[main 2026-12-13T13:33:52.002Z] update#setState disabled
+[main 2026-12-13T13:33:52.002Z] update#ctor - updates are disabled by the environment
+Via 'product.json#extensionEnabledApiProposals' extension 'ms-vscode.remote-repositories' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.vscode-pull-request-github' wants API proposal 'agentsWindowActivation' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.remotehub' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[AgentHost:renderer] Acquiring MessagePort to agent host...
+[main 2026-12-13T13:33:52.811Z] AgentHostProcessManager: agent host started
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[AgentHost:renderer] MessagePort acquired, creating client...
+[AgentPluginRepositoryService] Both old and new agent-plugins directories exist; skipping directory migration
+Started local extension host with pid 9660.
+Loading development extension at <repo>
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+[RemoteAgentHostProtocol] Sending initialize: address=local clientId=3bd64841-9763-4858-867e-35598506afb5 requestId=1
+[RemoteAgentHostProtocol] Initialized: address=local clientId=3bd64841-9763-4858-867e-35598506afb5 durationMs=1336
+[AgentHost:renderer] Protocol connection established; clientId=3bd64841-9763-4858-867e-35598506afb5
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-396e0c9c-680f-4d47-b0d5-48fa410895a5" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+Settings Sync: Account status changed from uninitialized to unavailable
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-396e0c9c-680f-4d47-b0d5-48fa410895a5" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[main 2026-12-13T13:33:56.131Z] [AgentHost:stderr] (node:3964) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+
+
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+  PIT-01B real DAP
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+(node:9660) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-396e0c9c-680f-4d47-b0d5-48fa410895a5" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+    √ D2: a stop from before the observation is ignored after a real stack frame change; a new stop is collected (7756ms)
+    1) C1 record: stop of the observed session while another session exists (#1)
+    2) C1 record: stop of the observed session while another session exists (#2)
+    3) C1 record: stop of the observed session while another session exists (#3)
+    4) C1 record: run-to-end of the observed session while another session exists (#1)
+    5) C1 record: run-to-end of the observed session while another session exists (#2)
+    6) C1 record: run-to-end of the observed session while another session exists (#3)
+  1 passing (2m)
+  6 failing
+  1) PIT-01B real DAP
+       C1 record: stop of the observed session while another session exists (#1):
+     AssertionError [ERR_ASSERTION]: timeout: pit-target paused at the user breakpoint; active=loop-fixture.cjs [7756] « pit-other
+  	at waitFor (<repo>\out\test\pit01bDap.test.js:21:10)
+  	at async launch (<repo>\out\test\pit01bDap.test.js:34:3)
+  	at async Context.<anonymous> (<repo>\out\test\pit01bDap.test.js:102:26)
+
+  2) PIT-01B real DAP
+       C1 record: stop of the observed session while another session exists (#2):
+     AssertionError [ERR_ASSERTION]: timeout: pit-target paused at the user breakpoint; active=loop-fixture.cjs [15324] « pit-other
+  	at waitFor (<repo>\out\test\pit01bDap.test.js:21:10)
+  	at async launch (<repo>\out\test\pit01bDap.test.js:34:3)
+  	at async Context.<anonymous> (<repo>\out\test\pit01bDap.test.js:102:26)
+
+  3) PIT-01B real DAP
+       C1 record: stop of the observed session while another session exists (#3):
+     AssertionError [ERR_ASSERTION]: timeout: pit-target paused at the user breakpoint; active=loop-fixture.cjs [9940] « pit-other
+  	at waitFor (<repo>\out\test\pit01bDap.test.js:21:10)
+  	at async launch (<repo>\out\test\pit01bDap.test.js:34:3)
+  	at async Context.<anonymous> (<repo>\out\test\pit01bDap.test.js:102:26)
+
+  4) PIT-01B real DAP
+       C1 record: run-to-end of the observed session while another session exists (#1):
+     AssertionError [ERR_ASSERTION]: timeout: pit-target paused at the user breakpoint; active=loop-fixture.cjs [20424] « pit-other
+  	at waitFor (<repo>\out\test\pit01bDap.test.js:21:10)
+  	at async launch (<repo>\out\test\pit01bDap.test.js:34:3)
+  	at async Context.<anonymous> (<repo>\out\test\pit01bDap.test.js:102:26)
+
+  5) PIT-01B real DAP
+       C1 record: run-to-end of the observed session while another session exists (#2):
+     AssertionError [ERR_ASSERTION]: timeout: pit-target paused at the user breakpoint; active=loop-fixture.cjs [5872] « pit-other
+  	at waitFor (<repo>\out\test\pit01bDap.test.js:21:10)
+  	at async launch (<repo>\out\test\pit01bDap.test.js:34:3)
+  	at async Context.<anonymous> (<repo>\out\test\pit01bDap.test.js:102:26)
+
+  6) PIT-01B real DAP
+       C1 record: run-to-end of the observed session while another session exists (#3):
+     AssertionError [ERR_ASSERTION]: timeout: pit-target paused at the user breakpoint; active=loop-fixture.cjs [1440] « pit-other
+  	at waitFor (<repo>\out\test\pit01bDap.test.js:21:10)
+  	at async launch (<repo>\out\test\pit01bDap.test.js:34:3)
+  	at async Context.<anonymous> (<repo>\out\test\pit01bDap.test.js:102:26)
+
+6 tests failed.
+[main 2026-12-13T13:35:56.751Z] Extension host with pid 9660 exited with code: 0, signal: unknown.
+[main 2026-12-13T13:35:57.781Z] AgentHostStarter: cannot create window connection: Agent Host process manager is shutting down.
+Exit code:   1
+TestRunFailedError: Test run failed with code 1
+    at ChildProcess.onProcessClosed (<repo>\node_modules\@vscode\test-electron\out\runTest.js:110:24)
+    at ChildProcess.emit (node:events:508:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:294:12) {
+  code: 1,
+  signal: undefined
+}
