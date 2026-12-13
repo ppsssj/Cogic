@@ -1,0 +1,6 @@
+﻿{"stage":"npm-ci-root","utc":"2026-12-13T13:14:13.2376664Z","result":"PASS","exit":0,"startFreeMiB":1751,"minFreeMiB":1451,"requiredMiB":1300,"seconds":7,"command":"npm ci --no-audit --no-fund"}
+{"stage":"npm-ci-webview","utc":"2026-12-13T13:14:30.7523428Z","result":"PASS","exit":0,"startFreeMiB":1645,"minFreeMiB":975,"requiredMiB":1300,"seconds":17,"command":"npm ci --no-audit --no-fund"}
+{"stage":"typecheck-host","utc":"2026-12-13T13:14:45.5784260Z","result":"PASS","exit":0,"startFreeMiB":1499,"minFreeMiB":1092,"requiredMiB":1200,"seconds":6,"command":"npx --no-install tsc -p ./ --noEmit"}
+{"stage":"typecheck-webview","utc":"2026-12-13T13:14:55.3010235Z","result":"PASS","exit":0,"startFreeMiB":1512,"minFreeMiB":941,"requiredMiB":1300,"seconds":10,"command":"npx --no-install tsc -b"}
+{"stage":"lint-host","utc":"2026-12-13T13:15:01.3176849Z","result":"PASS","exit":0,"startFreeMiB":1504,"minFreeMiB":980,"requiredMiB":1200,"seconds":6,"command":"npm run lint"}
+{"stage":"lint-webview","utc":"2026-12-13T13:15:15.1456472Z","result":"MEMORY_GUARD","exit":1,"startFreeMiB":1491,"minFreeMiB":718,"requiredMiB":1300,"seconds":14,"command":"npm run lint"}

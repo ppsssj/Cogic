@@ -1,0 +1,121 @@
+
+> cogic@0.2.0 lint
+> eslint src
+
+
+src\graphDebugger\callPathAnalysis.ts
+   67:18   warning  Expected { after 'if' condition  curly
+   68:38   warning  Expected { after 'if' condition  curly
+  119:19   warning  Expected { after 'if' condition  curly
+  146:15   warning  Expected { after 'if' condition  curly
+  147:13   warning  Expected { after 'if' condition  curly
+  148:35   warning  Expected { after 'if' condition  curly
+  149:33   warning  Expected { after 'if' condition  curly
+  160:41   warning  Expected { after 'for-of'        curly
+  161:41   warning  Expected { after 'for-of'        curly
+  191:30   warning  Expected { after 'for-of'        curly
+  198:28   warning  Expected { after 'if' condition  curly
+  212:34   warning  Expected { after 'if' condition  curly
+  216:58   warning  Expected { after 'for-of'        curly
+  219:106  warning  Expected { after 'if' condition  curly
+  229:44   warning  Expected { after 'if' condition  curly
+  243:38   warning  Expected { after 'if' condition  curly
+
+src\graphDebugger\callPathVisualization.ts
+  26:89  warning  Expected { after 'if' condition  curly
+  27:97  warning  Expected { after 'if' condition  curly
+
+src\panel\exportProvenanceHost.ts
+   34:19   warning  Expected { after 'if' condition  curly
+   37:17   warning  Expected { after 'if' condition  curly
+   40:17   warning  Expected { after 'if' condition  curly
+   52:98   warning  Expected { after 'for-of'        curly
+   52:120  warning  Expected { after 'for-of'        curly
+   58:29   warning  Expected { after 'if' condition  curly
+   62:15   warning  Expected { after 'if' condition  curly
+   69:34   warning  Expected { after 'for-of'        curly
+   69:52   warning  Expected { after 'if' condition  curly
+   75:23   warning  Expected { after 'if' condition  curly
+   77:39   warning  Expected { after 'for-of'        curly
+   80:42   warning  Expected { after 'for-of'        curly
+   87:13   warning  Expected { after 'if' condition  curly
+  122:26   warning  Expected { after 'if' condition  curly
+  123:33   warning  Expected { after 'if' condition  curly
+
+src\shared\exportPortable.ts
+   40:48   warning  Expected { after 'if' condition   curly
+   41:88   warning  Expected { after 'if' condition   curly
+   53:14   warning  Expected { after 'if' condition   curly
+   74:33   warning  Expected { after 'if' condition   curly
+   77:95   warning  Expected { after 'for' condition  curly
+   84:28   warning  Expected { after 'if' condition   curly
+  108:104  warning  Expected { after 'if' condition   curly
+  109:27   warning  Expected { after 'if' condition   curly
+  109:130  warning  Expected { after 'if' condition   curly
+  131:77   warning  Expected { after 'if' condition   curly
+
+src\shared\exportProvenance.ts
+  48:13  warning  Expected { after 'if' condition  curly
+  53:78  warning  Expected { after 'else'          curly
+  63:58  warning  Expected { after 'if' condition  curly
+  64:25  warning  Expected { after 'if' condition  curly
+  65:27  warning  Expected { after 'if' condition  curly
+  66:28  warning  Expected { after 'if' condition  curly
+  67:22  warning  Expected { after 'if' condition  curly
+  68:19  warning  Expected { after 'if' condition  curly
+  71:76  warning  Expected { after 'if' condition  curly
+  72:69  warning  Expected { after 'if' condition  curly
+  73:35  warning  Expected { after 'if' condition  curly
+  74:47  warning  Expected { after 'if' condition  curly
+  75:24  warning  Expected { after 'if' condition  curly
+  76:43  warning  Expected { after 'if' condition  curly
+  77:42  warning  Expected { after 'if' condition  curly
+  83:32  warning  Expected { after 'if' condition  curly
+  84:46  warning  Expected { after 'if' condition  curly
+  85:43  warning  Expected { after 'if' condition  curly
+  86:70  warning  Expected { after 'if' condition  curly
+  87:29  warning  Expected { after 'if' condition  curly
+
+src\shared\exportReport.ts
+   55:54  warning  Expected { after 'for-of'        curly
+   74:21  warning  Expected { after 'if' condition  curly
+   85:14  warning  Expected { after 'if' condition  curly
+   94:22  warning  Expected { after 'if' condition  curly
+  104:32  warning  Expected { after 'if' condition  curly
+
+src\shared\exportSnapshot.ts
+   73:40  warning  Expected { after 'if' condition  curly
+   75:39  warning  Expected { after 'if' condition  curly
+   90:54  warning  Expected { after 'if' condition  curly
+  100:11  warning  Expected { after 'if' condition  curly
+  103:26  warning  Expected { after 'if' condition  curly
+  106:11  warning  Expected { after 'if' condition  curly
+  120:65  warning  Expected { after 'if' condition  curly
+  130:38  warning  Expected { after 'for-of'        curly
+  137:26  warning  Expected { after 'if' condition  curly
+  141:33  warning  Expected { after 'if' condition  curly
+  142:22  warning  Expected { after 'if' condition  curly
+  166:13  warning  Expected { after 'if' condition  curly
+
+src\shared\runtimeComparisonPresentation.ts
+  33:44  warning  Expected { after 'if' condition  curly
+  34:52  warning  Expected { after 'if' condition  curly
+
+src\test\callPathAnalysis.test.ts
+  22:21  warning  Expected { after 'if' condition  curly
+  38:21  warning  Expected { after 'if' condition  curly
+  56:37  warning  Expected { after 'if' condition  curly
+
+src\test\callPathVisualization.test.ts
+  16:37  warning  Expected { after 'if' condition  curly
+  49:21  warning  Expected { after 'if' condition  curly
+  75:21  warning  Expected { after 'if' condition  curly
+
+src\test\exportSnapshot.test.ts
+  54:36  warning  Expected { after 'for-of'        curly
+  55:36  warning  Expected { after 'for-of'        curly
+  55:50  warning  Expected { after 'if' condition  curly
+
+✖ 91 problems (0 errors, 91 warnings)
+  0 errors and 91 warnings potentially fixable with the `--fix` option.
+

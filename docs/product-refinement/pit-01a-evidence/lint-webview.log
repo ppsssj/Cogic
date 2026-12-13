@@ -1,0 +1,93 @@
+
+> webview-ui@0.0.0 lint
+> eslint .
+
+
+webview-ui\src\App.tsx
+   579:3   warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+webview-ui\src\App.tsx:579:3
+  577 |   const [edgeFocus, setEdgeFocus] = useState<EdgeFocus>(EMPTY_EDGE_FOCUS);
+  578 |   const edgeFocusRef = useRef(edgeFocus);
+> 579 |   edgeFocusRef.current = edgeFocus;
+      |   ^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render
+  580 |   const selectionFocusRef = useRef(new Set<string>());
+  581 |   // P17-E: setting cogic.experimental.edgeFocus; on unless the host says the setting is explicitly false.
+  582 |   const [edgeFocusEnabled, setEdgeFocusEnabled] = useState(DEFAULT_EDGE_FOCUS_ENABLED);                                                                                                                                                                                                                                                                                        react-hooks/refs
+   586:3   warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+webview-ui\src\App.tsx:586:3
+  584 |   const [edgeRoutingMode, setEdgeRoutingMode] = useState<EdgeRoutingMode>("canonical");
+  585 |   const edgeFocusEnabledRef = useRef(edgeFocusEnabled);
+> 586 |   edgeFocusEnabledRef.current = edgeFocusEnabled;
+      |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render
+  587 |   // Every user change of the focus goes through here (the profile harness times it to the first stable frame).
+  588 |   const requestEdgeFocus = useCallback((update: EdgeFocus | ((current: EdgeFocus) => EdgeFocus)) => {
+  589 |     if (pipelineEnabled) {                                                                                                                                                                                                                                                 react-hooks/refs
+   635:3   warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+webview-ui\src\App.tsx:635:3
+  633 |   const edgeSelectorRef = useRef<((id: string) => void) | null>(null);
+  634 |   const aggregateStateRef = useRef(aggregateState);
+> 635 |   aggregateStateRef.current = aggregateState;
+      |   ^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render
+  636 |   const [inspectorFocusRequest, setInspectorFocusRequest] =
+  637 |     useState<InspectorFocusRequest | null>(null);
+  638 |   const [graphDebuggerMode, setGraphDebuggerMode] = useState(false);                                                                                                                                                                                                                                                                                                                                          react-hooks/refs
+  1578:75  warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+webview-ui\src\App.tsx:1578:75
+  1576 |   const graphRevision = useMemo(() => graph ? crypto.randomUUID() : "", [graph]);
+  1577 |   const activeSessionId = runtimeDebug?.session?.id;
+> 1578 |   const observationForSession = observationForRequest(runtimeObservation, runtimeObservationRequestRef.current, activeSessionId);
+       |                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Passing a ref to a function may read its value during render
+  1579 |   const scopedObservation = compatibleObservation(observationForSession, graphRevision, graphDepth, graphDebuggerStartId, graphDebuggerEndId);
+  1580 |   // Keep terminal status visible for this scope even when no observation can be projected.
+  1581 |   const terminalObservation = observationForSession &&  react-hooks/refs
+  1709:20  warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+webview-ui\src\App.tsx:1709:20
+  1707 |     viewMode: semanticViewMode,
+  1708 |     status: semanticViewStatus,
+> 1709 |     previousLevel: lastArchitectureLevel.current,
+       |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  1710 |   }), [canvasRenderer, semanticZoomEnabled, semanticViewMode, semanticViewStatus]);
+  1711 |   useEffect(() => {
+  1712 |     if (semanticViewStatus?.suspended !== "export") lastArchitectureLevel.current = architectureLevel;                                                                                                                                                                                                                                                                                                                                 react-hooks/refs
+  1709:20  warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+webview-ui\src\App.tsx:1709:20
+  1707 |     viewMode: semanticViewMode,
+  1708 |     status: semanticViewStatus,
+> 1709 |     previousLevel: lastArchitectureLevel.current,
+       |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Passing a ref to a function may read its value during render
+  1710 |   }), [canvasRenderer, semanticZoomEnabled, semanticViewMode, semanticViewStatus]);
+  1711 |   useEffect(() => {
+  1712 |     if (semanticViewStatus?.suspended !== "export") lastArchitectureLevel.current = architectureLevel;                                                                                                                                                                                                                                                                                                          react-hooks/refs
+  1840:3   warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+webview-ui\src\App.tsx:1840:3
+  1838 |   }, [showToast, traceMode, traceScope]);
+  1839 |
+> 1840 |   sendExpandRef.current = (filePath: string) => {
+       |   ^^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render
+  1841 |     if (expandedFilesRef.current.has(filePath)) return;
+  1842 |     expandedFilesRef.current.add(filePath);
+  1843 |     beginAnalysisLoading(                                                                                                                                                                                                                                                                                                                                                                                                                                                                        react-hooks/refs
+
+✖ 7 problems (0 errors, 7 warnings)
+
