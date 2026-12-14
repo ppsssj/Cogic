@@ -325,6 +325,11 @@ try {
   await sleep(1000);
   check("clearing the root clears the selection", (await panel()) === null && (await frame.locator(".rootBanner").count()) === 0, await panel());
   check("root: no badge stays pressed", (await frame.locator('.cgAggregateBadge[aria-pressed="true"]').count()) === 0);
+  // PIT-02C: clearing the root draws a new graph with its default collapse state (folders closed, so the file-level
+  // aggregate does not exist); restore the groups this section needs.
+  result.groupsAfterRootClear = await groups();
+  for (const f of ["/src/app", "/src/svc"]) await toggle(f, false);
+  for (const f of ["/svc/d.ts", "/app/many.ts"]) await toggle(f, true);
   await open();
   await pick("app/many.ts");
   check("changing the root clears the selection", (await panel()) === null);
