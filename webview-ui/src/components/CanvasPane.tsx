@@ -75,7 +75,7 @@ import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, archi
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
-import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
+import { createSemanticZoom, framingLod, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
   shouldShowFlowMarker,
@@ -2442,6 +2442,10 @@ export const CanvasPane = memo(function CanvasPane({
   useEffect(() => {
     semanticZoom.resetLodHolds();
   }, [graph, graphDepth, rootTarget?.kind, rootTarget?.path, semanticZoom]);
+  // PIT-02D: a level held by a React Flow framing does not carry into the other renderer.
+  useLayoutEffect(() => {
+    semanticZoom.releaseFraming();
+  }, [activeWebgl, semanticZoom]);
   const [semanticInputRevision, setSemanticInputRevision] = useState(0);
   useEffect(() => semanticZoom.subscribeState(() => setSemanticInputRevision((v) => v + 1)), [semanticZoom]);
   // The applied level is a container attribute (CSS for React Flow cards; read by diagnostics), never React state.
@@ -2915,16 +2919,34 @@ export const CanvasPane = memo(function CanvasPane({
   const layoutKeyRef = useRef("");
   const userCameraRef = useRef(false);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const frameGraph = useCallback((inst: ReactFlowInstance | null, duration = 400) => {
-    if (!inst) return;
-    framingRef.current = { lod: semanticLodRef.current, key: layoutKeyRef.current, refits: 0, at: Date.now() };
-    userCameraRef.current = false;
-    fitGraphView(inst, duration);
-  }, []);
   const activeWebglRef = useRef(activeWebgl);
   useLayoutEffect(() => {
     activeWebglRef.current = activeWebgl;
   }, [activeWebgl]);
+  const layoutBoxesRef = useRef<ReadonlyMap<string, LayoutBox>>(new Map());
+  // PIT-02D, React Flow: frame the layout's own boxes (measured sizes lag behind a level change) with the Auto level
+  // decided and held first, so the camera cannot flip the level it was computed for. WebGL is unchanged.
+  const frameLayout = useCallback((inst: ReactFlowInstance, duration: number, overview?: boolean) => {
+    const boxes = [...layoutBoxesRef.current.values()];
+    const pane = canvasFlowRef.current?.getBoundingClientRect();
+    if (activeWebglRef.current || !boxes.length || !pane?.width || !pane.height) {
+      fitGraphView(inst, duration);
+      return;
+    }
+    const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+    const rect = { x, y, width: Math.max(...boxes.map((b) => b.x + b.w)) - x, height: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+    if (overview !== undefined) {
+      const { zoom } = getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12);
+      semanticZoom.holdFraming(framingLod(semanticZoom.applied, zoom, overview, semanticZoom.thresholds));
+    }
+    inst.fitBounds(rect, { padding: 0.12, duration });
+  }, [semanticZoom]);
+  const frameGraph = useCallback((inst: ReactFlowInstance | null, duration = 400, overview = false) => {
+    if (!inst) return;
+    framingRef.current = { lod: semanticLodRef.current, key: layoutKeyRef.current, refits: 0, at: Date.now() };
+    userCameraRef.current = false;
+    frameLayout(inst, duration, overview);
+  }, [frameLayout]);
   /** WebGL: keep the toggled group in place on screen. React Flow: the existing follow (when follow is set). */
   const anchorOrFollowGroup = useCallback((nodeId: string, follow: boolean) => {
     if (activeWebglRef.current) {
@@ -2936,6 +2958,7 @@ export const CanvasPane = memo(function CanvasPane({
 
   const handleToggleFileGroup = useCallback(
     (filePath: string) => {
+      semanticZoom.releaseFraming();
       const normalized = normalizePath(filePath);
       const groupNodeId = fileGroupIdByFile.get(normalized) ?? `file:${filePath}`;
       const view = groupToggleViewRef.current.file;
@@ -3009,6 +3032,7 @@ export const CanvasPane = memo(function CanvasPane({
 
   const handleToggleFolderGroup = useCallback(
     (folderPath: string) => {
+      semanticZoom.releaseFraming();
       const view = groupToggleViewRef.current.folder;
       const lod = semanticLodRef.current;
       const userCollapsed = groupToggleViewRef.current.explicitFolders.has(folderPath);
@@ -4210,6 +4234,7 @@ export const CanvasPane = memo(function CanvasPane({
   );
   const layoutKey = useMemo(() => layoutSignature(layoutBoxes), [layoutBoxes]);
   layoutKeyRef.current = layoutKey;
+  layoutBoxesRef.current = layoutBoxes;
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.
   const routeRefinerRef = useRef<RouteRefiner | null>(null);
@@ -4309,7 +4334,7 @@ export const CanvasPane = memo(function CanvasPane({
     const byWheel = levelChanged && semanticViewMode === "auto" && prev.mode === "auto";
     const framing = framingRef.current;
     if (pending) framingRef.current = null; // a group toggle is a user action: the framing contract ends
-    const reframe = activeWebgl && Boolean(framingRef.current) && Boolean(inst) && !traceVisible && !userCameraRef.current && framing!.refits < 2 && !pending
+    const reframe = Boolean(framingRef.current) && Boolean(inst) && !traceVisible && !userCameraRef.current && framing!.refits < 2 && !pending
       && (framing!.key !== layoutKey) && Date.now() >= cameraIntentUntilRef.current;
     let anchor = pending ? chooseAnchor(before, layoutBoxes, { toggled: pending.id }) : null;
     let cursorVia: string | null = null;
@@ -4336,7 +4361,8 @@ export const CanvasPane = memo(function CanvasPane({
       framing.refits++;
       framing.lod = semanticLod;
       framing.key = layoutKey;
-      fitGraphView(inst, 240);
+      // A framing can start on a preliminary layout, so a later one decides the level again (never finer).
+      frameLayout(inst, 240, true);
       skipped = "reframed";
     } else if (!activeWebgl) skipped = "react-flow";
     else if (prev.graph !== filteredGraphSignature) skipped = "graph changed";
@@ -4382,7 +4408,7 @@ export const CanvasPane = memo(function CanvasPane({
         const framing = framingRef.current;
         if (framing && !userCameraRef.current && Date.now() - framing.at < 700) {
           framing.at = Date.now();
-          fitGraphView(inst, 160);
+          frameLayout(inst, 160, true);
           return;
         }
         if (Date.now() < cameraIntentUntilRef.current) return;
@@ -4409,7 +4435,7 @@ export const CanvasPane = memo(function CanvasPane({
     });
     ro.observe(el);
     return () => { window.clearTimeout(timer); ro.disconnect(); };
-  }, [activeWebgl, traceVisible, hasNodesForProfile]); // the canvas element only exists once there is a graph
+  }, [activeWebgl, traceVisible, hasNodesForProfile, frameLayout]); // the canvas element only exists once there is a graph
   // P23-QA-F4: Enter in the search box moves the camera to the first match drawn at the current level (zoom unchanged).
   const lastSearchSubmitRef = useRef(searchSubmitToken);
   useEffect(() => {
@@ -4949,8 +4975,8 @@ export const CanvasPane = memo(function CanvasPane({
     }
   };
 
-  const onZoomIn = () => { userCameraRef.current = true; rfRef.current?.zoomIn?.(); };
-  const onZoomOut = () => { userCameraRef.current = true; rfRef.current?.zoomOut?.(); };
+  const onZoomIn = () => { userCameraRef.current = true; semanticZoom.releaseFraming(); rfRef.current?.zoomIn?.(); };
+  const onZoomOut = () => { userCameraRef.current = true; semanticZoom.releaseFraming(); rfRef.current?.zoomOut?.(); };
   const onFocusSelection = () => {
     // P17-E: the move itself may cross a level (Auto); the layout must not correct the camera meanwhile.
     cameraIntentUntilRef.current = Date.now() + 900;
@@ -5571,7 +5597,7 @@ export const CanvasPane = memo(function CanvasPane({
                 </button>
                 <button
                   className="iconBtn"
-                  onClick={() => frameGraph(rfRef.current, 400)}
+                  onClick={() => frameGraph(rfRef.current, 400, true)}
                   title="Fit Graph"
                 >
                   <Network size={16} />
