@@ -1,0 +1,2 @@
+{"file":"src/analyzer/depth.ts","depth":3,"entries":744,"analysisMs":[735,641,619],"analysisRecordingMs":[703,657,653],"validationMs":[16.8,17.3,16.9,16.9,17]}
+{"file":"src/panel/runtimeDebug.ts","depth":2,"entries":744,"analysisMs":[195,188,190],"analysisRecordingMs":[227,213,223],"validationMs":[17.2,17.1,16.9,16.8,17]}

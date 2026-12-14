@@ -1,0 +1,359 @@
+[
+ {
+  "file": "after-650-reactflow-1.json",
+  "records": 1,
+  "sourceSha256": "d7195c508c4e7e2ee831995ef980cc6dd4b51f41a972df5d1ca0b2e665eeea83",
+  "copySha256": "d7195c508c4e7e2ee831995ef980cc6dd4b51f41a972df5d1ca0b2e665eeea83",
+  "replaced": false
+ },
+ {
+  "file": "after-650-reactflow-2.json",
+  "records": 1,
+  "sourceSha256": "436e64d121308e1159aa938734d2c8b90abac01a41f63e4f51712f991b16c397",
+  "copySha256": "436e64d121308e1159aa938734d2c8b90abac01a41f63e4f51712f991b16c397",
+  "replaced": false
+ },
+ {
+  "file": "after-650-reactflow-3.json",
+  "records": 1,
+  "sourceSha256": "075c320e412a64051b45a3eee32a07d4f9136bde6ac8987ffa9f347b70af7183",
+  "copySha256": "075c320e412a64051b45a3eee32a07d4f9136bde6ac8987ffa9f347b70af7183",
+  "replaced": false
+ },
+ {
+  "file": "after-650-webgl-1.json",
+  "records": 1,
+  "sourceSha256": "a33faa5cdf776ed0b23b2bba7746d002e63ffd6648ea323675e17a3e0fa89398",
+  "copySha256": "a33faa5cdf776ed0b23b2bba7746d002e63ffd6648ea323675e17a3e0fa89398",
+  "replaced": false
+ },
+ {
+  "file": "after-650-webgl-2.json",
+  "records": 1,
+  "sourceSha256": "ad948af7f5c763dc05e043433d11d54e64ee6f7b91f8d72d6d8727f55fbcde58",
+  "copySha256": "ad948af7f5c763dc05e043433d11d54e64ee6f7b91f8d72d6d8727f55fbcde58",
+  "replaced": false
+ },
+ {
+  "file": "after-650-webgl-3.json",
+  "records": 1,
+  "sourceSha256": "547d2bfdd21de495306b7ce1c1831776b5000c2a7ae97f7d96c54cf3eda907a3",
+  "copySha256": "547d2bfdd21de495306b7ce1c1831776b5000c2a7ae97f7d96c54cf3eda907a3",
+  "replaced": false
+ },
+ {
+  "file": "after-medium-reactflow-1.json",
+  "records": 1,
+  "sourceSha256": "3a14350c4819224b03b141c9a17e89ddd52047e011fe01cc61259516ede2867f",
+  "copySha256": "3a14350c4819224b03b141c9a17e89ddd52047e011fe01cc61259516ede2867f",
+  "replaced": false
+ },
+ {
+  "file": "after-medium-reactflow-2.json",
+  "records": 1,
+  "sourceSha256": "a3cc05b9949b0b613fc623bbceae5648873037373050d91f8066e644ccc4739d",
+  "copySha256": "a3cc05b9949b0b613fc623bbceae5648873037373050d91f8066e644ccc4739d",
+  "replaced": false
+ },
+ {
+  "file": "after-medium-reactflow-2r.json",
+  "records": 1,
+  "sourceSha256": "eba17553d877c5ab0c1118eaf615498644e07432421c9fef02ea347f41a736c5",
+  "copySha256": "eba17553d877c5ab0c1118eaf615498644e07432421c9fef02ea347f41a736c5",
+  "replaced": false
+ },
+ {
+  "file": "after-medium-reactflow-3.json",
+  "records": 1,
+  "sourceSha256": "167fc211bd5968730eed3dd89543110bd8af2edf7329f55d8970bf0d67368fe7",
+  "copySha256": "167fc211bd5968730eed3dd89543110bd8af2edf7329f55d8970bf0d67368fe7",
+  "replaced": false
+ },
+ {
+  "file": "after-medium-webgl-1.json",
+  "records": 1,
+  "sourceSha256": "5921223dc8ca09520fbd556b1fde256c370622390c662b17f4cb89f48a0d7691",
+  "copySha256": "5921223dc8ca09520fbd556b1fde256c370622390c662b17f4cb89f48a0d7691",
+  "replaced": false
+ },
+ {
+  "file": "after-medium-webgl-2.json",
+  "records": 1,
+  "sourceSha256": "9a660bffccfc01ae72d93f8304d823b2ba8270865ca6cc0eb038be3173340ee1",
+  "copySha256": "9a660bffccfc01ae72d93f8304d823b2ba8270865ca6cc0eb038be3173340ee1",
+  "replaced": false
+ },
+ {
+  "file": "after-medium-webgl-3.json",
+  "records": 1,
+  "sourceSha256": "47cf96c00c1d5ae86c0d98c472144adfbf9b58627f3192804c00abb6a8baf01c",
+  "copySha256": "47cf96c00c1d5ae86c0d98c472144adfbf9b58627f3192804c00abb6a8baf01c",
+  "replaced": false
+ },
+ {
+  "file": "after-small-reactflow-1.json",
+  "records": 1,
+  "sourceSha256": "9534219eb739faffc84a5962ce0f404530bd774a33f65390d4c96e482ce8b0fb",
+  "copySha256": "9534219eb739faffc84a5962ce0f404530bd774a33f65390d4c96e482ce8b0fb",
+  "replaced": false
+ },
+ {
+  "file": "after-small-reactflow-2.json",
+  "records": 1,
+  "sourceSha256": "99d143f515356b562aff7fc45ae2ba9ede5f79062ce3896effed713cdf1ee740",
+  "copySha256": "99d143f515356b562aff7fc45ae2ba9ede5f79062ce3896effed713cdf1ee740",
+  "replaced": false
+ },
+ {
+  "file": "after-small-reactflow-3.json",
+  "records": 1,
+  "sourceSha256": "dd12c9d0f2f3375d4d908080d512e0876caad1ef5a6b8d48a51995d4cab0a546",
+  "copySha256": "dd12c9d0f2f3375d4d908080d512e0876caad1ef5a6b8d48a51995d4cab0a546",
+  "replaced": false
+ },
+ {
+  "file": "after-small-webgl-1.json",
+  "records": 1,
+  "sourceSha256": "64af5957b3f64bcc82df5bceb2ac97dcb624d31f453ca32dab8c04e0fb544e8d",
+  "copySha256": "64af5957b3f64bcc82df5bceb2ac97dcb624d31f453ca32dab8c04e0fb544e8d",
+  "replaced": false
+ },
+ {
+  "file": "after-small-webgl-2.json",
+  "records": 1,
+  "sourceSha256": "f381f004f9e6f8337a9bd048a13fa2ac4b90e255a1f4e7b328c2373466bd7bc2",
+  "copySha256": "f381f004f9e6f8337a9bd048a13fa2ac4b90e255a1f4e7b328c2373466bd7bc2",
+  "replaced": false
+ },
+ {
+  "file": "after-small-webgl-3.json",
+  "records": 1,
+  "sourceSha256": "5953dd65c327eb3af9542cc7d4db38fe34f7a6a8c540096a0ce5fee79039bd2c",
+  "copySha256": "5953dd65c327eb3af9542cc7d4db38fe34f7a6a8c540096a0ce5fee79039bd2c",
+  "replaced": false
+ },
+ {
+  "file": "aggregate-suite.json",
+  "records": 1,
+  "sourceSha256": "a4ec022f5f0aeb8bfbe4d2f292a6444e8f8c4a2402fa5800748266cde7b90aba",
+  "copySha256": "d1f8b482c8e240b5652bb5f998b66b97a17ce8449c56ab7570884efe88ae4d1a",
+  "replaced": true
+ },
+ {
+  "file": "before-650-reactflow-1.json",
+  "records": 1,
+  "sourceSha256": "5f0ce75848025ec749378d1270234d7df6cde7c0958040ef29d16c4711e153d4",
+  "copySha256": "5f0ce75848025ec749378d1270234d7df6cde7c0958040ef29d16c4711e153d4",
+  "replaced": false
+ },
+ {
+  "file": "before-650-reactflow-2.json",
+  "records": 1,
+  "sourceSha256": "f475b05e99f1c93991ecc254a3db0492abcb619098d4b3cd34a19a3d65c1807e",
+  "copySha256": "f475b05e99f1c93991ecc254a3db0492abcb619098d4b3cd34a19a3d65c1807e",
+  "replaced": false
+ },
+ {
+  "file": "before-650-reactflow-3.json",
+  "records": 1,
+  "sourceSha256": "b0e37eba8621a0bb492a0c7672c395bbcdc5ec5c59b057f19eb90e8f43823718",
+  "copySha256": "b0e37eba8621a0bb492a0c7672c395bbcdc5ec5c59b057f19eb90e8f43823718",
+  "replaced": false
+ },
+ {
+  "file": "before-650-webgl-1.json",
+  "records": 1,
+  "sourceSha256": "30e8c088333b1de6d395bc57797544c5eb6d7a4faa3962a77dba51a707a49d96",
+  "copySha256": "30e8c088333b1de6d395bc57797544c5eb6d7a4faa3962a77dba51a707a49d96",
+  "replaced": false
+ },
+ {
+  "file": "before-650-webgl-2.json",
+  "records": 1,
+  "sourceSha256": "ccfa99b48a7ed8ba472e59a5867199c7e441ef303bd03387c6751439e9269ea0",
+  "copySha256": "ccfa99b48a7ed8ba472e59a5867199c7e441ef303bd03387c6751439e9269ea0",
+  "replaced": false
+ },
+ {
+  "file": "before-650-webgl-3.json",
+  "records": 1,
+  "sourceSha256": "d54c7fe94286e5700398c3cf7b0b921b236dd4ec9154502c2b9a5018e7d836f9",
+  "copySha256": "d54c7fe94286e5700398c3cf7b0b921b236dd4ec9154502c2b9a5018e7d836f9",
+  "replaced": false
+ },
+ {
+  "file": "before-medium-reactflow-1.json",
+  "records": 1,
+  "sourceSha256": "87f297269e523be5aed13d8ab6c2164ceef08c66657eab4a447e727aa1d67fb7",
+  "copySha256": "87f297269e523be5aed13d8ab6c2164ceef08c66657eab4a447e727aa1d67fb7",
+  "replaced": false
+ },
+ {
+  "file": "before-medium-reactflow-2.json",
+  "records": 1,
+  "sourceSha256": "49a50038ee57e94765b6062759e853c00be68e2af43f140cfbfe64a00e6d44ac",
+  "copySha256": "49a50038ee57e94765b6062759e853c00be68e2af43f140cfbfe64a00e6d44ac",
+  "replaced": false
+ },
+ {
+  "file": "before-medium-reactflow-3.json",
+  "records": 1,
+  "sourceSha256": "2fd3f7f837ec79752c3805882c7556d42b7b2171e958eb7075575ca43516e8ed",
+  "copySha256": "2fd3f7f837ec79752c3805882c7556d42b7b2171e958eb7075575ca43516e8ed",
+  "replaced": false
+ },
+ {
+  "file": "before-medium-webgl-1.json",
+  "records": 1,
+  "sourceSha256": "d23a45cc8196e055029c418d3d63afdcc6e2f3a167cde24c5e9541d5ad101d5d",
+  "copySha256": "d23a45cc8196e055029c418d3d63afdcc6e2f3a167cde24c5e9541d5ad101d5d",
+  "replaced": false
+ },
+ {
+  "file": "before-medium-webgl-2.json",
+  "records": 1,
+  "sourceSha256": "6d9612f8bde46277e833000fb8be1f949fbea1d82d37f58f666e8a793b3f3d49",
+  "copySha256": "6d9612f8bde46277e833000fb8be1f949fbea1d82d37f58f666e8a793b3f3d49",
+  "replaced": false
+ },
+ {
+  "file": "before-medium-webgl-3.json",
+  "records": 1,
+  "sourceSha256": "703ce52219ddf6e98b78c017a22519d15d38affb70ab35e41280941591982200",
+  "copySha256": "703ce52219ddf6e98b78c017a22519d15d38affb70ab35e41280941591982200",
+  "replaced": false
+ },
+ {
+  "file": "before-small-reactflow-1.json",
+  "records": 1,
+  "sourceSha256": "d0fac2b3fe4d21773da535a5756324529238fef7cbf7330b9ce22780329ccdab",
+  "copySha256": "d0fac2b3fe4d21773da535a5756324529238fef7cbf7330b9ce22780329ccdab",
+  "replaced": false
+ },
+ {
+  "file": "before-small-reactflow-2.json",
+  "records": 1,
+  "sourceSha256": "401095bb59a67407307902afdb79789eea4de9dfe2134ca7bf214440bbb21fd4",
+  "copySha256": "401095bb59a67407307902afdb79789eea4de9dfe2134ca7bf214440bbb21fd4",
+  "replaced": false
+ },
+ {
+  "file": "before-small-reactflow-3.json",
+  "records": 1,
+  "sourceSha256": "54af2463946488047778f31e68d10e5f9b1578a60e4352829484d40d3e6ad37f",
+  "copySha256": "54af2463946488047778f31e68d10e5f9b1578a60e4352829484d40d3e6ad37f",
+  "replaced": false
+ },
+ {
+  "file": "before-small-webgl-1.json",
+  "records": 1,
+  "sourceSha256": "702241334f6547b535c352020bd417bd8f8454d69ee3c306962eed6931d6893c",
+  "copySha256": "702241334f6547b535c352020bd417bd8f8454d69ee3c306962eed6931d6893c",
+  "replaced": false
+ },
+ {
+  "file": "before-small-webgl-2.json",
+  "records": 1,
+  "sourceSha256": "c4f642d2efb388f6cb631ca7ba867d678ec2c6bab125ddd7f91fe7b7ad6787d1",
+  "copySha256": "c4f642d2efb388f6cb631ca7ba867d678ec2c6bab125ddd7f91fe7b7ad6787d1",
+  "replaced": false
+ },
+ {
+  "file": "before-small-webgl-3.json",
+  "records": 1,
+  "sourceSha256": "e4f135de9ba2fb1767d56f77c642f5bbb4f10b17228a5597a19b692fdf3bb96b",
+  "copySha256": "e4f135de9ba2fb1767d56f77c642f5bbb4f10b17228a5597a19b692fdf3bb96b",
+  "replaced": false
+ },
+ {
+  "file": "drill-final.log",
+  "records": 15,
+  "sourceSha256": "f3e53bfc38471681cce2c0358cccfa76274f8ce7d46bc3dbc90be4683c409917",
+  "copySha256": "f3e53bfc38471681cce2c0358cccfa76274f8ce7d46bc3dbc90be4683c409917",
+  "replaced": false
+ },
+ {
+  "file": "fit-off-reactflow.json",
+  "records": 1,
+  "sourceSha256": "39fc16abdbc2501d688f645f5b96dd95752ebf5d2b556695d59a2d3f290455c2",
+  "copySha256": "39fc16abdbc2501d688f645f5b96dd95752ebf5d2b556695d59a2d3f290455c2",
+  "replaced": false
+ },
+ {
+  "file": "fit-off-webgl.json",
+  "records": 1,
+  "sourceSha256": "07089dbcc21682a2cdd8b009f9cb4c88f84e55a66cd1051b7f3d8808c0413af5",
+  "copySha256": "07089dbcc21682a2cdd8b009f9cb4c88f84e55a66cd1051b7f3d8808c0413af5",
+  "replaced": false
+ },
+ {
+  "file": "fit-on-reactflow.json",
+  "records": 1,
+  "sourceSha256": "02b4785cfa4b65d60e13f8741fd22e8aeee91d90838ac440ad17341a5493eb5f",
+  "copySha256": "02b4785cfa4b65d60e13f8741fd22e8aeee91d90838ac440ad17341a5493eb5f",
+  "replaced": false
+ },
+ {
+  "file": "fit-on-webgl.json",
+  "records": 1,
+  "sourceSha256": "f867efb08bae7125c614952769d5927d251a34e591737de7ba3bba146038b2f4",
+  "copySha256": "f867efb08bae7125c614952769d5927d251a34e591737de7ba3bba146038b2f4",
+  "replaced": false
+ },
+ {
+  "file": "integration-reactflow.json",
+  "records": 1,
+  "sourceSha256": "3c27805c304826d877e6715bd5aaad5d5d5b1430af9cd86b29e0902c4425dc48",
+  "copySha256": "7760f94ccc513af567bb3964836dfe32520bb07d21885379b2f2bb3882226303",
+  "replaced": true
+ },
+ {
+  "file": "integration-webgl.json",
+  "records": 1,
+  "sourceSha256": "204d1433d5ce40abd9585771e1842e05ca6d9690fc48b1faba98790babae8d42",
+  "copySha256": "8503f61836fcf32201fff204294d97e9da7e07f243712a3047d0e72e46b8ad28",
+  "replaced": true
+ },
+ {
+  "file": "lint-a.log",
+  "records": 97,
+  "sourceSha256": "f485ca426f1301d48448c796d4c9166744cb6941f3651108f6164a833b2464c6",
+  "copySha256": "7475e934cddd880763de169a3effc464ff7de65456562a206f0e86617f795da3",
+  "replaced": true
+ },
+ {
+  "file": "stages.jsonl",
+  "records": 61,
+  "sourceSha256": "4bb77e6ded8365c72645860c0e94d8481a3a5a6a0ee2c785cdf2358c65f86f60",
+  "copySha256": "18a9d647c00a12bb7c4eac0fbaeca5610e8e30804c91c23ef37d4b1c77d23c28",
+  "replaced": true
+ },
+ {
+  "file": "stamp-cost.jsonl",
+  "records": 2,
+  "sourceSha256": "c8007127532f70b1983b84b183481b1942c1801d3b6bb46c9293db91677e7a4b",
+  "copySha256": "c8007127532f70b1983b84b183481b1942c1801d3b6bb46c9293db91677e7a4b",
+  "replaced": false
+ },
+ {
+  "file": "type-cache-off.json",
+  "records": 1,
+  "sourceSha256": "b7ba21f8e6ddb3d54b9abad461aab04fe7daff4ca2ba0da31130d35938d35742",
+  "copySha256": "b7ba21f8e6ddb3d54b9abad461aab04fe7daff4ca2ba0da31130d35938d35742",
+  "replaced": false
+ },
+ {
+  "file": "type-cache-on.json",
+  "records": 1,
+  "sourceSha256": "341be9f7e685616b129436615204751794ce4a61fe9a89935da024f4a918df49",
+  "copySha256": "341be9f7e685616b129436615204751794ce4a61fe9a89935da024f4a918df49",
+  "replaced": false
+ },
+ {
+  "file": "unit-b.log",
+  "records": 721,
+  "sourceSha256": "4ab136da258276bbee4759b4c67674d4c41c87d7bc6dd409056989fd2f79bb03",
+  "copySha256": "4f96807ef3766e8d53130f542120ac601f13e6f9e18880f025a4a5bd337b8c9e",
+  "replaced": true
+ }
+]

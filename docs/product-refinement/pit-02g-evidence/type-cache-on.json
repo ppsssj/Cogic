@@ -1,0 +1,65 @@
+{
+ "cache": "on",
+ "steps": [
+  {
+   "step": "1 no types installed",
+   "cache": "hit",
+   "typesDrawn": false,
+   "mainBadge": "1"
+  },
+  {
+   "step": "2 types installed",
+   "cache": "miss",
+   "typesDrawn": true,
+   "mainBadge": "0"
+  },
+  {
+   "step": "3 declaration renamed away",
+   "cache": "miss",
+   "typesDrawn": false,
+   "mainBadge": "1"
+  },
+  {
+   "step": "4 declaration restored under a new file",
+   "cache": "miss",
+   "typesDrawn": true,
+   "mainBadge": "0"
+  },
+  {
+   "step": "5 types removed",
+   "cache": "miss",
+   "typesDrawn": false,
+   "mainBadge": "1"
+  },
+  {
+   "step": "6 types installed again",
+   "cache": "miss",
+   "typesDrawn": true,
+   "mainBadge": "0"
+  },
+  {
+   "step": "6b nothing changed",
+   "cache": "hit",
+   "typesDrawn": true,
+   "mainBadge": "0"
+  },
+  {
+   "step": "6c unrelated node_modules file",
+   "cache": "hit",
+   "typesDrawn": true,
+   "mainBadge": "0"
+  },
+  {
+   "step": "7 control: tsconfig touched",
+   "cache": "miss",
+   "typesDrawn": true,
+   "mainBadge": "0"
+  },
+  {
+   "step": "8 control: workspace source added",
+   "cache": "miss",
+   "typesDrawn": true,
+   "mainBadge": "0"
+  }
+ ]
+}

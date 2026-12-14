@@ -1,0 +1,458 @@
+{
+ "size": "650",
+ "shape": {
+  "folders": 8,
+  "leaves": 6,
+  "functions": 6
+ },
+ "renderer": "reactflow",
+ "memory": {
+  "peakCodeWorkingSetMiB": 1625,
+  "minFreeMiB": 1888
+ },
+ "steps": [
+  {
+   "scenario": "settled",
+   "step": "idle",
+   "settleMs": 0,
+   "screens": [
+    "folder:10@0"
+   ],
+   "renders": 0,
+   "counts": {
+    "layoutCalls": 0,
+    "framingRequests": 0,
+    "framingDecisions": 0
+   },
+   "maxFrameGapMs": 16,
+   "samplerMaxMs": 0.3,
+   "timedOut": false,
+   "final": {
+    "t": 0,
+    "lod": "folder",
+    "nodes": 10,
+    "zoom": 0.439
+   },
+   "states": [
+    {
+     "t": 0,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.439
+    }
+   ]
+  },
+  {
+   "scenario": "repeat",
+   "step": "fit-1",
+   "settleMs": 0,
+   "screens": [
+    "folder:10@0"
+   ],
+   "renders": 3,
+   "counts": {
+    "layoutCalls": 2,
+    "framingRequests": 1,
+    "framingDecisions": 0
+   },
+   "maxFrameGapMs": 10,
+   "samplerMaxMs": 0.3,
+   "timedOut": false,
+   "final": {
+    "t": 0,
+    "lod": "folder",
+    "nodes": 10,
+    "zoom": 0.439
+   },
+   "states": [
+    {
+     "t": 0,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.439
+    }
+   ]
+  },
+  {
+   "scenario": "repeat",
+   "step": "fit-2",
+   "settleMs": 0,
+   "screens": [
+    "folder:10@0"
+   ],
+   "renders": 2,
+   "counts": {
+    "layoutCalls": 2,
+    "framingRequests": 1,
+    "framingDecisions": 0
+   },
+   "maxFrameGapMs": 10,
+   "samplerMaxMs": 0.3,
+   "timedOut": false,
+   "final": {
+    "t": 0,
+    "lod": "folder",
+    "nodes": 10,
+    "zoom": 0.439
+   },
+   "states": [
+    {
+     "t": 0,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.439
+    }
+   ]
+  },
+  {
+   "scenario": "repeat",
+   "step": "fit-3",
+   "settleMs": 0,
+   "screens": [
+    "folder:10@0"
+   ],
+   "renders": 3,
+   "counts": {
+    "layoutCalls": 2,
+    "framingRequests": 1,
+    "framingDecisions": 0
+   },
+   "maxFrameGapMs": 10,
+   "samplerMaxMs": 0.4,
+   "timedOut": false,
+   "final": {
+    "t": 0,
+    "lod": "folder",
+    "nodes": 10,
+    "zoom": 0.439
+   },
+   "states": [
+    {
+     "t": 0,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.439
+    }
+   ]
+  },
+  {
+   "scenario": "from-zoomed-out",
+   "step": "fit-1",
+   "settleMs": 403,
+   "screens": [
+    "folder:10@0"
+   ],
+   "renders": 70,
+   "counts": {
+    "layoutCalls": 70,
+    "framingRequests": 1,
+    "framingDecisions": 0
+   },
+   "maxFrameGapMs": 21,
+   "samplerMaxMs": 0.4,
+   "timedOut": false,
+   "final": {
+    "t": 403,
+    "lod": "folder",
+    "nodes": 10,
+    "zoom": 0.439
+   },
+   "states": [
+    {
+     "t": 0,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.1
+    },
+    {
+     "t": 55,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.101
+    },
+    {
+     "t": 70,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.102
+    },
+    {
+     "t": 86,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.103
+    },
+    {
+     "t": 93,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.106
+    },
+    {
+     "t": 101,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.108
+    },
+    {
+     "t": 111,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.11
+    },
+    {
+     "t": 131,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.113
+    },
+    {
+     "t": 143,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.123
+    },
+    {
+     "t": 156,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.131
+    },
+    {
+     "t": 167,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.142
+    },
+    {
+     "t": 176,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.153
+    },
+    {
+     "t": 190,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.164
+    },
+    {
+     "t": 200,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.187
+    },
+    {
+     "t": 208,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.207
+    },
+    {
+     "t": 217,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.226
+    },
+    {
+     "t": 232,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.247
+    },
+    {
+     "t": 243,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.282
+    },
+    {
+     "t": 252,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.306
+    },
+    {
+     "t": 261,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.323
+    },
+    {
+     "t": 270,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.34
+    },
+    {
+     "t": 284,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.357
+    },
+    {
+     "t": 295,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.379
+    },
+    {
+     "t": 307,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.394
+    },
+    {
+     "t": 326,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.407
+    },
+    {
+     "t": 342,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.423
+    },
+    {
+     "t": 360,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.431
+    },
+    {
+     "t": 376,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.436
+    },
+    {
+     "t": 395,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.438
+    },
+    {
+     "t": 403,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.439
+    }
+   ]
+  },
+  {
+   "scenario": "from-zoomed-in",
+   "step": "fit-1",
+   "settleMs": 423,
+   "screens": [
+    "detail:1@0",
+    "folder:4@29",
+    "folder:3@41",
+    "folder:5@167",
+    "folder:7@224",
+    "folder:10@311"
+   ],
+   "renders": 36,
+   "counts": {
+    "layoutCalls": 30,
+    "framingRequests": 1,
+    "framingDecisions": 0
+   },
+   "maxFrameGapMs": 61,
+   "samplerMaxMs": 0.3,
+   "timedOut": false,
+   "final": {
+    "t": 423,
+    "lod": "folder",
+    "nodes": 10,
+    "zoom": 0.439
+   },
+   "states": [
+    {
+     "t": 0,
+     "lod": "detail",
+     "nodes": 1,
+     "zoom": 2.2
+    },
+    {
+     "t": 29,
+     "lod": "folder",
+     "nodes": 4,
+     "zoom": 2.2
+    },
+    {
+     "t": 41,
+     "lod": "folder",
+     "nodes": 3,
+     "zoom": 2.199
+    },
+    {
+     "t": 49,
+     "lod": "folder",
+     "nodes": 3,
+     "zoom": 2.196
+    },
+    {
+     "t": 94,
+     "lod": "folder",
+     "nodes": 3,
+     "zoom": 2.192
+    },
+    {
+     "t": 138,
+     "lod": "folder",
+     "nodes": 3,
+     "zoom": 2.097
+    },
+    {
+     "t": 167,
+     "lod": "folder",
+     "nodes": 5,
+     "zoom": 1.83
+    },
+    {
+     "t": 203,
+     "lod": "folder",
+     "nodes": 5,
+     "zoom": 1.545
+    },
+    {
+     "t": 224,
+     "lod": "folder",
+     "nodes": 7,
+     "zoom": 1.132
+    },
+    {
+     "t": 263,
+     "lod": "folder",
+     "nodes": 7,
+     "zoom": 0.888
+    },
+    {
+     "t": 311,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.627
+    },
+    {
+     "t": 372,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.493
+    },
+    {
+     "t": 404,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.442
+    },
+    {
+     "t": 423,
+     "lod": "folder",
+     "nodes": 10,
+     "zoom": 0.439
+    }
+   ]
+  }
+ ]
+}
