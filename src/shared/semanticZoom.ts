@@ -104,21 +104,18 @@ export function nextSemanticLod(
 }
 
 /**
- * PIT-02D: the level a camera framing (show the whole graph) settles on, decided before the camera moves.
- *
- * A level changes the layout, and the layout decides the zoom that fits it, so following the zoom through a framing
- * has no fixed point for some graphs: two levels each ask for the other. A framing therefore picks one level and holds
- * it. `overview` is the explicit Fit Graph: it never adds detail, which makes repeating it change nothing.
+ * PIT-02E: how a framing (show the whole graph) chooses its level, for every renderer. A level changes the layout and
+ * the layout decides the zoom that fits it, so following the zoom has no fixed point for some graphs. A framing
+ * therefore starts at Symbol whatever the current level, and keeps stepping while the drawn level could not be read at
+ * the zoom that fits its own layout: Symbol -> File -> Folder. A graph that fits large enough goes to Detail. Returns
+ * the level to lay out next, or null when `level` stands. At most two steps, and no dependence on history.
  */
-export function framingLod(
-  current: SemanticLod | null,
-  fitZoom: number,
-  overview: boolean,
-  t: SemanticZoomThresholds = SEMANTIC_ZOOM_THRESHOLDS,
-): SemanticLod {
-  const implied = nextSemanticLod(current, fitZoom, t);
-  if (!overview || current === null) {return implied;}
-  return SEMANTIC_LODS.indexOf(current) < SEMANTIC_LODS.indexOf(implied) ? current : implied;
+export const FRAMING_START_LOD: SemanticLod = "symbol";
+
+export function framingStep(level: SemanticLod, fitZoom: number, t: SemanticZoomThresholds = SEMANTIC_ZOOM_THRESHOLDS): SemanticLod | null {
+  if (!usableZoom(fitZoom)) {return null;}
+  if (level === "symbol") {return fitZoom <= t.fileEnter ? "file" : fitZoom >= t.detailEnter ? "detail" : null;}
+  return level === "file" && fitZoom <= t.folderEnter ? "folder" : null;
 }
 
 export function validThresholds(t: SemanticZoomThresholds): boolean {
@@ -196,6 +193,14 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     for (const listener of [...listeners]) {listener(next);}
     state.lastPublishMs = performance.now() - t0;
   };
+  /** PIT-02E: a zoom step never changes the level against its own direction (a framed level can sit outside its zoom
+   * band), and a camera report without a zoom change (a pan) changes nothing. */
+  const followZoom = (current: SemanticLod | null, previous: number | null, zoom: number): SemanticLod => {
+    const next = nextSemanticLod(current, zoom, thresholds);
+    if (current === null || previous === null) {return next;}
+    const finer = SEMANTIC_LODS.indexOf(next) - SEMANTIC_LODS.indexOf(current);
+    return (zoom > previous && finer >= 0) || (zoom < previous && finer <= 0) ? next : current;
+  };
   const track = (zoom: number, via: "attach" | "zoom") => {
     if (!usableZoom(zoom) || !state.source) {
       state.ignoredZooms++;
@@ -213,7 +218,8 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     const locked = state.mode === "auto" && (state.geometricLodHeld || state.framingLodHeld || (state.selectionLodHeld && !drillThroughSelectionLock));
     const next = locked
       ? (state.selectionLodHeld ? selectionLod ?? state.lod ?? "symbol" : state.lod ?? "symbol")
-      : drillThroughSelectionLock ? nextDrillLod(state.lod, zoom, thresholds) : nextSemanticLod(state.lod, zoom, thresholds);
+      : drillThroughSelectionLock ? nextDrillLod(state.lod, zoom, thresholds)
+        : via === "zoom" ? followZoom(state.lod, previousZoom, zoom) : nextSemanticLod(state.lod, zoom, thresholds);
     if (next !== state.lod) {
       if (state.lod !== null) {state.transitions++;}
       state.lod = next;
@@ -313,8 +319,8 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       for (const listener of [...stateListeners]) {listener();}
     },
     /** PIT-02D: take `lod` as Auto's level and keep it while the framing camera moves and afterwards. */
-    holdFraming(lod: SemanticLod) {
-      if (!state.enabled || state.suspended || state.mode !== "auto" || state.selectionLodHeld || state.geometricLodHeld) {return;}
+    holdFraming(lod: SemanticLod): boolean {
+      if (!state.enabled || state.suspended || state.mode !== "auto" || state.selectionLodHeld || state.geometricLodHeld) {return false;}
       state.framingLodHeld = true;
       if (lod !== state.lod) {
         if (state.lod !== null) {state.transitions++;}
@@ -322,6 +328,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       }
       publish();
       for (const listener of [...stateListeners]) {listener();}
+      return true;
     },
     /** A user action on the view: the next zoom decides the level again. The level does not change by itself. */
     releaseFraming() {

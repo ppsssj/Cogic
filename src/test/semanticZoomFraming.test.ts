@@ -1,99 +1,94 @@
 import * as assert from "assert";
-import { createSemanticZoom, framingLod, type SemanticLod } from "../shared/semanticZoom";
+import { createSemanticZoom, framingStep, FRAMING_START_LOD, type SemanticLod } from "../shared/semanticZoom";
 
-// PIT-02D: the Fit Graph oscillation. The zooms are the ones measured in VS Code: the Symbol layout of the fixture fits
-// at 0.196 (a Folder zoom) and its Folder layout at 0.737 (a Symbol zoom), so no level agrees with its own fit.
-const FIT: Record<SemanticLod, number> = { detail: 0.15, symbol: 0.196, file: 0.45, folder: 0.737 };
+// PIT-02D/E: Fit Graph against Semantic Zoom. The zooms are ones measured in VS Code, where a level's own layout fits
+// at a zoom belonging to another level, so following the zoom never settles.
+type Fits = Record<SemanticLod, number>;
+const NO_FIXED_POINT: Fits = { detail: 0.15, symbol: 0.196, file: 0.767, folder: 0.737 };
+const SMALL: Fits = { detail: 0.8, symbol: 0.9, file: 1.2, folder: 1.5 };
 
-function zoomAt(zoom: number) {
+type Zoom = ReturnType<typeof createSemanticZoom>;
+function zoomAt(zoom: number): Zoom {
   const sz = createSemanticZoom();
   sz.setEnabled(true);
   sz.attach("reactflow", zoom);
   return sz;
 }
-/** The camera moves to the fit of the drawn layout in animation steps; the level may change the layout on the way. */
-function animate(sz: ReturnType<typeof createSemanticZoom>, to: number) {
-  const from = sz.state.zoom!;
-  for (let i = 1; i <= 8; i++) { sz.updateZoom("reactflow", from + (to - from) * (i / 8)); }
+/** A framing as CanvasPane runs it: choose level by level, then move the camera once. */
+function fit(sz: Zoom, fits: Fits) {
+  if (sz.holdFraming(FRAMING_START_LOD)) {
+    for (let next = framingStep(sz.applied!, fits[sz.applied!]); next; next = framingStep(sz.applied!, fits[sz.applied!])) { sz.holdFraming(next); }
+  }
+  sz.updateZoom("reactflow", fits[sz.applied!]);
+  return [sz.applied, sz.state.zoom];
 }
-/** Fit Graph as CanvasPane does it: choose and hold, frame, then frame again against the layout that came out. */
-function fitGraph(sz: ReturnType<typeof createSemanticZoom>) {
-  sz.holdFraming(framingLod(sz.applied, FIT[sz.applied!], true));
-  animate(sz, FIT[sz.applied!]);
-  return { level: sz.applied, zoom: sz.state.zoom };
-}
+const userZoom = (sz: Zoom, factor: number) => {
+  sz.noteWheelInput("reactflow", false);
+  sz.updateZoom("reactflow", sz.state.zoom! * factor);
+  return sz.applied;
+};
 
-suite("PIT-02D Fit Graph and Semantic Zoom", () => {
-  test("negative control: following the zoom through repeated framing never settles", () => {
+suite("PIT-02E framing and Semantic Zoom", () => {
+  test("negative control: a level that follows the fit of its own layout never settles", () => {
     const sz = zoomAt(0.48);
-    const seen = [1, 2, 3, 4, 5, 6].map(() => { animate(sz, FIT[sz.applied!]); return sz.applied; });
-    assert.ok(new Set(seen).size > 1, seen.join(","));
-    assert.notStrictEqual(seen[4], seen[5]);
+    const seen = [1, 2, 3, 4, 5, 6].map(() => { sz.resetLodHolds(); sz.attach("reactflow", NO_FIXED_POINT[sz.applied!]); return sz.applied; });
+    assert.notStrictEqual(seen[4], seen[5], seen.join(","));
   });
-  test("repeated Fit Graph gives the same level and zoom", () => {
-    const sz = zoomAt(0.48);
-    const seen = [1, 2, 3, 4, 5, 6].map(() => fitGraph(sz));
-    assert.deepStrictEqual(seen, Array(6).fill({ level: "folder", zoom: FIT.folder }));
-  });
-  test("Fit never adds detail, from any starting level", () => {
-    for (const [zoom, level] of [[0.15, "folder"], [0.3, "file"], [0.8, "folder"], [2, "folder"]] as const) {
-      const sz = zoomAt(zoom);
-      assert.strictEqual(fitGraph(sz).level, level, `from ${zoom}`);
-      assert.strictEqual(fitGraph(sz).level, level, `again from ${zoom}`);
+  test("framing gives one result whatever the history, and repeating it changes nothing", () => {
+    for (const from of [0.1, 0.3, 0.48, 0.9, 2.2]) {
+      const sz = zoomAt(from);
+      for (let i = 0; i < 3; i++) { assert.deepStrictEqual(fit(sz, NO_FIXED_POINT), ["file", 0.767], `from ${from}`); }
     }
   });
-  test("an automatic framing may add detail, and is then held", () => {
-    assert.strictEqual(framingLod("folder", 0.8, false), "symbol");
-    assert.strictEqual(framingLod(null, 0.196, true), "folder");
+  test("a graph that fits at a readable zoom keeps its symbols; a very large one reaches Folder", () => {
+    assert.deepStrictEqual(fit(zoomAt(0.15), SMALL), ["symbol", 0.9]);
+    assert.strictEqual(fit(zoomAt(0.9), { detail: 0.1, symbol: 0.1, file: 0.18, folder: 0.3 })[0], "folder");
+    assert.strictEqual(framingStep("symbol", 1.8), "detail");
   });
-  test("a framing that began on a preliminary layout still settles when the final one arrives", () => {
-    const sz = zoomAt(0.48);
-    sz.holdFraming(framingLod(sz.applied, 0.489, false)); // the preliminary layout fits at a Symbol zoom
-    animate(sz, FIT.symbol);
-    for (let i = 0; i < 2; i++) { // CanvasPane frames at most twice more, never adding detail
-      sz.holdFraming(framingLod(sz.applied, FIT[sz.applied!], true));
-      animate(sz, FIT[sz.applied!]);
+  test("after a framing, zooming out never adds detail and zooming in never removes it", () => {
+    for (const fits of [NO_FIXED_POINT, SMALL, { detail: 0.2, symbol: 0.2, file: 0.45, folder: 0.737 }]) {
+      for (const factor of [0.95, 1 / 0.95]) {
+        const sz = zoomAt(0.48);
+        fit(sz, fits);
+        const order = ["folder", "file", "symbol", "detail"];
+        let last = order.indexOf(sz.applied!);
+        for (let i = 0; i < 30; i++) {
+          const now = order.indexOf(userZoom(sz, factor)!);
+          assert.ok(factor < 1 ? now <= last : now >= last, `${factor} step ${i}`);
+          last = now;
+        }
+      }
     }
-    assert.deepStrictEqual([sz.applied, sz.state.zoom], ["folder", FIT.folder]);
   });
-  test("the level does not change by itself; the next wheel zoom decides it again", () => {
+  test("a camera report without a zoom change keeps the framed level", () => {
     const sz = zoomAt(0.48);
-    fitGraph(sz);
+    fit(sz, NO_FIXED_POINT);
     sz.releaseFraming();
-    assert.strictEqual(sz.applied, "folder");
-    fitGraph(sz);
-    sz.noteWheelInput("reactflow", false);
-    sz.updateZoom("reactflow", 0.8);
-    assert.strictEqual(sz.applied, "symbol");
+    sz.updateZoom("reactflow", sz.state.zoom!);
+    assert.strictEqual(sz.applied, "file");
+  });
+  test("the framed level carries to the other renderer", () => {
+    const sz = zoomAt(0.48);
+    fit(sz, NO_FIXED_POINT);
+    sz.attach("webgl", 0.767);
+    assert.strictEqual(sz.applied, "file");
+  });
+  test("manual level, selection lock and Semantic Zoom off are not reframed", () => {
+    const manual = zoomAt(0.48);
+    manual.setMode("detail");
+    assert.strictEqual(manual.holdFraming("symbol"), false);
+    const locked = zoomAt(0.48);
+    locked.setSelectionLocked(true);
+    assert.strictEqual(locked.holdFraming("file"), false);
+    const off = createSemanticZoom();
+    off.attach("reactflow", 0.48);
+    assert.strictEqual(off.holdFraming("symbol"), false);
   });
   test("a selection released while framed keeps the framed level", () => {
     const sz = zoomAt(0.48);
-    fitGraph(sz);
+    fit(sz, NO_FIXED_POINT);
     sz.setSelectionLocked(true);
     sz.setSelectionLocked(false);
-    assert.strictEqual(sz.applied, "folder");
-  });
-  test("a group drill, a level button, or turning Semantic Zoom off ends the hold", () => {
-    for (const end of [
-      (sz: ReturnType<typeof createSemanticZoom>) => { sz.requestSelectionDrill(); },
-      (sz: ReturnType<typeof createSemanticZoom>) => { sz.setMode("detail"); sz.setMode("auto"); },
-      (sz: ReturnType<typeof createSemanticZoom>) => { sz.setEnabled(false); },
-      (sz: ReturnType<typeof createSemanticZoom>) => { sz.resetLodHolds(); },
-    ]) {
-      const sz = zoomAt(0.48);
-      fitGraph(sz);
-      end(sz);
-      assert.strictEqual(sz.state.framingLodHeld, false);
-    }
-  });
-  test("a manual level and Semantic Zoom off are not held", () => {
-    const manual = zoomAt(0.48);
-    manual.setMode("symbol");
-    manual.holdFraming("folder");
-    assert.strictEqual(manual.applied, "symbol");
-    const off = createSemanticZoom();
-    off.attach("reactflow", 0.48);
-    off.holdFraming("folder");
-    assert.strictEqual(off.applied, null);
+    assert.strictEqual(sz.applied, "file");
   });
 });
