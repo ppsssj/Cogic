@@ -30,6 +30,8 @@ export type FileFacts = {
   cleanedAt?: number;
   /** the Git API could not tell whether the file is tracked */
   trackedUnknown?: boolean;
+  /** the repository state could not be re-read, so an older, possibly clean, state may be showing */
+  statusUnknown?: boolean;
 };
 
 export type ExportProvenanceReply = {
@@ -38,7 +40,7 @@ export type ExportProvenanceReply = {
   reason?: string;
   workspaceRoots: string[];
   repos: Array<{ index: number; commit?: string; hasRemote: boolean; remote: ParsedRemote | null; containedInUpstream?: boolean; headChangedAt?: number; treeChangedAt?: number; trackingSince?: number }>;
-  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean; cleanedAt?: number; trackedUnknown?: boolean }>;
+  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean; cleanedAt?: number; trackedUnknown?: boolean; statusUnknown?: boolean }>;
 };
 
 export type ParsedRemote = { host: string; owner: string; repo: string; webBase: string } | { host: string; webBase: null };
@@ -66,6 +68,7 @@ export function sourceStateFor(repo: RepoFacts | undefined, file: FileFacts | un
   if (file.trackedUnknown) return { state: "unverified", reason: "this Git API version cannot tell whether the file is tracked" };
   if (!file.tracked) return { state: "modified", reason: "file is untracked" };
   if (file.dirty) return { state: "modified", reason: "file has uncommitted changes" };
+  if (file.statusUnknown) return { state: "unverified", reason: "the current Git status could not be read" };
   // The analysis time is when the graph reached the panel; Git changes before the host started watching, or an uncommitted state that
   // was reverted/committed after the analysis, cannot be ruled out, so they are never reported as a match.
   if (repo.trackingSince === undefined || analysisAt < repo.trackingSince) return { state: "unverified", reason: "the analysis started before Git changes were being observed, so earlier source changes cannot be ruled out" };

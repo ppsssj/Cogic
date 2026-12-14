@@ -14,7 +14,7 @@ export type DisplayInfo = {
 export type ProvenanceFacts = {
   gitAvailable: boolean; reason?: string; workspaceRoots: string[];
   repos: Array<{ index: number; commit?: string; hasRemote: boolean; remote: ParsedRemote | null; containedInUpstream?: boolean; headChangedAt?: number; treeChangedAt?: number; trackingSince?: number }>;
-  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean; cleanedAt?: number; trackedUnknown?: boolean }>;
+  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean; cleanedAt?: number; trackedUnknown?: boolean; statusUnknown?: boolean }>;
 };
 export type StaticSummary = {
   startId: string; endId: string; graphDepth: number; reachable: boolean; nodeIds: string[]; edgeIds: string[];
@@ -122,7 +122,7 @@ export function buildExportSnapshot(input: ExportInput): ExportSnapshot {
       const f = byFile.get(n.file);
       const repo = f?.repoIndex !== undefined ? pv?.repos.find((r) => r.index === f.repoIndex) : undefined;
       const repoFacts: RepoFacts | undefined = repo ? { rootPath: "", headCommit: repo.commit, hasRemote: repo.hasRemote, containedInUpstream: repo.containedInUpstream, headChangedAt: repo.headChangedAt, treeChangedAt: repo.treeChangedAt, trackingSince: repo.trackingSince } : undefined;
-      const fileFacts: FileFacts | undefined = f ? { repoRelative: f.repoRelative, repoIndex: f.repoIndex, tracked: f.tracked, dirty: f.dirty, unsavedBuffer: f.unsavedBuffer, modifiedAfterAnalysis: f.modifiedAfterAnalysis, cleanedAt: f.cleanedAt, trackedUnknown: f.trackedUnknown } : undefined;
+      const fileFacts: FileFacts | undefined = f ? { repoRelative: f.repoRelative, repoIndex: f.repoIndex, tracked: f.tracked, dirty: f.dirty, unsavedBuffer: f.unsavedBuffer, modifiedAfterAnalysis: f.modifiedAfterAnalysis, cleanedAt: f.cleanedAt, trackedUnknown: f.trackedUnknown, statusUnknown: f.statusUnknown } : undefined;
       const s = sourceStateFor(repoFacts, fileFacts, input.identity.analysisAt);
       counts[s.state]++;
       files.push({ file: ids.path(n.file), state: s.state, reason: s.reason, ...(repo?.commit ? { commit: repo.commit } : {}), ...(repo ? { repo: `repo${repo.index + 1}` } : {}), ...(f?.repoRelative ? { repoPath: ids.text(f.repoRelative) } : {}) });
