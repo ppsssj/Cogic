@@ -2,7 +2,7 @@
 
 - 일자: 2026-12-14
 - 브랜치: `feat/product-refinement` (Draft PR #116)
-- 상태: **동결 검증 완료.** `main` 병합과 Marketplace 배포는 하지 않았습니다(별도 승인 필요).
+- 상태: **제품 검증 완료. PR의 GitGuardian 검사는 실패 상태입니다(§5).** `main` 병합과 Marketplace 배포는 하지 않았습니다(별도 승인 필요).
 
 ## 1. 동결 대상
 
@@ -67,7 +67,9 @@
 ## 5. GitGuardian
 
 - 탐지: 커밋 `e6ede70`, `e2e/prv-01a/provenance.test.mjs`의 Git remote URL. 인증 정보 누출을 검사하는 **테스트용 가짜 값**이며 실제 토큰 형식이 아니고 네트워크에 쓰이지 않습니다. 폐기·교체 대상이 없습니다.
-- 처리: 사용자가 GitGuardian에서 test credential로 분류했습니다. `63e9cf3`의 검사 결과가 `skipped`임을 GitHub API로 확인했습니다.
+- 처리: 사용자가 GitGuardian에서 test credential로 분류했고, `63e9cf3`의 검사 결과가 `skipped`임을 GitHub API로 확인했습니다.
+- **재발생:** 이후 push한 `4f127e7`의 검사는 다시 `failure`입니다. 같은 incident(43144461, 커밋 `e6ede70`)가 `Triggered`로 표시됩니다. `skipped`는 그 검사 1회에만 적용된 것으로 보입니다(추정). **PR 검사는 현재 통과 상태가 아닙니다.**
+- 남은 조치: GitGuardian 대시보드에서 **incident 자체**를 test credential로 ignore 처리한 뒤 검사를 다시 실행해야 합니다.
 - 이력 재작성, 문자열 난독화, 검사 비활성화는 하지 않았습니다.
 
 ## 6. 미검증 범위
