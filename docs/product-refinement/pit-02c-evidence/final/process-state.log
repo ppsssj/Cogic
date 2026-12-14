@@ -1,0 +1,93 @@
+2026-12-14T12:49:53.8848340+09:00 v3-kb-src-1 before free=2657 code=0 node=0 chatgpt=0
+2026-12-14T12:51:06.4730556+09:00 v3-kb-src-1 after free=2801 code=0 node=0 chatgpt=0
+2026-12-14T12:51:06.7238958+09:00 v3-kb-src-2 before free=2798 code=0 node=0 chatgpt=0
+2026-12-14T12:52:17.4145415+09:00 v3-kb-src-2 after free=3048 code=0 node=0 chatgpt=0
+2026-12-14T12:52:17.5444263+09:00 v3-kb-src-3 before free=3049 code=0 node=0 chatgpt=0
+2026-12-14T12:53:28.4044047+09:00 v3-kb-src-3 after free=3031 code=0 node=0 chatgpt=0
+2026-12-14T12:53:28.5355348+09:00 v3-kb-src-4 before free=3033 code=0 node=0 chatgpt=0
+2026-12-14T12:54:39.5082969+09:00 v3-kb-src-4 after free=3035 code=0 node=0 chatgpt=0
+2026-12-14T12:54:39.6372866+09:00 v3-kb-src-5 before free=3036 code=0 node=0 chatgpt=0
+2026-12-14T12:55:50.3446729+09:00 v3-kb-src-5 after free=3005 code=0 node=0 chatgpt=0
+2026-12-14T12:55:50.4844925+09:00 v3-kb-src-6 before free=3006 code=0 node=0 chatgpt=0
+2026-12-14T12:57:01.1532271+09:00 v3-kb-src-6 after free=3015 code=0 node=0 chatgpt=0
+2026-12-14T12:57:01.2760550+09:00 v3-kb-src-7 before free=3015 code=0 node=0 chatgpt=0
+2026-12-14T12:58:11.9754436+09:00 v3-kb-src-7 after free=2999 code=0 node=0 chatgpt=0
+2026-12-14T12:58:16.6776938+09:00 v3-mouse-src-1 before free=2931 code=0 node=0 chatgpt=0
+2026-12-14T12:59:27.3336620+09:00 v3-mouse-src-1 after free=2990 code=0 node=0 chatgpt=0
+2026-12-14T12:59:27.5153117+09:00 v3-mouse-src-2 before free=2993 code=0 node=0 chatgpt=0
+2026-12-14T13:00:38.2864363+09:00 v3-mouse-src-2 after free=2978 code=0 node=0 chatgpt=0
+2026-12-14T13:00:38.4171075+09:00 v3-mouse-src-3 before free=2979 code=0 node=0 chatgpt=0
+2026-12-14T13:01:48.9628377+09:00 v3-mouse-src-3 after free=2952 code=0 node=0 chatgpt=0
+2026-12-14T13:01:49.0944647+09:00 v3-mouse-src-4 before free=2953 code=0 node=0 chatgpt=0
+2026-12-14T13:02:59.7091416+09:00 v3-mouse-src-4 after free=2945 code=0 node=0 chatgpt=0
+2026-12-14T13:02:59.8365127+09:00 v3-mouse-src-5 before free=2947 code=0 node=0 chatgpt=0
+2026-12-14T13:04:10.4851634+09:00 v3-mouse-src-5 after free=2952 code=0 node=0 chatgpt=0
+2026-12-14T13:04:10.6071638+09:00 v3-mouse-src-6 before free=2952 code=0 node=0 chatgpt=0
+2026-12-14T13:05:21.1141445+09:00 v3-mouse-src-6 after free=2942 code=0 node=0 chatgpt=0
+2026-12-14T13:05:21.2387743+09:00 v3-mouse-src-7 before free=2939 code=0 node=0 chatgpt=0
+2026-12-14T13:06:32.4345598+09:00 v3-mouse-src-7 after free=2999 code=0 node=0 chatgpt=0
+2026-12-14T13:06:32.5796925+09:00 v3-mouse-src-8 before free=2991 code=0 node=0 chatgpt=0
+2026-12-14T13:07:43.5737957+09:00 v3-mouse-src-8 after free=2971 code=0 node=0 chatgpt=0
+2026-12-14T13:07:47.7783321+09:00 v3-kb-tgt-1 before free=2909 code=0 node=0 chatgpt=0
+2026-12-14T13:08:58.6389026+09:00 v3-kb-tgt-1 after free=2960 code=0 node=0 chatgpt=0
+2026-12-14T13:08:58.8113658+09:00 v3-kb-tgt-2 before free=2960 code=0 node=0 chatgpt=0
+2026-12-14T13:10:09.5406526+09:00 v3-kb-tgt-2 after free=2997 code=0 node=0 chatgpt=0
+2026-12-14T13:10:09.6635870+09:00 v3-kb-tgt-3 before free=2997 code=0 node=0 chatgpt=0
+2026-12-14T13:11:20.2785500+09:00 v3-kb-tgt-3 after free=2999 code=0 node=0 chatgpt=0
+2026-12-14T13:11:20.4064277+09:00 v3-kb-tgt-4 before free=2996 code=0 node=0 chatgpt=0
+2026-12-14T13:12:30.9489235+09:00 v3-kb-tgt-4 after free=2985 code=0 node=0 chatgpt=0
+2026-12-14T13:12:31.0781618+09:00 v3-kb-tgt-5 before free=2986 code=0 node=0 chatgpt=0
+2026-12-14T13:13:41.4506991+09:00 v3-kb-tgt-5 after free=2985 code=0 node=0 chatgpt=0
+2026-12-14T13:13:41.5828605+09:00 v3-mouse-tgt-1 before free=2986 code=0 node=0 chatgpt=0
+2026-12-14T13:14:52.2883703+09:00 v3-mouse-tgt-1 after free=2983 code=0 node=0 chatgpt=0
+2026-12-14T13:14:52.4112513+09:00 v3-mouse-tgt-2 before free=2983 code=0 node=0 chatgpt=0
+2026-12-14T13:16:03.1424965+09:00 v3-mouse-tgt-2 after free=2984 code=0 node=0 chatgpt=0
+2026-12-14T13:16:03.2631100+09:00 v3-mouse-tgt-3 before free=2984 code=0 node=0 chatgpt=0
+2026-12-14T13:17:13.9108912+09:00 v3-mouse-tgt-3 after free=2980 code=0 node=0 chatgpt=0
+2026-12-14T13:17:26.3670232+09:00 v3-sz-kb-src-1 before free=2913 code=0 node=0 chatgpt=0
+2026-12-14T13:18:18.7771395+09:00 v3-sz-kb-src-1 after free=2964 code=0 node=0 chatgpt=0
+2026-12-14T13:18:18.9416468+09:00 v3-sz-kb-src-2 before free=2972 code=0 node=0 chatgpt=0
+2026-12-14T13:19:11.2278268+09:00 v3-sz-kb-src-2 after free=2974 code=0 node=0 chatgpt=0
+2026-12-14T13:19:11.3627404+09:00 v3-sz-kb-src-3 before free=2974 code=0 node=0 chatgpt=0
+2026-12-14T13:20:03.9646971+09:00 v3-sz-kb-src-3 after free=2989 code=0 node=0 chatgpt=0
+2026-12-14T13:20:04.0885246+09:00 v3-sz-kb-src-4 before free=2989 code=0 node=0 chatgpt=0
+2026-12-14T13:20:56.7197072+09:00 v3-sz-kb-src-4 after free=2772 code=0 node=0 chatgpt=0
+2026-12-14T13:20:56.8417405+09:00 v3-sz-kb-src-5 before free=2772 code=0 node=0 chatgpt=0
+2026-12-14T13:21:49.1106304+09:00 v3-sz-kb-src-5 after free=2934 code=0 node=0 chatgpt=0
+2026-12-14T13:21:49.2426953+09:00 v3-sz-kb-src-6 before free=2934 code=0 node=0 chatgpt=0
+2026-12-14T13:22:41.7928530+09:00 v3-sz-kb-src-6 after free=2918 code=0 node=0 chatgpt=0
+2026-12-14T13:22:41.9262203+09:00 v3-sz-kb-src-7 before free=2919 code=0 node=0 chatgpt=0
+2026-12-14T13:23:34.5159911+09:00 v3-sz-kb-src-7 after free=2920 code=0 node=0 chatgpt=0
+2026-12-14T13:23:55.4009854+09:00 v4-sz-1 before free=2833 code=0 node=0 chatgpt=0
+2026-12-14T13:25:09.0404227+09:00 v4-sz-1 after free=2937 code=0 node=0 chatgpt=0
+2026-12-14T13:25:12.8775547+09:00 v5-sz-kb-1 before free=2869 code=0 node=0 chatgpt=0
+2026-12-14T13:26:26.4273957+09:00 v5-sz-kb-1 after free=2940 code=0 node=0 chatgpt=0
+2026-12-14T13:26:26.5951983+09:00 v5-sz-kb-2 before free=2938 code=0 node=0 chatgpt=0
+2026-12-14T13:27:40.1467945+09:00 v5-sz-kb-2 after free=2930 code=0 node=0 chatgpt=0
+2026-12-14T13:27:40.2760272+09:00 v5-sz-kb-3 before free=2931 code=0 node=0 chatgpt=0
+2026-12-14T13:28:53.9787637+09:00 v5-sz-kb-3 after free=2929 code=0 node=0 chatgpt=0
+2026-12-14T13:28:54.1004575+09:00 v5-sz-kb-4 before free=2928 code=0 node=0 chatgpt=0
+2026-12-14T13:30:07.6687968+09:00 v5-sz-kb-4 after free=2918 code=0 node=0 chatgpt=0
+2026-12-14T13:30:07.7922927+09:00 v5-sz-kb-5 before free=2919 code=0 node=0 chatgpt=0
+2026-12-14T13:31:21.7617930+09:00 v5-sz-kb-5 after free=2923 code=0 node=0 chatgpt=0
+2026-12-14T13:31:21.9014216+09:00 v5-sz-mouse-1 before free=2924 code=0 node=0 chatgpt=0
+2026-12-14T13:32:35.6806807+09:00 v5-sz-mouse-1 after free=2915 code=0 node=0 chatgpt=0
+2026-12-14T13:32:35.8064367+09:00 v5-sz-mouse-2 before free=2915 code=0 node=0 chatgpt=0
+2026-12-14T13:33:49.2794541+09:00 v5-sz-mouse-2 after free=2891 code=0 node=0 chatgpt=0
+2026-12-14T13:33:56.9766458+09:00 agg-before free=2777 code=0
+2026-12-14T13:37:59.0818106+09:00 agg-after free=2853 code=0
+2026-12-14T13:38:29.9086973+09:00 agg2-before free=2752 code=0
+2026-12-14T13:43:06.0697174+09:00 agg2-after free=2767 code=0
+2026-12-14T13:43:28.1106722+09:00 webgl-drill-before free=2496 code=0
+2026-12-14T13:44:53.7010958+09:00 webgl-drill-after free=2955 code=0
+2026-12-14T13:44:53.9120538+09:00 webgl-product-before free=2948 code=0
+2026-12-14T13:45:38.7606759+09:00 webgl-product-after free=2930 code=0
+2026-12-14T13:45:38.9501142+09:00 webgl-export-before free=2941 code=0
+2026-12-14T13:46:52.8985210+09:00 webgl-export-after free=2883 code=0
+2026-12-14T13:47:10.4944624+09:00 webgl-product-2-before free=2801 code=0
+2026-12-14T13:48:09.3892334+09:00 v6-switch-1 before free=2858 code=0 node=0 chatgpt=0
+2026-12-14T13:49:51.5788813+09:00 v6-switch-1 after free=2987 code=0 node=0 chatgpt=0
+2026-12-14T13:49:51.7608561+09:00 v6-switch-2 before free=2989 code=0 node=0 chatgpt=0
+2026-12-14T13:51:32.9395299+09:00 v6-switch-2 after free=2990 code=0 node=0 chatgpt=0
+2026-12-14T13:51:42.7660336+09:00 unit-before free=2873 code=0
+2026-12-14T13:54:03.6749676+09:00 unit-after free=3022 code=0
