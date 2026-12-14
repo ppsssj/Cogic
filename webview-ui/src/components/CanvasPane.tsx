@@ -3,6 +3,7 @@ import { CogicLoader } from "./CogicLoader";
 import { isPreviewedRelation, RELATION_PREVIEW_STYLE } from "../../../src/shared/relationPreview";
 import "reactflow/dist/style.css";
 import "./CanvasPane.css";
+import { useMeasuredNodes } from "../lib/useMeasuredNodes";
 // P17-G.1c: the graph design (.cgDesign) is shared with React Flow, the compatibility renderer, so it loads with the
 // main bundle (it used to arrive with the WebGL chunk only).
 import "../webgl/webgl.css";
@@ -36,7 +37,6 @@ import ReactFlow, {
   type EdgeProps,
   type Edge,
   type Node,
-  type NodeChange,
   // type NodeMouseHandler,
   type ReactFlowInstance,
   type Viewport,
@@ -3589,30 +3589,10 @@ export const CanvasPane = memo(function CanvasPane({
   }, [displayNodes, graphDebuggerMode, graphDebuggerVisual, graphDebuggerPickingEndpoint, graphDebuggerPickHoverId, graphDebuggerPickableNodeIds, resolveVisibleNodeId]);
   // React Flow rebuilds controlled node internals on decoration updates. Preserve the
   // last measured box: unchanged DOM sizes do not trigger a new ResizeObserver event.
-  // PIT-02C: React Flow keeps a node's measured size only if the controlled nodes carry it. Without that, a node
-  // update landing between a measurement and the next render erases the size, nothing re-measures (the DOM size did
-  // not change) and the node stays `visibility: hidden` for good.
-  const [measuredSizes, setMeasuredSizes] = useState<ReadonlyMap<string, { width: number; height: number }>>(() => new Map());
-  const handleCompatibilityNodesChange = useCallback((changes: NodeChange[]) => {
-    setMeasuredSizes((current) => {
-      let next: Map<string, { width: number; height: number }> | null = null;
-      for (const change of changes) {
-        if (change.type !== "dimensions" || !change.dimensions) continue;
-        const { width, height } = change.dimensions;
-        const known = current.get(change.id);
-        if (known?.width === width && known.height === height) continue;
-        (next ??= new Map(current)).set(change.id, { width, height });
-      }
-      return next ?? current;
-    });
-  }, []);
-  const compatibilityNodes = useMemo(() => {
-    if (activeWebgl) return graphDebuggerDisplayNodes;
-    return graphDebuggerDisplayNodes.map((node) => {
-      const size = measuredSizes.get(node.id);
-      return size ? { ...node, width: size.width, height: size.height } : node;
-    });
-  }, [activeWebgl, graphDebuggerDisplayNodes, measuredSizes]);
+  const { nodes: compatibilityNodes, onNodesChange: handleCompatibilityNodesChange } = useMeasuredNodes(
+    graphDebuggerDisplayNodes,
+    !activeWebgl,
+  );
   const nodeTopologyKey = useMemo(
     () =>
       nodes
