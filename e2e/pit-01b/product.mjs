@@ -1,8 +1,10 @@
 // PIT-01B: the real product (VS Code + extension host + webview) on a small fixture. Usage: node product.mjs <new-output-dir>
-// Env: VSCODE_EXE, PLAYWRIGHT_CORE, RENDERER=webgl|reactflow
+// Env: VSCODE_EXE, PLAYWRIGHT_CORE, RENDERER=webgl|reactflow, VSIX=<file> (install it into an isolated profile and test that
+// copy instead of this checkout)
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -23,9 +25,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const checks = [], pageErrors = [], cspMessages = [];
 const record = (id, pass, detail) => { checks.push({ id, status: pass ? "PASS" : "FAIL", detail }); console.log(pass ? "PASS" : "FAIL", id, JSON.stringify(detail).slice(0, 300)); };
 let app;
+const VSIX = process.env.VSIX, extensions = path.join(OUT, "extensions");
+if (VSIX) {
+  const q = (v) => `"${v}"`, cli = path.join(path.dirname(process.env.VSCODE_EXE), "bin", "code.cmd");
+  execFileSync(q(cli), ["--install-extension", q(path.resolve(VSIX)), q(`--extensions-dir=${extensions}`), q(`--user-data-dir=${userData}`), "--force"], { stdio: "inherit", shell: true });
+}
 try {
-  app = await electron.launch({ executablePath: process.env.VSCODE_EXE, args: [workspace, `--extensionDevelopmentPath=${REPO}`, `--user-data-dir=${userData}`,
-    `--extensions-dir=${path.join(OUT, "extensions")}`, "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window"],
+  app = await electron.launch({ executablePath: process.env.VSCODE_EXE, args: [workspace, ...(VSIX ? [] : [`--extensionDevelopmentPath=${REPO}`]), `--user-data-dir=${userData}`,
+    `--extensions-dir=${extensions}`, "--disable-workspace-trust", "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-updates", "--new-window"],
     env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1", COGIC_E2E_OBSERVABILITY: "1" }, timeout: 60000 });
   const page = await app.firstWindow(); await page.waitForSelector(".monaco-workbench", { timeout: 60000 });
   page.on("console", (m) => { const x = m.text(); if (/Content[- ]Security[- ]Policy|Refused to /i.test(x)) cspMessages.push(x.slice(0, 200)); });
@@ -60,6 +67,10 @@ try {
     const n = await nodeCount(frame); record("d1-reopen-" + round, n === count, { nodes: n });
   }
   await sleep(2000);
+  if (VSIX) {
+    const installed = fs.readdirSync(extensions).filter((f) => /^ppsssj\.cogic-/i.test(f));
+    record("installed-copy-only", installed.length === 1, { installed });
+  }
 } catch (e) { record("harness", false, String(e?.stack ?? e).slice(0, 600)); }
 finally { await app?.close().catch(() => {}); }
 const logs = fs.readdirSync(path.join(userData, "logs"), { recursive: true }).filter((f) => /exthost\.log$/.test(String(f)));

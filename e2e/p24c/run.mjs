@@ -51,7 +51,7 @@ if (WS === "small") {
 } else { workspace = path.resolve(WS); FILE = process.env.FILE ?? FILE; }
 fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({
   "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": false, "window.restoreWindows": "none",
-  "git.enabled": gitOn, "git.autofetch": false, "chat.disableAIFeatures": true, "files.simpleDialog.enable": true, "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "git.enabled": gitOn, "git.autofetch": false, "git.autorefresh": process.env.GIT_AUTOREFRESH !== "0", "chat.disableAIFeatures": true, "files.simpleDialog.enable": true, "workbench.secondarySideBar.defaultVisibility": "hidden",
   "cogic.experimental.renderer": RENDERER, ...(process.env.THEME ? { "workbench.colorTheme": process.env.THEME } : {}),
 }));
 
@@ -258,9 +258,9 @@ try {
     mod("src/app/a.ts", "\n// edited after analysis\n"); await wait();
     const s2 = await states("modified-after"); record("P-modified-after-analysis", s2.files["a.ts"] !== "verified" ? "PASS" : "FAIL", s2);
     // 3 dirty file analysed, then reverted; same graph exported
-    await generate(); const s3a = await states("dirty-analysed"); record("P-dirty-analysed", s3a.files["a.ts"] !== "verified" ? "PASS" : "FAIL", s3a);
+    await generate(); const s3a = await states("dirty-analysed"); record("P-dirty-analysed", s3a.files["a.ts"] === "modified" && /uncommitted/.test(s3a.reasons["a.ts"]) ? "PASS" : "FAIL", s3a);
     g("checkout", "--", "src/app/a.ts"); await wait();
-    const s3 = await states("reverted-after"); record("P-dirty-then-reverted", s3.files["a.ts"] !== "verified" ? "PASS" : "FAIL", { ...s3, note: "the analysis saw the dirty file; the revert makes the tree clean at export time" });
+    const s3 = await states("reverted-after"); record("P-dirty-then-reverted", s3.files["a.ts"] === "modified" && /reverted or committed/.test(s3.reasons["a.ts"]) ? "PASS" : "FAIL", { ...s3, note: "the analysis saw the dirty file; the revert makes the tree clean at export time" });
     // 4 clean analysed, then HEAD moves
     await generate(); const s4a = await states("clean-2"); g("commit", "--allow-empty", "-q", "-m", "moved"); await wait();
     const s4 = await states("head-moved"); record("P-head-moved-after-analysis", s4a.files["main.ts"] === "verified" && s4.files["main.ts"] !== "verified" ? "PASS" : "FAIL", { before: s4a.files, after: s4.files, reasons: s4.reasons });
@@ -279,8 +279,14 @@ try {
     g("update-ref", "refs/remotes/origin/main", "HEAD");
     fs.writeFileSync(path.join(workspace, "src", "app", "untracked.ts"), "export function u() { return 1; }\n"); fs.appendFileSync(path.join(workspace, "src", "main.ts"), "\nimport { u } from \"./app/untracked\"; void u;\n"); await wait();
     await generate(); const s6 = await states("untracked"); record("P-untracked", s6.files["untracked.ts"] && s6.files["untracked.ts"] !== "verified" ? "PASS" : "FAIL", s6);
-    // 7 unsaved editor buffer: NOT exercised in the real app (opening a file replaces the Cogic panel tab in this harness); covered by unit tests only.
-    record("P-unsaved-buffer", "SKIP", { reason: "not run in the real app; unit-tested" });
+    // 7 unsaved editor buffer: the file is opened beside the panel, typed into and not saved.
+    await generate(); const s7a = await states("unsaved-before");
+    await page.keyboard.press("Control+P"); const input = page.locator(".quick-input-widget input.input"); await input.waitFor({ state: "visible" }); await input.fill("src/app/a.ts");
+    await page.locator(".quick-input-list .monaco-list-row", { hasText: "a.ts" }).first().waitFor({ timeout: 20_000 }); await page.keyboard.press("Control+Enter"); await sleep(2000);
+    await page.keyboard.press("Control+End"); await page.keyboard.type("// not saved"); await wait(1500);
+    const s7 = await states("unsaved");
+    record("P-unsaved-buffer", s7a.files["a.ts"] === "verified" && s7.files["a.ts"] === "modified" && /unsaved/.test(s7.reasons["a.ts"]) ? "PASS" : "FAIL", { before: s7a.files["a.ts"], after: s7.files["a.ts"], reason: s7.reasons["a.ts"] });
+    await page.locator(".monaco-editor .view-lines").last().click(); await quick("Control+Shift+P", ">File: Revert File", "Revert File"); await page.keyboard.press("Control+W"); await wait();
     // 8 non-GitHub remote
     g("remote", "set-url", "origin", "https://gitlab.example.invalid/group/proj.git"); g("add", "-A"); g("commit", "-q", "-m", "all"); g("update-ref", "refs/remotes/origin/main", "HEAD"); await wait();
     await generate(); const s8 = await states("non-github"); record("P-non-github-remote", s8.links === 0 ? "PASS" : "FAIL", s8);
