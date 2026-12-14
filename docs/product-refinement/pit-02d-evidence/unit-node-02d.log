@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: negative control: without the sizes the race leaves every node hidden
+ok 1 - negative control: without the sizes the race leaves every node hidden
+  ---
+  duration_ms: 1308.2061
+  type: 'test'
+  ...
+# Subtest: preserve: the same race leaves the nodes visible
+ok 2 - preserve: the same race leaves the nodes visible
+  ---
+  duration_ms: 321.2436
+  type: 'test'
+  ...
+# Subtest: update: a new size for the same id replaces the stored one
+ok 3 - update: a new size for the same id replaces the stored one
+  ---
+  duration_ms: 634.1452
+  type: 'test'
+  ...
+# Subtest: remove: a removed node's size is dropped and measured afresh when it returns
+ok 4 - remove: a removed node's size is dropped and measured afresh when it returns
+  ---
+  duration_ms: 940.0927
+  type: 'test'
+  ...
+# Subtest: root switch: only the new graph's sizes remain, and it is visible under the race
+ok 5 - root switch: only the new graph's sizes remain, and it is visible under the race
+  ---
+  duration_ms: 639.8336
+  type: 'test'
+  ...
+# Subtest: fixed declarations point at fixture source and every relation matches explicit original endpoints
+ok 6 - fixed declarations point at fixture source and every relation matches explicit original endpoints
+  ---
+  duration_ms: 29.983
+  type: 'test'
+  ...
+# Subtest: T06–T08 model projects two sibling badges with a renderer-independent partition
+ok 7 - T06–T08 model projects two sibling badges with a renderer-independent partition
+  ---
+  duration_ms: 14.1078
+  type: 'test'
+  ...
+# Subtest: T07 static AggregatePanel retains both references and their own contexts
+ok 8 - T07 static AggregatePanel retains both references and their own contexts
+  ---
+  duration_ms: 20.4226
+  type: 'test'
+  ...
+# Subtest: I05 projection distinguishes selection's original ID from a potentially hidden representative
+ok 9 - I05 projection distinguishes selection's original ID from a potentially hidden representative
+  ---
+  duration_ms: 5.3984
+  type: 'test'
+  ...
+# Subtest: focus filters displayed aggregates while retaining their original member counts for export
+ok 10 - focus filters displayed aggregates while retaining their original member counts for export
+  ---
+  duration_ms: 10.9311
+  type: 'test'
+  ...
+# Subtest: pointer evidence validator rejects geometry-only, wrong renderer, wrong member and stale selection fixtures
+ok 11 - pointer evidence validator rejects geometry-only, wrong renderer, wrong member and stale selection fixtures
+  ---
+  duration_ms: 1.874
+  type: 'test'
+  ...
+# Subtest: T1 clean tracked baseline and independent negative controls
+ok 12 - T1 clean tracked baseline and independent negative controls
+  ---
+  duration_ms: 3708.9506
+  type: 'test'
+  ...
+# Subtest: T2/T3 buffer-shaped graph, unchanged disk then save with the same graph identity
+ok 13 - T2/T3 buffer-shaped graph, unchanged disk then save with the same graph identity
+  ---
+  duration_ms: 1946.77
+  type: 'test'
+  ...
+# Subtest: T4 actual Git dirty/clean transitions, with a replayed cleanedAt observation
+ok 14 - T4 actual Git dirty/clean transitions, with a replayed cleanedAt observation
+  ---
+  duration_ms: 2641.8069
+  type: 'test'
+  ...
+# Subtest: T4 GitTracker sees dirty and clean through a Git API test double backed by real Git state
+ok 15 - T4 GitTracker sees dirty and clean through a Git API test double backed by real Git state
+  ---
+  duration_ms: 1125.4071
+  type: 'test'
+  ...
+# Subtest: T5/T6 HEAD moves with identical bytes; request and cache evidence replay rejects false positives
+ok 16 - T5/T6 HEAD moves with identical bytes; request and cache evidence replay rejects false positives
+  ---
+  duration_ms: 3154.5814
+  type: 'test'
+  ...
+# Subtest: T7 same-basename multi-root files use their own repo and full commit
+ok 17 - T7 same-basename multi-root files use their own repo and full commit
+  ---
+  duration_ms: 6175.6786
+  type: 'test'
+  ...
+# Subtest: T8 initialized submodule gitlink and child-only provenance
+ok 18 - T8 initialized submodule gitlink and child-only provenance
+  ---
+  duration_ms: 5368.2701
+  type: 'test'
+  ...
+# Subtest: T9 links from same snapshot and no absolute local paths or fixture credentials
+ok 19 - T9 links from same snapshot and no absolute local paths or fixture credentials
+  ---
+  duration_ms: 1324.7355
+  type: 'test'
+  ...
+# Subtest: T1 optional one-file analyzer GraphPayload without VS Code
+ok 20 - T1 optional one-file analyzer GraphPayload without VS Code
+  ---
+  duration_ms: 1633.1676
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31863.0602
