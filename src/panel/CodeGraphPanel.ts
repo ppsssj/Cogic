@@ -38,11 +38,14 @@ import { EDGE_FOCUS_SETTING, parseEdgeFocusEnabled } from "../shared/edgeFocus";
 import { parseCanvasRenderer } from "../shared/canvasRenderer";
 import { EDGE_ROUTING_SETTING, parseEdgeRoutingMode } from "../shared/routeRefiner";
 import { GitTracker, collectExportProvenance } from "./exportProvenanceHost";
+import { changedDependency, DependencyRecorder, type DependencyStamp } from "../analyzer/dependencyRecorder";
 
 type AnalysisCacheEntry = {
   result: DepthAnalysisResult;
   lastAccessedAt: number;
   analyzedAt: number;
+  /** The disk answers the result was built from; checked before it is served again. */
+  dependencies: DependencyStamp;
 };
 
 const MAX_ANALYSIS_RESULT_CACHE_ENTRIES = 40;
@@ -997,7 +1000,11 @@ export class CodeGraphPanel {
     const normalizedFilePaths = filePaths.filter((filePath) => filePath.trim());
     const analysisEntries = this.analysisResultCache.size;
 
-    this.analysisResultCache.clear();
+    // Inside node_modules each cached result checks its own dependencies when it is asked for, so a change to a
+    // package it never read does not cost it. Anything else still clears, as before.
+    const packagesOnly = normalizedFilePaths.length > 0 &&
+      normalizedFilePaths.every((filePath) => /[\\/]node_modules[\\/]/.test(filePath));
+    if (!packagesOnly) {this.analysisResultCache.clear();}
     if (normalizedFilePaths.length > 0) {
       invalidateAnalyzerFileCaches(normalizedFilePaths, pushPanelDebugEvent);
     } else {
@@ -1562,7 +1569,14 @@ export class CodeGraphPanel {
       traceScope: TraceScope;
     },
   ) {
-    const cached = this.analysisResultCache.get(cacheKey);
+    let cached = this.analysisResultCache.get(cacheKey);
+    const changed = cached && changedDependency(cached.dependencies);
+    if (changed) {
+      // Only this entry: others depend on their own answers and are checked when asked for.
+      this.analysisResultCache.delete(cacheKey);
+      cached = undefined;
+      pushPanelDebugEvent("analysis.cache.stale", { filePath: args.fileName, dependency: changed });
+    }
     if (!cached) {
       pushPanelDebugEvent("analysis.cache.miss", {
         filePath: args.fileName,
@@ -1586,9 +1600,10 @@ export class CodeGraphPanel {
     return clone;
   }
 
-  private storeAnalysisResult(cacheKey: string, result: DepthAnalysisResult, analyzedAt: number) {
+  private storeAnalysisResult(cacheKey: string, result: DepthAnalysisResult, analyzedAt: number, dependencies: DependencyStamp) {
     this.analysisResultCache.set(cacheKey, {
       analyzedAt,
+      dependencies,
       result: cloneAnalysisResult(result),
       lastAccessedAt: Date.now(),
     });
@@ -1697,8 +1712,10 @@ export class CodeGraphPanel {
     stageStart = performance.now();
     const analyzedAt = Date.now();
     pipelineProfile("depth.begin", id);
+    const recorder = cacheKey ? new DependencyRecorder() : undefined;
     const result = await analyzeWorkspaceDepth({
       ...args,
+      recorder,
       workspaceRoot,
       filePaths,
       cacheEnabled,
@@ -1718,7 +1735,7 @@ export class CodeGraphPanel {
 
     throwIfAnalysisCancelled(args.isCancelled);
     if (cacheKey) {
-      this.storeAnalysisResult(cacheKey, result, analyzedAt);
+      this.storeAnalysisResult(cacheKey, result, analyzedAt, recorder!.snapshot());
     }
     this.analysisTimes.set(result, analyzedAt);
     return result;

@@ -67,6 +67,8 @@ try {
   await change("4 declaration restored under a new file", () => put(dep, "// moved\n\ndeclare function depFn(): string;\n"));
   await change("5 types removed", () => fs.rmSync(path.join(workspace, "node_modules", "@types", "projectdep"), { recursive: true }));
   await change("6 types installed again", () => put(dep, "declare function depFn(): number;\n"));
+  await change("6b nothing changed", () => {});
+  await change("6c unrelated node_modules file", () => put("node_modules/unrelated/index.js", "module.exports = 1;\n"));
   await change("7 control: tsconfig touched", () => put("tsconfig.json", JSON.stringify({ include: ["src"] }, null, 2)));
   await change("8 control: workspace source added", () => put("src/extra.ts", "export const extra = 1;\n"));
 } catch (e) { steps.push({ step: "error", message: String(e?.message ?? e).slice(0, 600) }); console.log("error", String(e?.message ?? e).slice(0, 600)); await page?.screenshot({ path: path.join(OUT, "end.png") }).catch(() => {}); }
