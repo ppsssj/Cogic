@@ -1,0 +1,107 @@
+[
+ {
+  "file": "aggregate-nodes-vscodetest.json",
+  "records": 1,
+  "sourceSha256": "608414706e5a503af892bd91669038e282ccec703693a07399a354ed90cc5003",
+  "copySha256": "608414706e5a503af892bd91669038e282ccec703693a07399a354ed90cc5003",
+  "replaced": false
+ },
+ {
+  "file": "compare.json",
+  "records": 1,
+  "sourceSha256": "4aaaecf46beb9390ad79f00ab077a3114294e71f171f3b474aac2d4dad1d7a19",
+  "copySha256": "33a631ce45e4fc1696aacc94b9ecbf0c175570d1ea1e040a8b61513ea076cba1",
+  "replaced": true
+ },
+ {
+  "file": "compile-after.log",
+  "records": 4,
+  "sourceSha256": "ce42130f7a0cf19358ac2c4c81f3b7e9e7afce04ecab81c1818303261e464f4f",
+  "copySha256": "ce42130f7a0cf19358ac2c4c81f3b7e9e7afce04ecab81c1818303261e464f4f",
+  "replaced": false
+ },
+ {
+  "file": "export-webgl-vscodetest.json",
+  "records": 1,
+  "sourceSha256": "30fbe13b86ea104e6a2caafc79379e300528c2610fbbbc8cd381963c48705411",
+  "copySha256": "30fbe13b86ea104e6a2caafc79379e300528c2610fbbbc8cd381963c48705411",
+  "replaced": false
+ },
+ {
+  "file": "lint-host.log",
+  "records": 121,
+  "sourceSha256": "ed4c51503dec63f1fe209b6c45929a09f9988829b98b0d1ccde76ed6212751cc",
+  "copySha256": "00b16724a1e03e7567ec8631e1b00331283f44d386a5d4d43ba9eb6a29c83e38",
+  "replaced": true
+ },
+ {
+  "file": "product-installed.json",
+  "records": 1,
+  "sourceSha256": "4679ed865030759e404764416dc1ed37645b7585a8ea23845ad32784b698c298",
+  "copySha256": "4679ed865030759e404764416dc1ed37645b7585a8ea23845ad32784b698c298",
+  "replaced": false
+ },
+ {
+  "file": "product-vscodetest.json",
+  "records": 1,
+  "sourceSha256": "4679ed865030759e404764416dc1ed37645b7585a8ea23845ad32784b698c298",
+  "copySha256": "4679ed865030759e404764416dc1ed37645b7585a8ea23845ad32784b698c298",
+  "replaced": false
+ },
+ {
+  "file": "stages.jsonl",
+  "records": 11,
+  "sourceSha256": "4c0afeadbc12a9f0f63731e4c4f510e5e395c1ae36c2d9d16394cfbaa9fc518b",
+  "copySha256": "31ddf474f23c4fa251bf70c0d6d7b95dc71c46f9ab9b8ca5b50858788730d93c",
+  "replaced": true
+ },
+ {
+  "file": "unit-after.log",
+  "records": 82,
+  "sourceSha256": "cc648b2c228bd0670bf7283e7475eafbea2a056187acd4900fa00f302754dc5d",
+  "copySha256": "cc648b2c228bd0670bf7283e7475eafbea2a056187acd4900fa00f302754dc5d",
+  "replaced": false
+ },
+ {
+  "file": "unit-before.log",
+  "records": 1546,
+  "sourceSha256": "560984a826b3875331df8f663afb4517859c93d15fe80fa2c5b36208276c7a16",
+  "copySha256": "24a122187700b9a93ccbd560d64646a9965609a80fa37a2f2e3dba243130326f",
+  "replaced": true
+ },
+ {
+  "file": "unit-mutant-solution.log",
+  "records": 106,
+  "sourceSha256": "b3f88a06e304818d8a2ca13df47f276df8705e57afc9796878299bde919a30b2",
+  "copySha256": "7af86714a5d661d9182b3c93d0a58349b4bf62c787fd87b0c74ec2de18845a8c",
+  "replaced": true
+ },
+ {
+  "file": "unit-prn-prv.log",
+  "records": 100,
+  "sourceSha256": "45a7941cb448cc4345266fa76d66b871bf937058a461238f0888ad16606b7a36",
+  "copySha256": "45a7941cb448cc4345266fa76d66b871bf937058a461238f0888ad16606b7a36",
+  "replaced": false
+ },
+ {
+  "file": "vscode-types-after.log",
+  "records": 80,
+  "sourceSha256": "923e13b496a6c8abbc764d665d9a260396e7aeec0b01128b5961d726d081ee42",
+  "copySha256": "9fe340d28264a7449e86345819e578e60420d576f0ed94bb41bf1a2b7dbc9788",
+  "replaced": true
+ },
+ {
+  "file": "vscode-types-before.log",
+  "records": 145,
+  "sourceSha256": "247fe1d6bcbe06bc42ad02aeabeb73d775639fc13f0ad54e52940b3efcab328f",
+  "copySha256": "6c4e14d6d1cff7bd5d37ffbb1791862fad8b4f71fe0ff2cc9af61300ab375702",
+  "replaced": true
+ },
+ {
+  "file": "vscode-unit-full.log",
+  "records": 698,
+  "sourceSha256": "59f93da1e27bfaa13e2fa09287f53856ddd3fbff0a587754bffa490445aa8a2a",
+  "copySha256": "80cd90702c9ee88330fb2f09f509ee9513b25964c6e7050c287d280eb013a689",
+  "replaced": true
+ }
+]

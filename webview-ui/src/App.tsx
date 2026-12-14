@@ -1577,6 +1577,13 @@ export default function App() {
   const activeSessionId = runtimeDebug?.session?.id;
   const observationForSession = observationForRequest(runtimeObservation, runtimeObservationRequestRef.current, activeSessionId);
   const scopedObservation = compatibleObservation(observationForSession, graphRevision, graphDepth, graphDebuggerStartId, graphDebuggerEndId);
+  // Keep terminal status visible for this scope even when no observation can be projected.
+  const terminalObservation = observationForSession &&
+    (observationForSession.status === "Error" || observationForSession.status === "Cancelled") &&
+    observationForSession.graphRevision === graphRevision && observationForSession.graphDepth === graphDepth &&
+    (observationForSession.start?.nodeId ?? observationForSession.startNodeId) === graphDebuggerStartId &&
+    (observationForSession.end?.nodeId ?? observationForSession.endNodeId) === graphDebuggerEndId
+    ? observationForSession : null;
   const projection = useMemo(() => graph && scopedObservation && graphDebuggerAnalysisMode !== "static"
     ? projectObservation(graph, graphDebuggerAnalysisMode === "compare" ? graphDebuggerAnalysis?.edges ?? [] : graph.edges, scopedObservation) : null, [graph, scopedObservation, graphDebuggerAnalysis, graphDebuggerAnalysisMode]);
   useEffect(() => () => {
@@ -2307,7 +2314,7 @@ export default function App() {
       graphRevision, graphDepth, graphDebuggerStartId ?? null, graphDebuggerEndId ?? null, graphDebuggerPathIndex,
       graphDebuggerAnalysis ? [fp(graphDebuggerAnalysis.nodeIds), fp(graphDebuggerAnalysis.edgeIds), graphDebuggerAnalysis.reachable, graphDebuggerAnalysis.truncated] : null,
       activeSessionId ?? null,
-      scopedObservation ? [scopedObservation.status, fp(scopedObservation.snapshots?.map((s) => s.observation?.observedAt ?? s.snapshot?.observedAt))] : null,
+      scopedObservation ? [scopedObservation.status, scopedObservation.reason, fp(scopedObservation.snapshots?.map((s) => s.observation?.observedAt ?? s.snapshot?.observedAt))] : null,
       projection ? [fp(projection.observed), fp(projection.overlay.map((o) => (o as { id?: string }).id ?? JSON.stringify(o))), fp(projection.uncertain), projection.unresolved] : null,
       architectureView ? [architectureView.report.level, architectureView.report.policy, fp([JSON.stringify(architectureView.report)])] : null, document.body.className,
     ]);
@@ -2339,6 +2346,7 @@ export default function App() {
         cyclicComponents: graphDebuggerAnalysis.cyclicComponents, truncated: graphDebuggerAnalysis.truncated, searchSteps: graphDebuggerAnalysis.searchSteps,
         representativePaths: graphDebuggerAnalysis.representativePaths, selectedPathIndex: graphDebuggerPathIndex,
       } : null,
+      observationReportReason: scopedObservation?.status === "Incomplete" ? scopedObservation.reason : undefined,
       observation: (exportMode === "runtime" || exportMode === "compare") && projection && scopedObservation ? {
         status: scopedObservation.status, captureMode: scopedObservation.captureMode, snapshots: observationSnapshots.length,
         observedAts: observationSnapshots.map((s) => s.observation?.observedAt ?? s.snapshot?.observedAt).filter((x): x is string => typeof x === "string"),
@@ -2413,7 +2421,7 @@ export default function App() {
   ];
   const exportModeNotice = exportMode === "static" ? "Static paths shown are a limited representative sample."
     : exportMode === "runtime" ? "Runtime content is observed stack samples, not a complete execution trace."
-      : exportMode === "compare" ? "'Static only' does not mean a relation cannot execute; relation and observation counts stay separate."
+      : exportMode === "compare" ? "Static Only describes the current stack samples. Unresolved relation records and candidate edge IDs are counted separately."
         : exportMode === "architecture" ? "Architecture Health covers the analysed scope only, not the whole repository." : null;
 
 
@@ -2455,7 +2463,7 @@ export default function App() {
     mode={graphDebuggerAnalysisMode}
     onModeChange={mode => { setGraphDebuggerAnalysisMode(mode); setGraphDebuggerPickingEndpoint(null); setGraphDebuggerPickHoverId(null); setGraphDebuggerPickError(null); setGraphDebuggerFocusRequest(null); setGraphDebuggerRelationIds([]); setFollowExecution(false); setReturnFrame(null); }}
     projection={projection}
-    runtimeState={scopedObservation ?? (observationForSession?.status === "Error" && observationForSession.graphRevision === graphRevision && observationForSession.graphDepth === graphDepth && observationForSession.startNodeId === graphDebuggerStartId && observationForSession.endNodeId === graphDebuggerEndId ? observationForSession : null)}
+    runtimeState={scopedObservation ?? terminalObservation}
     runtimeDebugState={runtimeDebug?.state ?? "inactive"}
     onRuntimeStart={runRuntimeObservation}
     onRuntimeStep={() => vscode.postMessage({ type: "stepRuntimeObservation" })}

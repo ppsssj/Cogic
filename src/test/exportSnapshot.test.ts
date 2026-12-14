@@ -87,7 +87,7 @@ suite("P24-B2/B4/B6 snapshot, Graph Data and report", () => {
   test("mode contracts are stated", () => {
     const run = (mode: ExportInput["view"]["mode"]) => buildExportSnapshot(input({ view: { ...input().view, mode } })).limitations.join(" ");
     assert.ok(/not a complete execution trace/.test(run("runtime")));
-    assert.ok(/does not mean the relation is not executable/.test(run("compare")));
+    assert.ok(/Execution outside the samples is unknown/.test(run("compare")));
     assert.ok(/limited sample/.test(run("static")));
     assert.ok(/not an assessment of the whole repository/.test(run("architecture")));
   });
@@ -108,7 +108,8 @@ suite("P24-B2/B4/B6 snapshot, Graph Data and report", () => {
     const expected = Buffer.from(await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(REPORT_JS))).toString("base64");
     assert.strictEqual(hash, expected);
     assert.ok(html.includes("not a complete execution trace"));
-    assert.ok(html.includes("Relation counts and observation counts"));
+    assert.ok(html.includes("Unresolved observation relations"));
+    assert.ok(!html.includes("Candidate static edges"));
     assert.ok(!/<title>[^<]*<[^/]/.test(html), "title is escaped text");
   });
   test("ids written to a picture and ids in the snapshot agree when they share the mapping", () => {

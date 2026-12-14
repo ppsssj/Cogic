@@ -19,6 +19,13 @@ export function profileWebview(event: string, requestId: string | null, detail: 
   }
 }
 
+/** Profile-only call counter, read by harnesses from the webview debug store. */
+export function countProfile(name: "layoutCalls" | "framingRequests" | "framingDecisions") {
+  if (!pipelineEnabled) return;
+  const store = window.__CODEGRAPH_WEBVIEW_DEBUG__ as Record<string, unknown> | undefined;
+  if (store) store[name] = ((store[name] as number | undefined) ?? 0) + 1;
+}
+
 export function newProfileRequestId() {
   return `web-${crypto.randomUUID()}`;
 }

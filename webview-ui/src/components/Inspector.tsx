@@ -33,6 +33,7 @@ import { FlowGroups, MultiSelectionInspector, type RelationDirection } from "./M
 import { ActiveFileSnapshot } from "./ActiveFileSnapshot";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
+import { ReferenceContext } from "./ReferenceContext";
 import type { AggregateSelection } from "./AggregateEdge";
 import { formatSignature } from "../../../src/shared/semanticProjection";
 import { inspectorChildren, inspectorRelationCounts } from "../../../src/shared/inspectorStructure";
@@ -378,7 +379,7 @@ function describeEdgeReason(
     if (edge.label === "initializer") {
       return `${sourceName} uses ${targetName} as its initializer.`;
     }
-    return `${sourceName} reads from or captures ${targetName}.`;
+    return `${sourceName} references ${targetName}.`;
   }
   return `${sourceName} is connected to ${targetName}.`;
 }
@@ -400,7 +401,7 @@ function getEvidenceHeading(
     return direction === "outgoing" ? "Updates From This Node" : "Updated By";
   }
   if (kind === "references") {
-    return direction === "outgoing" ? "Reads / Captures From Here" : "Referenced By";
+    return direction === "outgoing" ? "References From This Node" : "Referenced By";
   }
   return direction === "outgoing" ? "Outgoing Connection" : "Incoming Connection";
 }
@@ -418,8 +419,8 @@ function getEvidenceLabelText(
   if (kind === "updates") {
     return `Update trigger: ${label}`;
   }
-  if (kind === "references") {
-    return `Reference type: ${label}`;
+  if (kind === "references" && (label === "reducer" || label === "initializer")) {
+    return `Reference role: ${label}`;
   }
   return `Analyzer label: ${label}`;
 }
@@ -501,6 +502,7 @@ function InspectorPanel({
   onToggle,
   collapseDirection,
   className,
+  fullRowToggle = false,
   actions,
   children,
 }: {
@@ -510,6 +512,7 @@ function InspectorPanel({
   onToggle: () => void;
   collapseDirection: CollapseDirection;
   className?: string;
+  fullRowToggle?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) {
@@ -517,6 +520,20 @@ function InspectorPanel({
     !open && collapseDirection === "horizontal"
       ? (collapsedLabel ?? title)
       : title;
+  const titleText = <span className="panelHeaderTitleText" title={title}>{headerLabel}</span>;
+  const chevron = <PanelChevron collapsed={!open} collapseDirection={collapseDirection} />;
+  const toggle = (
+    <button
+      className={fullRowToggle ? "panelToggleBtn panelToggleBtn--fullRow" : "panelToggleBtn"}
+      type="button"
+      aria-expanded={open}
+      aria-label={open ? `Collapse ${title}` : `Expand ${title}`}
+      title={title}
+      onClick={onToggle}
+    >
+      {fullRowToggle ? <><span className="panelToggleChevron" aria-hidden="true">{chevron}</span>{titleText}</> : chevron}
+    </button>
+  );
   return (
     <div
       className={[
@@ -527,25 +544,8 @@ function InspectorPanel({
         .join(" ")
         .trim()}
     >
-      <div className="panelHeader panelHeader--collapsible">
-        <div className="panelHeaderTitleWrap">
-          <button
-            className="panelToggleBtn"
-            type="button"
-            aria-expanded={open}
-            aria-label={open ? `Collapse ${title}` : `Expand ${title}`}
-            title={title}
-            onClick={onToggle}
-          >
-            <PanelChevron
-              collapsed={!open}
-              collapseDirection={collapseDirection}
-            />
-          </button>
-          <span className="panelHeaderTitleText" title={title}>
-            {headerLabel}
-          </span>
-        </div>
+      <div className={fullRowToggle ? "panelHeader panelHeader--collapsible panelHeader--fullRowToggle" : "panelHeader panelHeader--collapsible"}>
+        {fullRowToggle ? toggle : <div className="panelHeaderTitleWrap">{toggle}{titleText}</div>}
         {open && actions ? <div className="panelHeaderActions">{actions}</div> : null}
       </div>
       {open ? <div className="panelBody">{children}</div> : null}
@@ -670,6 +670,7 @@ function InspectorCore({
   const [sectionOpen, setSectionOpen] = useState<Record<SectionKey, boolean>>(
     () => loadSectionState(),
   );
+  const [collapsedFlowPreview, setCollapsedFlowPreview] = useState<Props["activeFlowPreview"]>(null);
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(
     () => loadSectionLayout().order,
   );
@@ -738,6 +739,7 @@ function InspectorCore({
             id: edge.id,
             kind: edge.kind,
             label: edge.label ?? null,
+            referenceContexts: edge.referenceContexts,
             direction,
             otherId,
             otherName: relationEndpointName(otherNode, otherId),
@@ -963,12 +965,17 @@ function InspectorCore({
   const effectiveSectionOpen = useMemo(
     () => ({
       ...sectionOpen,
-      flow: sectionOpen.flow || Boolean(activeFlowPreview),
+      flow: sectionOpen.flow || Boolean(activeFlowPreview && activeFlowPreview !== collapsedFlowPreview),
       runtime:
         sectionOpen.runtime || Boolean(runtimeDebug && runtimeDebug.state !== "inactive"),
     }),
-    [activeFlowPreview, runtimeDebug, sectionOpen],
+    [activeFlowPreview, collapsedFlowPreview, runtimeDebug, sectionOpen],
   );
+  const toggleFlowSection = () => {
+    const open = effectiveSectionOpen.flow;
+    setSectionOpen((prev) => ({ ...prev, flow: !open }));
+    setCollapsedFlowPreview(open ? activeFlowPreview : null);
+  };
   const effectiveHoveredRuntimeVarKey =
     hoveredRuntimeVarKey && runtimeVariableKeys.has(hoveredRuntimeVarKey)
       ? hoveredRuntimeVarKey
@@ -1325,6 +1332,7 @@ function InspectorCore({
                     <div
                       key={edge.id}
                       className="selectedNodeEvidenceCard"
+                      data-edge-id={edge.id}
                       onMouseEnter={() => onPreviewRelation?.(edge.id)}
                       onMouseLeave={() => onPreviewRelation?.(null)}
                       onFocus={() => onPreviewRelation?.(edge.id)}
@@ -1377,6 +1385,12 @@ function InspectorCore({
                           ) : null}
                         </div>
                       </div>
+                      {edge.kind === "references" ? (
+                        <>
+                          <div className="inspectorReferenceContext">{edge.reason}</div>
+                          <ReferenceContext contexts={edge.referenceContexts} />
+                        </>
+                      ) : null}
                       {getEvidenceLabelText(edge.kind, edge.label) ? (
                         <div className="mono" style={{ fontSize: 11, opacity: 0.72 }}>
                           {getEvidenceLabelText(edge.kind, edge.label)}
@@ -1435,8 +1449,9 @@ function InspectorCore({
         className="panel--flow"
         title="PARAM FLOW"
         collapsedLabel="Flow"
+        fullRowToggle
         open={effectiveSectionOpen.flow}
-        onToggle={() => toggleSection("flow")}
+        onToggle={toggleFlowSection}
         collapseDirection={collapseDirection}
       >
         {activeFlowCard ? (

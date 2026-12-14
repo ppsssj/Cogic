@@ -1,0 +1,69 @@
+{
+ "utc": "2026-12-13T13:25:47.0535624Z",
+ "beforeFreeMiB": 2309,
+ "afterFreeMiB": 3262,
+ "stopped": [
+  {
+   "name": "msedge",
+   "pids": [
+    1880,
+    5964,
+    8496,
+    8856,
+    15148,
+    17456,
+    23468,
+    25952
+   ],
+   "workingSetMiB": 308
+  },
+  {
+   "name": "Notion",
+   "pids": [
+    1936,
+    10492,
+    12392,
+    15792,
+    19764,
+    21400,
+    21596,
+    23728
+   ],
+   "workingSetMiB": 522
+  },
+  {
+   "name": "ChatGPT Classic",
+   "pids": [
+    764,
+    6368,
+    8784,
+    11724,
+    18980,
+    20072
+   ],
+   "workingSetMiB": 322
+  },
+  {
+   "name": "copilotapp",
+   "pids": [
+    6488,
+    9036,
+    12880,
+    19700,
+    19932,
+    20820,
+    20996,
+    22884,
+    23772
+   ],
+   "workingSetMiB": 108
+  },
+  {
+   "name": "Widgets",
+   "pids": [
+    11500
+   ],
+   "workingSetMiB": 37
+  }
+ ]
+}

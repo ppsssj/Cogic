@@ -27,6 +27,11 @@ fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({
   "extensions.autoUpdate": false,
   "window.restoreWindows": "none",
   "window.commandCenter": false,
+  // PIT-02A: this suite drives React Flow and assumes Fit Graph never changes which groups are open. Both defaults
+  // changed after it was written (WebGL renderer; Auto Semantic Zoom). The Fit + Semantic Zoom behaviour in React Flow
+  // is a separate open issue (docs/product-refinement/PIT-02A.md), reproduced by e2e/pit-02a/diagnose-aggregate.mjs.
+  "cogic.experimental.renderer": "reactflow",
+  "cogic.experimental.semanticZoom": false,
   "git.enabled": false,
   "chat.disableAIFeatures": true,
   // P18-C3A: extra settings for a run (e.g. {"cogic.experimental.edgeRouting":"hybrid"}); none by default.
@@ -137,7 +142,7 @@ try {
     if (!p) return null;
     const items = [...p.querySelectorAll(".aggregateItem")];
     return {
-      relation: p.querySelector(".kvRow .kvVal").textContent,
+      relation: p.querySelector(".inspectorRelationIdentity .inspectorRelationKind").textContent,
       ids: items.map((e) => e.dataset.edgeId),
       labels: items.map((e) => e.querySelector(".aggregateLabel")?.textContent ?? null),
       active: items.filter((e) => e.classList.contains("aggregateItem--active")).map((e) => e.dataset.edgeId),
@@ -320,6 +325,11 @@ try {
   await sleep(1000);
   check("clearing the root clears the selection", (await panel()) === null && (await frame.locator(".rootBanner").count()) === 0, await panel());
   check("root: no badge stays pressed", (await frame.locator('.cgAggregateBadge[aria-pressed="true"]').count()) === 0);
+  // PIT-02C: clearing the root draws a new graph with its default collapse state (folders closed, so the file-level
+  // aggregate does not exist); restore the groups this section needs.
+  result.groupsAfterRootClear = await groups();
+  for (const f of ["/src/app", "/src/svc"]) await toggle(f, false);
+  for (const f of ["/svc/d.ts", "/app/many.ts"]) await toggle(f, true);
   await open();
   await pick("app/many.ts");
   check("changing the root clears the selection", (await panel()) === null);
@@ -377,53 +387,25 @@ try {
   await closePanel();
   await fit();
 
-  // ---- trace and manual selection
+  // ---- another mode takes over the Inspector
+  // Trace playback was retired (5ef9c28); Graph Debugger is the mode that now takes the Inspector from a relation.
+  check("the retired Trace entry is gone", (await frame.locator('button[title^="Trace mode"]').count()) === 0);
   await open();
-  const trace = frame.locator('button[title^="Trace mode"]');
-  await trace.click();
-  await sleep(6000);
-  check("starting a trace clears the selection", (await panel()) === null);
-  const step = frame.locator("button").filter({ hasText: /^->$/ }).first();
-  // a.ts has an expanded same-label pair, so its trace contains both a flow and an aggregate.
-  await trace.click();
-  await sleep(2500);
-  await pick("app/a.ts");
-  await trace.click();
-  await sleep(5000);
-  await step.waitFor({ timeout: 20_000 });
-  result.trace = { total: await frame.locator(".mono").filter({ hasText: /^\d+ \/ \d+$/ }).first().innerText() };
-  const activeRow = () => frame.locator(".inspectorFlowRow--active").allTextContents();
-  let traceFlow = [];
-  let traceBadge = false;
-  // Walk to a dataflow step while at least one aggregate is on the canvas.
-  for (let i = 0; i < 200 && (await step.count()) && (await step.isEnabled()); i++) {
-    await step.click();
-    await sleep(250);
-    traceFlow = await activeRow();
-    traceBadge = (await badges().count()) > 0;
-    if (traceFlow.length && traceBadge) break;
-  }
-  result.trace.flow = traceFlow;
-  result.trace.badge = traceBadge;
-  if (traceFlow.length && traceBadge) {
+  const before = await panel();
+  const debuggerButton = frame.locator('button[aria-label="Graph Debugger"]');
+  await debuggerButton.click();
+  await frame.locator(".graphDebuggerControls").waitFor({ timeout: 20_000 });
+  check("Graph Debugger takes the Inspector from the relation", (await panel()) === null, await panel());
+  if (await badges().count()) {
     await badges().first().focus();
     await page.keyboard.press("Enter");
     await sleep(700);
-    check("trace: an aggregate can be opened", (await panel()) !== null);
-    await frame.locator(".aggregateItem").first().locator(".aggregateEndBtn").first().click();
-    await sleep(1500);
-    const during = { flow: await activeRow(), panel: await panel() };
-    check("trace: the trace flow keeps precedence over the manual one", same(during.flow, traceFlow), { traceFlow, during });
-    // The trace stands on arg#1 and the click was on arg#0; only the IDs tell them apart.
-    check("trace: the highlighted original is the traced one", during.flow.length === 1 && during.panel?.active.length === 1 && during.panel.active[0].endsWith("@@arg#1") && during.panel.ids[0].endsWith("@@arg#0"), during);
-    await trace.click();
-    await sleep(2500);
-    check("ending the trace clears the selection", (await panel()) === null && (await frame.locator('.cgAggregateBadge[aria-pressed="true"]').count()) === 0);
-    // Param Flow behaviour from before aggregates: a flow chosen during a trace shows after it.
-    result.trace.flowAfterEnd = await activeRow();
-  } else {
-    check("trace: reached a dataflow step with an aggregate", false, result.trace);
   }
+  check("a badge does not open a relation while Graph Debugger owns the Inspector", (await panel()) === null && (await frame.locator(".graphDebuggerControls").count()) === 1);
+  await debuggerButton.click();
+  await sleep(1500);
+  const after = await panel();
+  check("leaving Graph Debugger restores the relation with the same original IDs", after?.relation === before.relation && same(after.ids, before.ids), { before, after });
 } catch (error) {
   check("no exception", false, String(error?.stack ?? error).slice(0, 800));
   await app?.windows()[0]?.screenshot({ path: path.join(OUT, "failure.png") }).catch(() => {});

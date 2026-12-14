@@ -12,6 +12,7 @@ export type ExportPhase = "idle" | "provenance" | "picture" | "building" | "savi
 
 /** Everything read from live state, as of the moment the export starts. */
 export type ExportContext = Omit<ExportInput, "exportedAt" | "provenance" | "options" | "display" | "ids" | "title"> & {
+  observationReportReason?: string;
   baseName: string;
   /** current graph revision, to detect a regeneration while the export is running */
   currentRevision: () => string;
@@ -144,7 +145,7 @@ async function runExportInner(ctx: ExportContext, req: ExportRequest, host: Expo
     return;
   }
   const snapshot = buildExportSnapshot(input(pic.display, title));
-  const report = await buildReportHtml(snapshot, vector ? { svg: svgText, note: notes[0] } : { imageDataUri: textToDataUrl(svgText), note: notes.join(" ") });
+  const report = await buildReportHtml(snapshot, vector ? { svg: svgText, note: notes[0] } : { imageDataUri: textToDataUrl(svgText), note: notes.join(" ") }, ctx.observationReportReason);
   gate("the report", report.html); m.at("serialisedAndGated");
   host.progress("saving", "Waiting for the save dialog…");
   host.saveText(`${ctx.baseName}.report.${fileStamp}.html`, report.html, "text/html;charset=utf-8", "Save Cogic Analysis Report", "Save Report", { "HTML Files": ["html"] });

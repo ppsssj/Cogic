@@ -1,0 +1,1546 @@
+TAP version 13
+# Subtest: T01 the whole result is the same from the project, an unrelated folder, an install folder and an empty folder
+not ok 1 - T01 the whole result is the same from the project, an unrelated folder, an install folder and an empty folder
+  ---
+  duration_ms: 4523.4239
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:65:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        {
+          calls: [
+            {
+              calleeName: 'depFn',
+              count: 1,
+    +         declFile: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts',
+    -         declFile: '<root>/proj/node_modules/@types/projectdep/index.d.ts',
+              declRange: {
+                end: {
+                  character: 33,
+                  line: 0
+                },
+    ...
+          declarations: [
+    +       'elsewhere/node_modules/@types/foreigndep/index.d.ts',
+    -       'proj/node_modules/@types/projectdep/index.d.ts',
+            'proj/node_modules/extlib/index.d.ts'
+          ],
+    +     diagnostics: [
+    +       "2322: Type 'string' is not assignable to type 'number'."
+    +     ],
+    -     diagnostics: [],
+          edges: [
+            {
+    +         id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0@@@@',
+    -         id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0@@@@',
+              kind: 'calls',
+              source: 'function:<root>/proj/src/main.ts:65',
+    +         target: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+    -         target: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+            },
+            {
+              id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/extlib/index.d.ts:0@@@@',
+              kind: 'calls',
+              source: 'function:<root>/proj/src/main.ts:65',
+    ...
+            {
+    +         file: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts',
+    +         id: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0',
+    -         file: '<root>/proj/node_modules/@types/projectdep/index.d.ts',
+    -         id: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0',
+              kind: 'external',
+              name: 'depFn (index.d.ts) [lib]',
+              range: {
+                end: {
+                  character: 33,
+    ...
+              },
+    +         signature: '(): string'
+    -         signature: '(): number'
+            },
+            {
+              file: '<root>/proj/node_modules/extlib/index.d.ts',
+              id: 'external:<root>/proj/node_modules/extlib/index.d.ts:0',
+              kind: 'external',
+    ...
+              },
+    +         signature: '(n: number): string'
+    -         signature: '(n: number): number'
+            },
+            {
+              file: '<root>/proj/src/main.ts',
+              id: 'file:<root>/proj/src/main.ts:0',
+              kind: 'file',
+    ...
+                params: [],
+    +           returnType: 'string'
+    -           returnType: 'number'
+              },
+    +         signature: '(): string'
+    -         signature: '(): number'
+            }
+          ],
+    +     productDiagnostics: [
+    +       {
+    +         code: 2322,
+    +         filePath: '<root>/proj/src/main.ts',
+    +         message: "Type 'string' is not assignable to type 'number'.",
+    +         range: {
+    +           end: {
+    +             character: 39,
+    +             line: 2
+    +           },
+    +           start: {
+    +             character: 38,
+    +             line: 2
+    +           }
+    +         },
+    +         severity: 'error',
+    +         source: 'typescript'
+    +       }
+    +     ]
+    -     productDiagnostics: []
+        },
+        {
+          calls: [
+            {
+              calleeName: 'depFn',
+              count: 1,
+    +         declFile: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts',
+    -         declFile: '<root>/proj/node_modules/@types/projectdep/index.d.ts',
+              declRange: {
+                end: {
+                  character: 33,
+                  line: 0
+                },
+    ...
+          declarations: [
+    +       'elsewhere/node_modules/@types/foreigndep/index.d.ts',
+    -       'proj/node_modules/@types/projectdep/index.d.ts',
+            'proj/node_modules/extlib/index.d.ts'
+          ],
+    +     diagnostics: [
+    +       "2322: Type 'string' is not assignable to type 'number'."
+    +     ],
+    -     diagnostics: [],
+          edges: [
+            {
+    +         id: 'calls:function:<root>/proj/src/helper.ts:0->external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0@@@@',
+    -         id: 'calls:function:<root>/proj/src/helper.ts:0->external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0@@@@',
+              kind: 'calls',
+              source: 'function:<root>/proj/src/helper.ts:0',
+    +         target: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+    -         target: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+            },
+            {
+    +         id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0@@@@',
+    -         id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0@@@@',
+              kind: 'calls',
+              source: 'function:<root>/proj/src/main.ts:65',
+    +         target: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+    -         target: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+            },
+            {
+              id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/extlib/index.d.ts:0@@@@',
+              kind: 'calls',
+              source: 'function:<root>/proj/src/main.ts:65',
+    ...
+            {
+    +         file: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts',
+    +         id: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0',
+    -         file: '<root>/proj/node_modules/@types/projectdep/index.d.ts',
+    -         id: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0',
+              kind: 'external',
+              name: 'depFn (index.d.ts) [lib]',
+              range: {
+                end: {
+                  character: 33,
+    ...
+              },
+    +         signature: '(): string'
+    -         signature: '(): number'
+            },
+            {
+              file: '<root>/proj/node_modules/extlib/index.d.ts',
+              id: 'external:<root>/proj/node_modules/extlib/index.d.ts:0',
+              kind: 'external',
+    ...
+              },
+    +         signature: '(n: number): string'
+    -         signature: '(n: number): number'
+            },
+            {
+              file: '<root>/proj/src/helper.ts',
+              id: 'file:<root>/proj/src/helper.ts:0',
+              kind: 'file',
+    ...
+                ],
+    +           returnType: 'string'
+    -           returnType: 'number'
+              },
+    +         signature: '(n: number): string'
+    -         signature: '(n: number): number'
+            },
+            {
+              file: '<root>/proj/src/main.ts',
+              id: 'function:<root>/proj/src/main.ts:65',
+              kind: 'function',
+    ...
+                params: [],
+    +           returnType: 'string'
+    -           returnType: 'number'
+              },
+    +         signature: '(): string'
+    -         signature: '(): number'
+            }
+          ],
+    +     productDiagnostics: [
+    +       {
+    +         code: 2322,
+    +         filePath: '<root>/proj/src/main.ts',
+    +         message: "Type 'string' is not assignable to type 'number'.",
+    +         range: {
+    +           end: {
+    +             character: 39,
+    +             line: 2
+    +           },
+    +           start: {
+    +             character: 38,
+    +             line: 2
+    +           }
+    +         },
+    +         severity: 'error',
+    +         source: 'typescript'
+    +       }
+    +     ]
+    -     productDiagnostics: []
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      declarations:
+        0: 'proj/node_modules/@types/projectdep/index.d.ts'
+        1: 'proj/node_modules/extlib/index.d.ts'
+      diagnostics:
+      productDiagnostics:
+      nodes:
+        0:
+          id: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+          kind: 'external'
+          name: 'depFn (index.d.ts) [lib]'
+          file: '<root>/proj/node_modules/@types/projectdep/index.d.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 33
+          signature: '(): number'
+        1:
+          id: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+          kind: 'external'
+          name: 'ext (index.d.ts) [lib]'
+          file: '<root>/proj/node_modules/extlib/index.d.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 36
+          signature: '(): void'
+        2:
+          id: 'external:<root>/proj/src/helper.ts:0'
+          kind: 'external'
+          name: 'helper (helper.ts)'
+          file: '<root>/proj/src/helper.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          signature: '(n: number): number'
+        3:
+          id: 'file:<root>/proj/src/main.ts:0'
+          kind: 'file'
+          name: 'main.ts'
+          file: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 3
+              character: 0
+        4:
+          id: 'function:<root>/proj/src/main.ts:65'
+          kind: 'function'
+          name: 'main'
+          file: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 2
+              character: 0
+            end:
+              line: 2
+              character: 78
+          signature: '(): number'
+          sig:
+            params:
+            returnType: 'number'
+      edges:
+        0:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+        1:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/extlib/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+        2:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/src/helper.ts:0'
+        3:
+          id: 'dataflow:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@n <- n@@arg#0'
+          kind: 'dataflow'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/src/helper.ts:0'
+          label: 'n <- n'
+      calls:
+        0:
+          calleeName: 'depFn'
+          count: 1
+          declFile: '<root>/proj/node_modules/@types/projectdep/index.d.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 33
+          isExternal: true
+        1:
+          calleeName: 'ext'
+          count: 1
+          declFile: '<root>/proj/node_modules/extlib/index.d.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 36
+          isExternal: true
+        2:
+          calleeName: 'helper'
+          count: 1
+          declFile: '<root>/proj/src/helper.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          isExternal: false
+      meta:
+        mode: 'workspace'
+        rootFiles: 2
+        usedTsconfig: true
+        projectRoot: '<root>\\proj'
+    1:
+      declarations:
+        0: 'proj/node_modules/@types/projectdep/index.d.ts'
+        1: 'proj/node_modules/extlib/index.d.ts'
+      diagnostics:
+      productDiagnostics:
+      nodes:
+        0:
+          id: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+          kind: 'external'
+          name: 'depFn (index.d.ts) [lib]'
+          file: '<root>/proj/node_modules/@types/projectdep/index.d.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 33
+          signature: '(): number'
+        1:
+          id: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+          kind: 'external'
+          name: 'ext (index.d.ts) [lib]'
+          file: '<root>/proj/node_modules/extlib/index.d.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 36
+          signature: '(): void'
+        2:
+          id: 'external:<root>/proj/src/helper.ts:0'
+          kind: 'external'
+          name: 'helper (helper.ts)'
+          file: '<root>/proj/src/helper.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          signature: '(n: number): number'
+        3:
+          id: 'file:<root>/proj/src/helper.ts:0'
+          kind: 'file'
+          name: 'helper.ts'
+          file: '<root>/proj/src/helper.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 1
+              character: 0
+        4:
+          id: 'file:<root>/proj/src/main.ts:0'
+          kind: 'file'
+          name: 'main.ts'
+          file: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 3
+              character: 0
+        5:
+          id: 'function:<root>/proj/src/helper.ts:0'
+          kind: 'function'
+          name: 'helper'
+          file: '<root>/proj/src/helper.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          signature: '(n: number): number'
+          sig:
+            params:
+              0:
+                name: 'n'
+                type: 'number'
+            returnType: 'number'
+        6:
+          id: 'function:<root>/proj/src/main.ts:65'
+          kind: 'function'
+          name: 'main'
+          file: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 2
+              character: 0
+            end:
+              line: 2
+              character: 78
+          signature: '(): number'
+          sig:
+            params:
+            returnType: 'number'
+      edges:
+        0:
+          id: 'calls:function:<root>/proj/src/helper.ts:0->external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/helper.ts:0'
+          target: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+        1:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+        2:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/extlib/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+        3:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/src/helper.ts:0'
+        4:
+          id: 'dataflow:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@n <- n@@arg#0'
+          kind: 'dataflow'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/src/helper.ts:0'
+          label: 'n <- n'
+      calls:
+        0:
+          calleeName: 'depFn'
+          count: 1
+          declFile: '<root>/proj/node_modules/@types/projectdep/index.d.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 33
+          isExternal: true
+        1:
+          calleeName: 'ext'
+          count: 1
+          declFile: '<root>/proj/node_modules/extlib/index.d.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 36
+          isExternal: true
+        2:
+          calleeName: 'helper'
+          count: 1
+          declFile: '<root>/proj/src/helper.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          isExternal: false
+      meta:
+        mode: 'workspace'
+        rootFiles: 2
+        usedTsconfig: true
+        projectRoot: '<root>\\proj'
+  actual:
+    0:
+      declarations:
+        0: 'elsewhere/node_modules/@types/foreigndep/index.d.ts'
+        1: 'proj/node_modules/extlib/index.d.ts'
+      diagnostics:
+        0: "2322: Type 'string' is not assignable to type 'number'."
+      productDiagnostics:
+        0:
+          code: 2322
+          source: 'typescript'
+          severity: 'error'
+          message: "Type 'string' is not assignable to type 'number'."
+          filePath: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 2
+              character: 38
+            end:
+              line: 2
+              character: 39
+      nodes:
+        0:
+          id: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+          kind: 'external'
+          name: 'depFn (index.d.ts) [lib]'
+          file: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 33
+          signature: '(): string'
+        1:
+          id: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+          kind: 'external'
+          name: 'ext (index.d.ts) [lib]'
+          file: '<root>/proj/node_modules/extlib/index.d.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 36
+          signature: '(): void'
+        2:
+          id: 'external:<root>/proj/src/helper.ts:0'
+          kind: 'external'
+          name: 'helper (helper.ts)'
+          file: '<root>/proj/src/helper.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          signature: '(n: number): string'
+        3:
+          id: 'file:<root>/proj/src/main.ts:0'
+          kind: 'file'
+          name: 'main.ts'
+          file: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 3
+              character: 0
+        4:
+          id: 'function:<root>/proj/src/main.ts:65'
+          kind: 'function'
+          name: 'main'
+          file: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 2
+              character: 0
+            end:
+              line: 2
+              character: 78
+          signature: '(): string'
+          sig:
+            params:
+            returnType: 'string'
+      edges:
+        0:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+        1:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/extlib/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+        2:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/src/helper.ts:0'
+        3:
+          id: 'dataflow:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@n <- n@@arg#0'
+          kind: 'dataflow'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/src/helper.ts:0'
+          label: 'n <- n'
+      calls:
+        0:
+          calleeName: 'depFn'
+          count: 1
+          declFile: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 33
+          isExternal: true
+        1:
+          calleeName: 'ext'
+          count: 1
+          declFile: '<root>/proj/node_modules/extlib/index.d.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 36
+          isExternal: true
+        2:
+          calleeName: 'helper'
+          count: 1
+          declFile: '<root>/proj/src/helper.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          isExternal: false
+      meta:
+        mode: 'workspace'
+        rootFiles: 2
+        usedTsconfig: true
+        projectRoot: '<root>\\proj'
+    1:
+      declarations:
+        0: 'elsewhere/node_modules/@types/foreigndep/index.d.ts'
+        1: 'proj/node_modules/extlib/index.d.ts'
+      diagnostics:
+        0: "2322: Type 'string' is not assignable to type 'number'."
+      productDiagnostics:
+        0:
+          code: 2322
+          source: 'typescript'
+          severity: 'error'
+          message: "Type 'string' is not assignable to type 'number'."
+          filePath: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 2
+              character: 38
+            end:
+              line: 2
+              character: 39
+      nodes:
+        0:
+          id: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+          kind: 'external'
+          name: 'depFn (index.d.ts) [lib]'
+          file: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 33
+          signature: '(): string'
+        1:
+          id: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+          kind: 'external'
+          name: 'ext (index.d.ts) [lib]'
+          file: '<root>/proj/node_modules/extlib/index.d.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 36
+          signature: '(): void'
+        2:
+          id: 'external:<root>/proj/src/helper.ts:0'
+          kind: 'external'
+          name: 'helper (helper.ts)'
+          file: '<root>/proj/src/helper.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          signature: '(n: number): string'
+        3:
+          id: 'file:<root>/proj/src/helper.ts:0'
+          kind: 'file'
+          name: 'helper.ts'
+          file: '<root>/proj/src/helper.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 1
+              character: 0
+        4:
+          id: 'file:<root>/proj/src/main.ts:0'
+          kind: 'file'
+          name: 'main.ts'
+          file: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 3
+              character: 0
+        5:
+          id: 'function:<root>/proj/src/helper.ts:0'
+          kind: 'function'
+          name: 'helper'
+          file: '<root>/proj/src/helper.ts'
+          range:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          signature: '(n: number): string'
+          sig:
+            params:
+              0:
+                name: 'n'
+                type: 'number'
+            returnType: 'string'
+        6:
+          id: 'function:<root>/proj/src/main.ts:65'
+          kind: 'function'
+          name: 'main'
+          file: '<root>/proj/src/main.ts'
+          range:
+            start:
+              line: 2
+              character: 0
+            end:
+              line: 2
+              character: 78
+          signature: '(): string'
+          sig:
+            params:
+            returnType: 'string'
+      edges:
+        0:
+          id: 'calls:function:<root>/proj/src/helper.ts:0->external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/helper.ts:0'
+          target: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+        1:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+        2:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/extlib/index.d.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+        3:
+          id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@@@'
+          kind: 'calls'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/src/helper.ts:0'
+        4:
+          id: 'dataflow:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@n <- n@@arg#0'
+          kind: 'dataflow'
+          source: 'function:<root>/proj/src/main.ts:65'
+          target: 'external:<root>/proj/src/helper.ts:0'
+          label: 'n <- n'
+      calls:
+        0:
+          calleeName: 'depFn'
+          count: 1
+          declFile: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 33
+          isExternal: true
+        1:
+          calleeName: 'ext'
+          count: 1
+          declFile: '<root>/proj/node_modules/extlib/index.d.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 36
+          isExternal: true
+        2:
+          calleeName: 'helper'
+          count: 1
+          declFile: '<root>/proj/src/helper.ts'
+          declRange:
+            start:
+              line: 0
+              character: 0
+            end:
+              line: 0
+              character: 57
+          isExternal: false
+      meta:
+        mode: 'workspace'
+        rootFiles: 2
+        usedTsconfig: true
+        projectRoot: '<root>\\proj'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:67:40)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: T02 T03 project @types and external modules are used, unrelated @types are not
+not ok 2 - T02 T03 project @types and external modules are used, unrelated @types are not
+  ---
+  duration_ms: 687.2892
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:70:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'foreigndep'
+    -   'projectdep'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'projectdep'
+  actual:
+    0: 'foreigndep'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:72:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: T04 explicit types selects from the project
+not ok 3 - T04 explicit types selects from the project
+  ---
+  duration_ms: 683.0792
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:83:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'projectdep'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'projectdep'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:85:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: T05 types: [] includes none
+ok 4 - T05 types: [] includes none
+  ---
+  duration_ms: 689.7236
+  type: 'test'
+  ...
+# Subtest: T06 explicit typeRoots replaces the default roots
+ok 5 - T06 explicit typeRoots replaces the default roots
+  ---
+  duration_ms: 686.5263
+  type: 'test'
+  ...
+# Subtest: T07a inherited types and typeRoots
+not ok 6 - T07a inherited types and typeRoots
+  ---
+  duration_ms: 689.5677
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:102:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'projectdep'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'projectdep'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:104:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: T07b a solution config still merges its referenced configs
+not ok 7 - T07b a solution config still merges its referenced configs
+  ---
+  duration_ms: 671.3674
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'foreigndep'
+    -   'projectdep'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'projectdep'
+  actual:
+    0: 'foreigndep'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:117:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: T07c references without settings keep the project's types
+not ok 8 - T07c references without settings keep the project's types
+  ---
+  duration_ms: 696.5462
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:121:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'foreigndep'
+    -   'projectdep'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'projectdep'
+  actual:
+    0: 'foreigndep'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:124:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: T08 without tsconfig.json the lookup starts at the workspace
+not ok 9 - T08 without tsconfig.json the lookup starts at the workspace
+  ---
+  duration_ms: 1585.173
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:127:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        calls: [
+          {
+            calleeName: 'depFn',
+            count: 1,
+    +       declFile: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts',
+    -       declFile: '<root>/proj/node_modules/@types/projectdep/index.d.ts',
+            declRange: {
+              end: {
+                character: 33,
+                line: 0
+              },
+    ...
+        declarations: [
+    +     'elsewhere/node_modules/@types/foreigndep/index.d.ts',
+    -     'proj/node_modules/@types/projectdep/index.d.ts',
+          'proj/node_modules/extlib/index.d.ts'
+        ],
+    +   diagnostics: [
+    +     "2322: Type 'string' is not assignable to type 'number'."
+    +   ],
+    -   diagnostics: [],
+        edges: [
+          {
+    +       id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0@@@@',
+    -       id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0@@@@',
+            kind: 'calls',
+            source: 'function:<root>/proj/src/main.ts:65',
+    +       target: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+    -       target: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+          },
+          {
+            id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/extlib/index.d.ts:0@@@@',
+            kind: 'calls',
+            source: 'function:<root>/proj/src/main.ts:65',
+    ...
+          {
+    +       file: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts',
+    +       id: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0',
+    -       file: '<root>/proj/node_modules/@types/projectdep/index.d.ts',
+    -       id: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0',
+            kind: 'external',
+            name: 'depFn (index.d.ts) [lib]',
+            range: {
+              end: {
+                character: 33,
+    ...
+            },
+    +       signature: '(): string'
+    -       signature: '(): number'
+          },
+          {
+            file: '<root>/proj/node_modules/extlib/index.d.ts',
+            id: 'external:<root>/proj/node_modules/extlib/index.d.ts:0',
+            kind: 'external',
+    ...
+            },
+    +       signature: '(n: number): string'
+    -       signature: '(n: number): number'
+          },
+          {
+            file: '<root>/proj/src/main.ts',
+            id: 'file:<root>/proj/src/main.ts:0',
+            kind: 'file',
+    ...
+              params: [],
+    +         returnType: 'string'
+    -         returnType: 'number'
+            },
+    +       signature: '(): string'
+    -       signature: '(): number'
+          }
+        ],
+    +   productDiagnostics: [
+    +     {
+    +       code: 2322,
+    +       filePath: '<root>/proj/src/main.ts',
+    +       message: "Type 'string' is not assignable to type 'number'.",
+    +       range: {
+    +         end: {
+    +           character: 39,
+    +           line: 2
+    +         },
+    +         start: {
+    +           character: 38,
+    +           line: 2
+    +         }
+    +       },
+    +       severity: 'error',
+    +       source: 'typescript'
+    +     }
+    +   ]
+    -   productDiagnostics: []
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    declarations:
+      0: 'proj/node_modules/@types/projectdep/index.d.ts'
+      1: 'proj/node_modules/extlib/index.d.ts'
+    diagnostics:
+    productDiagnostics:
+    nodes:
+      0:
+        id: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+        kind: 'external'
+        name: 'depFn (index.d.ts) [lib]'
+        file: '<root>/proj/node_modules/@types/projectdep/index.d.ts'
+        range:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 33
+        signature: '(): number'
+      1:
+        id: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+        kind: 'external'
+        name: 'ext (index.d.ts) [lib]'
+        file: '<root>/proj/node_modules/extlib/index.d.ts'
+        range:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 36
+        signature: '(): void'
+      2:
+        id: 'external:<root>/proj/src/helper.ts:0'
+        kind: 'external'
+        name: 'helper (helper.ts)'
+        file: '<root>/proj/src/helper.ts'
+        range:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 57
+        signature: '(n: number): number'
+      3:
+        id: 'file:<root>/proj/src/main.ts:0'
+        kind: 'file'
+        name: 'main.ts'
+        file: '<root>/proj/src/main.ts'
+        range:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 3
+            character: 0
+      4:
+        id: 'function:<root>/proj/src/main.ts:65'
+        kind: 'function'
+        name: 'main'
+        file: '<root>/proj/src/main.ts'
+        range:
+          start:
+            line: 2
+            character: 0
+          end:
+            line: 2
+            character: 78
+        signature: '(): number'
+        sig:
+          params:
+          returnType: 'number'
+    edges:
+      0:
+        id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0@@@@'
+        kind: 'calls'
+        source: 'function:<root>/proj/src/main.ts:65'
+        target: 'external:<root>/proj/node_modules/@types/projectdep/index.d.ts:0'
+      1:
+        id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/extlib/index.d.ts:0@@@@'
+        kind: 'calls'
+        source: 'function:<root>/proj/src/main.ts:65'
+        target: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+      2:
+        id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@@@'
+        kind: 'calls'
+        source: 'function:<root>/proj/src/main.ts:65'
+        target: 'external:<root>/proj/src/helper.ts:0'
+      3:
+        id: 'dataflow:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@n <- n@@arg#0'
+        kind: 'dataflow'
+        source: 'function:<root>/proj/src/main.ts:65'
+        target: 'external:<root>/proj/src/helper.ts:0'
+        label: 'n <- n'
+    calls:
+      0:
+        calleeName: 'depFn'
+        count: 1
+        declFile: '<root>/proj/node_modules/@types/projectdep/index.d.ts'
+        declRange:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 33
+        isExternal: true
+      1:
+        calleeName: 'ext'
+        count: 1
+        declFile: '<root>/proj/node_modules/extlib/index.d.ts'
+        declRange:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 36
+        isExternal: true
+      2:
+        calleeName: 'helper'
+        count: 1
+        declFile: '<root>/proj/src/helper.ts'
+        declRange:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 57
+        isExternal: false
+    meta:
+      mode: 'workspace'
+      rootFiles: 2
+      usedTsconfig: false
+      projectRoot: '<root>\\proj'
+  actual:
+    declarations:
+      0: 'elsewhere/node_modules/@types/foreigndep/index.d.ts'
+      1: 'proj/node_modules/extlib/index.d.ts'
+    diagnostics:
+      0: "2322: Type 'string' is not assignable to type 'number'."
+    productDiagnostics:
+      0:
+        code: 2322
+        source: 'typescript'
+        severity: 'error'
+        message: "Type 'string' is not assignable to type 'number'."
+        filePath: '<root>/proj/src/main.ts'
+        range:
+          start:
+            line: 2
+            character: 38
+          end:
+            line: 2
+            character: 39
+    nodes:
+      0:
+        id: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+        kind: 'external'
+        name: 'depFn (index.d.ts) [lib]'
+        file: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts'
+        range:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 33
+        signature: '(): string'
+      1:
+        id: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+        kind: 'external'
+        name: 'ext (index.d.ts) [lib]'
+        file: '<root>/proj/node_modules/extlib/index.d.ts'
+        range:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 36
+        signature: '(): void'
+      2:
+        id: 'external:<root>/proj/src/helper.ts:0'
+        kind: 'external'
+        name: 'helper (helper.ts)'
+        file: '<root>/proj/src/helper.ts'
+        range:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 57
+        signature: '(n: number): string'
+      3:
+        id: 'file:<root>/proj/src/main.ts:0'
+        kind: 'file'
+        name: 'main.ts'
+        file: '<root>/proj/src/main.ts'
+        range:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 3
+            character: 0
+      4:
+        id: 'function:<root>/proj/src/main.ts:65'
+        kind: 'function'
+        name: 'main'
+        file: '<root>/proj/src/main.ts'
+        range:
+          start:
+            line: 2
+            character: 0
+          end:
+            line: 2
+            character: 78
+        signature: '(): string'
+        sig:
+          params:
+          returnType: 'string'
+    edges:
+      0:
+        id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0@@@@'
+        kind: 'calls'
+        source: 'function:<root>/proj/src/main.ts:65'
+        target: 'external:<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts:0'
+      1:
+        id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/node_modules/extlib/index.d.ts:0@@@@'
+        kind: 'calls'
+        source: 'function:<root>/proj/src/main.ts:65'
+        target: 'external:<root>/proj/node_modules/extlib/index.d.ts:0'
+      2:
+        id: 'calls:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@@@'
+        kind: 'calls'
+        source: 'function:<root>/proj/src/main.ts:65'
+        target: 'external:<root>/proj/src/helper.ts:0'
+      3:
+        id: 'dataflow:function:<root>/proj/src/main.ts:65->external:<root>/proj/src/helper.ts:0@@n <- n@@arg#0'
+        kind: 'dataflow'
+        source: 'function:<root>/proj/src/main.ts:65'
+        target: 'external:<root>/proj/src/helper.ts:0'
+        label: 'n <- n'
+    calls:
+      0:
+        calleeName: 'depFn'
+        count: 1
+        declFile: '<root>/elsewhere/node_modules/@types/foreigndep/index.d.ts'
+        declRange:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 33
+        isExternal: true
+      1:
+        calleeName: 'ext'
+        count: 1
+        declFile: '<root>/proj/node_modules/extlib/index.d.ts'
+        declRange:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 36
+        isExternal: true
+      2:
+        calleeName: 'helper'
+        count: 1
+        declFile: '<root>/proj/src/helper.ts'
+        declRange:
+          start:
+            line: 0
+            character: 0
+          end:
+            line: 0
+            character: 57
+        isExternal: false
+    meta:
+      mode: 'workspace'
+      rootFiles: 2
+      usedTsconfig: false
+      projectRoot: '<root>\\proj'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:129:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: T09 single file: lookup starts at the file; an untitled buffer gets no automatic types
+not ok 10 - T09 single file: lookup starts at the file; an untitled buffer gets no automatic types
+  ---
+  duration_ms: 1154.6295
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:134:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'foreigndep'
+    -   'projectdep'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'projectdep'
+  actual:
+    0: 'foreigndep'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:136:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: T09 multi-root: each workspace root brings its own types
+not ok 11 - T09 multi-root: each workspace root brings its own types
+  ---
+  duration_ms: 1132.6427
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:140:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'foreigndep'
+    -   'projectdep'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'projectdep'
+  actual:
+    0: 'foreigndep'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:148:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: T10 cache and Program session do not change the result, and new or edited types are picked up
+not ok 12 - T10 cache and Program session do not change the result, and new or edited types are picked up
+  ---
+  duration_ms: 1396.372
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02b\\types.test.mjs:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'foreigndep'
+    -   'laterdep',
+    -   'projectdep'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'laterdep'
+    1: 'projectdep'
+  actual:
+    0: 'foreigndep'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02b/types.test.mjs:164:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1106:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 2
+# fail 10
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16964.2598

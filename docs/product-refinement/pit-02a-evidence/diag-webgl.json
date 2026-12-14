@@ -1,0 +1,45 @@
+{
+ "renderer": "webgl",
+ "steps": [
+  {
+   "step": "before-fit",
+   "zoom": 0.44799315754339114,
+   "pane": null,
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [],
+   "webglNodes": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "file:src/svc/b.ts",
+    "file:src/svc/c.ts",
+    "file:src/svc/d.ts",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "badges": 6
+  },
+  {
+   "step": "after-fit",
+   "zoom": 0.44799315754339114,
+   "pane": null,
+   "semantic": null,
+   "displayNodes": null,
+   "dom": [],
+   "webglNodes": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "file:src/svc/b.ts",
+    "file:src/svc/c.ts",
+    "file:src/svc/d.ts",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "badges": 6
+  }
+ ]
+}

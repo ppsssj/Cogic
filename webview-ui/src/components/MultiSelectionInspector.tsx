@@ -2,6 +2,7 @@
 import { Box, Braces, Code2, FileCode2, FolderTree, Link2 } from "lucide-react";
 import type { GraphEdge, GraphNode, GraphPayload, JsxSite } from "../lib/vscode";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
+import { ReferenceContext } from "./ReferenceContext";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
 import { classifySelectionRelations, initialRelationDirection } from "../../../src/shared/inspectorSelection";
 
@@ -75,7 +76,34 @@ export function MultiSelectionInspector({ graph, getInitialDirection, onDirectio
       <div className="inspectorNodeAreas multiRelationTabs" aria-label="Relation direction">{([['internal', 'Internal'], ['incoming', 'Incoming'], ['outgoing', 'Outgoing']] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={direction === key} onClick={() => { onPreview?.(null); setDirection(key); onDirectionChange?.(key); setKind("all"); setRelationLimit(20); }}>{label} <span>{grouped[key].length}</span></button>)}</div>
       <p className="mutedText multiCountNote">Original graph relations</p>
       <label className="inspectorRelationSearch">Relation kind<select value={kind} onChange={(e) => { onPreview?.(null); setKind(e.target.value); setRelationLimit(20); }}><option value="all">All kinds</option>{kinds.map((k) => <option key={k} value={k}>{k} ({current.filter((edge) => edge.kind === k).length})</option>)}</select></label>
-      <ul className="multiRelationList">{matching.slice(0, relationLimit).map((edge) => { const source = names.get(edge.source)?.name ?? edge.source; const target = names.get(edge.target)?.name ?? edge.target; return <li className="selectedNodeEvidenceCard" key={edge.id} onMouseEnter={() => onPreview?.(edge.id)} onMouseLeave={() => onPreview?.(null)} onFocus={() => onPreview?.(edge.id)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onPreview?.(null); }}><button type="button" className="multiRelation" onClick={() => { onPreview?.(null); setDetail(edge.id); }} title={`${source} → ${target}${edge.label ? `\n${edge.label}` : ""}`}><span className="inspectorRelationKind">{edge.kind}</span><span className="multiRelationPath"><span title={source}>{source}</span><span aria-label="to">→</span><span title={target}>{target}</span></span></button></li>; })}</ul>
+      <ul className="multiRelationList">
+        {matching.slice(0, relationLimit).map((edge) => {
+          const source = names.get(edge.source)?.name ?? edge.source;
+          const target = names.get(edge.target)?.name ?? edge.target;
+          return (
+            <li
+              className="selectedNodeEvidenceCard"
+              key={edge.id}
+              data-edge-id={edge.id}
+              onMouseEnter={() => onPreview?.(edge.id)}
+              onMouseLeave={() => onPreview?.(null)}
+              onFocus={() => onPreview?.(edge.id)}
+              onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onPreview?.(null); }}
+            >
+              <button
+                type="button"
+                className="multiRelation"
+                onClick={() => { onPreview?.(null); setDetail(edge.id); }}
+                title={`${source} → ${target}${edge.label ? `\n${edge.label}` : ""}`}
+              >
+                <span className="inspectorRelationKind">{edge.kind === "references" ? "References" : edge.kind}</span>
+                <span className="multiRelationPath"><span title={source}>{source}</span><span aria-label="to">→</span><span title={target}>{target}</span></span>
+                {edge.kind === "references" ? <ReferenceContext contexts={edge.referenceContexts} /> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
       {matching.length === 0 ? <p className="mutedText">No matching relations.</p> : null}
       {matching.length > relationLimit ? <button className="smallBtn" type="button" onClick={() => setRelationLimit(relationLimit + 20)}>Show more relations</button> : null}
     </div></section>

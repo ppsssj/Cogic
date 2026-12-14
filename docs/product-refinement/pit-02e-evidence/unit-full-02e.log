@@ -1,0 +1,688 @@
+- Resolving version...
+√ Validated version: 1.149.0
+√ Found existing install in <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0
+(node:7300) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+[main 2026-12-14T06:39:15.695Z] [node-compile-cache] main: packaged cache enabled (status: enabled, configured: <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0\fd90a6deb0\resources\app\node-compile-cache\main, active: <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0\fd90a6deb0\resources\app\node-compile-cache\main\v24.22.3-x64-c7cbf323)
+[main 2026-12-14T06:39:15.712Z] StorageMainService: creating application shared storage
+[main 2026-12-14T06:39:15.794Z] [shared storage] Creating shared storage database at ':memory:' (wasCreated: true)
+[main 2026-12-14T06:39:15.794Z] [shared storage] Initializing fallback application storage (path: in-memory)
+[main 2026-12-14T06:39:15.836Z] [shared storage] Fallback application storage initialized with 3 items
+[main 2026-12-14T06:39:15.837Z] update#setState disabled
+[main 2026-12-14T06:39:15.838Z] update#ctor - updates are disabled by the environment
+Via 'product.json#extensionEnabledApiProposals' extension 'ms-vscode.remote-repositories' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.vscode-pull-request-github' wants API proposal 'agentsWindowActivation' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.remotehub' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[AgentHost:renderer] Acquiring MessagePort to agent host...
+[main 2026-12-14T06:39:16.671Z] AgentHostProcessManager: agent host started
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[AgentHost:renderer] MessagePort acquired, creating client...
+[AgentPluginRepositoryService] Both old and new agent-plugins directories exist; skipping directory migration
+Started local extension host with pid 20100.
+Loading development extension at <repo>
+[RemoteAgentHostProtocol] Sending initialize: address=local clientId=1aa2e4f4-6d0b-4fc6-80d6-54b6586f9e4c requestId=1
+[RemoteAgentHostProtocol] Initialized: address=local clientId=1aa2e4f4-6d0b-4fc6-80d6-54b6586f9e4c durationMs=1248
+[AgentHost:renderer] Protocol connection established; clientId=1aa2e4f4-6d0b-4fc6-80d6-54b6586f9e4c
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+Settings Sync: Account status changed from uninitialized to unavailable
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-00f0ddec-ecf3-459e-adf8-3d359352e50b" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-00f0ddec-ecf3-459e-adf8-3d359352e50b" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[main 2026-12-14T06:39:19.894Z] [AgentHost:stderr] (node:10724) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[0m[0m
+[0m  P17-G.1b adaptive layout[0m
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+(node:20100) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+  [32m  √[0m[90m a profile only exists for a usable canvas size; tall, balanced and wide canvases[0m
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+  [32m  √[0m[90m the layout follows the canvas: tall < balanced < wide, each sound, each closer to its target than the fixed widths[0m
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+  [32m  √[0m[90m rows are as tall as their own cards: a large class card no longer sets every row's height[0m
+  [32m  √[0m[90m files with internal calls keep their direction; a crowded depth level is split, not stacked into one tall column[0m
+  [32m  √[0m[90m deterministic: the same state and profile give the same coordinates, independent of input order[0m
+  [32m  √[0m[90m a fixed profile keeps world coordinates whatever the canvas does later (Inspector, window resize)[0m
+  [32m  √[0m[90m group toggles and level changes with a fixed profile: sound, no drift, nested folders contained[0m
+  [32m  √[0m[90m opening the large file moves less than with the fixed widths[0m
+  [32m  √[0m[90m candidate row widths are deterministic and never narrower than the widest item[0m
+[0m  Analyzer Test Suite[0m
+  [32m  √[0m[90m caches disk SourceFiles without mixing active unsaved text[0m[31m (418ms)[0m
+  [32m  √[0m[90m captures default export declarations as default[0m[31m (308ms)[0m
+  [32m  √[0m[90m tracks mixed imports and re-exports from a barrel-style file[0m[33m (39ms)[0m
+  [32m  √[0m[90m promotes object literal methods into graph owners[0m
+  [32m  √[0m[90m resolves calls through barrel re-exports[0m
+  [32m  √[0m[90m resolves tsconfig path alias imports[0m[31m (180ms)[0m
+  [32m  √[0m[90m adds reference edges for local arrow function values[0m[31m (178ms)[0m
+  [32m  √[0m[90m adds reference edges for local member access without invocation[0m
+  [32m  √[0m[90m resolves dynamic import calls into module files[0m
+  [32m  √[0m[90m treats local JSX component usage as a call edge[0m
+  [32m  √[0m[90m resolves imported JSX components across workspace files[0m
+  [32m  √[0m[90m promotes React hook callbacks into separate graph owners[0m[33m (41ms)[0m
+  [32m  √[0m[90m connects useState and useReducer updates back to hook sources[0m
+  [32m  √[0m[90m recognizes aliased React hooks via symbol resolution[0m
+  [32m  √[0m[90m promotes Vue composition callbacks into separate graph owners[0m
+  [32m  √[0m[90m recognizes aliased and namespace Vue composition callbacks[0m
+  [32m  √[0m[90m creates Vue state source nodes and tracks watch callbacks[0m
+  [32m  √[0m[90m promotes Express route callbacks into separate graph owners[0m
+  [32m  √[0m[90m connects Express named handlers and middleware to route owners[0m
+  [32m  √[0m[90m promotes Nest controller methods into route owners[0m
+  [32m  √[0m[90m resolves workspace calls across sibling files[0m
+  [32m  √[0m[90m typed React (untyped): setter and dispatch calls are updates to their hook sources[0m[31m (222ms)[0m
+  [32m  √[0m[90m typed React (tuple-one-line): setter and dispatch calls are updates to their hook sources[0m[31m (240ms)[0m
+  [32m  √[0m[90m typed React (alias-split): setter and dispatch calls are updates to their hook sources[0m[31m (229ms)[0m
+  [32m  √[0m[90m typed React: functions that only look like setters stay ordinary calls[0m[31m (227ms)[0m
+  [32m  √[0m[90m typed React: calling the state value is not turned into an update[0m[31m (208ms)[0m
+  [32m  √[0m[90m shorthand: plain functions and arrow-function values are referenced; plain locals and self are not[0m[31m (199ms)[0m
+  [32m  √[0m[90m shorthand (tuple-one-line): React useState / useReducer values reference their state sources[0m[31m (211ms)[0m
+  [32m  √[0m[90m shorthand (alias-split): React useState / useReducer values reference their state sources[0m[31m (210ms)[0m
+  [32m  √[0m[90m shorthand: Vue ref and reactive values reference their state sources, mixed with functions[0m[31m (213ms)[0m
+  [32m  √[0m[90m shorthand: same names in other scopes, key: value, destructuring and imports are not misattributed[0m[31m (205ms)[0m
+  [32m  √[0m[90m constructors: local explicit, implicit and nested constructors target the class line[0m[31m (202ms)[0m
+  [32m  √[0m[90m constructors: imported explicit, implicit and inherited constructors target the class declaration[0m[31m (214ms)[0m
+  [32m  √[0m[90m constructors: overloads, generics, optional/default and rest parameters use the selected signature[0m[31m (200ms)[0m
+  [32m  √[0m[90m constructors: negatives, indirect constructor variables and built-ins create no constructs[0m[31m (227ms)[0m
+  [32m  √[0m[90m owner: constructor body relations belong to the class, parameters and methods keep theirs[0m[31m (209ms)[0m
+  [32m  √[0m[90m owner: instance field initializers belong to the class; static and function-valued fields do not[0m[31m (198ms)[0m
+[0m  Coverage: decorators (C1-4)[0m
+  [32m  √[0m[90m method and method-parameter decorator factories are calls with dataflow, owned like class decorators[0m[31m (226ms)[0m
+  [32m  √[0m[90m decorator relations are not attributed to the decorated method or class[0m[31m (203ms)[0m
+  [32m  √[0m[90m a decorator of a class declared inside a function is owned by that function[0m[31m (203ms)[0m
+[0m  Coverage: default parameter initializers[0m
+  [32m  √[0m[90m calls, constructs and dataflow inside default values belong to the callable (constructor: the class)[0m[31m (200ms)[0m
+  [32m  √[0m[90m plain default values add no relation; a function passed as a value stays a reference[0m[31m (197ms)[0m
+[0m  Coverage: call / apply / bind / super[0m
+  [32m  √[0m[90m call and apply call the target; thisArg is not a parameter; bound calls start after bound arguments[0m[31m (212ms)[0m
+  [32m  √[0m[90m bind alone is not a call; the receiver stays a reference[0m[31m (204ms)[0m
+  [32m  √[0m[90m user-defined call/apply/bind methods, reassignable bound values and unknown targets are not Function.prototype calls[0m[31m (231ms)[0m
+  [32m  √[0m[90m super(...) calls the base class with arguments to its constructor; super.method() calls the base method; same file and other file[0m[31m (200ms)[0m
+[0m  Coverage: JSX props (JP-0 stage 1) and JSX tag references (D-4)[0m
+  [32m  √[0m[90m props are named properties with value kinds and how the component receives them; sites stay separate[0m[31m (205ms)[0m
+  [32m  √[0m[90m props make no dataflow and no positional argIndex; JSX tags make no references (D-4); intrinsic tags make nothing[0m[31m (212ms)[0m
+  [32m  √[0m[90m a ref prop is marked as React-version dependent; a component in another file still gets props[0m[31m (200ms)[0m
+[0m  Coverage: argument positions with a `this` parameter and bound rest parameters[0m
+  [32m  √[0m[90m a TypeScript `this` parameter takes no argument position (plain call, call, apply, tuple, bind)[0m[31m (408ms)[0m
+  [32m  √[0m[90m after the bound arguments use up the fixed parameters, later arguments go to the rest parameter[0m[31m (200ms)[0m
+[0m  PIT-02B type resolution context[0m
+  [32m  √[0m[90m project @types are used and foreign ones are not (tsconfig.json)[0m[31m (177ms)[0m
+  [32m  √[0m[90m project @types are used and foreign ones are not (no tsconfig)[0m[31m (243ms)[0m
+[0m  Architecture cycle path extraction[0m
+  [32m  √[0m[90m extracts actual directed cycles deterministically and excludes cross-SCC links[0m
+  [32m  √[0m[90m samples multiple distinct real cycles without reversing edge direction[0m
+  [32m  √[0m[90m bounds path count and edge expansions and reports truncation[0m
+[0m  Architecture explorer model[0m
+  [32m  √[0m[90m ranks actual values descending, distinguishes null from zero, and stabilizes ties[0m
+  [32m  √[0m[90m resolves policy-included original edge members per directed unit pair[0m
+  [32m  √[0m[90m pages rankings past 200 without overstating remaining rows[0m
+[0m  Architecture dependency camera bounds[0m
+  [32m  √[0m[90m includes selected and related displayed node bounds[0m
+  [32m  √[0m[90m includes edge path points beyond the endpoint nodes[0m
+  [32m  √[0m[90m returns null when no displayed geometry is available[0m
+[0m  P19-A architecture metrics[0m
+  [32m  √[0m[90m file level: distinct-unit fan, relation counts, internal, externals, instability, the 3-file cycle[0m
+  [32m  √[0m[90m folder level and symbol level[0m
+  [32m  √[0m[90m policies: dataflow only when asked; type and value views split references[0m
+  [32m  √[0m[90m iterative Tarjan: a 200,000-node chain and ring without stack overflow; deterministic output[0m[31m (78ms)[0m
+  [32m  √[0m[90m POSIX case is significant; unknown references are not invented as type or value[0m
+  [32m  √[0m[90m dataflow alongside a call does not add another dependency relation[0m
+  [32m  √[0m[90m resolved external and analyzed copies do not duplicate the same relation[0m
+  [32m  √[0m[90m Windows drive paths compare without case distinctions[0m
+  [32m  √[0m[90m file-value-only units stay stable across policies[0m
+  [32m  √[0m[90m construction suppresses parallel dataflow but independent dataflow remains[0m
+[0m  Architecture Inspector mode[0m
+  [32m  √[0m[90m entry opens a closed Inspector; exit preserves the current open state[0m
+[0m  Architecture mode data[0m
+  [32m  √[0m[90m maps original nodes to stable units and reports current graph coverage[0m
+  [32m  √[0m[90m webview and analyzer merge retains use metadata and reference contexts[0m
+[0m  Architecture level follows the applied Semantic View[0m
+  [32m  √[0m[90m maps manual Views and Auto applied LODs to metric levels[0m
+  [32m  √[0m[90m uses Symbol when Semantic View is off or uninitialized and holds level during export[0m
+  [32m  √[0m[90m keeps Instability preference while substituting Fan-in only at Symbol level[0m
+[0m  Architecture view result cache[0m
+  [32m  √[0m[90m reuses matching inputs, distinguishes policy and level, and isolates replaced GraphPayload objects[0m
+  [32m  √[0m[90m bounds entries per graph[0m
+[0m  Architecture visualization model[0m
+  [32m  √[0m[90m uses a robust fan scale and a fixed Instability range[0m
+  [32m  √[0m[90m keeps null Instability, self-loops and SCC membership distinct[0m
+  [32m  √[0m[90m directs Fan-in/Fan-out emphasis and groups multi-selection internal pairs[0m
+  [32m  √[0m[90m selects only the SCC containing a selected unit[0m
+  [32m  √[0m[90m overview keeps all dependencies neutral except internal edges of each SCC[0m
+  [32m  √[0m[90m builds a compact Inspector summary from the shared visualization state[0m
+  [32m  √[0m[90m uses a robust p90 cap for an outlier and handles a zero-only graph[0m
+  [32m  √[0m[90m normalizes selected nodes without merging unrelated visual representatives[0m
+  [32m  √[0m[90m emphasizes an aggregate only when every visible member agrees with policy and role[0m
+  [32m  √[0m[90m aggregates Calls and References by directed Architecture endpoint and preserves reverse direction[0m
+  [32m  √[0m[90m shares normalized path keys with the metric engine on Windows, UNC, and POSIX[0m
+  [32m  √[0m[90m selects only relation members accepted by the same policy and analyzer deduplication rules[0m
+[0m  Static directed call-path analysis[0m
+  [32m  √[0m[90m computes deterministic forward endpoint candidates using only calls and constructs[0m
+  [32m  √[0m[90m computes reverse candidates and permits the existing same-endpoint rule[0m
+  [32m  √[0m[90m forward and reverse explorations preserve branch, merge, cycle, self-call, and isolated-node semantics[0m
+  [32m  √[0m[90m refreshing GraphPayload recomputes candidates and stale endpoints can be removed[0m
+  [32m  √[0m[90m finds a direct call and preserves its original edge ID[0m
+  [32m  √[0m[90m keeps both directed branch and merge paths in one relevant subgraph[0m
+  [32m  √[0m[90m reports recursive and mutually recursive cycles separately from representative simple paths[0m
+  [32m  √[0m[90m returns an empty relevant subgraph when End is unreachable[0m
+  [32m  √[0m[90m accepts equal endpoints and distinguishes the trivial identity path from a self-loop[0m
+  [32m  √[0m[90m includes calls and constructs but excludes references, dataflow, updates, and JSX[0m
+  [32m  √[0m[90m excludes missing endpoint edges and validates endpoint existence and kinds[0m
+  [32m  √[0m[90m retains endpoint IDs still present after graph refresh and drops removed IDs[0m
+  [32m  √[0m[90m does not conflate same-named methods from different classes[0m
+  [32m  √[0m[90m connects proven external duplicates across analyzed files and preserves original edge IDs[0m
+  [32m  √[0m[90m handles empty and disconnected graphs without throwing[0m
+  [32m  √[0m[90m is deterministic and reports bounded representative path search[0m
+[0m  Graph Debugger visual state[0m
+  [32m  √[0m[90m uses the same renderer-neutral emphasis model for start-only and end-only regions[0m
+  [32m  √[0m[90m matches standalone and aggregated displayed edges to original relation IDs[0m
+  [32m  √[0m[90m selects only a real representative path while retaining Start/End identity[0m
+  [32m  √[0m[90m maps selected original relation endpoints to resolved display nodes[0m
+[0m  P17-C canvas renderer setting[0m
+  [32m  √[0m[90m WebGL unless React Flow is chosen explicitly[0m
+[0m  Dataflow motion policy[0m
+  [32m  √[0m[90m legacy is exactly the expression it replaces, for all 32 input combinations[0m
+  [32m  √[0m[90m focused animates only an eligible edge that holds the highlighted relation[0m
+  [32m  √[0m[90m focused with nothing highlighted: no dataflow edge moves[0m
+  [32m  √[0m[90m never: calls, collapsed bridges, or edges dimmed by Focus + Context, in either policy[0m
+  [32m  √[0m[90m safe and safe-marker: no dash moves, for all 32 input combinations[0m
+  [32m  √[0m[90m the marker: only safe-marker, only where focused would animate[0m
+  [32m  √[0m[90m the setting: the four policies by name; nothing set or anything else is safe (P15-RC)[0m
+  [32m  √[0m[90m the default moves no dash and shows no marker, for every input[0m
+  [32m  √[0m[90m legacy chosen by name still animates as before[0m
+  [32m  √[0m[90m the setting stays undeclared in package.json, so no declared default can disagree with the parser[0m
+[0m  Semantic edge aggregation[0m
+  [32m  √[0m[90m collapsed relations share one edge and keep every original[0m
+  [32m  √[0m[90m a single collapsed relation is not an aggregate and keeps its ID[0m
+  [32m  √[0m[90m expanded relations stay individual[0m
+  [32m  √[0m[90m expanded relations with equal labels share one edge that keeps every original[0m
+  [32m  √[0m[90m expanded relations with different labels are never merged[0m
+  [32m  √[0m[90m kind, direction and handles are never merged[0m
+  [32m  √[0m[90m dataflow labels survive aggregation[0m
+  [32m  √[0m[90m a repeated relation ID counts once[0m
+  [32m  √[0m[90m IDs do not depend on input order and differ between groups[0m
+  [32m  √[0m[90m input is not modified and no relation is lost or repeated[0m
+[0m  Low-detail edges hysteresis[0m
+  [32m  √[0m[90m enters at 0.20 and below, leaves at 0.25 and above[0m
+  [32m  √[0m[90m the band keeps whichever mode the view came with[0m
+  [32m  √[0m[90m a pause for export keeps the mode: the table of P15-S4[0m
+  [32m  √[0m[90m a zoom change during the pause follows the normal rules on resume[0m
+  [32m  √[0m[90m the old behaviour, for comparison: a fresh mode on resume loses low detail in the band[0m
+  [32m  √[0m[90m a new canvas mount starts from the initial policy (normal detail)[0m
+[0m  P17-D.1 edge focus: scope[0m
+  [32m  √[0m[90m empty focus: no scope, every drawn edge visible[0m
+  [32m  √[0m[90m single node: its incoming and outgoing relations, in both directions, and their other ends[0m
+  [32m  √[0m[90m a plain click replaces the focus; Ctrl/Cmd adds and removes[0m
+  [32m  √[0m[90m multi-focus: the union of each node's relations, each relation once[0m
+  [32m  √[0m[90m explicit relation: added and removed on its own; its ends are emphasised; other focus kept[0m
+  [32m  √[0m[90m filters: a relation the filters removed is never brought back by the focus[0m
+  [32m  √[0m[90m focus is independent of the primary selection (the module never reads it)[0m
+  [32m  √[0m[90m clearing restores every relation[0m
+  [32m  √[0m[90m a file or folder group as focus: the relations with an end inside it[0m
+[0m  P17-D.1 edge focus: Semantic Projection[0m
+  [32m  √[0m[90m at the File and Folder levels only aggregates holding a focused relation are drawn; counts stay total[0m
+  [32m  √[0m[90m focus IDs survive level changes: back at Symbol the same relations are drawn[0m
+  [32m  √[0m[90m a hidden member focused: its class card's relations are not all drawn, only its own[0m
+[0m  P17-D.1 edge focus: data changes[0m
+  [32m  √[0m[90m IDs that no longer exist are dropped, order kept, groups kept while they hold nodes[0m
+  [32m  √[0m[90m visible edge changes are recorded as added and removed (for a later transition engine)[0m
+[0m  0.1.0 release defaults: settings[0m
+  [32m  √[0m[90m Edge Focus is on unless the setting is explicitly false[0m
+  [32m  √[0m[90m Semantic Zoom and Edge Focus are read independently (every combination)[0m
+  [32m  √[0m[90m renderer: WebGL by default, React Flow only when chosen explicitly[0m
+[0m  P18-E edge hit index[0m
+  [32m  √[0m[90m straight line: inside the tolerance hits, outside does not (analytic distances)[0m
+  [32m  √[0m[90m a curve given as the renderer's strip: points on the analytic circle hit, points 10 px off do not[0m
+  [32m  √[0m[90m parallel lines: 1 px apart is ambiguous (both, nearest first); 4 px apart is not[0m
+  [32m  √[0m[90m equal distances are ordered by id (deterministic)[0m
+  [32m  √[0m[90m replace and delete: a changed route (new key) is hit at its new place only; same key is a no-op[0m
+  [32m  √[0m[90m accept filters edges (hidden ones are never hit)[0m
+  [32m  √[0m[90m random polylines: the grid agrees with a brute-force search over every segment[0m[33m (46ms)[0m
+  [32m  √[0m[90m tolerance: 6 px, wider for wide strokes[0m
+[0m  Graph Debugger endpoint picking[0m
+  [32m  √[0m[90m toggles the same mode off and switches directly between endpoints[0m
+  [32m  √[0m[90m accepts only allowed endpoint candidates and rejects other canvas targets[0m
+[0m  P24-B portable ids and escaping[0m
+  [32m  √[0m[90m single root: ids become root-relative, references stay consistent[0m
+  [32m  √[0m[90m two roots with the same relative path never collide[0m
+  [32m  √[0m[90m a nested root wins over its parent[0m
+  [32m  √[0m[90m outside-workspace paths get a deterministic alias without the original path[0m
+  [32m  √[0m[90m distinct originals that map to the same text get distinct ids[0m
+  [32m  √[0m[90m unicode, spaces and special characters survive[0m
+  [32m  √[0m[90m scrub and gate find leftovers[0m
+  [32m  √[0m[90m escaping: JSON in HTML cannot close the script; XML drops control chars and bidi overrides[0m
+  [32m  √[0m[90m urls: only https without credentials[0m
+[0m  P24-B9 label scrubbing[0m
+  [32m  √[0m[90m shortened absolute folder labels lose the home segment; project-relative labels are untouched[0m
+[0m  P24-C invisible and override characters[0m
+  [32m  √[0m[90m ids lose bidi overrides, control characters and separators once, so every output holds the same id[0m
+  [32m  √[0m[90m two originals that differ only by an invisible character do not collide[0m
+[0m  P24-C path() strips invisible characters too[0m
+  [32m  √[0m[90m a file path field never carries a bidi override[0m
+[0m  P24-B5 provenance rules[0m
+  [32m  √[0m[90m parse remotes; credentials and tokens never survive[0m
+  [32m  √[0m[90m states[0m
+  [32m  √[0m[90m links only when the source matches the commit[0m
+[0m  P24-B2/B4/B6 snapshot, Graph Data and report[0m
+  [32m  √[0m[90m Graph Data: no local path anywhere, ids unique, no dangling references[0m
+  [32m  √[0m[90m two roots with identical relative paths stay distinct[0m
+  [32m  √[0m[90m provenance: states are conservative and links only for matching files[0m
+  [32m  √[0m[90m provenance not included / git unavailable[0m
+  [32m  √[0m[90m mode contracts are stated[0m
+  [32m  √[0m[90m report: self-contained, CSP hash matches the script, data cannot break out, nothing local[0m
+  [32m  √[0m[90m ids written to a picture and ids in the snapshot agree when they share the mapping[0m
+[0m  P17-G.2b export style properties[0m
+  [32m  √[0m[90m standard properties are all kept, in the computed style's order[0m
+  [32m  √[0m[90m a custom property referenced verbatim (attribute, style attribute, <style> text) is kept[0m
+  [32m  √[0m[90m a referenced variable the root does not list is still kept; duplicates are listed once[0m
+  [32m  √[0m[90m references are found only in var() calls[0m
+[0m  Extension Test Suite[0m
+  [32m  √[0m[90m Sample test[0m
+[0m  Focus + Context 1-hop neighborhood[0m
+  [32m  √[0m[90m includes the center, its callers and its callees[0m
+  [32m  √[0m[90m leaves out two-hop and unrelated nodes[0m
+  [32m  √[0m[90m includes dataflow and the other relation kinds[0m
+  [32m  √[0m[90m keeps original IDs, so direction and kind come from the graph[0m
+  [32m  √[0m[90m a self relation counts once and adds no other node[0m
+  [32m  √[0m[90m is off without a center, for a missing center and for a file node[0m
+  [32m  √[0m[90m with Focus off, no edge gets a focus state[0m
+  [32m  √[0m[90m an aggregate is related when some of its members touch the center[0m
+  [32m  √[0m[90m does not modify the graph[0m
+[0m  Focus precedence[0m
+  [32m  √[0m[90m no runtime session and no matching node: active[0m
+  [32m  √[0m[90m runtime session without a matching node: paused[0m
+  [32m  √[0m[90m runtime session with a matching node: paused[0m
+  [32m  √[0m[90m the session ending brings Focus back[0m
+  [32m  √[0m[90m trace, Param Flow and export also pause; pausing never turns Focus off[0m
+[0m  P17-C graph size specification[0m
+  [32m  √[0m[90m class card height follows the measured row metrics[0m
+  [32m  √[0m[90m a row always holds its card plus slack, and plain cards keep the minimum row[0m
+[0m  Expanded group body hit testing[0m
+  [32m  √[0m[90m empty expanded group body follows the canvas background path[0m
+  [32m  √[0m[90m a real edge inside the body keeps edge selection priority[0m
+  [32m  √[0m[90m collapsed groups retain node/card click behavior[0m
+[0m  P16-E-F1 group toggle transitions[0m
+  [32m  √[0m[90m expanded collapses, collapsing expands, collapsed expands, expanding collapses[0m
+  [32m  √[0m[90m rapid toggles from either start state end in the parity state, with no leftover transition[0m
+  [32m  √[0m[90m a decision taken on a stale view repeats the previous action (the defect the latest view avoids)[0m
+  [32m  √[0m[90m other groups are untouched and items are not duplicated[0m
+  [32m  √[0m[90m a semantic projection overrides default collapse when deciding a user toggle[0m
+  [32m  √[0m[90m stored file paths are compared normalized and the normalized key is stored[0m
+[0m  Inspector multi-selection relations[0m
+  [32m  √[0m[90m unions overlapping folder, file, class and child selection without duplicate edges[0m
+  [32m  √[0m[90m selecting both ends makes their relations internal[0m
+  [32m  √[0m[90m POSIX paths remain case-sensitive while Windows paths match case-insensitively[0m
+  [32m  √[0m[90m initial relation direction favors internal, then incoming, then outgoing[0m
+[0m  Inspector recorded structure[0m
+  [32m  √[0m[90m file and class show only recorded direct children[0m
+  [32m  √[0m[90m counts edges rather than neighbors, without double-counting a self edge[0m
+[0m  P17-E canonical layout[0m
+  [32m  √[0m[90m the same state always gives the same layout[0m
+  [32m  √[0m[90m File and Folder levels reclaim the space of hidden symbols[0m
+  [32m  √[0m[90m expanding and collapsing a group: room is made and reclaimed, nested boundaries hold, nothing overlaps[0m
+  [32m  √[0m[90m a change moves only what follows it; what comes before keeps its exact position[0m
+  [32m  √[0m[90m relative order is kept: siblings stay in the same order in every state[0m
+  [32m  √[0m[90m no drift: any sequence of changes back to a state restores its exact layout[0m
+  [32m  √[0m[90m manual collapse survives every level; the layout never changes graph data or relations[0m
+  [32m  √[0m[90m a focus change has no input into the layout[0m
+[0m  P17-E anchor and transition contract[0m
+  [32m  √[0m[90m anchor priority: toggled group, then selection representative, then the viewport centre[0m
+  [32m  √[0m[90m the camera keeps the anchor's screen position (zoom unchanged, nodes not moved)[0m
+  [32m  √[0m[90m transition: entering, persisting, exiting, previous and target boxes[0m
+  [32m  √[0m[90m an older layout result never overrides a newer one[0m
+  [32m  √[0m[90m card crossings: through an unrelated card counts; its own ends and group areas do not[0m
+[0m  P23-C.2 group body size sync[0m
+  [32m  √[0m[90m a height-only change makes the drawn body stale, so it is repainted without a key change[0m
+  [32m  √[0m[90m a width change, and a body that was never drawn, are stale too[0m
+[0m  P17-F.1 semantic edge anchors[0m
+  [32m  √[0m[90m a file's top-level code starts at its file header, never across the file name[0m
+  [32m  √[0m[90m a file or folder group's own relations meet its side border at the header row[0m
+  [32m  √[0m[90m a class card's own relations meet its header; a plain card uses its full height[0m
+[0m  P17-F.1 edge badges scale like nodes[0m
+  [32m  √[0m[90m world-space labels: on screen they scale with the zoom exactly like a node[0m
+[0m  P17-F.1 group containment[0m
+  [32m  √[0m[90m cards laid out by the flow layout stay inside their file group (tall class card)[0m
+  [32m  √[0m[90m the old fixed 210 x 72 centring overflowed (regression guard)[0m
+  [32m  √[0m[90m nested folders contain their files and files their cards in every state[0m
+[0m  P17-F.1 in-between frames[0m
+  [32m  √[0m[90m a growing group never shows a new child outside its current box[0m
+  [32m  √[0m[90m a shrinking group: leaving children are gone before they would stick out[0m
+  [32m  √[0m[90m rapid retargets: each new plan starts where the last frame was and ends exactly on the newest target[0m
+[0m  P12-B Program session (no tsconfig)[0m
+  [32m  √[0m[90m Depth 2 with a session builds the same graph as without one, and reuses Program structure[0m[31m (521ms)[0m
+  [32m  √[0m[90m cross-file calls, arguments and class member ownership survive the session[0m[31m (219ms)[0m
+  [32m  √[0m[90m an unsaved active buffer is analyzed, and the session result equals the non-session result[0m[31m (314ms)[0m
+  [32m  √[0m[90m Depth 0 and 1 do not create a session[0m[31m (268ms)[0m
+  [32m  √[0m[90m the analysis cache setting off disables the session[0m[31m (1665ms)[0m
+  [32m  √[0m[90m an unreadable expansion target is skipped the same way with and without a session[0m[31m (316ms)[0m
+  [32m  √[0m[90m a same-size edit that keeps the mtime is not reused once the file is invalidated[0m[31m (401ms)[0m
+  [32m  √[0m[90m a size change is detected without an invalidation event[0m[31m (391ms)[0m
+  [32m  √[0m[90m a created source file stops structure reuse for the rest of the session[0m[31m (404ms)[0m
+  [32m  √[0m[90m changed root names or compiler options are never reused[0m[31m (407ms)[0m
+  [32m  √[0m[90m clearAnalyzerCaches and dispose end reuse; a disposed session falls back safely[0m[31m (629ms)[0m
+  [32m  √[0m[90m switching to another project inside one session does not reuse the other Program[0m[31m (453ms)[0m
+[0m  P12-B Program session (tsconfig)[0m
+  [32m  √[0m[90m Depth 2 with a session builds the same graph as without one, and reuses Program structure[0m[31m (508ms)[0m
+  [32m  √[0m[90m cross-file calls, arguments and class member ownership survive the session[0m[31m (246ms)[0m
+  [32m  √[0m[90m an unsaved active buffer is analyzed, and the session result equals the non-session result[0m[31m (321ms)[0m
+  [32m  √[0m[90m Depth 0 and 1 do not create a session[0m[31m (256ms)[0m
+  [32m  √[0m[90m the analysis cache setting off disables the session[0m[31m (1604ms)[0m
+  [32m  √[0m[90m an unreadable expansion target is skipped the same way with and without a session[0m[31m (325ms)[0m
+  [32m  √[0m[90m a same-size edit that keeps the mtime is not reused once the file is invalidated[0m[31m (399ms)[0m
+  [32m  √[0m[90m a size change is detected without an invalidation event[0m[31m (397ms)[0m
+  [32m  √[0m[90m a created source file stops structure reuse for the rest of the session[0m[31m (405ms)[0m
+  [32m  √[0m[90m changed root names or compiler options are never reused[0m[31m (438ms)[0m
+  [32m  √[0m[90m clearAnalyzerCaches and dispose end reuse; a disposed session falls back safely[0m[31m (661ms)[0m
+  [32m  √[0m[90m switching to another project inside one session does not reuse the other Program[0m[31m (459ms)[0m
+[0m  P12-C pipeline diagnostics[0m
+  [32m  √[0m[90m keeps request IDs, clock domains, incomplete, duplicate and dropped requests distinct[0m
+  [32m  √[0m[90m disabled output and diagnostic write failures do not throw[0m
+  [32m  √[0m[90m JSONL events preserve order and request IDs[0m[33m (47ms)[0m
+  [32m  √[0m[90m depth profiling preserves the complete result and records frontier order[0m[31m (454ms)[0m
+[0m  P12-D cooperative cancellation[0m
+  [32m  √[0m[90m explicit work suppresses only duplicate activation, never edits or a different file[0m
+  [32m  √[0m[90m activation identity changes when content, scope, root or invalidation changes[0m
+  [32m  √[0m[90m superseded analysis stops after a pending read and a later analysis remains correct[0m[31m (499ms)[0m
+  [32m  √[0m[90m pre-cancelled trace and debug requests stop before building a Program[0m
+[0m  P12-D request ownership[0m
+  [32m  √[0m[90m A cannot release B or replace B, including after B fails[0m
+  [32m  √[0m[90m automatic results do not replace pending user work and unrelated terminals do not clear it[0m
+  [32m  √[0m[90m delayed A completion cannot release or apply over B after B fails[0m
+  [32m  √[0m[90m completion or cancellation only releases its own current request[0m
+[0m  P12-D selection ordering[0m
+  [32m  √[0m[90m older slow document open cannot activate after newer selection[0m
+  [32m  √[0m[90m newer selection activates after an in-flight older show[0m
+[0m  P14 call ownership[0m
+  [32m  √[0m[90m resolves typed fields and distinct private owners without inventing reference calls[0m[31m (206ms)[0m
+  [32m  √[0m[90m keeps selected parameter names, indices and excludes uncertain spread positions[0m[31m (218ms)[0m
+  [32m  √[0m[90m preserves ordinary methods, super calls, overloads and rejects non-function fields[0m[31m (207ms)[0m
+  [32m  √[0m[90m workspace imports remain external and cache on/off graphs match[0m[31m (408ms)[0m
+[0m  P18-B projection: member -> own class (Q4)[0m
+  [32m  √[0m[90m member -> own class and class -> own member are drawn; a symbol to itself stays a self-loop[0m
+  [32m  √[0m[90m inside a collapsed file the same relations stay internal[0m
+[0m  P18-B projection: external duplicates (Q3)[0m
+  [32m  √[0m[90m an external is resolved only on the same file, declaration start and range, to exactly one node[0m
+  [32m  √[0m[90m the display graph keeps every relation ID, records the original end, and draws the analyzed row[0m
+  [32m  √[0m[90m module externals (declaration -1) and graphs without duplicates are unchanged[0m
+[0m  P18-B anchors: ports and routes[0m
+  [32m  √[0m[90m ports: centred, PORT_GAP apart up to capacity, then bundled without leaving the span[0m
+  [32m  √[0m[90m a member end starts AT the row and leaves the card straight; the arrow end arrives at the row[0m
+  [32m  √[0m[90m a same-card relation is a bracket right of the card: no point inside the card[0m
+  [32m  √[0m[90m dataflow lanes spread along top / bottom borders only; left / right ends use their ports[0m
+  [32m  √[0m[90m right-side target handles resolve through the source handle at the same place[0m
+[0m  P18-B anchors: one class header anchor for both renderers[0m
+  [32m  √[0m[90m React Flow's CSS uses CLASS_HEADER_ANCHOR_Y (WebGL's handleAnchor reads the constant)[0m
+[0m  P18-C1 canonical route: React Flow parity[0m
+  [32m  √[0m[90m bezierCommands = React Flow getBezierPath (curvature 0.25), ahead and going back[0m
+  [32m  √[0m[90m smoothStepCommands = React Flow getSmoothStepPath (reference outputs of reactflow 11)[0m
+  [32m  √[0m[90m the SVG string of the canonical route parses back to the same commands (2 decimals)[0m
+  [32m  √[0m[90m dataflow routes use the numeric smooth-step (no string round trip) with lanes along the border[0m
+[0m  P18-C1 geometry metrics (for P18-C2 / C3)[0m
+  [32m  √[0m[90m segment primitives[0m
+  [32m  √[0m[90m crossings, obstacle intersections (own ends excluded), bends, length and overlap[0m
+[0m  P18-C3A selective obstacle-aware routing[0m
+  [32m  √[0m[90m a canonical route through an unrelated card is detected with its blocker[0m
+  [32m  √[0m[90m hybrid routing removes the hit, keeps both anchors, no NaN, deterministic[0m
+  [32m  √[0m[90m a clear route is reused unchanged; same-card brackets are never re-routed[0m
+  [32m  √[0m[90m an end's own card is passable only on its stub: re-entering it on the interior counts as own re-entry[0m
+  [32m  √[0m[90m spatial invalidation: only routes whose corridor meets the old or new obstacle box are affected[0m
+  [32m  √[0m[90m refiner: canonical first, one swap after the idle batch; candidates carried across states by corridor signature[0m
+  [32m  √[0m[90m refiner: a drawn subset (Edge Focus) after the swap changes no route and starts no batch[0m
+  [32m  √[0m[90m obstacles of a box set: cards, rows (owned by their card), headers, collapsed group bodies only[0m
+  [32m  √[0m[90m evaluation reports hits by kind and crossing positions; nudging keeps anchors and never adds hits[0m
+  [32m  √[0m[90m C3A2 simplification keeps anchors and stubs and never adds hits; corner metrics count direction changes[0m
+  [32m  √[0m[90m C3A2 crossing guard: deterministic; G1 never adds crossings against the other chosen routes[0m
+  [32m  √[0m[90m C3A2 validated nudging: anchors kept; a nudge that would add hits, crossings or corners is not applied[0m
+  [32m  √[0m[90m C3B resumable batch: stepping one unit at a time gives exactly the synchronous result; refiner swaps once[0m
+  [32m  √[0m[90m C3B §13: header obstacle sits where .cgDesign draws it (inside, top-left); a collapsed group is one box[0m
+  [32m  √[0m[90m C3C crossing grid: packed, versioned, stamped grid counts exactly what a brute-force pair test counts[0m
+  [32m  √[0m[90m C3C header width: a reported drawn width narrows the header obstacle, never below the drawn header[0m
+  [32m  √[0m[90m C3C R4-A spread: deterministic per edge id, obstacle-free, independent of the other edges of the state[0m
+  [32m  √[0m[90m C3C R4-C border: a run riding an unrelated card's border moves outside it; nothing else changes[0m
+[0m  P18-D follow-up (P18-E)[0m
+  [32m  √[0m[90m A: a gap between cards that the coarse fractions miss is found; the badge box touches no card[0m
+  [32m  √[0m[90m A: a clear coarse candidate is kept as before (no change where nothing was wrong)[0m
+  [32m  √[0m[90m A: placeLabels uses the same search in one pass (deterministic)[0m
+  [32m  √[0m[90m B: a dataflow relation the Focus counts as related is never muted by the selection rule[0m
+  [32m  √[0m[90m C: overview badges below the legibility zoom with hysteresis; selected and Focus-related stay[0m
+[0m  P18-D edge label placement[0m
+  [32m  √[0m[90m the point lies on the drawn route, away from both ends, and is deterministic[0m
+  [32m  √[0m[90m a card on the preferred point moves the label along the route, still on it[0m
+  [32m  √[0m[90m the refined route, not the canonical one, carries the badge (the C3A defect)[0m
+  [32m  √[0m[90m placeLabels: siblings on one route do not overlap; the result does not depend on the input order[0m
+  [32m  √[0m[90m placeLabels: the badge with more relations gets the preferred point when two routes compete[0m
+[0m  P19-A2 analysis foundations[0m
+  [32m  √[0m[90m type and value references coexist on one stable edge and policies include both[0m[31m (206ms)[0m
+  [32m  √[0m[90m constant uses resolve aliases, barrel and shorthand; unused imports and shadowing do not count[0m[31m (387ms)[0m
+  [32m  √[0m[90m class methods from another file resolve by declaration identity, including returned objects[0m[31m (394ms)[0m
+  [32m  √[0m[90m graph merging preserves mixed contexts and deduplicates file uses[0m
+  [32m  √[0m[90m single-file pruning excludes file uses outside its scope[0m
+[0m  References coverage (D1 cross-file, D2 anonymous callback, D3 top-level)[0m
+  [32m  √[0m[90m D1: a reference to a function declared in another file[0m[31m (205ms)[0m
+  [32m  √[0m[90m D2: a reference inside an anonymous callback belongs to the enclosing owner[0m[31m (198ms)[0m
+  [32m  √[0m[90m D3: module top-level references, same file and other file, come from the file node[0m[31m (422ms)[0m
+  [32m  √[0m[90m no references for direct calls, unused or aliased import names, export specifiers, shadowed names, plain variables; duplicates collapse[0m[31m (199ms)[0m
+  [32m  √[0m[90m a JSX tag of a component in another file stays a JSX call, not a reference[0m[31m (200ms)[0m
+[0m  Inspector relation preview[0m
+  [32m  √[0m[90m calls: original member maps to projected aggregate and clears on leave[0m
+  [32m  √[0m[90m constructs: original member maps to projected aggregate and clears on leave[0m
+  [32m  √[0m[90m dataflow: original member maps to projected aggregate and clears on leave[0m
+  [32m  √[0m[90m updates: original member maps to projected aggregate and clears on leave[0m
+  [32m  √[0m[90m references: original member maps to projected aggregate and clears on leave[0m
+  [32m  √[0m[90m preview style is visible and renderer-neutral[0m
+  [32m  √[0m[90m hover overrides the selected lens and leave restores it until close[0m
+[0m  Runtime observation foundation[0m
+  [32m  √[0m[90m accepts only executable source candidates and unconditional matching breakpoints[0m
+  [32m  √[0m[90m maps functions and class methods by normalized file path and source range[0m
+  [32m  √[0m[90m uses source location, not a shared name, to distinguish same-named functions[0m
+  [32m  √[0m[90m preserves POSIX case sensitivity and normalizes Windows paths and UNC paths[0m
+  [32m  √[0m[90m chooses the innermost nested function range and reports equal-range ambiguity[0m
+  [32m  √[0m[90m extracts recursive adjacency and distinguishes static and runtime-only relations[0m
+  [32m  √[0m[90m matches cross-file external aliases without changing original graph or relation IDs[0m
+  [32m  √[0m[90m does not infer a synchronous relation across a virtual frame[0m
+  [32m  √[0m[90m leaves external or out-of-range frames unmapped[0m
+  [32m  √[0m[90m invalidates asynchronous replies after continued, session switch, or newer sync[0m
+  [32m  √[0m[90m keeps stop metadata attached to the stopped thread[0m
+  [32m  √[0m[90m resolves executable positions inside the current TS/JS declaration range[0m
+[0m  Scoped observation display[0m
+  [32m  √[0m[90m classifies same-snapshot evidence, merges repeated overlays and preserves static topology[0m
+  [32m  √[0m[90m scope changes invalidate observation overlays[0m
+  [32m  √[0m[90m accepts an error only for its current request and debug session[0m
+  [32m  √[0m[90m excludes out-of-scope static observations without inventing runtime-only edges[0m
+  [32m  √[0m[90m hover revisits reuse analysis and leaving a candidate clears the preview[0m
+  [32m  √[0m[90m return while follow is off targets only the requested frame[0m
+[0m  Scoped runtime observation lifecycle (real VS Code DAP)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-00f0ddec-ecf3-459e-adf8-3d359352e50b" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+P24-C diagnostic: 24 cancel cycles, activeStackItem transiently undefined in 0
+  [32m  √[0m[90m observes Start to End, preserves user breakpoints, and cleans up cancellation/incomplete runs[0m[31m (10677ms)[0m
+[0m  Selection escape policy[0m
+  [32m  √[0m[90m lens closes before selection, then selection clears, then escape does nothing[0m
+  [32m  √[0m[90m only selection-owned focus nodes are removed[0m
+[0m  P17-B semantic projection: nodes[0m
+  [32m  √[0m[90m representatives and reasons for nested files and folders[0m
+  [32m  √[0m[90m a hidden selection maps to its representative group; only semantic hiding is reported as such[0m
+  [32m  √[0m[90m Overview collapses every file without touching the user's set[0m
+[0m  P17-B semantic projection: relations[0m
+  [32m  √[0m[90m every analyzed relation is drawn, internal or excluded, exactly once, in every state[0m
+  [32m  √[0m[90m Overview: same kind and direction aggregate; other kinds and directions stay separate; internal kept[0m
+  [32m  √[0m[90m Structure keeps class-member relations and drops true self-loops and missing endpoints[0m
+  [32m  √[0m[90m projection is deterministic and independent of relation order[0m
+  [32m  √[0m[90m returning to Structure gives exactly the Structure projection back[0m
+[0m  P17-D Folder level projection[0m
+  [32m  √[0m[90m folder groups are the real folder chains; leaves are folders without folder groups below them[0m
+  [32m  √[0m[90m levels add to the user's group state and never remove from it[0m
+  [32m  √[0m[90m representatives: leaf folders stand for their files and symbols; a container's own files stay file groups[0m
+  [32m  √[0m[90m relation conservation: every relation drawn, internal or excluded once; kinds and directions separate[0m
+  [32m  √[0m[90m relations inside one leaf folder are that folder's internal relations[0m
+  [32m  √[0m[90m returning from Folder to Symbol gives exactly the Symbol projection back[0m
+[0m  Semantic projection separates default and explicit group state[0m
+  [32m  √[0m[90m Symbol and Detail ignore active-file defaults but preserve explicit file and folder collapses[0m
+  [32m  √[0m[90m File and Folder LODs use their whole-graph projection instead of default layout folds[0m
+  [32m  √[0m[90m explicit expand overrides a default fold while explicit collapse survives its default value[0m
+  [32m  √[0m[90m records explicit collapse intent before the layout transition commits[0m
+[0m  P17-B semantic projection: layout, summaries, signatures[0m
+  [32m  √[0m[90m anchoring: a folder collapsed by the level keeps its own size at its Symbol position[0m
+  [32m  √[0m[90m anchoring keeps Structure positions and folder sizes; a collapsed file keeps its own size[0m
+  [32m  √[0m[90m summaries count only what the graph holds; count text shared by both renderers[0m
+  [32m  √[0m[90m signatures as the Inspector shows them[0m
+[0m  P17-A/D semantic zoom policy[0m
+  [32m  √[0m[90m thresholds are ordered hysteresis bands inside the 0.1-2.2 zoom range[0m
+  [32m  √[0m[90m initial camera: decided from Symbol with the enter rules[0m
+  [32m  √[0m[90m entering and leaving each level at the exact boundaries[0m
+  [32m  √[0m[90m hysteresis: a zoom inside a band keeps the level it came from[0m
+  [32m  √[0m[90m large jumps cross several levels directly in both directions[0m
+  [32m  √[0m[90m rapid zoom in and out around each threshold changes level only when a band edge is crossed[0m
+  [32m  √[0m[90m unusable zoom values keep the current level[0m
+  [32m  √[0m[90m the same input always gives the same decision[0m
+  [32m  √[0m[90m setting and view mode parsers[0m
+[0m  P17-A/D semantic zoom controller[0m
+  [32m  √[0m[90m disabled by default: tracks the level but applies nothing[0m
+  [32m  √[0m[90m zoom before attach and from another renderer is ignored[0m
+  [32m  √[0m[90m renderer switch keeps the level and its hysteresis[0m
+  [32m  √[0m[90m suspension shows the existing representation and resumes the tracked level[0m
+  [32m  √[0m[90m listeners hear only changes; transitions count level changes after the first decision[0m
+  [32m  √[0m[90m manual level ignores the zoom; Auto returns to the level of the current zoom[0m
+  [32m  √[0m[90m manual level before any camera, and while suspended[0m
+  [32m  √[0m[90m Alt wheel holds Auto LOD through key release and resumes only on a real ordinary wheel zoom[0m
+  [32m  √[0m[90m Selection Lock and geometric hold are independent and Auto resumes after both clear[0m
+  [32m  √[0m[90m an explicit Auto group drill advances Selection Lock once and re-locks the new LOD[0m
+  [32m  √[0m[90m a geometric LOD hold still blocks an explicit Selection Lock drill request[0m
+  [32m  √[0m[90m manual View and explicit graph reset do not leave stale geometric locks[0m
+  [32m  √[0m[90m disabling Semantic Zoom clears geometric hold and re-enabling uses the current camera zoom[0m
+[0m  PIT-02E framing and Semantic Zoom[0m
+  [32m  √[0m[90m negative control: a level that follows the fit of its own layout never settles[0m
+  [32m  √[0m[90m framing gives one result whatever the history, and repeating it changes nothing[0m
+  [32m  √[0m[90m a graph that fits at a readable zoom keeps its symbols; a very large one reaches Folder[0m
+  [32m  √[0m[90m after a framing, zooming out never adds detail and zooming in never removes it[0m
+  [32m  √[0m[90m a camera report without a zoom change keeps the framed level[0m
+  [32m  √[0m[90m the framed level carries to the other renderer[0m
+  [32m  √[0m[90m manual level, selection lock and Semantic Zoom off are not reframed[0m
+  [32m  √[0m[90m a selection released while framed keeps the framed level[0m
+[0m  Analyzer SourceFile cache policy[0m
+  [32m  √[0m[90m a working set larger than 800 files is reused on the next edit (no LRU thrash)[0m[31m (1829ms)[0m
+  [32m  √[0m[90m cached analysis produces the same graph as uncached analysis[0m[31m (2652ms)[0m
+  [32m  √[0m[90m a changed file on disk is not served from the cache[0m[31m (1545ms)[0m
+[0m  Disk SourceFile ScriptKind[0m
+  [32m  √[0m[90m matches the kind TypeScript infers from the file name[0m
+  [32m  √[0m[90m cache on and off give the same analysis for a JSON module, .mjs and .cjs[0m[31m (416ms)[0m
+[0m  P17-C.1 symbol caption[0m
+  [32m  √[0m[90m splits a card subtitle into kind and location[0m
+  [32m  √[0m[90m a subtitle without a kind stays whole[0m
+[0m  Export restores temporary styles[0m
+  [32m  √[0m[90m a normal export restores the viewport transform and removes added properties[0m
+  [32m  √[0m[90m a conversion failure after the changes still restores everything[0m
+  [32m  √[0m[90m a failure halfway through the changes still restores everything[0m
+  [32m  √[0m[90m the priority of an inline value is kept[0m
+  [32m  √[0m[90m consecutive exports each return to the same state[0m
+[0m  Trace exit[0m
+  [32m  √[0m[90m the graph from before the trace comes back when nothing changed[0m
+  [32m  √[0m[90m no graph before the trace: analyze the target, or show the empty state[0m
+  [32m  √[0m[90m a root chosen during the trace is analyzed instead[0m
+  [32m  √[0m[90m without a root, another active editor is another target[0m
+  [32m  √[0m[90m another depth or workspace is analyzed instead[0m
+  [32m  √[0m[90m an edit during the trace makes the old graph out of date[0m
+  [32m  √[0m[90m without a trace result the extension generation is unknown, so it analyzes again[0m
+  [32m  √[0m[90m the snapshot is not changed by the decision[0m
+[0m  Trace exit: analysis target and root rules[0m
+  [32m  √[0m[90m a file root is analyzed itself, with or without an active file[0m
+  [32m  √[0m[90m a folder root analyzes an active file directly in it[0m
+  [32m  √[0m[90m a folder root with the active file outside it, or below it, has nothing to analyze[0m
+  [32m  √[0m[90m a folder root without an active file has nothing to analyze[0m
+  [32m  √[0m[90m without a root the active file is analyzed, and nothing without one[0m
+[0m  Trace exit: late responses[0m
+  [32m  √[0m[90m leaving while the trace is analyzed: its result arrives later and is dropped[0m
+  [32m  √[0m[90m a trace result of the ended session from the extension itself is dropped[0m
+  [32m  √[0m[90m an empty result of the ended session does not clear the graph[0m
+  [32m  √[0m[90m the new normal analysis after the exit applies, and old results stay out[0m
+  [32m  √[0m[90m a new trace right after the exit gets only its own results[0m
+  [32m  √[0m[90m a trace payload whose start was reported only after the exit still cannot apply[0m
+  [32m  √[0m[90m before any trace, nothing changes for normal results[0m
+[0m  Trace exit: race A (start reported after the exit)[0m
+  [32m  √[0m[90m a trace-session analysis whose start arrives after the exit cannot replace the restored graph[0m
+  [32m  √[0m[90m after it, a new normal analysis applies[0m
+  [32m  √[0m[90m a new trace session gets its own results, not the old session's late one[0m
+[0m  Trace exit: race B (generation)[0m
+  [32m  √[0m[90m an analysis started after A moves the extension on: the restore is not kept, nothing is expanded with A's generation[0m
+  [32m  √[0m[90m without such an analysis the restore is confirmed and waiting expansions go out[0m
+  [32m  √[0m[90m what the old rule did: A's generation is refused once B started[0m
+  [32m  √[0m[90m a report from trace mode, or with no restore waiting, changes nothing[0m
+[0m  Trace exit: acknowledgement correlation[0m
+  [32m  √[0m[90m A: an earlier session's acknowledgement does not settle the current check[0m
+  [32m  √[0m[90m C: an old acknowledgement with another generation does not throw the restore away[0m
+  [32m  √[0m[90m D: the current request's acknowledgement with a newer generation analyzes again[0m
+  [32m  √[0m[90m B: a repeated acknowledgement acts once (the check is used up)[0m
+  [32m  √[0m[90m the same file asked twice while waiting is expanded once[0m
+  [32m  √[0m[90m A -> B -> C: each exit is settled only by its own acknowledgement[0m
+[0m  Trace steps[0m
+  [32m  √[0m[90m a trace without events shows nothing and is not a trace step[0m
+  [32m  √[0m[90m cursor 0 is the intended empty start[0m
+  [32m  √[0m[90m cursor 1 holds only the file node, so there is no code node yet[0m
+  [32m  √[0m[90m the first function node makes the step visible[0m
+  [32m  √[0m[90m edge events add relations with their original IDs[0m
+  [32m  √[0m[90m Next, Prev, Next gives the same graph at each cursor[0m
+  [32m  √[0m[90m a step whose code nodes the filter hides is told apart[0m
+  [32m  √[0m[90m the event order is kept, a cursor past the end is clamped, and events are not changed[0m
+[0m  P17-F transition math[0m
+  [32m  √[0m[90m easing and interpolation: exact start and end, monotonic, no overshoot[0m
+  [32m  √[0m[90m durations: within the proposed ranges, reduced motion turns them off, none is immediate[0m
+  [32m  √[0m[90m entering, persisting and exiting elements; children ride their group[0m
+  [32m  √[0m[90m retargeting mid-transition starts from what is displayed, never from the old start or end[0m
+  [32m  √[0m[90m an element that was leaving and comes back fades back from its current opacity[0m
+  [32m  √[0m[90m edges: kept ones stay, leaving ones fade out before arriving ones fade in (never both at once)[0m
+  [32m  √[0m[90m camera on the transition clock keeps the anchor fixed on screen in every frame[0m
+  [32m  √[0m[90m stale results never apply: only the newest revision is current[0m
+[0m  P17-F cursor anchor across layouts[0m
+  [32m  √[0m[90m the same element: exact (its own offset)[0m
+  [32m  √[0m[90m a resized persistent group keeps the cursor's local offset instead of stretching it with the group[0m
+  [32m  √[0m[90m when a group shrinks past the old local point, the cursor anchor clamps inside the new box[0m
+  [32m  √[0m[90m an aggregated symbol: its representative group (approximate, recorded as such)[0m
+  [32m  √[0m[90m only an enclosing group remains: its matching point; nothing under the cursor: none[0m
+[0m  P16 WebGL renderer: CSS values[0m
+  [32m  √[0m[90m colors: rgb, rgba, slash alpha, color(srgb), hex and transparent[0m
+  [32m  √[0m[90m top-level split ignores separators inside functions[0m
+  [32m  √[0m[90m computed linear gradients: default angle, explicit angle, stop positions filled in[0m
+  [32m  √[0m[90m box shadows: inset, offsets, blur, spread and color[0m
+[0m  P16 WebGL renderer: edge path geometry[0m
+  [32m  √[0m[90m parses React Flow bezier and smooth-step paths[0m
+  [32m  √[0m[90m the marker angle follows the end tangent (orient=auto)[0m
+  [32m  √[0m[90m dashes follow stroke-dasharray from offset 0 and keep their lengths across corners[0m
+[0m  P16-D webview bundle[0m
+  [32m  √[0m[90m index.html loads one module entry and no modulepreload links[0m
+  [32m  √[0m[90m the renderer, export library and Pixi live outside the entry chunk[0m
+  [32m  √[0m[90m the served page carries the nonce-only CSP before any script[0m
+[0m  Exploration workflow policy[0m
+  [32m  √[0m[90m keeps the graph when a debug session opens a file[0m
+  [32m  √[0m[90m keeps normal editor navigation automatic when root allows it[0m
+[92m [0m[32m 514 passing[0m[90m (44s)[0m
+[main 2026-12-14T06:40:06.377Z] Extension host with pid 20100 exited with code: 0, signal: unknown.
+[main 2026-12-14T06:40:07.409Z] AgentHostStarter: cannot create window connection: Agent Host process manager is shutting down.
+Exit code:   0

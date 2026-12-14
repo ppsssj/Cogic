@@ -3,6 +3,7 @@ import { Spline } from "lucide-react";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
 import type { GraphEdge, GraphEdgeKind, GraphNode, GraphPayload, JsxSite } from "../../../src/shared/protocol";
 import type { AggregateSelection, RelationRef } from "./AggregateEdge";
+import { ReferenceContext } from "./ReferenceContext";
 
 const PAGE_SIZE = 20;
 
@@ -25,7 +26,7 @@ function endpointText(id: string, node: GraphNode | undefined) {
 const KIND_MEANING: Record<GraphEdgeKind, string> = {
   calls: "calls",
   constructs: "creates an instance of",
-  references: "refers to the type",
+  references: "references",
   updates: "writes to",
   dataflow: "passes a value to",
 };
@@ -75,7 +76,8 @@ export function AggregatePanel({
   );
   const from = endpointText(selection.source, nodeById.get(selection.source));
   const to = endpointText(selection.target, nodeById.get(selection.target));
-  const displayKind = selection.kindLabel ?? selection.kind;
+  const showReferenceContext = !selection.architecture && selection.kind === "references";
+  const displayKind = selection.kindLabel ?? (showReferenceContext ? "References" : selection.kind);
   const remaining = selection.members.length - limit;
   const single = selection.members.length === 1 ? selection.members[0] : null;
   const siblings = selection.siblings ?? [];
@@ -102,6 +104,7 @@ export function AggregatePanel({
         <div className="inspectorRelationIdentity" data-direction={`${from.name} ${selection.architecture ? "depends on" : KIND_MEANING[selection.kind] ?? selection.kind} ${to.name}`}>
           <span className="inspectorRelationKind">{displayKind}{single ? "" : ` ×${selection.members.length}`}</span>
           <div className="inspectorRelationPath"><span title={`${from.kind}: ${from.name}`}>{from.name}</span><span aria-label="to">→</span><span title={`${to.kind}: ${to.name}`}>{to.name}</span></div>
+          {showReferenceContext && single ? <ReferenceContext contexts={edgeById.get(single.id)?.referenceContexts} /> : null}
         </div>
         {overlapping.length ? (
           <div className="relationSection" data-overlapping>
@@ -150,6 +153,7 @@ export function AggregatePanel({
                 />
               </div>
               {selection.architecture ? <span className="inspectorRelationKind aggregateMemberKind">{edgeById.get(member.id)?.kind ?? "relation"}</span> : null}
+              {showReferenceContext && !single ? <ReferenceContext contexts={edgeById.get(member.id)?.referenceContexts} /> : null}
               {member.label ? <div className="mono aggregateLabel" data-mapping={selection.kind === "dataflow" ? "" : undefined}>{selection.kind === "dataflow" ? `parameter ← argument: ${member.label}` : member.label}</div> : null}
               <MemberSites sites={sitesOf(edgeById.get(member.id))} onOpenSite={onOpenSite} />
               {edgeFocusAvailable && onToggleFocusEdge ? (

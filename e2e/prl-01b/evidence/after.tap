@@ -1,0 +1,298 @@
+TAP version 13
+# Subtest: D1-T01/T02/T06 a late active result is cancelled and nothing is posted
+ok 1 - D1-T01/T02/T06 a late active result is cancelled and nothing is posted
+  ---
+  duration_ms: 269.8925
+  type: 'test'
+  ...
+# Subtest: D1-T03 an in-flight expand is cancelled and its late result dropped
+ok 2 - D1-T03 an in-flight expand is cancelled and its late result dropped
+  ---
+  duration_ms: 14.2296
+  type: 'test'
+  ...
+# Subtest: D1-T02 an analyzer failure after close is not reported to the closed panel
+ok 3 - D1-T02 an analyzer failure after close is not reported to the closed panel
+  ---
+  duration_ms: 8.1103
+  type: 'test'
+  ...
+# Subtest: D1-T04 closing during editor activation posts nothing and starts no analysis
+ok 4 - D1-T04 closing during editor activation posts nothing and starts no analysis
+  ---
+  duration_ms: 3.2165
+  type: 'test'
+  ...
+# Subtest: D1-T04 control: staying open while a code location opens allows the reveal
+ok 5 - D1-T04 control: staying open while a code location opens allows the reveal
+  ---
+  duration_ms: 3.4962
+  type: 'test'
+  ...
+# Subtest: D1-T04 closing while a code location opens blocks the reveal
+ok 6 - D1-T04 closing while a code location opens blocks the reveal
+  ---
+  duration_ms: 2.5712
+  type: 'test'
+  ...
+# Subtest: D1-T05 a debounced analysis does not run after close, and a queued message starts none
+ok 7 - D1-T05 a debounced analysis does not run after close, and a queued message starts none
+  ---
+  duration_ms: 5.4517
+  type: 'test'
+  ...
+# Subtest: D1-T05 control: the same debounced analysis runs while the panel is open
+ok 8 - D1-T05 control: the same debounced analysis runs while the panel is open
+  ---
+  duration_ms: 3.0211
+  type: 'test'
+  ...
+# Subtest: D1-T07 closing the previous panel does not cancel its successor
+ok 9 - D1-T07 closing the previous panel does not cancel its successor
+  ---
+  duration_ms: 3.8146
+  type: 'test'
+  ...
+# Subtest: D1-T09 an open panel still reports analysis failures
+ok 10 - D1-T09 an open panel still reports analysis failures
+  ---
+  duration_ms: 5.2726
+  type: 'test'
+  ...
+# Subtest: L01 control: a request that completes before its successor is posted
+ok 11 - L01 control: a request that completes before its successor is posted
+  ---
+  duration_ms: 3.0739
+  type: 'test'
+  ...
+# Subtest: L01/L08 reverse completion posts only the latest request and ends each request under its own id
+ok 12 - L01/L08 reverse completion posts only the latest request and ends each request under its own id
+  ---
+  duration_ms: 2.6627
+  type: 'test'
+  ...
+# Subtest: L02 host-side cancelAnalysis drops the pending result
+ok 13 - L02 host-side cancelAnalysis drops the pending result
+  ---
+  duration_ms: 3.1228
+  type: 'test'
+  ...
+# Subtest: L03 observed: setGraphDepth or setGraphRoot alone does not cancel an in-flight analysis
+ok 14 - L03 observed: setGraphDepth or setGraphRoot alone does not cancel an in-flight analysis
+  ---
+  duration_ms: 8.5461
+  type: 'test'
+  ...
+# Subtest: L03 a new request with another depth supersedes the old depth
+ok 15 - L03 a new request with another depth supersedes the old depth
+  ---
+  duration_ms: 7.01
+  type: 'test'
+  ...
+# Subtest: expand result of an earlier generation is dropped
+ok 16 - expand result of an earlier generation is dropped
+  ---
+  duration_ms: 8.8945
+  type: 'test'
+  ...
+# Subtest: L05/L06 PRL-D1: closing the panel cancels in-flight analysis
+ok 17 - L05/L06 PRL-D1: closing the panel cancels in-flight analysis
+  ---
+  duration_ms: 2.5606
+  type: 'test'
+  ...
+# Subtest: L06 PRL-D1: a late result does not touch the disposed webview
+ok 18 - L06 PRL-D1: a late result does not touch the disposed webview
+  ---
+  duration_ms: 2.3184
+  type: 'test'
+  ...
+# Subtest: L06 PRL-D1: a pending file selection does not open an editor after close
+ok 19 - L06 PRL-D1: a pending file selection does not open an editor after close
+  ---
+  duration_ms: 2.3047
+  type: 'test'
+  ...
+# Subtest: L07 a reopened panel receives only its own request
+ok 20 - L07 a reopened panel receives only its own request
+  ---
+  duration_ms: 2.8051
+  type: 'test'
+  ...
+# Subtest: L10 a newly posted graph cancels the observation and keeps the user breakpoint
+ok 21 - L10 a newly posted graph cancels the observation and keeps the user breakpoint
+  ---
+  duration_ms: 10.7569
+  type: 'test'
+  ...
+# Subtest: L10 a superseded analysis does not cancel the observation
+ok 22 - L10 a superseded analysis does not cancel the observation
+  ---
+  duration_ms: 3.5445
+  type: 'test'
+  ...
+# Subtest: L10 a graph posted while endpoints are resolving prevents breakpoint registration
+ok 23 - L10 a graph posted while endpoints are resolving prevents breakpoint registration
+  ---
+  duration_ms: 3.5717
+  type: 'test'
+  ...
+# Subtest: L05 closing the panel removes only Cogic's breakpoints
+ok 24 - L05 closing the panel removes only Cogic's breakpoints
+  ---
+  duration_ms: 5.9883
+  type: 'test'
+  ...
+# Subtest: control: stops received after Start observation move Waiting -> Observing -> Completed
+ok 25 - control: stops received after Start observation move Waiting -> Observing -> Completed
+  ---
+  duration_ms: 5.2431
+  type: 'test'
+  ...
+# Subtest: late stackTrace reply after a session switch is not recorded
+ok 26 - late stackTrace reply after a session switch is not recorded
+  ---
+  duration_ms: 3.3756
+  type: 'test'
+  ...
+# Subtest: late stackTrace reply after continued is not recorded
+ok 27 - late stackTrace reply after continued is not recorded
+  ---
+  duration_ms: 3.1005
+  type: 'test'
+  ...
+# Subtest: stops replying in reverse order record only the newest
+ok 28 - stops replying in reverse order record only the newest
+  ---
+  duration_ms: 3.3412
+  type: 'test'
+  ...
+# Subtest: another thread's stop and a repeated frame selection are ignored while observing
+ok 29 - another thread's stop and a repeated frame selection are ignored while observing
+  ---
+  duration_ms: 3.9309
+  type: 'test'
+  ...
+# Subtest: a previous request's in-flight reply cannot fill the next request after continued
+ok 30 - a previous request's in-flight reply cannot fill the next request after continued
+  ---
+  duration_ms: 3.3246
+  type: 'test'
+  ...
+# Subtest: cancel during endpoint resolution registers no breakpoint
+ok 31 - cancel during endpoint resolution registers no breakpoint
+  ---
+  duration_ms: 2.449
+  type: 'test'
+  ...
+# Subtest: source edit during Observing cancels and removes owned breakpoints
+ok 32 - source edit during Observing cancels and removes owned breakpoints
+  ---
+  duration_ms: 9.0879
+  type: 'test'
+  ...
+# Subtest: session end alone is Incomplete, user cancel is Cancelled
+ok 33 - session end alone is Incomplete, user cancel is Cancelled
+  ---
+  duration_ms: 4.5845
+  type: 'test'
+  ...
+# Subtest: PRL-C1 (order assumed, not observed in VS Code): active switch before terminate still ends Incomplete
+not ok 34 - PRL-C1 (order assumed, not observed in VS Code): active switch before terminate still ends Incomplete # TODO PRL-C1
+  ---
+  duration_ms: 3.0891
+  type: 'test'
+  location: 'e2e\\prl-01a\\runtime.test.mjs:144:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'Cancelled'
+    - 'Incomplete'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Incomplete'
+  actual: 'Cancelled'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (e2e/prl-01a/runtime.test.mjs:150:10)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: PRL-D2: a stop that happened before Start observation is not sampled
+ok 35 - PRL-D2: a stop that happened before Start observation is not sampled
+  ---
+  duration_ms: 3.1254
+  type: 'test'
+  ...
+# Subtest: D2-T01 an earlier stop whose reply arrives after activation is ignored
+ok 36 - D2-T01 an earlier stop whose reply arrives after activation is ignored
+  ---
+  duration_ms: 2.8493
+  type: 'test'
+  ...
+# Subtest: D2-T03 a new Start stop is collected after an ignored one
+ok 37 - D2-T03 a new Start stop is collected after an ignored one
+  ---
+  duration_ms: 2.7204
+  type: 'test'
+  ...
+# Subtest: D2-T05 a stop during initialization is excluded (reply before activation)
+ok 38 - D2-T05 a stop during initialization is excluded (reply before activation)
+  ---
+  duration_ms: 2.9514
+  type: 'test'
+  ...
+# Subtest: D2-T05 a stop during initialization is excluded (reply after activation)
+ok 39 - D2-T05 a stop during initialization is excluded (reply after activation)
+  ---
+  duration_ms: 8.4677
+  type: 'test'
+  ...
+# Subtest: D2-T06 another session's stop is not collected
+ok 40 - D2-T06 another session's stop is not collected
+  ---
+  duration_ms: 6.2276
+  type: 'test'
+  ...
+# Subtest: D2-T07 while Waiting, the first new Start stop fixes the thread
+ok 41 - D2-T07 while Waiting, the first new Start stop fixes the thread
+  ---
+  duration_ms: 10.044
+  type: 'test'
+  ...
+# Subtest: D2-T08 a cancelled and restarted observation takes a new boundary
+ok 42 - D2-T08 a cancelled and restarted observation takes a new boundary
+  ---
+  duration_ms: 6.6329
+  type: 'test'
+  ...
+# Subtest: D2-T09 the previous revision's pending reply is dropped after a restart
+ok 43 - D2-T09 the previous revision's pending reply is dropped after a restart
+  ---
+  duration_ms: 2.8462
+  type: 'test'
+  ...
+# Subtest: L01/L08 an older request neither applies nor releases the newer owner
+ok 44 - L01/L08 an older request neither applies nor releases the newer owner
+  ---
+  duration_ms: 0.2393
+  type: 'test'
+  ...
+# Subtest: previous request, session, revision, depth and endpoints are rejected
+ok 45 - previous request, session, revision, depth and endpoints are rejected
+  ---
+  duration_ms: 0.1627
+  type: 'test'
+  ...
+1..45
+# tests 45
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 1
+# duration_ms 596.8996

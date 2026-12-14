@@ -1,0 +1,74 @@
+{
+ "checks": [
+  {
+   "name": "all groups expanded",
+   "pass": true,
+   "detail": [
+    {
+     "id": "folder:<scratch>/p02/agg-szoff/workspace/src",
+     "collapsed": false
+    },
+    {
+     "id": "folder:<scratch>/p02/agg-szoff/workspace/src/app",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/agg-szoff/workspace/src/app/a.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/agg-szoff/workspace/src/app/many.ts:0",
+     "collapsed": false
+    },
+    {
+     "id": "folder:<scratch>/p02/agg-szoff/workspace/src/svc",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/agg-szoff/workspace/src/svc/b.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/agg-szoff/workspace/src/svc/c.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/agg-szoff/workspace/src/svc/d.ts",
+     "collapsed": false
+    },
+    {
+     "id": "file:<scratch>/p02/agg-szoff/workspace/src/main.ts:0",
+     "collapsed": false
+    }
+   ]
+  },
+  {
+   "name": "no exception",
+   "pass": false,
+   "detail": "frame.evaluate: TypeError: Cannot read properties of null (reading 'textContent')\n    at eval (eval at evaluate (:370:30), <anonymous>:6:49)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at panel (<repo>\\e2e\\aggregate-inspector\\run.mjs:135:29)\n    at reachable (<repo>\\e2e\\aggregate-inspector\\run.mjs:170:23)\n    at async file:///<repo>/e2e/aggregate-inspector/run.mjs:195:20"
+  }
+ ],
+ "memory": {
+  "before": 2732,
+  "minimum": 1624,
+  "aborted": false
+ },
+ "initialGroups": [
+  {
+   "id": "folder:<scratch>/p02/agg-szoff/workspace/src",
+   "collapsed": false
+  },
+  {
+   "id": "folder:<scratch>/p02/agg-szoff/workspace/src/app",
+   "collapsed": true
+  },
+  {
+   "id": "folder:<scratch>/p02/agg-szoff/workspace/src/svc",
+   "collapsed": true
+  },
+  {
+   "id": "file:<scratch>/p02/agg-szoff/workspace/src/main.ts:0",
+   "collapsed": false
+  }
+ ]
+}

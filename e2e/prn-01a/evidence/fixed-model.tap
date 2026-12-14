@@ -1,0 +1,46 @@
+﻿TAP version 13
+# Subtest: fixed declarations point at fixture source and every relation matches explicit original endpoints
+ok 1 - fixed declarations point at fixture source and every relation matches explicit original endpoints
+  ---
+  duration_ms: 3.4534
+  type: 'test'
+  ...
+# Subtest: T06–T08 model projects two sibling badges with a renderer-independent partition
+ok 2 - T06–T08 model projects two sibling badges with a renderer-independent partition
+  ---
+  duration_ms: 2.7592
+  type: 'test'
+  ...
+# Subtest: T07 static AggregatePanel retains both references and their own contexts
+ok 3 - T07 static AggregatePanel retains both references and their own contexts
+  ---
+  duration_ms: 10.8293
+  type: 'test'
+  ...
+# Subtest: I05 projection distinguishes selection's original ID from a potentially hidden representative
+ok 4 - I05 projection distinguishes selection's original ID from a potentially hidden representative
+  ---
+  duration_ms: 1.9509
+  type: 'test'
+  ...
+# Subtest: focus filters displayed aggregates while retaining their original member counts for export
+ok 5 - focus filters displayed aggregates while retaining their original member counts for export
+  ---
+  duration_ms: 5.6024
+  type: 'test'
+  ...
+# Subtest: pointer evidence validator rejects geometry-only, wrong renderer, wrong member and stale selection fixtures
+ok 6 - pointer evidence validator rejects geometry-only, wrong renderer, wrong member and stale selection fixtures
+  ---
+  duration_ms: 2.3086
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 219.6171

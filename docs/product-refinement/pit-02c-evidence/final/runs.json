@@ -1,0 +1,1016 @@
+[
+ {
+  "run": "v3-kb-src-1",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-src-2",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-src-3",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-src-4",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-src-5",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-src-6",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-src-7",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-src-1",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-src-2",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-src-3",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-src-4",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-src-5",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-src-6",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-src-7",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-src-8",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-tgt-1",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-tgt-2",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-tgt-3",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-tgt-4",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-kb-tgt-5",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-tgt-1",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-tgt-2",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-mouse-tgt-3",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-sz-kb-src-1",
+  "reachedProbe": false,
+  "afterClick": null,
+  "afterFit": null,
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-sz-kb-src-2",
+  "reachedProbe": false,
+  "afterClick": null,
+  "afterFit": null,
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-sz-kb-src-3",
+  "reachedProbe": false,
+  "afterClick": null,
+  "afterFit": null,
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-sz-kb-src-4",
+  "reachedProbe": false,
+  "afterClick": null,
+  "afterFit": null,
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-sz-kb-src-5",
+  "reachedProbe": false,
+  "afterClick": null,
+  "afterFit": null,
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-sz-kb-src-6",
+  "reachedProbe": false,
+  "afterClick": null,
+  "afterFit": null,
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v3-sz-kb-src-7",
+  "reachedProbe": false,
+  "afterClick": null,
+  "afterFit": null,
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v4-sz-1",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v5-sz-kb-1",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v5-sz-kb-2",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v5-sz-kb-3",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v5-sz-kb-4",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v5-sz-kb-5",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v5-sz-mouse-1",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v5-sz-mouse-2",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": null,
+  "afterSwitch": null
+ },
+ {
+  "run": "v6-switch-1",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": [
+   {
+    "i": 1,
+    "renderer": "webgl",
+    "rfNodes": 0,
+    "canvases": 1
+   },
+   {
+    "i": 2,
+    "renderer": "webgl",
+    "rfNodes": 0,
+    "canvases": 1
+   },
+   {
+    "i": 3,
+    "renderer": "webgl",
+    "rfNodes": 0,
+    "canvases": 1
+   }
+  ],
+  "afterSwitch": [
+   {
+    "label": "switch-1-reactflow",
+    "panelWaitMs": 500,
+    "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+    "nodes": 33,
+    "hidden": 0,
+    "badges": 1,
+    "inspector": 2,
+    "tab": "a.ts,Cogic"
+   },
+   {
+    "label": "switch-2-reactflow",
+    "panelWaitMs": 500,
+    "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+    "nodes": 33,
+    "hidden": 0,
+    "badges": 1,
+    "inspector": 2,
+    "tab": "a.ts,Cogic"
+   },
+   {
+    "label": "switch-3-reactflow",
+    "panelWaitMs": 500,
+    "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+    "nodes": 33,
+    "hidden": 0,
+    "badges": 1,
+    "inspector": 2,
+    "tab": "a.ts,Cogic"
+   }
+  ]
+ },
+ {
+  "run": "v6-switch-2",
+  "reachedProbe": true,
+  "afterClick": {
+   "label": "3-later",
+   "panelWaitMs": 500,
+   "transform": "translate(-715.85px, -289.75px) scale(1.05)",
+   "nodes": 8,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "afterFit": {
+   "label": "4-after-fit",
+   "panelWaitMs": 500,
+   "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+   "nodes": 33,
+   "hidden": 0,
+   "badges": 1,
+   "inspector": 2,
+   "tab": "a.ts,Cogic"
+  },
+  "switches": [
+   {
+    "i": 1,
+    "renderer": "webgl",
+    "rfNodes": 0,
+    "canvases": 1
+   },
+   {
+    "i": 2,
+    "renderer": "webgl",
+    "rfNodes": 0,
+    "canvases": 1
+   },
+   {
+    "i": 3,
+    "renderer": "webgl",
+    "rfNodes": 0,
+    "canvases": 1
+   }
+  ],
+  "afterSwitch": [
+   {
+    "label": "switch-1-reactflow",
+    "panelWaitMs": 500,
+    "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+    "nodes": 33,
+    "hidden": 0,
+    "badges": 1,
+    "inspector": 2,
+    "tab": "a.ts,Cogic"
+   },
+   {
+    "label": "switch-2-reactflow",
+    "panelWaitMs": 500,
+    "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+    "nodes": 33,
+    "hidden": 0,
+    "badges": 1,
+    "inspector": 2,
+    "tab": "a.ts,Cogic"
+   },
+   {
+    "label": "switch-3-reactflow",
+    "panelWaitMs": 500,
+    "transform": "translate(27.5893px, 90.9114px) scale(0.19617)",
+    "nodes": 33,
+    "hidden": 0,
+    "badges": 1,
+    "inspector": 2,
+    "tab": "a.ts,Cogic"
+   }
+  ]
+ }
+]

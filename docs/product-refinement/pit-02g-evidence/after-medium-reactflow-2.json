@@ -1,0 +1,19 @@
+{
+ "size": "medium",
+ "shape": {
+  "folders": 4,
+  "leaves": 4,
+  "functions": 4
+ },
+ "renderer": "reactflow",
+ "memory": {
+  "peakCodeWorkingSetMiB": 1437,
+  "minFreeMiB": 2070
+ },
+ "steps": [
+  {
+   "step": "error",
+   "message": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.projectPicker').filter({ hasText: 'main.ts' }) to be visible\u001b[22m\n"
+  }
+ ]
+}

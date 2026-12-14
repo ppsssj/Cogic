@@ -1,0 +1,30 @@
+[
+ {
+  "file": "rf-trace-blank.json",
+  "records": 1,
+  "sourceSha256": "da3ac3dfe84750c02eb48b7aa83b5ec787258fc6e3858cd6b716d11c33d028f1",
+  "copySha256": "cceae218f103aab0c8eb5ef5dbf0f95818a3cba33b2f72878fb22a6dcaa9d266",
+  "replaced": true
+ },
+ {
+  "file": "rf-trace-ok.json",
+  "records": 1,
+  "sourceSha256": "09d8291af468a5538a1d9ef645f24923d0bafda0b6b9827325d585ba14360d92",
+  "copySha256": "36b44626297626c6f648719fa990e514be359c6975a168bfdaa858a1c6ff3fc1",
+  "replaced": true
+ },
+ {
+  "file": "runs.json",
+  "records": 1,
+  "sourceSha256": "3f435fede2722dc456d8260ec369ed92f7cedc53fe81861ce4c46fef6074bbae",
+  "copySha256": "3f435fede2722dc456d8260ec369ed92f7cedc53fe81861ce4c46fef6074bbae",
+  "replaced": false
+ },
+ {
+  "file": "stages.jsonl",
+  "records": 47,
+  "sourceSha256": "63acefa7b341fd1961b7009238d799a1fcc87bbb6ce18a09c7c491ec64bab424",
+  "copySha256": "667f6e9f517e5d39e31dca7cf620669c2b80e0e32739880ecc8077cc86a9b89f",
+  "replaced": true
+ }
+]

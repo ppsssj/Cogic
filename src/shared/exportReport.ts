@@ -1,7 +1,11 @@
 // P24-B6: the standalone Analysis Report. One HTML file, no network, no external assets. Static sections are generated here with
 // every dynamic string escaped; the small viewer script only reads the embedded JSON through textContent / attributes.
 import { escapeXml as esc, jsonForHtml, safeHttpsUrl } from "./exportPortable";
-import { sourceLinkFor, type ExportSnapshot, type PortableNode } from "./exportSnapshot";
+import { sourceLinkFor, type ExportSnapshot, type ObservationSummary, type PortableNode } from "./exportSnapshot";
+import {
+  COMPARISON_METRICS, incompleteObservationReason, NO_COMPATIBLE_SAMPLES,
+  OBSERVATION_UNCERTAINTY, RELATION_COMPARISON, RELATION_METRICS, UNCERTAINTY_METRICS, UNCERTAINTY_NOTE,
+} from "./runtimeComparisonPresentation";
 
 export const REPORT_CSS = `
 :root{color-scheme:light;--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--panel:#f6f8fa;--accent:#0969da;--warn:#9a6700;--bad:#cf222e}
@@ -54,8 +58,8 @@ async function sha256Base64(text: string): Promise<string> {
 const nameOf = (m: Map<string, PortableNode>, id: string) => esc(m.get(id)?.name ?? id);
 const section = (title: string, body: string) => `<section><h2>${esc(title)}</h2>${body}</section>`;
 
-function analysisHtml(s: ExportSnapshot, byId: Map<string, PortableNode>): string {
-  const a = s.analysis as { static?: Record<string, unknown>; observation?: Record<string, unknown>; architecture?: Record<string, unknown> };
+function analysisHtml(s: ExportSnapshot, byId: Map<string, PortableNode>, observationReason: string | undefined): string {
+  const a = s.analysis as { static?: Record<string, unknown>; observation?: ObservationSummary; architecture?: Record<string, unknown> };
   const parts: string[] = [];
   const st = a.static as undefined | { startId: string; endId: string; graphDepth: number; reachable: boolean; nodeCount: number; edgeCount: number; branchNodes: string[]; mergeNodes: string[]; cyclicComponents: string[][]; truncated: boolean; representativePaths: Array<{ nodeIds: string[] }>; selectedPathIndex: number | null };
   if (st) {
@@ -63,12 +67,22 @@ function analysisHtml(s: ExportSnapshot, byId: Map<string, PortableNode>): strin
     parts.push(`<div class="notice">Representative paths are a limited sample${st.truncated ? " and the search reached its limit" : ""}; they are not every path.</div>`);
     parts.push(`<ol>${st.representativePaths.map((p, i) => `<li${st.selectedPathIndex === i ? " style=\"font-weight:600\"" : ""}>${p.nodeIds.map((id) => `<button data-select="${esc(id)}">${nameOf(byId, id)}</button>`).join(" → ")}</li>`).join("")}</ol>`);
   }
-  const ob = a.observation as undefined | { status?: string; captureMode?: string; snapshots: number; observedAts: string[]; matchesStatic: number; runtimeOnly: number; staticOnly: number; possiblyObservedStaticRelations: number; unresolvedObservations: number };
-  if (ob) {
+  if (s.scope.mode === "compare" || s.scope.mode === "runtime") {
+    const ob = a.observation;
     const cmp = s.scope.mode === "compare";
-    parts.push(`<p>${ob.snapshots} observed stack sample${ob.snapshots === 1 ? "" : "s"}${ob.status ? ` (${esc(ob.status)})` : ""}. These are observations at moments in time, not a complete execution trace.</p>`);
-    parts.push(`<table><tr><th>Relations</th><th></th></tr><tr><td>Matches static</td><td>${ob.matchesStatic}</td></tr><tr><td>Runtime only</td><td>${ob.runtimeOnly}</td></tr>${cmp ? `<tr><td>Static only (no observation matched; not a claim it cannot execute)</td><td>${ob.staticOnly}</td></tr><tr><td>Possibly observed static relations (ambiguous frame mapping)</td><td>${ob.possiblyObservedStaticRelations}</td></tr>` : ""}</table>`);
-    parts.push(`<table><tr><th>Observations</th><th></th></tr><tr><td>Unresolved observation records (frames that could not be mapped to one symbol)</td><td>${ob.unresolvedObservations}</td></tr></table><p class="meta">Relation counts and observation counts measure different things and are not added together.</p>`);
+    const sampled = ob && ob.status !== "Cancelled" && ob.snapshots > 0 ? ob : undefined;
+    if (ob?.status) parts.push(`<p>${esc(ob.status)}${ob.status === "Incomplete" ? ` · ${esc(incompleteObservationReason(observationReason))}` : ""}</p>`);
+    parts.push(sampled
+      ? `<p>${sampled.snapshots} observed stack sample${sampled.snapshots === 1 ? "" : "s"}. These are observations at moments in time, not a complete execution trace.</p>`
+      : `<p>${esc(NO_COMPATIBLE_SAMPLES)}</p>`);
+    const metricTable = (title: string, keys: readonly (keyof typeof COMPARISON_METRICS)[]) =>
+      `<h3>${esc(title)}</h3><table><tbody>${keys.map(key => {
+        const { label, description } = COMPARISON_METRICS[key];
+        return `<tr data-metric="${key}"><th scope="row">${esc(label)}</th><td>${sampled?.[key] ?? "—"}</td><td class="meta">${esc(description)}</td></tr>`;
+      }).join("")}</tbody></table>`;
+    parts.push(metricTable(cmp ? RELATION_COMPARISON : "Observed relations", cmp ? RELATION_METRICS : ["matchesStatic", "runtimeOnly"]));
+    parts.push(metricTable(OBSERVATION_UNCERTAINTY, cmp ? UNCERTAINTY_METRICS : ["unresolvedObservations"]));
+    if (cmp) parts.push(`<p class="meta">${esc(UNCERTAINTY_NOTE)}</p>`);
   }
   const ar = a.architecture as undefined | { level: string; policy: string; scope: { kind: string; description: string }; units: number; edges: number; relations: number; unitsInCycles: number; sccs: Array<{ units: string[]; edges: number }>; metrics: Array<{ unit: string; fanIn: number; fanOut: number; instability: number | null }>; metricsTruncated: boolean };
   if (ar) {
@@ -83,7 +97,7 @@ function analysisHtml(s: ExportSnapshot, byId: Map<string, PortableNode>): strin
 
 export type ReportBuild = { html: string; bytes: number };
 /** \`graphSvg\`: the vector SVG (inline, interactive) or \`graphImage\`: an SVG/PNG data URI shown as an image (no node interaction). */
-export async function buildReportHtml(s: ExportSnapshot, graph: { svg?: string; imageDataUri?: string; note?: string }): Promise<ReportBuild> {
+export async function buildReportHtml(s: ExportSnapshot, graph: { svg?: string; imageDataUri?: string; note?: string }, observationReason?: string): Promise<ReportBuild> {
   const byId = new Map(s.graph.nodes.map((n) => [n.id, n]));
   const links: Record<string, { url: string | null; state: string; reason?: string }> = {};
   for (const n of s.graph.nodes) {
@@ -104,7 +118,7 @@ ${s.limitations.map((l) => `<div class="notice">${esc(l)}</div>`).join("")}${gra
 <section><h2>Graph</h2><div class="bar"><button id="fit" type="button">Fit</button><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button>
 <span id="filters">${shownKinds.map((k) => `<label class="chip"><input type="checkbox" checked data-kind="${esc(k)}"> ${esc(k)}</label>`).join("")}</span></div>
 <div id="main"><div id="graphwrap">${graphHtml}</div><div id="side"><div id="detail" aria-live="polite"></div></div></div></section>
-${section("Analysis", analysisHtml(s, byId))}
+${section("Analysis", analysisHtml(s, byId, observationReason))}
 ${section("Source references", `<p>${esc(s.provenance.summary)}</p>${s.provenance.notices.map((n) => `<div class="notice">${esc(n)}</div>`).join("")}${fileRows ? `<table><tr><th>File</th><th>State</th><th>Detail</th></tr>${fileRows}</table>` : ""}`)}
 ${section("Provenance", s.provenance.included ? `<table><tr><th>Repository</th><th>Commit</th><th>Remote</th><th>Remote status</th></tr>${s.provenance.repos.map((r) => `<tr><td>${esc(r.id)}</td><td><code>${esc(r.commit ?? "—")}</code></td><td>${esc(r.remote ?? "—")}</td><td>${esc(r.remoteStatus)}</td></tr>`).join("")}</table><p class="meta">Analysis time ${esc(s.identity.analysisAt)} · graph depth ${s.identity.graphDepth}</p>` : "<p>Not included.</p>")}
 ${section("Privacy", `<p>${esc(s.privacy.notice)}</p>`)}

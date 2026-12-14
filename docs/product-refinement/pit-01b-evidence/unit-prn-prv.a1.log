@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: fixed declarations point at fixture source and every relation matches explicit original endpoints
+ok 1 - fixed declarations point at fixture source and every relation matches explicit original endpoints
+  ---
+  duration_ms: 12.2561
+  type: 'test'
+  ...
+# Subtest: T06–T08 model projects two sibling badges with a renderer-independent partition
+ok 2 - T06–T08 model projects two sibling badges with a renderer-independent partition
+  ---
+  duration_ms: 14.6748
+  type: 'test'
+  ...
+# Subtest: T07 static AggregatePanel retains both references and their own contexts
+ok 3 - T07 static AggregatePanel retains both references and their own contexts
+  ---
+  duration_ms: 18.059
+  type: 'test'
+  ...
+# Subtest: I05 projection distinguishes selection's original ID from a potentially hidden representative
+ok 4 - I05 projection distinguishes selection's original ID from a potentially hidden representative
+  ---
+  duration_ms: 5.6081
+  type: 'test'
+  ...
+# Subtest: focus filters displayed aggregates while retaining their original member counts for export
+ok 5 - focus filters displayed aggregates while retaining their original member counts for export
+  ---
+  duration_ms: 18.5523
+  type: 'test'
+  ...
+# Subtest: pointer evidence validator rejects geometry-only, wrong renderer, wrong member and stale selection fixtures
+ok 6 - pointer evidence validator rejects geometry-only, wrong renderer, wrong member and stale selection fixtures
+  ---
+  duration_ms: 2.4474
+  type: 'test'
+  ...
+# Subtest: T1 clean tracked baseline and independent negative controls
+ok 7 - T1 clean tracked baseline and independent negative controls
+  ---
+  duration_ms: 3959.209
+  type: 'test'
+  ...
+# Subtest: T2/T3 buffer-shaped graph, unchanged disk then save with the same graph identity
+ok 8 - T2/T3 buffer-shaped graph, unchanged disk then save with the same graph identity
+  ---
+  duration_ms: 2069.0814
+  type: 'test'
+  ...
+# Subtest: T4 actual Git dirty/clean transitions, with a replayed cleanedAt observation
+ok 9 - T4 actual Git dirty/clean transitions, with a replayed cleanedAt observation
+  ---
+  duration_ms: 2806.7074
+  type: 'test'
+  ...
+# Subtest: T4 GitTracker sees dirty and clean through a Git API test double backed by real Git state
+ok 10 - T4 GitTracker sees dirty and clean through a Git API test double backed by real Git state
+  ---
+  duration_ms: 1198.3004
+  type: 'test'
+  ...
+# Subtest: T5/T6 HEAD moves with identical bytes; request and cache evidence replay rejects false positives
+ok 11 - T5/T6 HEAD moves with identical bytes; request and cache evidence replay rejects false positives
+  ---
+  duration_ms: 3360.674
+  type: 'test'
+  ...
+# Subtest: T7 same-basename multi-root files use their own repo and full commit
+ok 12 - T7 same-basename multi-root files use their own repo and full commit
+  ---
+  duration_ms: 6541.7147
+  type: 'test'
+  ...
+# Subtest: T8 initialized submodule gitlink and child-only provenance
+ok 13 - T8 initialized submodule gitlink and child-only provenance
+  ---
+  duration_ms: 5595.3764
+  type: 'test'
+  ...
+# Subtest: T9 links from same snapshot and no absolute local paths or fixture credentials
+ok 14 - T9 links from same snapshot and no absolute local paths or fixture credentials
+  ---
+  duration_ms: 1413.1381
+  type: 'test'
+  ...
+# Subtest: T1 optional one-file analyzer GraphPayload without VS Code
+ok 15 - T1 optional one-file analyzer GraphPayload without VS Code # SKIP
+  ---
+  duration_ms: 0.0809
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 27297.4603

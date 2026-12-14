@@ -3,6 +3,7 @@ import { CogicLoader } from "./CogicLoader";
 import { isPreviewedRelation, RELATION_PREVIEW_STYLE } from "../../../src/shared/relationPreview";
 import "reactflow/dist/style.css";
 import "./CanvasPane.css";
+import { useMeasuredNodes } from "../lib/useMeasuredNodes";
 // P17-G.1c: the graph design (.cgDesign) is shared with React Flow, the compatibility renderer, so it loads with the
 // main bundle (it used to arrive with the WebGL chunk only).
 import "../webgl/webgl.css";
@@ -74,7 +75,7 @@ import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, archi
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
-import { createSemanticZoom, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
+import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
   shouldShowFlowMarker,
@@ -145,7 +146,7 @@ import {
   pushWebviewDebugEvent,
 } from "../lib/debugLog";
 import type { ChipKey } from "./FiltersBar";
-import { pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
+import { countProfile, pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
 import type { ExportTraceStage, GroupToggleTrace } from "../lib/debugLog";
 import { renderJpeg } from "../lib/snapshotJpeg";
 
@@ -685,6 +686,22 @@ function pickDiagnosticOwner(
         return rangeSize(a.node.range) - rangeSize(b.node.range);
       })[0]?.node ?? null
   );
+}
+
+type FramingInputs = {
+  graph: GraphPayload | null | undefined;
+  files: ReadonlySet<string>;
+  folders: ReadonlySet<string>;
+  workspaceRoot: string | null | undefined;
+  profile: LayoutProfile | null;
+  visibleFiles: ReadonlySet<string>;
+};
+
+/** The rectangle around a layout's boxes; null without any. */
+function boundsOf(boxes: ReadonlyArray<{ x: number; y: number; w: number; h: number }>) {
+  if (!boxes.length) return null;
+  const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+  return { x, y, width: Math.max(...boxes.map((b) => b.x + b.w)) - x, height: Math.max(...boxes.map((b) => b.y + b.h)) - y };
 }
 
 function buildDiagnosticSummaryByNode(
@@ -1811,6 +1828,7 @@ function toReactFlowNodes(
 
   // P17-E: the geometry comes from the shared canvas layout (moved unchanged from here, see canvasLayout.ts);
   // this function adds node data, selection and transition states.
+  countProfile("layoutCalls");
   const layout = computeCanvasLayout(graph, collapsedFiles, collapsedFolders, workspaceRoot, layoutProfile);
   const { pad, headerH, folderPad, folderHeaderH } = CANVAS_LAYOUT;
 
@@ -2910,20 +2928,67 @@ export const CanvasPane = memo(function CanvasPane({
   // While the user has not moved the camera since, a later layout change that follows from the framing itself (Auto level
   // flips because the fit changed the zoom, the layout is replaced) re-frames against the final layout, at most twice,
   // and stops. A user's own pan/zoom/Focus ends the contract, so their view is never overwritten.
-  const framingRef = useRef<{ lod: SemanticLod | null; key: string; refits: number; at: number } | null>(null);
+  const framingRef = useRef<{ key: string; refits: number; at: number; duration: number; settling: boolean } | null>(null);
   const layoutKeyRef = useRef("");
   const userCameraRef = useRef(false);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const frameGraph = useCallback((inst: ReactFlowInstance | null, duration = 400) => {
-    if (!inst) return;
-    framingRef.current = { lod: semanticLodRef.current, key: layoutKeyRef.current, refits: 0, at: Date.now() };
-    userCameraRef.current = false;
-    fitGraphView(inst, duration);
-  }, []);
   const activeWebglRef = useRef(activeWebgl);
   useLayoutEffect(() => {
     activeWebglRef.current = activeWebgl;
   }, [activeWebgl]);
+  const layoutBoxesRef = useRef<ReadonlyMap<string, LayoutBox>>(new Map());
+  // PIT-02E: one framing policy for both renderers. The level is chosen first (framingStep, one layout per step, in the
+  // effect below) and the camera moves once, when it stands. Only the camera call differs by renderer.
+  const layoutRect = useCallback(() => {
+    return boundsOf([...layoutBoxesRef.current.values()]);
+  }, []);
+  const frameCamera = useCallback((inst: ReactFlowInstance, duration: number) => {
+    const rect = activeWebglRef.current ? null : layoutRect();
+    // React Flow: the layout's own boxes (measured sizes lag behind a level change). WebGL frames its own boxes.
+    if (rect) inst.fitBounds(rect, { padding: 0.12, duration });
+    else fitGraphView(inst, duration);
+  }, [layoutRect]);
+  // PIT-02F: the level is decided from the layouts' sizes before anything is drawn, so no other level appears on the
+  // way. The inputs below are the whole argument list of that layout, set on each render; the decision is kept while
+  // every one of them (and the pane size) is the same.
+  const framingInputsRef = useRef<FramingInputs | null>(null);
+  const framingDecisionRef = useRef<{ inputs: readonly unknown[]; level: SemanticLod } | null>(null);
+  const decideFramingLevel = useCallback(() => {
+    const input = framingInputsRef.current;
+    const pane = canvasFlowRef.current?.getBoundingClientRect();
+    if (!input?.graph?.nodes.length || !pane?.width || !pane.height) return null;
+    const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height] as const;
+    const kept = framingDecisionRef.current;
+    if (kept && kept.inputs.every((value, i) => value === key[i])) return kept.level;
+    countProfile("framingDecisions");
+    const { graph, files, folders, workspaceRoot: root, profile, visibleFiles } = input;
+    const level = framingLevel((candidate) => {
+      const groups = levelGroupState(candidate, visibleFiles, { files: files as Set<string>, folders: folders as Set<string> }, { files: EMPTY_PATHS, folders: EMPTY_PATHS }, root);
+      countProfile("layoutCalls");
+      const layout = computeCanvasLayout(graph, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
+      const rect = boundsOf([...canvasLayoutBoxes(graph, layout).values()]);
+      return rect ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : 1;
+    }, semanticZoom.thresholds);
+    framingDecisionRef.current = { inputs: key, level };
+    return level;
+  }, [semanticZoom]);
+  const [framingTick, setFramingTick] = useState(0);
+  const beginFraming = useCallback((inst: ReactFlowInstance, duration: number, refits: number) => {
+    countProfile("framingRequests");
+    const drawn = semanticZoom.applied;
+    const level = semanticZoom.canHoldFraming() ? decideFramingLevel() : null;
+    // Held also when it is the level on screen: the camera move must not change it. `settling`: its layout is not
+    // committed yet, so the camera waits for it.
+    const settling = level !== null && semanticZoom.holdFraming(level) && level !== drawn;
+    framingRef.current = { key: layoutKeyRef.current, refits, at: Date.now(), duration, settling };
+    if (settling) setFramingTick((tick) => tick + 1);
+    else frameCamera(inst, duration);
+  }, [decideFramingLevel, frameCamera, semanticZoom]);
+  const frameGraph = useCallback((inst: ReactFlowInstance | null, duration = 400) => {
+    if (!inst) return;
+    userCameraRef.current = false;
+    beginFraming(inst, duration, 0);
+  }, [beginFraming]);
   /** WebGL: keep the toggled group in place on screen. React Flow: the existing follow (when follow is set). */
   const anchorOrFollowGroup = useCallback((nodeId: string, follow: boolean) => {
     if (activeWebglRef.current) {
@@ -2935,6 +3000,7 @@ export const CanvasPane = memo(function CanvasPane({
 
   const handleToggleFileGroup = useCallback(
     (filePath: string) => {
+      semanticZoom.releaseFraming();
       const normalized = normalizePath(filePath);
       const groupNodeId = fileGroupIdByFile.get(normalized) ?? `file:${filePath}`;
       const view = groupToggleViewRef.current.file;
@@ -3008,6 +3074,7 @@ export const CanvasPane = memo(function CanvasPane({
 
   const handleToggleFolderGroup = useCallback(
     (folderPath: string) => {
+      semanticZoom.releaseFraming();
       const view = groupToggleViewRef.current.folder;
       const lod = semanticLodRef.current;
       const userCollapsed = groupToggleViewRef.current.explicitFolders.has(folderPath);
@@ -3588,14 +3655,10 @@ export const CanvasPane = memo(function CanvasPane({
   }, [displayNodes, graphDebuggerMode, graphDebuggerVisual, graphDebuggerPickingEndpoint, graphDebuggerPickHoverId, graphDebuggerPickableNodeIds, resolveVisibleNodeId]);
   // React Flow rebuilds controlled node internals on decoration updates. Preserve the
   // last measured box: unchanged DOM sizes do not trigger a new ResizeObserver event.
-  const compatibilityNodes = useMemo(() => {
-    if (activeWebgl || !graphDebuggerMode || !rfRef.current) return graphDebuggerDisplayNodes;
-    const measured = new Map(rfRef.current.getNodes().map(node => [node.id, node]));
-    return graphDebuggerDisplayNodes.map(node => {
-      const box = measured.get(node.id);
-      return box?.width && box.height ? { ...node, width: box.width, height: box.height } : node;
-    });
-  }, [activeWebgl, graphDebuggerMode, graphDebuggerDisplayNodes]);
+  const { nodes: compatibilityNodes, onNodesChange: handleCompatibilityNodesChange } = useMeasuredNodes(
+    graphDebuggerDisplayNodes,
+    !activeWebgl,
+  );
   const nodeTopologyKey = useMemo(
     () =>
       nodes
@@ -4213,6 +4276,8 @@ export const CanvasPane = memo(function CanvasPane({
   );
   const layoutKey = useMemo(() => layoutSignature(layoutBoxes), [layoutBoxes]);
   layoutKeyRef.current = layoutKey;
+  framingInputsRef.current = { graph: filteredGraph, files: explicitCollapsedFilePathSet, folders: explicitCollapsedFolderPathSet, workspaceRoot, profile: layoutProfile, visibleFiles: visibleFilePathSet };
+  layoutBoxesRef.current = layoutBoxes;
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.
   const routeRefinerRef = useRef<RouteRefiner | null>(null);
@@ -4312,7 +4377,7 @@ export const CanvasPane = memo(function CanvasPane({
     const byWheel = levelChanged && semanticViewMode === "auto" && prev.mode === "auto";
     const framing = framingRef.current;
     if (pending) framingRef.current = null; // a group toggle is a user action: the framing contract ends
-    const reframe = activeWebgl && Boolean(framingRef.current) && Boolean(inst) && !traceVisible && !userCameraRef.current && framing!.refits < 2 && !pending
+    const reframe = Boolean(framingRef.current) && !framingRef.current?.settling && Boolean(inst) && !traceVisible && !userCameraRef.current && framing!.refits < 2 && !pending
       && (framing!.key !== layoutKey) && Date.now() >= cameraIntentUntilRef.current;
     let anchor = pending ? chooseAnchor(before, layoutBoxes, { toggled: pending.id }) : null;
     let cursorVia: string | null = null;
@@ -4335,11 +4400,8 @@ export const CanvasPane = memo(function CanvasPane({
     let skipped: string | undefined;
     let cameraAfter: Viewport | undefined;
     if (reframe && framing && inst) {
-      // The framing's own consequence (level flip / replaced layout): frame the final layout again instead of compensating.
-      framing.refits++;
-      framing.lod = semanticLod;
-      framing.key = layoutKey;
-      fitGraphView(inst, 240);
+      // The framed layout was replaced (it was preliminary): choose again for the new one instead of compensating.
+      beginFraming(inst, 240, framing.refits + 1);
       skipped = "reframed";
     } else if (!activeWebgl) skipped = "react-flow";
     else if (prev.graph !== filteredGraphSignature) skipped = "graph changed";
@@ -4361,6 +4423,17 @@ export const CanvasPane = memo(function CanvasPane({
     // Positions only: selection and edges are read at the change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layoutKey]);
+  // PIT-02F: the camera of a framing whose level needed another layout, once that layout is committed (declared after
+  // the layout effect, which leaves the camera alone meanwhile).
+  useEffect(() => {
+    const framing = framingRef.current;
+    const inst = rfRef.current;
+    if (!framing?.settling || !inst || semanticLod !== semanticZoom.applied) return;
+    framing.settling = false;
+    framing.key = layoutKey;
+    framing.at = Date.now();
+    if (!userCameraRef.current) frameCamera(inst, framing.duration);
+  }, [framingTick, semanticLod, layoutKey, semanticZoom, frameCamera]);
   // P23-QA-F1: the canvas changes size (Inspector or Architecture Health opens/closes/moves, panel resized). Contract: the world
   // point that was at the canvas centre stays at the centre; zoom and layout are untouched and nothing is fitted. Exceptions:
   // a framing request that is still in flight (its target was computed for the old size) is re-evaluated for the new size,
@@ -4385,7 +4458,7 @@ export const CanvasPane = memo(function CanvasPane({
         const framing = framingRef.current;
         if (framing && !userCameraRef.current && Date.now() - framing.at < 700) {
           framing.at = Date.now();
-          fitGraphView(inst, 160);
+          if (!framing.settling) frameCamera(inst, 160);
           return;
         }
         if (Date.now() < cameraIntentUntilRef.current) return;
@@ -4412,7 +4485,7 @@ export const CanvasPane = memo(function CanvasPane({
     });
     ro.observe(el);
     return () => { window.clearTimeout(timer); ro.disconnect(); };
-  }, [activeWebgl, traceVisible, hasNodesForProfile]); // the canvas element only exists once there is a graph
+  }, [activeWebgl, traceVisible, hasNodesForProfile, frameCamera]); // the canvas element only exists once there is a graph
   // P23-QA-F4: Enter in the search box moves the camera to the first match drawn at the current level (zoom unchanged).
   const lastSearchSubmitRef = useRef(searchSubmitToken);
   useEffect(() => {
@@ -4952,8 +5025,8 @@ export const CanvasPane = memo(function CanvasPane({
     }
   };
 
-  const onZoomIn = () => { userCameraRef.current = true; rfRef.current?.zoomIn?.(); };
-  const onZoomOut = () => { userCameraRef.current = true; rfRef.current?.zoomOut?.(); };
+  const onZoomIn = () => { userCameraRef.current = true; semanticZoom.releaseFraming(); rfRef.current?.zoomIn?.(); };
+  const onZoomOut = () => { userCameraRef.current = true; semanticZoom.releaseFraming(); rfRef.current?.zoomOut?.(); };
   const onFocusSelection = () => {
     // P17-E: the move itself may cross a level (Auto); the layout must not correct the camera meanwhile.
     cameraIntentUntilRef.current = Date.now() + 900;
@@ -5753,6 +5826,7 @@ export const CanvasPane = memo(function CanvasPane({
               // symbol icons and captions; no transition engine, Edge Focus rendering or View UI here.
               className="cgDesign cgCompat"
               nodes={compatibilityNodes}
+              onNodesChange={handleCompatibilityNodesChange}
               edges={renderedEdges}
               nodeTypes={nodeTypes}
               onEdgeClick={(_, edge) => { if (graphDebuggerVisual?.observation?.overlay.some(e => e.id === edge.id)) selectEdge(edge.id); }}

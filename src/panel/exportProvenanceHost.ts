@@ -14,12 +14,23 @@ type GitRepo = {
     workingTreeChanges: GitChange[]; indexChanges: GitChange[]; mergeChanges: GitChange[]; untrackedChanges?: GitChange[];
     onDidChange: vscode.Event<void>;
   };
+  /** Re-reads the repository state (a local `git status`; no network). */
+  status?(): Promise<void>;
   getObjectDetails?(treeish: string, path: string): Promise<{ object: string }>;
 };
 type GitApi = { repositories: GitRepo[]; getRepository(uri: vscode.Uri): GitRepo | null };
 
 const UNTRACKED = 7; // vscode.git Status.UNTRACKED
 const MAX_FILES = 2000;
+
+/**
+ * One key per file. Analyzer paths use forward slashes and may differ in drive-letter case from `uri.fsPath`; comparing the raw
+ * strings on Windows matched nothing, so changed and unsaved files were reported as matching the commit.
+ */
+function fileKey(file: string): string {
+  const normalized = vscode.Uri.file(file).fsPath;
+  return process.platform === "win32" ? normalized.toLowerCase() : normalized;
+}
 
 /** Tracks when each repository's HEAD / working tree last changed since the panel opened (to detect staleness after an analysis). */
 export class GitTracker implements vscode.Disposable {
@@ -49,10 +60,10 @@ export class GitTracker implements vscode.Disposable {
   }
   private dirtySet(r: GitRepo) {
     const s = new Set<string>();
-    for (const list of [r.state.workingTreeChanges, r.state.indexChanges, r.state.mergeChanges]) for (const c of list) s.add(c.uri.fsPath);
+    for (const list of [r.state.workingTreeChanges, r.state.indexChanges, r.state.mergeChanges]) for (const c of list) s.add(fileKey(c.uri.fsPath));
     return s;
   }
-  cleanedAt(file: string) { return this.cleaned.get(file); }
+  cleanedAt(file: string) { return this.cleaned.get(fileKey(file)); }
   private watch(r: GitRepo) {
     const key = r.rootUri.fsPath;
     if (this.head.has(key)) return;
@@ -89,10 +100,11 @@ export async function collectExportProvenance(tracker: GitTracker, requestId: st
   const repoIndex = new Map<string, number>();
   const repos: ExportProvenanceReply["repos"] = [];
   const out: ExportProvenanceReply["files"] = [];
-  const dirtyDocs = new Set(vscode.workspace.textDocuments.filter((d) => d.isDirty).map((d) => d.uri.fsPath));
+  const dirtyDocs = new Set(vscode.workspace.textDocuments.filter((d) => d.isDirty).map((d) => fileKey(d.uri.fsPath)));
+  const stale = new Set<number>(); // repositories whose state could not be re-read
   let probes = 0;
   for (const file of list) {
-    const entry: ExportProvenanceReply["files"][number] = { file, tracked: false, dirty: false, unsavedBuffer: dirtyDocs.has(file) };
+    const entry: ExportProvenanceReply["files"][number] = { file, tracked: false, dirty: false, unsavedBuffer: dirtyDocs.has(fileKey(file)) };
     try {
       const repo = api.getRepository(vscode.Uri.file(file));
       if (repo) {
@@ -101,7 +113,8 @@ export async function collectExportProvenance(tracker: GitTracker, requestId: st
         if (idx === undefined) {
           idx = repos.length;
           repoIndex.set(root, idx);
-          const t = tracker.changed(repo);
+          const t = tracker.changed(repo); // subscribe first, so that what the refresh reveals is observed
+          try { if (!repo.status) { throw new Error("no status()"); } await repo.status(); } catch { stale.add(idx); }
           const remotes = repo.state.remotes;
           const preferred = remotes.find((r) => r.name === repo.state.HEAD?.upstream?.remote) ?? remotes.find((r) => r.name === "origin") ?? remotes[0];
           const up = repo.state.HEAD?.upstream;
@@ -116,7 +129,9 @@ export async function collectExportProvenance(tracker: GitTracker, requestId: st
         const rel = path.relative(root, file).split(path.sep).join("/");
         if (!rel.startsWith("..") && !path.isAbsolute(rel)) {
           entry.repoIndex = idx; entry.repoRelative = rel;
-          const same = (c: GitChange) => c.uri.fsPath === file;
+          const key = fileKey(file);
+          const same = (c: GitChange) => fileKey(c.uri.fsPath) === key;
+          if (stale.has(idx)) { entry.statusUnknown = true; }
           const untracked = repo.state.workingTreeChanges.some((c) => same(c) && c.status === UNTRACKED) || (repo.state.untrackedChanges ?? []).some(same);
           entry.dirty = !untracked && (repo.state.workingTreeChanges.some(same) || repo.state.indexChanges.some(same) || repo.state.mergeChanges.some(same));
           if (untracked) entry.tracked = false;

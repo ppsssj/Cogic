@@ -23,6 +23,8 @@ import type {
   JsxSpreadProp,
 } from "../shared/protocol";
 
+import type { DependencyRecorder } from "./dependencyRecorder";
+
 type AnalyzerDebugLogger = (
   event: string,
   detail?: Record<string, unknown>,
@@ -269,6 +271,7 @@ export function analyzeTypeScriptWithTypes(args: {
   adapters?: readonly FrameworkSemanticAdapter[];
   debug?: AnalyzerDebugLogger;
   cacheEnabled?: boolean;
+  recorder?: DependencyRecorder;
 }): {
   imports: Array<{
     source: string;
@@ -292,6 +295,7 @@ export function analyzeTypeScriptWithTypes(args: {
     adapters = defaultFrameworkSemanticAdapters,
     debug,
     cacheEnabled = true,
+    recorder,
   } = args;
 
   const scriptKind = pickScriptKind(fileName, languageId);
@@ -312,8 +316,14 @@ export function analyzeTypeScriptWithTypes(args: {
   const defaultHost = ts.createCompilerHost(compilerOptions, true);
   const inMemoryFileName = fileName;
 
-  const host: ts.CompilerHost = {
+  // No config here: type lookup starts at the host's current directory. Anchor it to the file, never the process cwd.
+  // A buffer without a location (untitled) has no project, so no automatic @types apply to it.
+  const baseDirectory = path.isAbsolute(fileName) ? path.dirname(fileName) : undefined;
+  if (!baseDirectory) {compilerOptions.types = [];}
+
+  const bufferHost: ts.CompilerHost = {
     ...defaultHost,
+    ...(baseDirectory ? { getCurrentDirectory: () => baseDirectory } : null),
     getSourceFile: (
       requested,
       languageVersion,
@@ -341,6 +351,7 @@ export function analyzeTypeScriptWithTypes(args: {
     },
   };
 
+  const host = recorder ? recorder.wrap(bufferHost) : bufferHost;
   beginSourceFileCachePass(1);
   const program = ts.createProgram([inMemoryFileName], compilerOptions, host);
   const checker = program.getTypeChecker();
@@ -402,6 +413,8 @@ export function analyzeWithWorkspace(args: {
   cacheEnabled?: boolean;
   /** P12-B: reuse Program structure within one Depth run. Ignored when `cacheEnabled` is false. */
   session?: AnalysisSession;
+  /** Collects the disk answers this result depends on. */
+  recorder?: DependencyRecorder;
 }): {
   imports: Array<{
     source: string;
@@ -430,6 +443,7 @@ export function analyzeWithWorkspace(args: {
     adapters = defaultFrameworkSemanticAdapters,
     debug,
     cacheEnabled = true,
+    recorder,
   } = args;
   // The Program session is a cache: it is disabled together with the analysis cache setting.
   const session = cacheEnabled ? args.session : undefined;
@@ -444,6 +458,7 @@ export function analyzeWithWorkspace(args: {
       adapters,
       debug,
       cacheEnabled,
+      recorder,
     });
     return {
       ...r,
@@ -456,6 +471,7 @@ export function analyzeWithWorkspace(args: {
     {
       workspaceRoot,
       filePaths,
+      recorder,
     },
   );
 
@@ -480,8 +496,10 @@ export function analyzeWithWorkspace(args: {
     : undefined;
 
   const defaultHost = ts.createCompilerHost(options, true);
-  const host: ts.CompilerHost = {
+  const bufferHost: ts.CompilerHost = {
     ...defaultHost,
+    // Used where no config path exists (no tsconfig.json): type lookup starts at the workspace, not the process cwd.
+    getCurrentDirectory: () => workspaceRoot,
     fileExists: (fileName) => {
       if (samePath(fileName, activeFile)) {return true;}
       return defaultHost.fileExists(fileName);
@@ -526,6 +544,7 @@ export function analyzeWithWorkspace(args: {
     },
   };
 
+  const host = recorder ? recorder.wrap(bufferHost) : bufferHost;
   beginSourceFileCachePass(rootNames.length);
   const programStart = performance.now();
   let program: ts.Program;
@@ -574,6 +593,7 @@ export function analyzeWithWorkspace(args: {
       adapters,
       debug,
       cacheEnabled,
+      recorder,
     });
     return {
       ...r,
@@ -684,8 +704,10 @@ function collectDiagnostics(
   return out;
 }
 
-function readParsedTsConfig(tsconfigPath: string) {
-  const cfg = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
+function readParsedTsConfig(tsconfigPath: string, recorder?: DependencyRecorder) {
+  // `extends` may point into node_modules, so the configuration reads are dependencies too.
+  const sys = recorder ? recorder.wrap(ts.sys) : ts.sys;
+  const cfg = ts.readConfigFile(tsconfigPath, (file) => sys.readFile(file));
   if (cfg.error) {
     throw new Error(
       ts.flattenDiagnosticMessageText(cfg.error.messageText, "\n"),
@@ -695,8 +717,12 @@ function readParsedTsConfig(tsconfigPath: string) {
   const configDir = path.dirname(tsconfigPath);
   const parsed = ts.parseJsonConfigFileContent(
     cfg.config,
-    ts.sys,
+    sys,
     configDir,
+    undefined,
+    // Sets `options.configFilePath`: automatic @types and `types` entries then resolve from the config's directory
+    // (as in tsc) instead of the process cwd, which in the extension host is the VS Code install directory.
+    tsconfigPath,
   );
 
   return {
@@ -722,21 +748,28 @@ function resolveReferencedTsconfigPath(
   return fs.existsSync(tsconfigPath) ? tsconfigPath : null;
 }
 
+/** Whether a parsed config set anything itself; `configFilePath` is bookkeeping that is always present. */
+function hasCompilerSettings(options: ts.CompilerOptions) {
+  return Object.keys(options).some((key) => key !== "configFilePath");
+}
+
 function buildWorkspaceRoots(args: {
   workspaceRoot: string;
   filePaths: string[];
+  recorder?: DependencyRecorder;
 }): {
   rootNames: string[];
   options: ts.CompilerOptions;
   usedTsconfig: boolean;
   projectRoot?: string;
 } {
-  const { workspaceRoot, filePaths } = args;
+  const { workspaceRoot, filePaths, recorder } = args;
 
   const tsconfigPath = path.join(workspaceRoot, "tsconfig.json");
+  recorder?.note("file", tsconfigPath);
   if (fs.existsSync(tsconfigPath)) {
     try {
-      const { raw, parsed, configDir } = readParsedTsConfig(tsconfigPath);
+      const { raw, parsed, configDir } = readParsedTsConfig(tsconfigPath, recorder);
       const rootNames = parsed.fileNames.length ? parsed.fileNames : filePaths;
       const options: ts.CompilerOptions = {
         ...parsed.options,
@@ -745,7 +778,7 @@ function buildWorkspaceRoots(args: {
       };
 
       const hasResolvedConfig =
-        parsed.fileNames.length > 0 || Object.keys(parsed.options).length > 0;
+        parsed.fileNames.length > 0 || hasCompilerSettings(parsed.options);
 
       if (hasResolvedConfig) {
         return {
@@ -764,7 +797,7 @@ function buildWorkspaceRoots(args: {
         const mergedReferenceOptions = referenceConfigs.reduce<ts.CompilerOptions>(
           (acc, refPath) => {
             try {
-              const refParsed = readParsedTsConfig(refPath);
+              const refParsed = readParsedTsConfig(refPath, recorder);
               return { ...acc, ...refParsed.parsed.options };
             } catch {
               return acc;
@@ -773,11 +806,14 @@ function buildWorkspaceRoots(args: {
           {},
         );
 
-        if (Object.keys(mergedReferenceOptions).length > 0) {
+        if (hasCompilerSettings(mergedReferenceOptions)) {
           return {
             rootNames: filePaths,
             options: {
               ...mergedReferenceOptions,
+              // One Program for all references: type lookup starts at the solution config, not at whichever
+              // referenced config happened to be merged last.
+              configFilePath: options.configFilePath,
               noEmit: true,
               skipLibCheck: mergedReferenceOptions.skipLibCheck ?? true,
             },

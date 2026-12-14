@@ -1,0 +1,20 @@
+✔ T01 the whole result is the same from the project, an unrelated folder, an install folder and an empty folder (4571.7659ms)
+✔ T02 T03 project @types and external modules are used, unrelated @types are not (701.7033ms)
+✔ T04 explicit types selects from the project (702.2873ms)
+✔ T05 types: [] includes none (700.1847ms)
+✔ T06 explicit typeRoots replaces the default roots (692.8761ms)
+✔ T07a inherited types and typeRoots (1381.5894ms)
+✔ T07b a solution config still merges its referenced configs (701.1594ms)
+✔ T07c references without settings keep the project's types (693.3802ms)
+✔ T08 without tsconfig.json the lookup starts at the workspace (1589.7756ms)
+✔ T09 single file: lookup starts at the file; an untitled buffer gets no automatic types (1126.8334ms)
+✔ T09 multi-root: each workspace root brings its own types (1177.6761ms)
+✔ T10 cache and Program session do not change the result, and new or edited types are picked up (1463.273ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15758.664

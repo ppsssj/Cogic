@@ -1,0 +1,92 @@
+TAP version 13
+# Subtest: negative control: without the sizes the race leaves every node hidden
+ok 1 - negative control: without the sizes the race leaves every node hidden
+  ---
+  duration_ms: 1070.8712
+  type: 'test'
+  ...
+# Subtest: preserve: the same race leaves the nodes visible
+not ok 2 - preserve: the same race leaves the nodes visible
+  ---
+  duration_ms: 315.8726
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02c\\measured-nodes.test.mjs:76:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   a: 'hidden',
+    +   b: 'hidden'
+    -   a: 'visible',
+    -   b: 'visible'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    a: 'visible'
+    b: 'visible'
+  actual:
+    a: 'hidden'
+    b: 'hidden'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02c/measured-nodes.test.mjs:80:10)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: update: a new size for the same id replaces the stored one
+ok 3 - update: a new size for the same id replaces the stored one
+  ---
+  duration_ms: 615.0537
+  type: 'test'
+  ...
+# Subtest: remove: a removed node's size is dropped and measured afresh when it returns
+ok 4 - remove: a removed node's size is dropped and measured afresh when it returns
+  ---
+  duration_ms: 940.0008
+  type: 'test'
+  ...
+# Subtest: root switch: only the new graph's sizes remain, and it is visible under the race
+not ok 5 - root switch: only the new graph's sizes remain, and it is visible under the race
+  ---
+  duration_ms: 622.7204
+  type: 'test'
+  location: '<repo>\\e2e\\pit-02c\\measured-nodes.test.mjs:95:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   c: 'hidden',
+    +   d: 'hidden'
+    -   c: 'visible',
+    -   d: 'visible'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    c: 'visible'
+    d: 'visible'
+  actual:
+    c: 'hidden'
+    d: 'hidden'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///<repo>/e2e/pit-02c/measured-nodes.test.mjs:99:10)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 3
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4175.541

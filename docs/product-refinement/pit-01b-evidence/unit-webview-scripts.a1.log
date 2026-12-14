@@ -1,0 +1,211 @@
+TAP version 13
+PASS 1 app state (level/focus/filter/analysis) changing while Git is read aborts without saving
+PASS 2 canvas state (group expansion / layout) changing while Git is read aborts without saving
+PASS 3 Graph Data is checked the same way
+PASS 4 graph regenerated while exporting aborts
+PASS 5 cancel during the Git read aborts
+PASS 6 order: presentation is read first, the picture next, Git last
+PASS 7 Graph Data carries the displayed model, geometry and group expansion; no local path; JPG needs no Git
+PASS 8 Git unavailable: the export still saves and says so
+PASS 9 picture ids and Graph Data ids come from one mapping
+PASS 10 a view that never settles is not exported
+10 passed
+PASS 11 A -> B -> A during the Git read: picture, display model and analysis all describe A, so the export is consistent and is saved
+PASS 12 navigation or regeneration AFTER the last check does not cancel and does not mix moments (everything serialised is already fixed by value)
+PASS 13 the canvas disappearing (renderer switched) before the end check aborts and saves nothing
+PASS 14 a renderer switch changes the app key and aborts
+# Subtest: webview-ui\\scripts\\export-controller.test.mjs
+ok 1 - webview-ui\\scripts\\export-controller.test.mjs
+  ---
+  duration_ms: 1.1819
+  type: 'test'
+  ...
+# Subtest: T1/T2 default is collapsed and the saved expanded state restores one named toggle
+ok 2 - T1/T2 default is collapsed and the saved expanded state restores one named toggle
+  ---
+  duration_ms: 17.4206
+  type: 'test'
+  ...
+# Subtest: T9/T10 horizontal collapse restores Flow and the full accessibility name
+ok 3 - T9/T10 horizontal collapse restores Flow and the full accessibility name
+  ---
+  duration_ms: 3.1821
+  type: 'test'
+  ...
+# Subtest: T11 selected section keeps its chevron-only button and hiding Inspector hides flow
+ok 4 - T11 selected section keeps its chevron-only button and hiding Inspector hides flow
+  ---
+  duration_ms: 3.9721
+  type: 'test'
+  ...
+# Subtest: T12 mapping rows are preserved and the active preview still opens a saved closed section
+ok 5 - T12 mapping rows are preserved and the active preview still opens a saved closed section
+  ---
+  duration_ms: 4.2229
+  type: 'test'
+  ...
+# Subtest: T1 type
+ok 6 - T1 type
+  ---
+  duration_ms: 0.4407
+  type: 'test'
+  ...
+# Subtest: T2 value
+ok 7 - T2 value
+  ---
+  duration_ms: 0.2788
+  type: 'test'
+  ...
+# Subtest: T3 mixed
+ok 8 - T3 mixed
+  ---
+  duration_ms: 0.2448
+  type: 'test'
+  ...
+# Subtest: T4 unknown
+ok 9 - T4 unknown
+  ---
+  duration_ms: 0.315
+  type: 'test'
+  ...
+# Subtest: T5 missing
+ok 10 - T5 missing
+  ---
+  duration_ms: 1.3843
+  type: 'test'
+  ...
+# Subtest: T5 empty
+ok 11 - T5 empty
+  ---
+  duration_ms: 0.1821
+  type: 'test'
+  ...
+# Subtest: T6 type with unknown
+ok 12 - T6 type with unknown
+  ---
+  duration_ms: 0.1447
+  type: 'test'
+  ...
+# Subtest: T6 value with unknown
+ok 13 - T6 value with unknown
+  ---
+  duration_ms: 0.1333
+  type: 'test'
+  ...
+# Subtest: T6 mixed with unknown
+ok 14 - T6 mixed with unknown
+  ---
+  duration_ms: 0.1404
+  type: 'test'
+  ...
+# Subtest: T7/T8 multi-selection keeps the same directed relation in incoming and outgoing views
+ok 15 - T7/T8 multi-selection keeps the same directed relation in incoming and outgoing views
+  ---
+  duration_ms: 6.1973
+  type: 'test'
+  ...
+# Subtest: T8 aggregate counts original edges and displays each member's context
+ok 16 - T8 aggregate counts original edges and displays each member's context
+  ---
+  duration_ms: 2.7565
+  type: 'test'
+  ...
+# Subtest: single relation reads graph context by ID and Architecture dependencies keep their wording
+ok 17 - single relation reads graph context by ID and Architecture dependencies keep their wording
+  ---
+  duration_ms: 2.3875
+  type: 'test'
+  ...
+# Subtest: T1 projection populations and IDs
+ok 18 - T1 projection populations and IDs
+  ---
+  duration_ms: 0.4947
+  type: 'test'
+  ...
+# Subtest: T2 projection populations and IDs
+ok 19 - T2 projection populations and IDs
+  ---
+  duration_ms: 0.1093
+  type: 'test'
+  ...
+# Subtest: T3 projection populations and IDs
+ok 20 - T3 projection populations and IDs
+  ---
+  duration_ms: 0.114
+  type: 'test'
+  ...
+# Subtest: T3 reversed projection populations and IDs
+ok 21 - T3 reversed projection populations and IDs
+  ---
+  duration_ms: 0.1072
+  type: 'test'
+  ...
+# Subtest: T4 projection populations and IDs
+ok 22 - T4 projection populations and IDs
+  ---
+  duration_ms: 0.0768
+  type: 'test'
+  ...
+# Subtest: T5 projection populations and IDs
+ok 23 - T5 projection populations and IDs
+  ---
+  duration_ms: 0.1177
+  type: 'test'
+  ...
+# Subtest: T5 reverse pair projection populations and IDs
+ok 24 - T5 reverse pair projection populations and IDs
+  ---
+  duration_ms: 0.1132
+  type: 'test'
+  ...
+# Subtest: T6 initial, waiting and incompatible samples use dashes
+ok 25 - T6 initial, waiting and incompatible samples use dashes
+  ---
+  duration_ms: 7.6318
+  type: 'test'
+  ...
+# Subtest: T7 sampled with no relation records has measurable zeroes
+ok 26 - T7 sampled with no relation records has measurable zeroes
+  ---
+  duration_ms: 3.2733
+  type: 'test'
+  ...
+# Subtest: T8 Cancelled excludes retained samples and Incomplete shows counts and reason
+ok 27 - T8 Cancelled excludes retained samples and Incomplete shows counts and reason
+  ---
+  duration_ms: 16.8922
+  type: 'test'
+  ...
+# Subtest: T9 revision, depth, each endpoint, request and session replacement exclude previous projection
+ok 28 - T9 revision, depth, each endpoint, request and session replacement exclude previous projection
+  ---
+  duration_ms: 52.2955
+  type: 'test'
+  ...
+# Subtest: T10 selected edge status checks overlay membership and preserves declaration actions
+ok 29 - T10 selected edge status checks overlay membership and preserves declaration actions
+  ---
+  duration_ms: 5.3126
+  type: 'test'
+  ...
+# Subtest: T11 compare UI and HTML agree and Runtime omits Compare-only counts
+ok 30 - T11 compare UI and HTML agree and Runtime omits Compare-only counts
+  ---
+  duration_ms: 29.5104
+  type: 'test'
+  ...
+# Subtest: T12 existing JSON keys, numerical data and topology survive absent and sampled presentation
+ok 31 - T12 existing JSON keys, numerical data and topology survive absent and sampled presentation
+  ---
+  duration_ms: 2.174
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5485.8266

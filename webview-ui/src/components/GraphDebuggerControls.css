@@ -30,6 +30,11 @@
 .graphDebuggerSummary { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 5px 8px; margin: 7px 0; font-size: 10px; }
 .graphDebuggerSummary span { display: flex; justify-content: space-between; gap: 4px; color: var(--vscode-descriptionForeground); }
 .graphDebuggerSummary b { color: var(--vscode-foreground); font-variant-numeric: tabular-nums; }
+.graphDebuggerMetricHeading { margin-top: 10px; color: var(--vscode-foreground); font-size: 11px; font-weight: 600; }
+.graphDebuggerMetrics { display: grid; gap: 4px; margin: 5px 0; font-size: 11px; }
+.graphDebuggerMetric { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.graphDebuggerMetric dt { color: var(--vscode-descriptionForeground); }
+.graphDebuggerMetric dd { margin: 0; color: var(--vscode-foreground); font-variant-numeric: tabular-nums; }
 .graphDebuggerPath { margin: 5px 0; }
 .graphDebuggerPathSelect, .graphDebuggerRelation { display: flex; width: 100%; min-width: 0; align-items: flex-start; gap: 6px; padding: 6px 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--vscode-foreground); text-align: left; cursor: pointer; }
 .graphDebuggerPathSelect:hover, .graphDebuggerRelation:hover, .graphDebuggerPathSelect[aria-pressed="true"] { background: var(--vscode-list-hoverBackground); }

@@ -1,0 +1,15 @@
+PASS file: badges present {"badges":6}
+PASS file#0: mouse click opens the relation with all members {"relation":"calls ×4","count":4,"listed":4}
+PASS file#1: mouse click opens the relation with all members {"relation":"dataflow ×4","count":4,"listed":4}
+PASS file#2: mouse click opens the relation with all members {"relation":"calls ×6","count":6,"listed":6}
+PASS file#3: mouse click opens the relation with all members {"relation":"dataflow ×6","count":6,"listed":6}
+PASS file#4: mouse click opens the relation with all members {"relation":"calls ×25","count":25,"listed":25}
+PASS file#5: mouse click opens the relation with all members {"relation":"dataflow ×25","count":25,"listed":25}
+PASS file: calls x25 members are the many.ts to d.ts relations {"count":25}
+PASS file: dataflow x25 members are the many.ts to d.ts relations {"count":25}
+PASS file: source end opens its file and the canvas keeps drawing {"expected":"main.ts","active":["main.ts","Cogic"],"nodes":9}
+PASS file: target end opens its file and the canvas keeps drawing {"expected":"a.ts","active":["a.ts","Cogic"],"nodes":9}
+PASS symbol: badges present {"badges":1}
+PASS symbol#0: mouse click opens the relation with all members {"relation":"dataflow ×2","count":2,"listed":2}
+PASS symbol: source end opens its file and the canvas keeps drawing {"expected":"a.ts","active":["a.ts","Cogic"],"nodes":33}
+PASS symbol: target end opens its file and the canvas keeps drawing {"expected":"a.ts","active":["a.ts","Cogic"],"nodes":33}

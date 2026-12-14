@@ -1,0 +1,37 @@
+
+> cogic@0.2.0 build:webview
+> cd webview-ui && npm run build
+
+
+> webview-ui@0.0.0 build
+> tsc -b && vite build
+
+vite v7.3.1 building client environment for production...
+transforming...
+✓ 2748 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               0.47 kB │ gzip:   0.31 kB
+dist/assets/style-BkBPOGJs.css              156.28 kB │ gzip:  23.74 kB
+dist/assets/getTexelRangeRects-Jc3YF2dO.js    2.52 kB │ gzip:   1.00 kB │ map:     8.49 kB
+dist/assets/CanvasPool-SwlKOAir.js            2.80 kB │ gzip:   1.24 kB │ map:    13.45 kB
+dist/assets/index-BeoRn2gJ.js                13.77 kB │ gzip:   5.44 kB │ map:    58.37 kB
+dist/assets/webworkerAll-jmqbZ_MQ.js         16.08 kB │ gzip:   5.06 kB │ map:    58.43 kB
+dist/assets/CanvasRenderer-CYW5hsg3.js       17.98 kB │ gzip:   6.05 kB │ map:    79.00 kB
+dist/assets/browserAll-Bkj7KHxs.js           44.10 kB │ gzip:  11.49 kB │ map:   165.06 kB
+dist/assets/RenderTargetSystem-J5xYTBNA.js   55.07 kB │ gzip:  15.19 kB │ map:   206.30 kB
+dist/assets/WebGPURenderer-NWPSbyKn.js       59.47 kB │ gzip:  17.02 kB │ map:   205.40 kB
+dist/assets/WebGLRenderer-Dql1SMDu.js        60.25 kB │ gzip:  16.58 kB │ map:   210.66 kB
+dist/assets/webglChunk-BMwYj4df.js          440.18 kB │ gzip: 135.17 kB │ map: 2,029.59 kB
+dist/assets/index-Dj_qwWWr.js               756.27 kB │ gzip: 244.58 kB │ map: 3,189.41 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 9.65s
+
+> webview-ui@0.0.0 postbuild
+> node scripts/copy-to-extension.mjs
+
+[copy] dist -> <repo>\media\webview

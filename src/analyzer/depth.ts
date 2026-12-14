@@ -1,3 +1,4 @@
+import type { DependencyRecorder } from "./dependencyRecorder";
 import { mergeGraphPayload } from "../shared/graphMerge";
 import { analyzeWithWorkspace, createAnalysisSession } from "./analyze";
 import type { GraphPayload, GraphTraceEvent, TraceScope } from "../shared/protocol";
@@ -133,6 +134,8 @@ export async function analyzeWorkspaceDepth(args: {
   isCancelled?: () => boolean;
   /** P12-B Program session for Depth >= 2 runs. Default true; false restores the per-analysis Program path. */
   programSession?: boolean;
+  /** Collects the disk answers the merged result depends on. */
+  recorder?: DependencyRecorder;
 }): Promise<DepthAnalysisResult> {
   const { workspaceRoot, filePaths, cacheEnabled, debug } = args;
   const comparableWorkspacePaths = new Set(
@@ -159,6 +162,7 @@ export async function analyzeWorkspaceDepth(args: {
       debug,
       cacheEnabled,
       session,
+      recorder: args.recorder,
     });
     throwIfAnalysisCancelled(args.isCancelled);
 
@@ -204,6 +208,7 @@ export async function analyzeWorkspaceDepth(args: {
         analyzedFiles.add(comparable);
 
         try {
+          args.recorder?.note("file", targetFile);
           const code = await args.readFile(targetFile);
           throwIfAnalysisCancelled(args.isCancelled);
           const expandedResult = analyzeWithWorkspace({
@@ -217,6 +222,7 @@ export async function analyzeWorkspaceDepth(args: {
             debug,
             cacheEnabled,
             session,
+            recorder: args.recorder,
           });
           throwIfAnalysisCancelled(args.isCancelled);
 

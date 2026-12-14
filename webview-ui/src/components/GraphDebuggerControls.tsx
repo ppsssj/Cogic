@@ -4,6 +4,10 @@ import type { CallPathAnalysis, CallReachability } from "../../../src/graphDebug
 import type { EndpointPickingMode } from "../../../src/graphDebugger/endpointPicking";
 import type { GraphEdge, GraphNode, GraphPayload } from "../../../src/shared/protocol";
 import { isRuntimeEndpointCandidate } from "../../../src/runtime/runtimeObservationPolicy";
+import {
+  COMPARISON_METRICS, incompleteObservationReason, NO_COMPATIBLE_SAMPLES,
+  OBSERVATION_UNCERTAINTY, RELATION_COMPARISON, RELATION_METRICS, UNCERTAINTY_METRICS, UNCERTAINTY_NOTE,
+} from "../../../src/shared/runtimeComparisonPresentation";
 import "./GraphDebuggerControls.css";
 
 import type { projectObservation, RuntimeObservationView } from "../../../src/graphDebugger/observationProjection";
@@ -51,6 +55,30 @@ type Props = {
 
 const labelOf = (node: GraphNode | undefined) => node ? `${node.name}()` : "Choose a graph symbol";
 const supported = (node: GraphNode | null | undefined) => Boolean(node && node.kind !== "file" && node.kind !== "interface");
+type Projection = NonNullable<Props["projection"]>;
+type MetricKey = keyof typeof COMPARISON_METRICS;
+
+function metricValue(projection: Projection, key: MetricKey) {
+  switch (key) {
+    case "matchesStatic": return projection.observed.size;
+    case "staticOnly": return projection.staticOnly.length;
+    case "runtimeOnly": return projection.overlay.length;
+    case "unresolvedObservations": return projection.unresolved;
+    case "possiblyObservedStaticRelations": return projection.uncertain.size;
+  }
+}
+
+function ComparisonMetric({ metric, projection }: { metric: MetricKey; projection: Projection | null }) {
+  const { label, description } = COMPARISON_METRICS[metric];
+  return <div className="graphDebuggerMetric" data-metric={metric}><dt title={description}>{label}</dt><dd>{projection ? metricValue(projection, metric) : "—"}</dd></div>;
+}
+
+function selectionMetric(id: string, projection: Projection): MetricKey | undefined {
+  if (projection.observed.has(id)) return "matchesStatic";
+  if (projection.uncertain.has(id)) return "possiblyObservedStaticRelations";
+  if (projection.staticOnly.includes(id)) return "staticOnly";
+  if (projection.overlay.some(edge => edge.id === id)) return "runtimeOnly";
+}
 
 export function GraphDebuggerControls(props: Props) {
   const { mode, onModeChange, runtimeState, runtimeDebugState, onRuntimeStart, onRuntimeStep, onRuntimeCancel, followExecution, onToggleFollowExecution, onReturnToExecution, graph, selectedNode, startId, endId, analysis, reachability, queryMode, pickingEndpoint, pickError, hasRun, selectedPathIndex, showDataflow, selectedRelationIds, displayedEdgeIds, graphDepth, endCandidateIds, startCandidateIds, onSetStart, onSetEnd, onTogglePicking, onSwap, onRun, onReset, onShowDataflow, onSelectPath, onSelectRelation, onSelectNode, onOpenNode } = props;
@@ -74,10 +102,13 @@ export function GraphDebuggerControls(props: Props) {
   const branchCount = reachability?.branchNodeIds.length ?? 0;
   const mergeCount = reachability?.mergeNodeIds.length ?? 0;
 
-  const projection = props.projection;
-  const observedStaticIds = projection?.observed ?? new Set<string>();
-  const compareCompatible = Boolean(projection);
-  const runtimeOnlyCount = projection?.overlay.length ?? 0;
+  const status = runtimeState?.status;
+  const reason = status === "Incomplete" ? incompleteObservationReason(runtimeState?.reason) : runtimeState?.reason;
+  const samples = status === "Cancelled" ? [] : runtimeState?.snapshots ?? [];
+  const projection = samples.length ? props.projection : null;
+  const observationNotice = !projection ? NO_COMPATIBLE_SAMPLES
+    : !samples.some(sample => sample.observation?.relations.length) ? "The compatible stack samples contain no observation relations."
+    : null;
 
   return <div className="graphDebuggerControls">
     <nav className="graphDebuggerModeTabs" aria-label="Graph analysis mode">{(["static", "compare", "runtime"] as const).map((item) => <button type="button" key={item} aria-pressed={mode === item} onClick={() => onModeChange(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
@@ -85,22 +116,59 @@ export function GraphDebuggerControls(props: Props) {
       {mode === "runtime" ? <>
         <div className="graphDebuggerSectionTitle">RUNTIME OBSERVATION</div>
         <div className="graphDebuggerHint">Debug session: {runtimeDebugState}. DAP stops are sampled snapshots, not a complete execution trace.</div>
-        <div className="graphDebuggerStatus" role="status">{runtimeState?.status ?? "Ready"}{runtimeState?.reason ? ` · ${runtimeState.reason}` : ""}</div>
+        <div className="graphDebuggerStatus" role="status">{status ?? "Ready"}{reason ? ` · ${reason}` : ""}</div>
         <div className="graphDebuggerActions"><button className="btnPrimary" type="button" disabled={!runtimeEndpointsReady || runtimeDebugState !== "paused"} onClick={onRuntimeStart}>Observe Start–End</button><button className="smallBtn" type="button" disabled={runtimeState?.status !== "Observing"} onClick={onRuntimeStep}>Step and sample</button><button className="smallBtn" type="button" disabled={!runtimeState || !["Observing", "Waiting for Start"].includes(runtimeState.status ?? "")} onClick={onRuntimeCancel}>Cancel</button></div>
         <div className="graphDebuggerHint">Choose functions or methods in absolute TypeScript or JavaScript source files. Executable source positions are checked when observation starts.</div>
         <div className="graphDebuggerActions"><button className="smallBtn" type="button" aria-pressed={followExecution} onClick={onToggleFollowExecution}>Follow Execution {followExecution ? "On" : "Off"}</button><button className="smallBtn" type="button" onClick={onReturnToExecution}>Return to current frame</button></div>
-        <div className="graphDebuggerSummary"><span><b>{runtimeState?.snapshots?.length ?? 0}</b> stack samples</span><span><b>{runtimeState?.captureMode ?? "—"}</b> capture mode</span><span><b>{runtimeOnlyCount}</b> runtime-only observations</span></div>
-        {(runtimeState?.snapshots ?? []).slice(-12).map((entry, index) => <div className="graphDebuggerRelationMember" key={`${entry.snapshot?.observedAt}:${index}`}><strong>{entry.snapshot?.frames?.[0]?.name ?? "Unmapped frame"}</strong><small>{entry.snapshot?.observedAt ?? ""} · {entry.observation?.mappings?.[0]?.status ?? "unmapped"}</small></div>)}
+        <dl className="graphDebuggerMetrics" aria-label="Runtime observation">
+          <div className="graphDebuggerMetric"><dt>Stack samples</dt><dd>{projection ? samples.length : "—"}</dd></div>
+          <div className="graphDebuggerMetric"><dt>Capture mode</dt><dd>{runtimeState?.captureMode ?? "—"}</dd></div>
+          <ComparisonMetric metric="runtimeOnly" projection={projection} />
+        </dl>
+        <div className="graphDebuggerHint">{COMPARISON_METRICS.runtimeOnly.description}</div>
+        {projection && samples.slice(-12).map((entry, index) => <div className="graphDebuggerRelationMember" key={`${entry.snapshot?.observedAt}:${index}`}><strong>{entry.snapshot?.frames?.[0]?.name ?? "Unmapped frame"}</strong><small>{entry.snapshot?.observedAt ?? ""} · {entry.observation?.mappings?.[0]?.status ?? "unmapped"}</small></div>)}
       </> : <>
         <div className="graphDebuggerSectionTitle">STATIC / RUNTIME COMPARISON</div>
-        <div className="graphDebuggerHint">Runtime observations are sampled only. “Static only” means not observed in these samples; it does not mean not executed.</div>
-        <div className="graphDebuggerSummary"><span><b>{compareCompatible ? observedStaticIds.size : 0}</b> Static + Runtime</span><span><b>{projection?.staticOnly.length ?? 0}</b> Static Only</span><span><b>{runtimeOnlyCount}</b> Runtime Only</span><span><b>{projection?.unresolved ?? 0}</b> Uncertain observations</span></div>
-        {!compareCompatible ? <div className="graphDebuggerHint">Comparison unavailable: choose the same Start/End and Graph Depth used by the runtime observation.</div> : null}
+        <div className="graphDebuggerStatus" role="status">
+          {status ?? "Ready to observe in Runtime"}{reason ? ` · ${reason}` : ""}
+          {projection ? ` · ${samples.length} stack ${samples.length === 1 ? "sample" : "samples"}` : ""}
+        </div>
+        <div className="graphDebuggerMetricHeading">{RELATION_COMPARISON}</div>
+        <dl className="graphDebuggerMetrics" aria-label={RELATION_COMPARISON}>
+          {RELATION_METRICS.map(metric => <ComparisonMetric key={metric} metric={metric} projection={projection} />)}
+        </dl>
+        <div className="graphDebuggerHint">{COMPARISON_METRICS.staticOnly.description}</div>
+        <div className="graphDebuggerMetricHeading">{OBSERVATION_UNCERTAINTY}</div>
+        <dl className="graphDebuggerMetrics" aria-label={OBSERVATION_UNCERTAINTY}>
+          {UNCERTAINTY_METRICS.map(metric => <ComparisonMetric key={metric} metric={metric} projection={projection} />)}
+        </dl>
+        <div className="graphDebuggerHint">{UNCERTAINTY_NOTE}</div>
+        <details className="graphDebuggerHint">
+          <summary>How these counts are defined</summary>
+          <ul>
+            {(["matchesStatic", "runtimeOnly", ...UNCERTAINTY_METRICS] as const).map(metric => <li key={metric}>
+              <strong>{COMPARISON_METRICS[metric].label}</strong> · {COMPARISON_METRICS[metric].description}
+            </li>)}
+          </ul>
+        </details>
       </>}
+      {observationNotice ? <div className="graphDebuggerHint">{observationNotice}</div> : null}
       {startId && endId && !endCandidateIds.has(endId) && <div className="graphDebuggerHint">No static path connects these endpoints at this depth.</div>}
-      {projection && <div className="graphDebuggerHint">Green · observed static call. Purple dashed · runtime only. Blue · static only. Amber · uncertain candidate. Unmapped frames have no canvas edge.</div>}
-      {projection && [...(graph?.edges ?? []), ...projection.overlay].filter(e => selectedRelationIds.includes(e.id)).map(e => <div key={e.id}>{nodeById.get(e.source)?.name} → {nodeById.get(e.target)?.name} · {observedStaticIds.has(e.id) ? "Static + Runtime" : projection.uncertain.has(e.id) ? "Uncertain" : projection.staticOnly.includes(e.id) ? "Static Only" : "Runtime Only"} <button className="smallBtn" onClick={() => onOpenNode(e.source)}>Open caller</button> <button className="smallBtn" onClick={() => onOpenNode(e.target)}>Open callee</button></div>)}
-      {projection?.overlay.map(e => <button className="smallBtn" key={e.id} aria-pressed={selectedRelationIds.includes(e.id)} onClick={() => onSelectRelation([e.id])}>{nodeById.get(e.source)?.name} → {nodeById.get(e.target)?.name} · Runtime Only</button>)}
+      {projection && <div className="graphDebuggerHint">
+        Green · {COMPARISON_METRICS.matchesStatic.label}. Purple dashed · {COMPARISON_METRICS.runtimeOnly.label}.
+        {mode === "compare" ? <> Blue · {COMPARISON_METRICS.staticOnly.label}. Amber · Candidate static edge. A grouped edge shows green if any original edge is confirmed, then amber if any is a candidate.</> : null}
+      </div>}
+      {projection && selectedRelationIds.length > 0 && [...(graph?.edges ?? []), ...projection.overlay].filter(e => selectedRelationIds.includes(e.id)).map(e => {
+        const metric = selectionMetric(e.id, projection);
+        const label = metric === "possiblyObservedStaticRelations" ? "Candidate static edge"
+          : metric ? COMPARISON_METRICS[metric].label : "Outside comparison scope";
+        return <div key={e.id} data-edge-id={e.id}>
+          {nodeById.get(e.source)?.name} → {nodeById.get(e.target)?.name} · <span title={metric ? COMPARISON_METRICS[metric].description : undefined}>{label}</span>{" "}
+          <button className="smallBtn" type="button" onClick={() => onOpenNode(e.source)}>Open caller</button>{" "}
+          <button className="smallBtn" type="button" onClick={() => onOpenNode(e.target)}>Open callee</button>
+        </div>;
+      })}
+      {projection?.overlay.map(e => <button className="smallBtn" type="button" key={e.id} aria-pressed={selectedRelationIds.includes(e.id)} onClick={() => onSelectRelation([e.id])}>{nodeById.get(e.source)?.name} → {nodeById.get(e.target)?.name} · {COMPARISON_METRICS.runtimeOnly.label}</button>)}
     </section> : null}
     <div className="graphDebuggerStatic">
     <section className="graphDebuggerSection">

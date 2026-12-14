@@ -1,0 +1,86 @@
+[
+ {
+  "file": "fit-debugger-reactflow.json",
+  "records": 1,
+  "sourceSha256": "24e2128010d459f45d02024f8577a887bb3ba907fe6fabd33941658294bd07d2",
+  "copySha256": "24b0921222dac7855ad29d33a4d89ceea90e8445f89de8349cd4d0891e89bb22",
+  "replaced": true
+ },
+ {
+  "file": "fit-debugger-webgl.json",
+  "records": 1,
+  "sourceSha256": "6855e310d7ccc40c2bdaa273d145b7faac2386f55c8a3bffea3a631b1481ca4b",
+  "copySha256": "98f2e84787d5ac2f0a4304f86a44d12b5d080fbbff76f8cc23d543ef45308102",
+  "replaced": true
+ },
+ {
+  "file": "provenance-after-fix-autorefresh-off.log",
+  "records": 15,
+  "sourceSha256": "ecb7012033f150bb9b8982eb3b5525d6ac8981628b4b8d9f5e69a1ca59197142",
+  "copySha256": "ecb7012033f150bb9b8982eb3b5525d6ac8981628b4b8d9f5e69a1ca59197142",
+  "replaced": false
+ },
+ {
+  "file": "provenance-before-fix.log",
+  "records": 21,
+  "sourceSha256": "64505f0816bd0bfeca112175fbdc065644816ca8d718d46685cc78b39090a874",
+  "copySha256": "64505f0816bd0bfeca112175fbdc065644816ca8d718d46685cc78b39090a874",
+  "replaced": false
+ },
+ {
+  "file": "stages.jsonl",
+  "records": 56,
+  "sourceSha256": "c9d803ee2fc908b8b57198c2a76bdea1a6c7bccb260b586a5c973121e182ddfd",
+  "copySha256": "ef24f52d18daa1100232102ba681da2fcda86dfc2e28686644df9293c5080326",
+  "replaced": true
+ },
+ {
+  "file": "unit-before-fix.log",
+  "records": 197,
+  "sourceSha256": "0f63911cc056b24b1618d924e1bb5dff3291477bb3221e572f43052917779b2e",
+  "copySha256": "9bf42fb0655a7da6cc2038c38181b355904bed189bccb62b0f8ecea9497e857d",
+  "replaced": true
+ },
+ {
+  "file": "unit-final.log",
+  "records": 703,
+  "sourceSha256": "9cdba94e9b0afe7f43a5f7deaa35a0979aec83f3d69765415ae7174c3d7bf779",
+  "copySha256": "4a4229d0b4e4c052b4077d45bea0346fa962f2ae751747e5bc1795e4eb9f7143",
+  "replaced": true
+ },
+ {
+  "file": "vsix-export-reactflow.log",
+  "records": 27,
+  "sourceSha256": "ccb8aad63dc040dc06d960bcf7d65c33b7ed3db80e55b4dceda988d06b92428a",
+  "copySha256": "ccb8aad63dc040dc06d960bcf7d65c33b7ed3db80e55b4dceda988d06b92428a",
+  "replaced": false
+ },
+ {
+  "file": "vsix-export-webgl.log",
+  "records": 84,
+  "sourceSha256": "192d006cfad3411b47a7fd5a6a1f49a4bf4b4bdb323b3b477d98261964791041",
+  "copySha256": "192d006cfad3411b47a7fd5a6a1f49a4bf4b4bdb323b3b477d98261964791041",
+  "replaced": false
+ },
+ {
+  "file": "vsix-product-reactflow.json",
+  "records": 1,
+  "sourceSha256": "cd635a3a0ed48c8570f637bb248bd70c10252ed4f0765f7109c0663799722506",
+  "copySha256": "cd635a3a0ed48c8570f637bb248bd70c10252ed4f0765f7109c0663799722506",
+  "replaced": false
+ },
+ {
+  "file": "vsix-product-webgl.json",
+  "records": 1,
+  "sourceSha256": "b310e613c97606f5d9f9a8847635951c00f3986a9d729ae258eeaefc888d63f9",
+  "copySha256": "b310e613c97606f5d9f9a8847635951c00f3986a9d729ae258eeaefc888d63f9",
+  "replaced": false
+ },
+ {
+  "file": "vsix-reactflow-first-run-failure.log",
+  "records": 14,
+  "sourceSha256": "2ae161aadfc6f3e0a05fd1db05ea67d61314274165c493463dbd0b584619ece0",
+  "copySha256": "2ae161aadfc6f3e0a05fd1db05ea67d61314274165c493463dbd0b584619ece0",
+  "replaced": false
+ }
+]

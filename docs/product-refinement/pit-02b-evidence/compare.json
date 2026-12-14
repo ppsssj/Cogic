@@ -1,0 +1,611 @@
+[
+ {
+  "target": "cogic-depth.ts",
+  "before@repo vs after@repo": {
+   "declarations": {
+    "before@repo": 155,
+    "after@repo": 155,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "diagnostics": {
+    "before@repo": 0,
+    "after@repo": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "nodes": {
+    "before@repo": 259,
+    "after@repo": 259,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "edges": {
+    "before@repo": 1001,
+    "after@repo": 1001,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "calls": {
+    "before@repo": 16,
+    "after@repo": 16,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   }
+  },
+  "before@outside vs after@outside": {
+   "declarations": {
+    "before@outside": 47,
+    "after@outside": 155,
+    "removed": 0,
+    "added": 108,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": [
+     "\"node_modules/@types/estree/index.d.ts\"",
+     "\"node_modules/@types/istanbul-lib-coverage/index.d.ts\"",
+     "\"node_modules/@types/json-schema/index.d.ts\""
+    ]
+   },
+   "diagnostics": {
+    "before@outside": 1,
+    "after@outside": 0,
+    "removed": 1,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [
+     "\"2304: Cannot find name 'performance'.\""
+    ],
+    "addedSample": []
+   },
+   "nodes": {
+    "before@outside": 247,
+    "after@outside": 259,
+    "removed": 4,
+    "added": 16,
+    "changedInPlace": 4,
+    "changedFields": [
+     "signature",
+     "sig"
+    ],
+    "changedSample": [
+     {
+      "name": "normalizeModuleName",
+      "before": "(raw: string): any",
+      "after": "(raw: string): string"
+     },
+     {
+      "name": "readParsedTsConfig",
+      "before": "(tsconfigPath: string): { raw: { references?: { path?: string | undefined; }[] | undefined; }; parsed: ParsedCommandLine; configDir: any; }",
+      "after": "(tsconfigPath: string): { raw: { references?: { path?: string | undefined; }[] | undefined; }; parsed: ParsedCommandLine; configDir: string; }"
+     },
+     {
+      "name": "resolveReferencedTsconfigPath",
+      "before": "(baseDir: string, refPath: string | undefined): any",
+      "after": "(baseDir: string, refPath: string | undefined): string | null"
+     },
+     {
+      "name": "normalizeCachePath",
+      "before": "(fileName: string): any",
+      "after": "(fileName: string): string"
+     }
+    ],
+    "removedSample": [
+     "{\"id\":\"function:<root>/src/analyzer/analyze.ts:113180\",\"kind\":\"function\",\"name\":\"normalizeModuleName\",\"file\":\"<root>/src/analyzer/analyze.ts\",\"range\":{\"start\":{\"line\":3358,\"character\":30},\"end\":{\"line\":3368,\"character\":3}},\"signature\":\"(raw: string): any\",\"sig\":{\"params\":[{\"name\":\"raw\",\"type\":\"string\"}],\"returnType\":\"any\"},\"parentId\":\"function:<root>/src/analyzer/analyze.ts:113073\"}",
+     "{\"id\":\"function:<root>/src/analyzer/analyze.ts:22000\",\"kind\":\"function\",\"name\":\"readParsedTsConfig\",\"file\":\"<root>/src/analyzer/analyze.ts\",\"range\":{\"start\":{\"line\":694,\"character\":0},\"end\":{\"line\":722,\"character\":1}},\"signature\":\"(tsconfigPath: string): { raw: { references?: { path?: string | undefined; }[] | undefined; }; parsed: ParsedCommandLine; configDir: any; }\",\"sig\":{\"params\":[{\"name\":\"tsconfigPath\",\"type\":\"string\"}],\"returnType\":\"{ raw: { references?: { path?: string | undefined; }[] | undefined; }; parsed: ParsedCommandLine; configDir: any; }\"}}",
+     "{\"id\":\"function:<root>/src/analyzer/analyze.ts:22807\",\"kind\":\"function\",\"name\":\"resolveReferencedTsconfigPath\",\"file\":\"<root>/src/analyzer/analyze.ts\",\"range\":{\"start\":{\"line\":724,\"character\":0},\"end\":{\"line\":734,\"character\":1}},\"signature\":\"(baseDir: string, refPath: string | undefined): any\",\"sig\":{\"params\":[{\"name\":\"baseDir\",\"type\":\"string\"},{\"name\":\"refPath\",\"type\":\"string | undefined\"}],\"returnType\":\"any\"}}"
+    ],
+    "addedSample": [
+     "{\"id\":\"external:<root>/node_modules/@types/node/fs.d.ts:125392\",\"kind\":\"external\",\"name\":\"fs.readFileSync (fs.d.ts) [lib]\",\"file\":\"<root>/node_modules/@types/node/fs.d.ts\",\"range\":{\"start\":{\"line\":2927,\"character\":4},\"end\":{\"line\":2935,\"character\":14}},\"signature\":\"(path: PathOrFileDescriptor, options: { encoding: BufferEncoding; flag?: string | undefined; } | BufferEncoding): string\"}",
+     "{\"id\":\"external:<root>/node_modules/@types/node/fs.d.ts:149913\",\"kind\":\"external\",\"name\":\"fs.existsSync (fs.d.ts) [lib]\",\"file\":\"<root>/node_modules/@types/node/fs.d.ts\",\"range\":{\"start\":{\"line\":3553,\"character\":4},\"end\":{\"line\":3553,\"character\":56}},\"signature\":\"(path: PathLike): boolean\"}",
+     "{\"id\":\"external:<root>/node_modules/@types/node/fs.d.ts:1565\",\"kind\":\"external\",\"name\":\"Stats.isFile (fs.d.ts) [lib]\",\"file\":\"<root>/node_modules/@types/node/fs.d.ts\",\"range\":{\"start\":{\"line\":46,\"character\":8},\"end\":{\"line\":46,\"character\":26}},\"signature\":\"(): boolean\"}"
+    ]
+   },
+   "edges": {
+    "before@outside": 951,
+    "after@outside": 1001,
+    "removed": 0,
+    "added": 50,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": [
+     "{\"id\":\"calls:function:<root>/src/analyzer/analyze.ts:113180->external:<root>/node_modules/@types/node/path.d.ts:5911@@@@\",\"kind\":\"calls\",\"source\":\"function:<root>/src/analyzer/analyze.ts:113180\",\"target\":\"external:<root>/node_modules/@types/node/path.d.ts:5911\"}",
+     "{\"id\":\"calls:function:<root>/src/analyzer/analyze.ts:13293->external:<root>/node_modules/@types/node/perf_hooks.d.ts:15316@@@@\",\"kind\":\"calls\",\"source\":\"function:<root>/src/analyzer/analyze.ts:13293\",\"target\":\"external:<root>/node_modules/@types/node/perf_hooks.d.ts:15316\"}",
+     "{\"id\":\"calls:function:<root>/src/analyzer/analyze.ts:22000->external:<root>/node_modules/@types/node/path.d.ts:5420@@@@\",\"kind\":\"calls\",\"source\":\"function:<root>/src/analyzer/analyze.ts:22000\",\"target\":\"external:<root>/node_modules/@types/node/path.d.ts:5420\"}"
+    ]
+   },
+   "calls": {
+    "before@outside": 16,
+    "after@outside": 16,
+    "removed": 1,
+    "added": 1,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [
+     "{\"calleeName\":\"any.now\",\"count\":5,\"declFile\":null,\"declRange\":null,\"isExternal\":false}"
+    ],
+    "addedSample": [
+     "{\"calleeName\":\"Performance.now\",\"count\":5,\"declFile\":\"<root>/node_modules/@types/node/perf_hooks.d.ts\",\"declRange\":{\"start\":{\"line\":358,\"character\":8},\"end\":{\"line\":358,\"character\":22}},\"isExternal\":true}"
+    ]
+   }
+  },
+  "after@outside vs after@repo": {
+   "declarations": {
+    "after@outside": 155,
+    "after@repo": 155,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "diagnostics": {
+    "after@outside": 0,
+    "after@repo": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "nodes": {
+    "after@outside": 259,
+    "after@repo": 259,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "edges": {
+    "after@outside": 1001,
+    "after@repo": 1001,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "calls": {
+    "after@outside": 16,
+    "after@repo": 16,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   }
+  }
+ },
+ {
+  "target": "cogic-runtimeDebug.ts",
+  "before@repo vs after@repo": {
+   "declarations": {
+    "before@repo": 155,
+    "after@repo": 155,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "diagnostics": {
+    "before@repo": 0,
+    "after@repo": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "nodes": {
+    "before@repo": 218,
+    "after@repo": 218,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "edges": {
+    "before@repo": 491,
+    "after@repo": 491,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "calls": {
+    "before@repo": 44,
+    "after@repo": 44,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   }
+  },
+  "before@outside vs after@outside": {
+   "declarations": {
+    "before@outside": 47,
+    "after@outside": 155,
+    "removed": 0,
+    "added": 108,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": [
+     "\"node_modules/@types/estree/index.d.ts\"",
+     "\"node_modules/@types/istanbul-lib-coverage/index.d.ts\"",
+     "\"node_modules/@types/json-schema/index.d.ts\""
+    ]
+   },
+   "diagnostics": {
+    "before@outside": 4,
+    "after@outside": 0,
+    "removed": 4,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [
+     "\"2304: Cannot find name 'clearTimeout'.\"",
+     "\"2304: Cannot find name 'setTimeout'.\"",
+     "\"2307: Cannot find module 'path' or its corresponding type declarations.\""
+    ],
+    "addedSample": []
+   },
+   "nodes": {
+    "before@outside": 212,
+    "after@outside": 218,
+    "removed": 1,
+    "added": 7,
+    "changedInPlace": 1,
+    "changedFields": [
+     "signature",
+     "sig"
+    ],
+    "changedSample": [
+     {
+      "name": "normalizeFilePath",
+      "before": "(rawPath: unknown): any",
+      "after": "(rawPath: unknown): string | undefined"
+     }
+    ],
+    "removedSample": [
+     "{\"id\":\"function:<root>/src/panel/runtimeDebug.ts:2750\",\"kind\":\"function\",\"name\":\"normalizeFilePath\",\"file\":\"<root>/src/panel/runtimeDebug.ts\",\"range\":{\"start\":{\"line\":117,\"character\":0},\"end\":{\"line\":132,\"character\":1}},\"signature\":\"(rawPath: unknown): any\",\"sig\":{\"params\":[{\"name\":\"rawPath\",\"type\":\"unknown\"}],\"returnType\":\"any\"}}"
+    ],
+    "addedSample": [
+     "{\"id\":\"external:<root>/node_modules/@types/node/path.d.ts:2555\",\"kind\":\"external\",\"name\":\"PlatformPath.normalize (path.d.ts) [lib]\",\"file\":\"<root>/node_modules/@types/node/path.d.ts\",\"range\":{\"start\":{\"line\":74,\"character\":12},\"end\":{\"line\":74,\"character\":44}},\"signature\":\"(path: string): string\"}",
+     "{\"id\":\"external:<root>/node_modules/@types/node/path.d.ts:4676\",\"kind\":\"external\",\"name\":\"PlatformPath.isAbsolute (path.d.ts) [lib]\",\"file\":\"<root>/node_modules/@types/node/path.d.ts\",\"range\":{\"start\":{\"line\":113,\"character\":12},\"end\":{\"line\":113,\"character\":46}},\"signature\":\"(path: string): boolean\"}",
+     "{\"id\":\"external:<root>/node_modules/@types/node/timers.d.ts:11822\",\"kind\":\"external\",\"name\":\"setTimeout (timers.d.ts) [lib]\",\"file\":\"<root>/node_modules/@types/node/timers.d.ts\",\"range\":{\"start\":{\"line\":229,\"character\":8},\"end\":{\"line\":233,\"character\":26}},\"signature\":\"<TArgs extends any[]>(callback: (...args: TArgs) => void, delay?: number | undefined, ...args: TArgs): Timeout\"}"
+    ]
+   },
+   "edges": {
+    "before@outside": 472,
+    "after@outside": 491,
+    "removed": 0,
+    "added": 19,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": [
+     "{\"id\":\"calls:function:<root>/src/panel/runtimeDebug.ts:2750->external:<root>/node_modules/@types/node/path.d.ts:2555@@@@\",\"kind\":\"calls\",\"source\":\"function:<root>/src/panel/runtimeDebug.ts:2750\",\"target\":\"external:<root>/node_modules/@types/node/path.d.ts:2555\"}",
+     "{\"id\":\"calls:function:<root>/src/panel/runtimeDebug.ts:2750->external:<root>/node_modules/@types/node/path.d.ts:4676@@@@\",\"kind\":\"calls\",\"source\":\"function:<root>/src/panel/runtimeDebug.ts:2750\",\"target\":\"external:<root>/node_modules/@types/node/path.d.ts:4676\"}",
+     "{\"id\":\"calls:function:<root>/src/runtime/runtimeObservation.ts:573->external:<root>/node_modules/@types/node/path.d.ts:2555@@@@\",\"kind\":\"calls\",\"source\":\"function:<root>/src/runtime/runtimeObservation.ts:573\",\"target\":\"external:<root>/node_modules/@types/node/path.d.ts:2555\"}"
+    ]
+   },
+   "calls": {
+    "before@outside": 44,
+    "after@outside": 44,
+    "removed": 4,
+    "added": 4,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [
+     "{\"calleeName\":\"any.isAbsolute\",\"count\":1,\"declFile\":null,\"declRange\":null,\"isExternal\":false}",
+     "{\"calleeName\":\"any.normalize\",\"count\":1,\"declFile\":null,\"declRange\":null,\"isExternal\":false}",
+     "{\"calleeName\":\"clearTimeout\",\"count\":2,\"declFile\":null,\"declRange\":null,\"isExternal\":false}"
+    ],
+    "addedSample": [
+     "{\"calleeName\":\"PlatformPath.isAbsolute\",\"count\":1,\"declFile\":\"<root>/node_modules/@types/node/path.d.ts\",\"declRange\":{\"start\":{\"line\":113,\"character\":12},\"end\":{\"line\":113,\"character\":46}},\"isExternal\":true}",
+     "{\"calleeName\":\"PlatformPath.normalize\",\"count\":1,\"declFile\":\"<root>/node_modules/@types/node/path.d.ts\",\"declRange\":{\"start\":{\"line\":74,\"character\":12},\"end\":{\"line\":74,\"character\":44}},\"isExternal\":true}",
+     "{\"calleeName\":\"clearTimeout\",\"count\":2,\"declFile\":\"<root>/node_modules/@types/node/timers.d.ts\",\"declRange\":{\"start\":{\"line\":261,\"character\":8},\"end\":{\"line\":261,\"character\":91}},\"isExternal\":true}"
+    ]
+   }
+  },
+  "after@outside vs after@repo": {
+   "declarations": {
+    "after@outside": 155,
+    "after@repo": 155,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "diagnostics": {
+    "after@outside": 0,
+    "after@repo": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "nodes": {
+    "after@outside": 218,
+    "after@repo": 218,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "edges": {
+    "after@outside": 491,
+    "after@repo": 491,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "calls": {
+    "after@outside": 44,
+    "after@repo": 44,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   }
+  }
+ },
+ {
+  "target": "fixture-main.ts",
+  "before@repo vs after@repo": {
+   "declarations": {
+    "before@repo": 0,
+    "after@repo": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "diagnostics": {
+    "before@repo": 0,
+    "after@repo": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "nodes": {
+    "before@repo": 50,
+    "after@repo": 49,
+    "removed": 1,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [
+     "{\"id\":\"external:<repo>/node_modules/@types/node/console.d.ts:10117\",\"kind\":\"external\",\"name\":\"Console.log (console.d.ts) [lib]\",\"file\":\"<repo>/node_modules/@types/node/console.d.ts\",\"range\":{\"start\":{\"line\":226,\"character\":12},\"end\":{\"line\":226,\"character\":63}},\"signature\":\"(message?: any, ...optionalParams: any[]): void\"}"
+    ],
+    "addedSample": []
+   },
+   "edges": {
+    "before@repo": 106,
+    "after@repo": 101,
+    "removed": 5,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [
+     "{\"id\":\"calls:class:<root>/src/app/a.ts:311->external:<repo>/node_modules/@types/node/console.d.ts:10117@@@@\",\"kind\":\"calls\",\"source\":\"class:<root>/src/app/a.ts:311\",\"target\":\"external:<repo>/node_modules/@types/node/console.d.ts:10117\"}",
+     "{\"id\":\"calls:function:<root>/src/svc/c.ts:0->external:<repo>/node_modules/@types/node/console.d.ts:10117@@@@\",\"kind\":\"calls\",\"source\":\"function:<root>/src/svc/c.ts:0\",\"target\":\"external:<repo>/node_modules/@types/node/console.d.ts:10117\"}",
+     "{\"id\":\"dataflow:class:<root>/src/app/a.ts:311->external:<repo>/node_modules/@types/node/console.d.ts:10117@@...optionalParams <- b@@arg#1\",\"kind\":\"dataflow\",\"source\":\"class:<root>/src/app/a.ts:311\",\"target\":\"external:<repo>/node_modules/@types/node/console.d.ts:10117\",\"label\":\"...optionalParams <- b\"}"
+    ],
+    "addedSample": []
+   },
+   "calls": {
+    "before@repo": 6,
+    "after@repo": 6,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   }
+  },
+  "before@outside vs after@outside": {
+   "declarations": {
+    "before@outside": 0,
+    "after@outside": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "diagnostics": {
+    "before@outside": 0,
+    "after@outside": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "nodes": {
+    "before@outside": 49,
+    "after@outside": 49,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "edges": {
+    "before@outside": 101,
+    "after@outside": 101,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "calls": {
+    "before@outside": 6,
+    "after@outside": 6,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   }
+  },
+  "after@outside vs after@repo": {
+   "declarations": {
+    "after@outside": 0,
+    "after@repo": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "diagnostics": {
+    "after@outside": 0,
+    "after@repo": 0,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "nodes": {
+    "after@outside": 49,
+    "after@repo": 49,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "edges": {
+    "after@outside": 101,
+    "after@repo": 101,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   },
+   "calls": {
+    "after@outside": 6,
+    "after@repo": 6,
+    "removed": 0,
+    "added": 0,
+    "changedInPlace": 0,
+    "changedFields": [],
+    "changedSample": [],
+    "removedSample": [],
+    "addedSample": []
+   }
+  }
+ }
+]

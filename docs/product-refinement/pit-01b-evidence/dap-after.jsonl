@@ -1,0 +1,8 @@
+{"case":"D2","phase":"frame-change","stackItemEvents":2,"reread":[{"stopEventId":1,"reason":"breakpoint","line":1},{"stopEventId":1,"reason":"breakpoint","line":1}],"status":"Waiting for Start","samples":0}
+{"case":"D2","phase":"completed","status":"Completed","samples":[{"stopEventId":3,"line":1},{"stopEventId":4,"line":10}],"endBeforeStart":1}
+{"case":"C1","ending":"stop","attempt":1,"events":["state:Waiting for Start","state:Incomplete","terminate:target","active:other","terminate:child"],"finalStatus":"Incomplete","reason":"debug-session-ended-before-end"}
+{"case":"C1","ending":"stop","attempt":2,"events":["state:Waiting for Start","state:Incomplete","terminate:target","active:other","terminate:child"],"finalStatus":"Incomplete","reason":"debug-session-ended-before-end"}
+{"case":"C1","ending":"stop","attempt":3,"events":["state:Waiting for Start","state:Incomplete","terminate:target","active:other","terminate:child"],"finalStatus":"Incomplete","reason":"debug-session-ended-before-end"}
+{"case":"C1","ending":"run-to-end","attempt":1,"events":["state:Waiting for Start","state:Incomplete","terminate:target","active:other","terminate:child"],"finalStatus":"Incomplete","reason":"debug-session-ended-before-end"}
+{"case":"C1","ending":"run-to-end","attempt":2,"events":["state:Waiting for Start","state:Incomplete","terminate:target","active:other","terminate:child"],"finalStatus":"Incomplete","reason":"debug-session-ended-before-end"}
+{"case":"C1","ending":"run-to-end","attempt":3,"events":["state:Waiting for Start","state:Incomplete","terminate:target","active:other","terminate:child"],"finalStatus":"Incomplete","reason":"debug-session-ended-before-end"}

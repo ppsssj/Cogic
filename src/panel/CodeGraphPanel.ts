@@ -38,11 +38,14 @@ import { EDGE_FOCUS_SETTING, parseEdgeFocusEnabled } from "../shared/edgeFocus";
 import { parseCanvasRenderer } from "../shared/canvasRenderer";
 import { EDGE_ROUTING_SETTING, parseEdgeRoutingMode } from "../shared/routeRefiner";
 import { GitTracker, collectExportProvenance } from "./exportProvenanceHost";
+import { changedDependency, DependencyRecorder, type DependencyStamp } from "../analyzer/dependencyRecorder";
 
 type AnalysisCacheEntry = {
   result: DepthAnalysisResult;
   lastAccessedAt: number;
   analyzedAt: number;
+  /** The disk answers the result was built from; checked before it is served again. */
+  dependencies: DependencyStamp;
 };
 
 const MAX_ANALYSIS_RESULT_CACHE_ENTRIES = 40;
@@ -222,6 +225,8 @@ export class CodeGraphPanel {
   /** Real analysis time per returned result object (a cache hit keeps the time of the run that produced it). */
   private readonly analysisTimes = new WeakMap<object, number>();
   private graphRootEpoch = 0;
+  /** Set as soon as the host closes this instance; a closed panel takes no new work and posts nothing. */
+  private disposed = false;
   private deliveredActivation: { key: string; requestId: string } | undefined;
   private activeRequestId: string | undefined;
   private explicitAnalysis: { sequence: number; fileName: string; requestId: string } | undefined;
@@ -344,18 +349,33 @@ export class CodeGraphPanel {
     }
   }
 
+  private post(message: ExtToWebviewMessage): Thenable<boolean> {
+    // `panel.webview` itself must not be touched after disposal.
+    return this.disposed ? Promise.resolve(false) : this.panel.webview.postMessage(message);
+  }
+
+  /** Cooperative cancellation: pending analyses and selections observe the new values at their next check. */
+  private cancelOutstandingWork() {
+    this.disposed = true;
+    this.latestActiveAnalysisSequence = ++this.analysisSequence;
+    ++this.analysisGeneration;
+    this.selectionOrder.next();
+    this.pendingSelectionId = undefined;
+    this.pendingSelectionFile = undefined;
+  }
+
   private init() {
     this.panel.webview.html = getWebviewHtml(this.context, this.panel.webview);
     this.postHostState();
     this.runtimeDebugBridge = new RuntimeDebugBridge((payload) => {
-      this.panel.webview.postMessage({
+      this.post({
         type: "runtimeDebug",
         payload,
       } satisfies ExtToWebviewMessage);
     });
     this.runtimeObservation = new RuntimeObservationLifecycle(this.runtimeDebugBridge);
     this.runtimeObservation.onDidChangeState((payload) => {
-      void this.panel.webview.postMessage({ type: "runtimeObservation", payload } satisfies ExtToWebviewMessage);
+      void this.post({ type: "runtimeObservation", payload } satisfies ExtToWebviewMessage);
     });
 
     this.lastTextEditor = vscode.window.activeTextEditor;
@@ -363,6 +383,7 @@ export class CodeGraphPanel {
 
     this.panel.webview.onDidReceiveMessage(
       async (msg: WebviewToExtMessage) => {
+        if (this.disposed) {return;}
         try {
           pushPanelDebugEvent("panel.message.received", {
             type: msg.type,
@@ -402,7 +423,7 @@ export class CodeGraphPanel {
             }
             // Lets the webview check that a graph restored after a trace still has the current
             // generation (any analysis started in the meantime moved it on).
-            this.panel.webview.postMessage({
+            this.post({
               type: "traceStateApplied",
               payload: {
                 traceMode: this.traceModeActive,
@@ -527,7 +548,7 @@ export class CodeGraphPanel {
           }
           if (msg.type === "requestExportProvenance") {
             const reply = await collectExportProvenance(this.gitTracker, msg.payload.requestId, msg.payload.files, msg.payload.analysisAt);
-            await this.panel.webview.postMessage({ type: "exportProvenance", payload: reply } satisfies ExtToWebviewMessage);
+            await this.post({ type: "exportProvenance", payload: reply } satisfies ExtToWebviewMessage);
             return;
           }
           if (msg.type === "openLocation") {
@@ -555,7 +576,7 @@ export class CodeGraphPanel {
     this.postEdgeRouting();
     const runtimePayload = this.runtimeDebugBridge?.getLastPayload();
     if (runtimePayload) {
-      this.panel.webview.postMessage({
+      this.post({
         type: "runtimeDebug",
         payload: runtimePayload,
       } satisfies ExtToWebviewMessage);
@@ -790,6 +811,8 @@ export class CodeGraphPanel {
     // P24-B5: start watching HEAD / working-tree changes now, so an export can tell whether the source changed after the analysis.
     void this.gitTracker.getApi();
     this.panel.onDidDispose(() => {
+      // First, so that the cleanups below cannot post to or be restarted by the closed panel.
+      this.cancelOutstandingWork();
       this.gitTracker.dispose();
       subActive.dispose();
       subDebugStart.dispose();
@@ -837,46 +860,46 @@ export class CodeGraphPanel {
             sidebarLocation: this.getSidebarLocation(),
           };
 
-    this.panel.webview.postMessage({
+    this.post({
       type: "hostState",
       payload,
     } satisfies ExtToWebviewMessage);
   }
 
   private postCanvasRenderer() {
-    this.panel.webview.postMessage({
+    this.post({
       type: "canvasRenderer",
       payload: { renderer: getCanvasRenderer() },
     } satisfies ExtToWebviewMessage);
   }
 
   private postEdgeRouting() {
-    this.panel.webview.postMessage({ type: "edgeRouting", payload: { mode: getEdgeRoutingMode() } } satisfies ExtToWebviewMessage);
+    this.post({ type: "edgeRouting", payload: { mode: getEdgeRoutingMode() } } satisfies ExtToWebviewMessage);
   }
 
   private postEdgeFocus() {
-    this.panel.webview.postMessage({
+    this.post({
       type: "edgeFocus",
       payload: { enabled: getEdgeFocusEnabled() },
     } satisfies ExtToWebviewMessage);
   }
 
   private postSemanticZoom() {
-    this.panel.webview.postMessage({
+    this.post({
       type: "semanticZoom",
       payload: { enabled: getSemanticZoomEnabled() },
     } satisfies ExtToWebviewMessage);
   }
 
   private postDataflowMotion() {
-    this.panel.webview.postMessage({
+    this.post({
       type: "dataflowMotion",
       payload: { policy: getDataflowMotionPolicy() },
     } satisfies ExtToWebviewMessage);
   }
 
   private postAnalysisCacheState() {
-    this.panel.webview.postMessage({
+    this.post({
       type: "analysisCacheState",
       payload: {
         enabled: this.isAnalysisCacheEnabled(),
@@ -977,7 +1000,11 @@ export class CodeGraphPanel {
     const normalizedFilePaths = filePaths.filter((filePath) => filePath.trim());
     const analysisEntries = this.analysisResultCache.size;
 
-    this.analysisResultCache.clear();
+    // Inside node_modules each cached result checks its own dependencies when it is asked for, so a change to a
+    // package it never read does not cost it. Anything else still clears, as before.
+    const packagesOnly = normalizedFilePaths.length > 0 &&
+      normalizedFilePaths.every((filePath) => /[\\/]node_modules[\\/]/.test(filePath));
+    if (!packagesOnly) {this.analysisResultCache.clear();}
     if (normalizedFilePaths.length > 0) {
       invalidateAnalyzerFileCaches(normalizedFilePaths, pushPanelDebugEvent);
     } else {
@@ -1081,7 +1108,7 @@ export class CodeGraphPanel {
   }
 
   private postAnalysisLifecycle(requestId: string, state: "running" | "completed" | "cancelled" | "failed" | "superseded", sequence?: number) {
-    void this.panel.webview.postMessage({ type: "analysisLifecycle", requestId, state, sequence } satisfies ExtToWebviewMessage);
+    void this.post({ type: "analysisLifecycle", requestId, state, sequence } satisfies ExtToWebviewMessage);
   }
 
   private postNotice(
@@ -1092,7 +1119,7 @@ export class CodeGraphPanel {
     source?: string,
     requestId?: string,
   ) {
-    this.panel.webview.postMessage({
+    this.post({
       type: "uiNotice",
       payload: {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -1125,7 +1152,7 @@ export class CodeGraphPanel {
     }
 
     if (action === "saveExportFile") {
-      this.panel.webview.postMessage({
+      this.post({
         type: "flowExportResult",
         payload: { ok: false, error: detail },
       } satisfies ExtToWebviewMessage);
@@ -1196,7 +1223,7 @@ export class CodeGraphPanel {
       })),
     };
 
-    this.panel.webview.postMessage({
+    this.post({
       type: "workspaceFiles",
       payload,
     } satisfies ExtToWebviewMessage);
@@ -1217,14 +1244,14 @@ export class CodeGraphPanel {
         }
       : { type: "activeFile", payload: null };
 
-    this.panel.webview.postMessage(message);
+    this.post(message);
   }
 
   private postSelection() {
     const editor = this.getEditor();
     if (!editor) {
       this.runtimeObservation?.invalidate("graph-payload-cleared");
-      this.panel.webview.postMessage({
+      this.post({
         type: "selection",
         payload: null,
       } satisfies ExtToWebviewMessage);
@@ -1244,7 +1271,7 @@ export class CodeGraphPanel {
       },
     };
 
-    this.panel.webview.postMessage(message);
+    this.post(message);
   }
 
   private async postAnalysis(
@@ -1253,6 +1280,8 @@ export class CodeGraphPanel {
     traceScope: TraceScope = "single-file",
     profileRequestId?: string,
   ) {
+    // A new request would otherwise take a fresh, uncancelled sequence.
+    if (this.disposed) {return;}
     const debugEpoch = this.debugEpoch;
     const request = this.beginActiveAnalysis(reason);
     if (profileRequestId) {request.requestId = profileRequestId;}
@@ -1274,7 +1303,7 @@ export class CodeGraphPanel {
         requestId: request.requestId,
         generation: request.generation,
       });
-      this.panel.webview.postMessage({
+      this.post({
         type: "analysisResult",
         payload: null,
         request,
@@ -1372,7 +1401,7 @@ export class CodeGraphPanel {
 
       this.runtimeObservation?.invalidate("graph-payload-changed");
       pipelineProfile("postMessage.call", request.requestId);
-      const posted = this.panel.webview.postMessage({
+      const posted = this.post({
         type: "analysisResult",
         payload,
         request,
@@ -1402,6 +1431,7 @@ export class CodeGraphPanel {
   }
 
   private async postAnalysisForFile(filePath: string, generation?: number, profileRequestId?: string) {
+    if (this.disposed) {return;}
     if (generation !== undefined && generation !== this.analysisGeneration) {
       if (profileRequestId) {this.postAnalysisLifecycle(profileRequestId, "superseded");}
       pushPanelDebugEvent("analysis.expand.skip.stale-request", {
@@ -1497,7 +1527,7 @@ export class CodeGraphPanel {
     });
     this.runtimeObservation?.invalidate("graph-payload-changed");
     pipelineProfile("postMessage.call", request.requestId);
-    this.panel.webview.postMessage({
+    this.post({
       type: "analysisResult",
       payload,
       request,
@@ -1539,7 +1569,14 @@ export class CodeGraphPanel {
       traceScope: TraceScope;
     },
   ) {
-    const cached = this.analysisResultCache.get(cacheKey);
+    let cached = this.analysisResultCache.get(cacheKey);
+    const changed = cached && changedDependency(cached.dependencies);
+    if (changed) {
+      // Only this entry: others depend on their own answers and are checked when asked for.
+      this.analysisResultCache.delete(cacheKey);
+      cached = undefined;
+      pushPanelDebugEvent("analysis.cache.stale", { filePath: args.fileName, dependency: changed });
+    }
     if (!cached) {
       pushPanelDebugEvent("analysis.cache.miss", {
         filePath: args.fileName,
@@ -1563,9 +1600,10 @@ export class CodeGraphPanel {
     return clone;
   }
 
-  private storeAnalysisResult(cacheKey: string, result: DepthAnalysisResult, analyzedAt: number) {
+  private storeAnalysisResult(cacheKey: string, result: DepthAnalysisResult, analyzedAt: number, dependencies: DependencyStamp) {
     this.analysisResultCache.set(cacheKey, {
       analyzedAt,
+      dependencies,
       result: cloneAnalysisResult(result),
       lastAccessedAt: Date.now(),
     });
@@ -1674,8 +1712,10 @@ export class CodeGraphPanel {
     stageStart = performance.now();
     const analyzedAt = Date.now();
     pipelineProfile("depth.begin", id);
+    const recorder = cacheKey ? new DependencyRecorder() : undefined;
     const result = await analyzeWorkspaceDepth({
       ...args,
+      recorder,
       workspaceRoot,
       filePaths,
       cacheEnabled,
@@ -1695,7 +1735,7 @@ export class CodeGraphPanel {
 
     throwIfAnalysisCancelled(args.isCancelled);
     if (cacheKey) {
-      this.storeAnalysisResult(cacheKey, result, analyzedAt);
+      this.storeAnalysisResult(cacheKey, result, analyzedAt, recorder!.snapshot());
     }
     this.analysisTimes.set(result, analyzedAt);
     return result;
@@ -1734,7 +1774,7 @@ export class CodeGraphPanel {
     });
 
     if (!targetUri) {
-      this.panel.webview.postMessage({
+      this.post({
         type: "flowExportResult",
         payload: { ok: false, canceled: true },
       } satisfies ExtToWebviewMessage);
@@ -1748,7 +1788,7 @@ export class CodeGraphPanel {
 
     await vscode.workspace.fs.writeFile(targetUri, bytes);
 
-    this.panel.webview.postMessage({
+    this.post({
       type: "flowExportResult",
       payload: { ok: true, filePath: targetUri.fsPath },
     } satisfies ExtToWebviewMessage);
@@ -1805,7 +1845,7 @@ export class CodeGraphPanel {
       }
 
       // 3) range reveal/selection
-      if (range) {
+      if (range && !this.disposed) {
         const r = new vscode.Range(
           new vscode.Position(range.start.line, range.start.character),
           new vscode.Position(range.end.line, range.end.character),

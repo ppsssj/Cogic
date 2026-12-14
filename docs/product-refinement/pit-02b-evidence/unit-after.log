@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: T01 the whole result is the same from the project, an unrelated folder, an install folder and an empty folder
+ok 1 - T01 the whole result is the same from the project, an unrelated folder, an install folder and an empty folder
+  ---
+  duration_ms: 4492.8946
+  type: 'test'
+  ...
+# Subtest: T02 T03 project @types and external modules are used, unrelated @types are not
+ok 2 - T02 T03 project @types and external modules are used, unrelated @types are not
+  ---
+  duration_ms: 683.346
+  type: 'test'
+  ...
+# Subtest: T04 explicit types selects from the project
+ok 3 - T04 explicit types selects from the project
+  ---
+  duration_ms: 687.7826
+  type: 'test'
+  ...
+# Subtest: T05 types: [] includes none
+ok 4 - T05 types: [] includes none
+  ---
+  duration_ms: 678.0289
+  type: 'test'
+  ...
+# Subtest: T06 explicit typeRoots replaces the default roots
+ok 5 - T06 explicit typeRoots replaces the default roots
+  ---
+  duration_ms: 675.2795
+  type: 'test'
+  ...
+# Subtest: T07a inherited types and typeRoots
+ok 6 - T07a inherited types and typeRoots
+  ---
+  duration_ms: 1365.4299
+  type: 'test'
+  ...
+# Subtest: T07b a solution config still merges its referenced configs
+ok 7 - T07b a solution config still merges its referenced configs
+  ---
+  duration_ms: 683.2156
+  type: 'test'
+  ...
+# Subtest: T07c references without settings keep the project's types
+ok 8 - T07c references without settings keep the project's types
+  ---
+  duration_ms: 705.8385
+  type: 'test'
+  ...
+# Subtest: T08 without tsconfig.json the lookup starts at the workspace
+ok 9 - T08 without tsconfig.json the lookup starts at the workspace
+  ---
+  duration_ms: 1607.8308
+  type: 'test'
+  ...
+# Subtest: T09 single file: lookup starts at the file; an untitled buffer gets no automatic types
+ok 10 - T09 single file: lookup starts at the file; an untitled buffer gets no automatic types
+  ---
+  duration_ms: 1169.4517
+  type: 'test'
+  ...
+# Subtest: T09 multi-root: each workspace root brings its own types
+ok 11 - T09 multi-root: each workspace root brings its own types
+  ---
+  duration_ms: 1152.4603
+  type: 'test'
+  ...
+# Subtest: T10 cache and Program session do not change the result, and new or edited types are picked up
+ok 12 - T10 cache and Program session do not change the result, and new or edited types are picked up
+  ---
+  duration_ms: 1408.8004
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15560.3877

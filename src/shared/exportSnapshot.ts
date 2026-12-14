@@ -1,6 +1,7 @@
 // P24-B2: the common Export Snapshot. Built once from the live analysis/display state (read-only), mapped to portable ids at this
 // boundary, and then written by independent writers (Graph Data JSON, Analysis Report HTML, SVG metadata). Pure: no DOM, no vscode.
 import type { GraphEdge, GraphNode, GraphPayload } from "./protocol";
+import { COMPARISON_METRICS, UNCERTAINTY_NOTE } from "./runtimeComparisonPresentation";
 import { PortableIds, scrubLocalPaths } from "./exportPortable";
 import { buildSourceLink, parseRemote, sourceStateFor, type FileFacts, type ParsedRemote, type RepoFacts, type SourceState } from "./exportProvenance";
 
@@ -13,7 +14,7 @@ export type DisplayInfo = {
 export type ProvenanceFacts = {
   gitAvailable: boolean; reason?: string; workspaceRoots: string[];
   repos: Array<{ index: number; commit?: string; hasRemote: boolean; remote: ParsedRemote | null; containedInUpstream?: boolean; headChangedAt?: number; treeChangedAt?: number; trackingSince?: number }>;
-  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean; cleanedAt?: number; trackedUnknown?: boolean }>;
+  files: Array<{ file: string; repoIndex?: number; repoRelative?: string; tracked: boolean; dirty: boolean; unsavedBuffer: boolean; modifiedAfterAnalysis?: boolean; cleanedAt?: number; trackedUnknown?: boolean; statusUnknown?: boolean }>;
 };
 export type StaticSummary = {
   startId: string; endId: string; graphDepth: number; reachable: boolean; nodeIds: string[]; edgeIds: string[];
@@ -64,7 +65,7 @@ const MODE_LIMITATIONS: Record<ExportMode, string[]> = {
   explorer: ["Shows the static analysis graph at the level and filter in effect when exported."],
   static: ["Static analysis: relations are possible calls found in source, not executions.", "Representative paths are a limited sample, not every path between the endpoints."],
   runtime: ["Runtime content is a set of observed stack samples; it is not a complete execution trace.", "Absent observations do not mean a relation never executes."],
-  compare: ["'Static Only' means no observation matched it; it does not mean the relation is not executable.", "Relation counts and observation counts are reported separately and must not be added together."],
+  compare: [`Static Only: ${COMPARISON_METRICS.staticOnly.description}`, UNCERTAINTY_NOTE],
   architecture: ["Architecture Health describes only the analysed graph scope and policy shown; it is not an assessment of the whole repository."],
 };
 
@@ -121,7 +122,7 @@ export function buildExportSnapshot(input: ExportInput): ExportSnapshot {
       const f = byFile.get(n.file);
       const repo = f?.repoIndex !== undefined ? pv?.repos.find((r) => r.index === f.repoIndex) : undefined;
       const repoFacts: RepoFacts | undefined = repo ? { rootPath: "", headCommit: repo.commit, hasRemote: repo.hasRemote, containedInUpstream: repo.containedInUpstream, headChangedAt: repo.headChangedAt, treeChangedAt: repo.treeChangedAt, trackingSince: repo.trackingSince } : undefined;
-      const fileFacts: FileFacts | undefined = f ? { repoRelative: f.repoRelative, repoIndex: f.repoIndex, tracked: f.tracked, dirty: f.dirty, unsavedBuffer: f.unsavedBuffer, modifiedAfterAnalysis: f.modifiedAfterAnalysis, cleanedAt: f.cleanedAt, trackedUnknown: f.trackedUnknown } : undefined;
+      const fileFacts: FileFacts | undefined = f ? { repoRelative: f.repoRelative, repoIndex: f.repoIndex, tracked: f.tracked, dirty: f.dirty, unsavedBuffer: f.unsavedBuffer, modifiedAfterAnalysis: f.modifiedAfterAnalysis, cleanedAt: f.cleanedAt, trackedUnknown: f.trackedUnknown, statusUnknown: f.statusUnknown } : undefined;
       const s = sourceStateFor(repoFacts, fileFacts, input.identity.analysisAt);
       counts[s.state]++;
       files.push({ file: ids.path(n.file), state: s.state, reason: s.reason, ...(repo?.commit ? { commit: repo.commit } : {}), ...(repo ? { repo: `repo${repo.index + 1}` } : {}), ...(f?.repoRelative ? { repoPath: ids.text(f.repoRelative) } : {}) });

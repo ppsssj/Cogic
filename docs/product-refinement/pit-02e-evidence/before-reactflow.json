@@ -1,0 +1,1754 @@
+{
+ "renderer": "reactflow",
+ "settings": "{}",
+ "steps": [
+  {
+   "scenario": "initial",
+   "step": "before-fit",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "initial",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "initial",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "initial",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "initial",
+   "step": "fit-4",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "initial",
+   "step": "fit-5",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "initial",
+   "step": "fit-6",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "initial",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-in",
+   "step": "after-wheel",
+   "renderer": "reactflow",
+   "zoom": 2.2,
+   "x": -212,
+   "y": -714,
+   "lod": "detail",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src"
+   ],
+   "outside": 2,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-in",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-in",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-in",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-in",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-out",
+   "step": "after-wheel",
+   "renderer": "reactflow",
+   "zoom": 0.1002,
+   "x": 236,
+   "y": 377,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-out",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-out",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-out",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "zoom-out",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "button-zoom",
+   "step": "after-button",
+   "renderer": "reactflow",
+   "zoom": 0.885,
+   "x": 68,
+   "y": -31,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "function:src/main.ts:99"
+   ],
+   "outside": 1,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "button-zoom",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "button-zoom",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "button-zoom",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "button-zoom",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "nudge",
+   "step": "fit-before-out",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "nudge",
+   "step": "one-step-out",
+   "renderer": "reactflow",
+   "zoom": 0.6977,
+   "x": 108,
+   "y": 67,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "function:src/main.ts:99"
+   ],
+   "outside": 1,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "nudge",
+   "step": "two-steps-out",
+   "renderer": "reactflow",
+   "zoom": 0.6601,
+   "x": 116,
+   "y": 86,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "function:src/main.ts:99"
+   ],
+   "outside": 2,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "nudge",
+   "step": "fit-before-in",
+   "renderer": "reactflow",
+   "zoom": 0.7375,
+   "x": 100,
+   "y": 46,
+   "lod": "folder",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "nudge",
+   "step": "one-step-in",
+   "renderer": "reactflow",
+   "zoom": 0.7795,
+   "x": 91,
+   "y": 24,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "function:src/main.ts:99"
+   ],
+   "outside": 1,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "nudge",
+   "step": "two-steps-in",
+   "renderer": "reactflow",
+   "zoom": 0.824,
+   "x": 81,
+   "y": 1,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "function:src/main.ts:99"
+   ],
+   "outside": 1,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "toggle",
+   "step": "clicked /src/app",
+   "renderer": "reactflow",
+   "zoom": 1.02,
+   "x": 39,
+   "y": -147,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src"
+   ],
+   "outside": 2,
+   "hidden": 0,
+   "inspector": "app"
+  },
+  {
+   "scenario": "toggle",
+   "step": "clicked /src/svc",
+   "renderer": "reactflow",
+   "zoom": 0.4702,
+   "x": 28,
+   "y": 148,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "svc"
+  },
+  {
+   "scenario": "toggle-expanded",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.4702,
+   "x": 28,
+   "y": 148,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "svc"
+  },
+  {
+   "scenario": "toggle-expanded",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.4702,
+   "x": 28,
+   "y": 148,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "svc"
+  },
+  {
+   "scenario": "toggle-expanded",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.4702,
+   "x": 28,
+   "y": 148,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "svc"
+  },
+  {
+   "scenario": "toggle-expanded",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.4702,
+   "x": 28,
+   "y": 148,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "svc"
+  },
+  {
+   "scenario": "select",
+   "step": "selected",
+   "renderer": "reactflow",
+   "zoom": 1.02,
+   "x": 60,
+   "y": 215,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "function:src/main.ts:99"
+   ],
+   "outside": 1,
+   "hidden": 0,
+   "inspector": "main.tsfile · main.ts · 1:1 -> 5:1"
+  },
+  {
+   "scenario": "select",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.2586,
+   "x": 28,
+   "y": 99,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "class:src/app/a.ts:311",
+    "class:src/app/a.ts:693",
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc",
+    "function:src/app/a.ts:166",
+    "function:src/app/a.ts:234",
+    "function:src/app/a.ts:564",
+    "function:src/app/a.ts:640",
+    "function:src/app/a.ts:82",
+    "function:src/app/many.ts:124",
+    "function:src/app/many.ts:200",
+    "function:src/app/many.ts:276",
+    "function:src/app/many.ts:352",
+    "function:src/app/many.ts:428",
+    "function:src/app/many.ts:48",
+    "function:src/main.ts:99"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "main.tsfile · main.ts · 1:1 -> 5:1"
+  },
+  {
+   "scenario": "select",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.2586,
+   "x": 28,
+   "y": 99,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "class:src/app/a.ts:311",
+    "class:src/app/a.ts:693",
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc",
+    "function:src/app/a.ts:166",
+    "function:src/app/a.ts:234",
+    "function:src/app/a.ts:564",
+    "function:src/app/a.ts:640",
+    "function:src/app/a.ts:82",
+    "function:src/app/many.ts:124",
+    "function:src/app/many.ts:200",
+    "function:src/app/many.ts:276",
+    "function:src/app/many.ts:352",
+    "function:src/app/many.ts:428",
+    "function:src/app/many.ts:48",
+    "function:src/main.ts:99"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "main.tsfile · main.ts · 1:1 -> 5:1"
+  },
+  {
+   "scenario": "select",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.2586,
+   "x": 28,
+   "y": 99,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "class:src/app/a.ts:311",
+    "class:src/app/a.ts:693",
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc",
+    "function:src/app/a.ts:166",
+    "function:src/app/a.ts:234",
+    "function:src/app/a.ts:564",
+    "function:src/app/a.ts:640",
+    "function:src/app/a.ts:82",
+    "function:src/app/many.ts:124",
+    "function:src/app/many.ts:200",
+    "function:src/app/many.ts:276",
+    "function:src/app/many.ts:352",
+    "function:src/app/many.ts:428",
+    "function:src/app/many.ts:48",
+    "function:src/main.ts:99"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "main.tsfile · main.ts · 1:1 -> 5:1"
+  },
+  {
+   "scenario": "select",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.2586,
+   "x": 28,
+   "y": 99,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "class:src/app/a.ts:311",
+    "class:src/app/a.ts:693",
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc",
+    "function:src/app/a.ts:166",
+    "function:src/app/a.ts:234",
+    "function:src/app/a.ts:564",
+    "function:src/app/a.ts:640",
+    "function:src/app/a.ts:82",
+    "function:src/app/many.ts:124",
+    "function:src/app/many.ts:200",
+    "function:src/app/many.ts:276",
+    "function:src/app/many.ts:352",
+    "function:src/app/many.ts:428",
+    "function:src/app/many.ts:48",
+    "function:src/main.ts:99"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "main.tsfile · main.ts · 1:1 -> 5:1"
+  },
+  {
+   "scenario": "resize-1400",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.3004,
+   "x": 169,
+   "y": 22,
+   "lod": "file",
+   "pane": [
+    631,
+    403
+   ],
+   "ids": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.Flow"
+  },
+  {
+   "scenario": "resize-1400",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.3004,
+   "x": 169,
+   "y": 22,
+   "lod": "file",
+   "pane": [
+    631,
+    403
+   ],
+   "ids": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.Flow"
+  },
+  {
+   "scenario": "resize-1400",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.3004,
+   "x": 169,
+   "y": 22,
+   "lod": "file",
+   "pane": [
+    631,
+    403
+   ],
+   "ids": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.Flow"
+  },
+  {
+   "scenario": "resize-1400",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.3004,
+   "x": 169,
+   "y": 22,
+   "lod": "file",
+   "pane": [
+    631,
+    403
+   ],
+   "ids": [
+    "file:src/app/a.ts:0",
+    "file:src/app/many.ts:0",
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.Flow"
+  },
+  {
+   "scenario": "resize-1100",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.1975,
+   "x": 198,
+   "y": 12,
+   "lod": "folder",
+   "pane": [
+    481,
+    230
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.Flow"
+  },
+  {
+   "scenario": "resize-1100",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.1975,
+   "x": 198,
+   "y": 12,
+   "lod": "folder",
+   "pane": [
+    481,
+    230
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.Flow"
+  },
+  {
+   "scenario": "resize-1100",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.1975,
+   "x": 198,
+   "y": 12,
+   "lod": "folder",
+   "pane": [
+    481,
+    230
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.Flow"
+  },
+  {
+   "scenario": "resize-1100",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.1975,
+   "x": 198,
+   "y": 12,
+   "lod": "folder",
+   "pane": [
+    481,
+    230
+   ],
+   "ids": [
+    "file:src/main.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.Flow"
+  },
+  {
+   "scenario": "root",
+   "step": "changed",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "root-changed",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "root-changed",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "root-changed",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "root-changed",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "root",
+   "step": "cleared",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "root-cleared",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "root-cleared",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "root-cleared",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "root-cleared",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch",
+   "step": "to-webgl",
+   "renderer": "webgl",
+   "zoom": 0.5041,
+   "x": 49,
+   "y": 151,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc",
+    "function:src/app/many.ts:124",
+    "function:src/app/many.ts:200",
+    "function:src/app/many.ts:276",
+    "function:src/app/many.ts:352",
+    "function:src/app/many.ts:428",
+    "function:src/app/many.ts:48",
+    "function:src/svc/d.ts:0",
+    "function:src/svc/d.ts:130",
+    "function:src/svc/d.ts:195",
+    "function:src/svc/d.ts:260",
+    "function:src/svc/d.ts:65"
+   ],
+   "outside": 8,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-webgl",
+   "step": "fit-1",
+   "renderer": "webgl",
+   "zoom": 0.394,
+   "x": 40,
+   "y": 195,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-webgl",
+   "step": "fit-2",
+   "renderer": "webgl",
+   "zoom": 0.5026,
+   "x": 49,
+   "y": 152,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc",
+    "function:src/app/many.ts:124",
+    "function:src/app/many.ts:200",
+    "function:src/app/many.ts:276",
+    "function:src/app/many.ts:352",
+    "function:src/app/many.ts:428",
+    "function:src/app/many.ts:48",
+    "function:src/svc/d.ts:0",
+    "function:src/svc/d.ts:130",
+    "function:src/svc/d.ts:195",
+    "function:src/svc/d.ts:260",
+    "function:src/svc/d.ts:65"
+   ],
+   "outside": 8,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-webgl",
+   "step": "fit-3",
+   "renderer": "webgl",
+   "zoom": 0.383,
+   "x": 39,
+   "y": 200,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-webgl",
+   "step": "idle",
+   "renderer": "webgl",
+   "zoom": 0.383,
+   "x": 39,
+   "y": 200,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch",
+   "step": "to-reactflow",
+   "renderer": "reactflow",
+   "zoom": 0.383,
+   "x": 39,
+   "y": 200,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-reactflow",
+   "step": "fit-1",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-reactflow",
+   "step": "fit-2",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-reactflow",
+   "step": "fit-3",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-reactflow",
+   "step": "idle",
+   "renderer": "reactflow",
+   "zoom": 0.767,
+   "x": 70,
+   "y": 46,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch",
+   "step": "to-webgl",
+   "renderer": "webgl",
+   "zoom": 0.5098,
+   "x": 49,
+   "y": 149,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc",
+    "function:src/app/many.ts:124",
+    "function:src/app/many.ts:200",
+    "function:src/app/many.ts:276",
+    "function:src/app/many.ts:352",
+    "function:src/app/many.ts:428",
+    "function:src/app/many.ts:48",
+    "function:src/svc/d.ts:0",
+    "function:src/svc/d.ts:130",
+    "function:src/svc/d.ts:195",
+    "function:src/svc/d.ts:260",
+    "function:src/svc/d.ts:65"
+   ],
+   "outside": 8,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-webgl",
+   "step": "fit-1",
+   "renderer": "webgl",
+   "zoom": 0.3995,
+   "x": 40,
+   "y": 193,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-webgl",
+   "step": "fit-2",
+   "renderer": "webgl",
+   "zoom": 0.5246,
+   "x": 50,
+   "y": 143,
+   "lod": "symbol",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc",
+    "function:src/app/many.ts:124",
+    "function:src/app/many.ts:200",
+    "function:src/app/many.ts:276",
+    "function:src/app/many.ts:352",
+    "function:src/app/many.ts:428",
+    "function:src/app/many.ts:48",
+    "function:src/svc/d.ts:0",
+    "function:src/svc/d.ts:130",
+    "function:src/svc/d.ts:195",
+    "function:src/svc/d.ts:260",
+    "function:src/svc/d.ts:65"
+   ],
+   "outside": 9,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-webgl",
+   "step": "fit-3",
+   "renderer": "webgl",
+   "zoom": 0.3899,
+   "x": 39,
+   "y": 197,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  },
+  {
+   "scenario": "switch-webgl",
+   "step": "idle",
+   "renderer": "webgl",
+   "zoom": 0.3899,
+   "x": 39,
+   "y": 197,
+   "lod": "file",
+   "pane": [
+    515,
+    859
+   ],
+   "ids": [
+    "file:src/app/many.ts:0",
+    "file:src/svc/d.ts:0",
+    "folder:src",
+    "folder:src/app",
+    "folder:src/svc"
+   ],
+   "outside": 0,
+   "hidden": 0,
+   "inspector": "InspectorGRAPH EXPLORERInspectAnalysisSELECTED NODENo node selected. Click a node in the graph.PARAM FLOW"
+  }
+ ]
+}

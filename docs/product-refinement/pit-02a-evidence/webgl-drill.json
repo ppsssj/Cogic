@@ -1,0 +1,144 @@
+{
+ "renderer": "webgl",
+ "steps": [
+  {
+   "step": "file: badges present",
+   "pass": true,
+   "detail": {
+    "badges": 6
+   }
+  },
+  {
+   "step": "file#0: mouse click opens the relation with all members",
+   "pass": true,
+   "detail": {
+    "relation": "calls ×4",
+    "count": 4,
+    "listed": 4
+   }
+  },
+  {
+   "step": "file#1: mouse click opens the relation with all members",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×4",
+    "count": 4,
+    "listed": 4
+   }
+  },
+  {
+   "step": "file#2: mouse click opens the relation with all members",
+   "pass": true,
+   "detail": {
+    "relation": "calls ×6",
+    "count": 6,
+    "listed": 6
+   }
+  },
+  {
+   "step": "file#3: mouse click opens the relation with all members",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×6",
+    "count": 6,
+    "listed": 6
+   }
+  },
+  {
+   "step": "file#4: mouse click opens the relation with all members",
+   "pass": true,
+   "detail": {
+    "relation": "calls ×25",
+    "count": 25,
+    "listed": 25
+   }
+  },
+  {
+   "step": "file#5: mouse click opens the relation with all members",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×25",
+    "count": 25,
+    "listed": 25
+   }
+  },
+  {
+   "step": "file: calls x25 members are the many.ts to d.ts relations",
+   "pass": true,
+   "detail": {
+    "count": 25
+   }
+  },
+  {
+   "step": "file: dataflow x25 members are the many.ts to d.ts relations",
+   "pass": true,
+   "detail": {
+    "count": 25
+   }
+  },
+  {
+   "step": "file: source end opens its file and the canvas keeps drawing",
+   "pass": true,
+   "detail": {
+    "expected": "main.ts",
+    "active": [
+     "main.ts",
+     "Cogic"
+    ],
+    "nodes": 9
+   }
+  },
+  {
+   "step": "file: target end opens its file and the canvas keeps drawing",
+   "pass": true,
+   "detail": {
+    "expected": "a.ts",
+    "active": [
+     "a.ts",
+     "Cogic"
+    ],
+    "nodes": 9
+   }
+  },
+  {
+   "step": "symbol: badges present",
+   "pass": true,
+   "detail": {
+    "badges": 1
+   }
+  },
+  {
+   "step": "symbol#0: mouse click opens the relation with all members",
+   "pass": true,
+   "detail": {
+    "relation": "dataflow ×2",
+    "count": 2,
+    "listed": 2
+   }
+  },
+  {
+   "step": "symbol: source end opens its file and the canvas keeps drawing",
+   "pass": true,
+   "detail": {
+    "expected": "a.ts",
+    "active": [
+     "a.ts",
+     "Cogic"
+    ],
+    "nodes": 33
+   }
+  },
+  {
+   "step": "symbol: target end opens its file and the canvas keeps drawing",
+   "pass": true,
+   "detail": {
+    "expected": "a.ts",
+    "active": [
+     "a.ts",
+     "Cogic"
+    ],
+    "nodes": 33
+   }
+  }
+ ]
+}
