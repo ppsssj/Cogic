@@ -118,6 +118,17 @@ export function framingStep(level: SemanticLod, fitZoom: number, t: SemanticZoom
   return level === "file" && fitZoom <= t.folderEnter ? "folder" : null;
 }
 
+/** The level a framing settles on, decided before anything is drawn: `fitZoomAt` is the zoom at which that level's own
+ * layout fits the pane. Depends on nothing but its arguments, so the current level and camera cannot change it. */
+export function framingLevel(fitZoomAt: (level: SemanticLod) => number, thresholds: SemanticZoomThresholds): SemanticLod {
+  let level = FRAMING_START_LOD;
+  for (let next = framingStep(level, fitZoomAt(level), thresholds); next; next = framingStep(level, fitZoomAt(level), thresholds)) {
+    level = next;
+    if (level === "detail") {break;}
+  }
+  return level;
+}
+
 export function validThresholds(t: SemanticZoomThresholds): boolean {
   const order = [t.folderEnter, t.folderExit, t.fileEnter, t.fileExit, t.detailExit, t.detailEnter];
   return order.every(usableZoom) && order.every((v, i) => i === 0 || order[i - 1] < v);
@@ -234,8 +245,11 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     publish();
     for (const listener of [...stateListeners]) {listener();}
   };
+  const canHoldFraming = () => state.enabled && !state.suspended && state.mode === "auto" && !state.selectionLodHeld && !state.geometricLodHeld;
   return {
     thresholds,
+    /** False while the user, a selection or the setting decides the level: a framing then only moves the camera. */
+    canHoldFraming,
     get state(): Readonly<SemanticZoomState> {
       return state;
     },
@@ -320,7 +334,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     },
     /** PIT-02D: take `lod` as Auto's level and keep it while the framing camera moves and afterwards. */
     holdFraming(lod: SemanticLod): boolean {
-      if (!state.enabled || state.suspended || state.mode !== "auto" || state.selectionLodHeld || state.geometricLodHeld) {return false;}
+      if (!canHoldFraming()) {return false;}
       state.framingLodHeld = true;
       if (lod !== state.lod) {
         if (state.lod !== null) {state.transitions++;}

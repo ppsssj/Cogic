@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { createSemanticZoom, framingStep, FRAMING_START_LOD, type SemanticLod } from "../shared/semanticZoom";
+import { createSemanticZoom, framingStep, framingLevel, FRAMING_START_LOD, SEMANTIC_ZOOM_THRESHOLDS, type SemanticLod } from "../shared/semanticZoom";
 
 // PIT-02D/E: Fit Graph against Semantic Zoom. The zooms are ones measured in VS Code, where a level's own layout fits
 // at a zoom belonging to another level, so following the zoom never settles.
@@ -90,5 +90,31 @@ suite("PIT-02E framing and Semantic Zoom", () => {
     sz.setSelectionLocked(true);
     sz.setSelectionLocked(false);
     assert.strictEqual(sz.applied, "file");
+  });
+
+  test("PIT-02F: the level is decided from sizes alone, the same whatever was applied before", () => {
+    const t = SEMANTIC_ZOOM_THRESHOLDS;
+    const fit = (zooms: Partial<Record<SemanticLod, number>>) => (level: SemanticLod) => zooms[level] ?? 1;
+    assert.strictEqual(framingLevel(fit({ symbol: 0.9 }), t), "symbol");
+    assert.strictEqual(framingLevel(fit({ symbol: 2 }), t), "detail");
+    assert.strictEqual(framingLevel(fit({ symbol: 0.2, file: 0.45 }), t), "file");
+    assert.strictEqual(framingLevel(fit({ symbol: 0.1, file: 0.15, folder: 0.44 }), t), "folder");
+    const asked: SemanticLod[] = [];
+    framingLevel((level) => { asked.push(level); return 0.1; }, t);
+    assert.deepStrictEqual(asked, ["symbol", "file", "folder"], "each level's layout is measured once");
+  });
+
+  test("PIT-02F: a selection, a manual level or the setting off leaves nothing to decide", () => {
+    const zoom = createSemanticZoom();
+    zoom.setEnabled(true);
+    assert.strictEqual(zoom.canHoldFraming(), true);
+    zoom.setSelectionLocked(true);
+    assert.strictEqual(zoom.canHoldFraming(), false);
+    zoom.setSelectionLocked(false);
+    zoom.setMode("file");
+    assert.strictEqual(zoom.canHoldFraming(), false);
+    zoom.setMode("auto");
+    zoom.setEnabled(false);
+    assert.strictEqual(zoom.canHoldFraming(), false);
   });
 });

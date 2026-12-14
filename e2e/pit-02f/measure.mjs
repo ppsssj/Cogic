@@ -17,8 +17,9 @@ const userData = path.join(OUT, "user-data"), workspace = path.join(OUT, "worksp
 if (fs.existsSync(userData)) throw new Error("Use a new output folder");
 fs.mkdirSync(path.join(userData, "User"), { recursive: true });
 const { makeFixture, SHAPE } = await import("../dataflow-motion/make-fixture.mjs");
-const shape = SIZE === "650" ? SHAPE : { folders: 4, leaves: 4, functions: 4 };
-makeFixture(workspace, shape);
+const shape = SIZE === "650" ? SHAPE : SIZE === "medium" ? { folders: 4, leaves: 4, functions: 4 } : "aggregate-inspector fixture";
+if (SIZE === "small") fs.cpSync(path.join(REPO, "e2e", "aggregate-inspector", "fixture"), workspace, { recursive: true });
+else makeFixture(workspace, shape);
 fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({
   "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": false, "window.restoreWindows": "none",
   "window.commandCenter": false, "git.enabled": false, "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden",
@@ -60,6 +61,8 @@ try {
         return { lod: document.querySelector("[data-semantic-lod]")?.getAttribute("data-semantic-lod") ?? null, nodes, zoom: +zoom.toFixed(3) };
       };
       const renders = () => window.__CODEGRAPH_WEBVIEW_DEBUG__?.canvasRenders ?? null;
+      const counts = () => Object.fromEntries(["layoutCalls", "framingRequests", "framingDecisions"].map((k) => [k, window.__CODEGRAPH_WEBVIEW_DEBUG__?.[k] ?? 0]));
+      const before = counts();
       const run = (window.__fit = { done: false, states: [], maxGap: 0, frames: 0, renders: renders(), sampleMs: 0 });
       const start = performance.now();
       let last = start, changed = start, key = "";
@@ -74,6 +77,8 @@ try {
         if ((now - changed < 2000 && now - start < 40000)) return requestAnimationFrame(tick);
         run.done = true; run.timedOut = now - start >= 40000; run.settleMs = Math.round(changed - start);
         run.renders = renders() === null ? null : renders() - run.renders;
+        const after = counts();
+        run.counts = Object.fromEntries(Object.keys(after).map((k) => [k, after[k] - before[k]]));
       };
       tick();
       if (click) document.querySelector('button[title="Fit Graph"]').click();
@@ -82,9 +87,9 @@ try {
     const r = await frame.evaluate(() => window.__fit);
     // A "screen" is a level and node set; the camera alone moving is not an extra screen.
     const screens = r.states.filter((s, i) => !i || s.lod !== r.states[i - 1].lod || s.nodes !== r.states[i - 1].nodes).map((s) => `${s.lod}:${s.nodes}@${s.t}`);
-    const rec = { scenario, step, settleMs: r.settleMs, screens, renders: r.renders, maxFrameGapMs: Math.round(r.maxGap), samplerMaxMs: +r.sampleMs.toFixed(1), timedOut: r.timedOut, final: r.states.at(-1), states: r.states };
+    const rec = { scenario, step, settleMs: r.settleMs, screens, renders: r.renders, counts: r.counts, maxFrameGapMs: Math.round(r.maxGap), samplerMaxMs: +r.sampleMs.toFixed(1), timedOut: r.timedOut, final: r.states.at(-1), states: r.states };
     steps.push(rec);
-    console.log(scenario, step, `settle=${rec.settleMs}ms screens=${screens.join(">")} renders=${rec.renders} gap=${rec.maxFrameGapMs} zoom=${rec.final.zoom}`);
+    console.log(scenario, step, `settle=${rec.settleMs}ms screens=${screens.join(">")} renders=${rec.renders} layouts=${rec.counts.layoutCalls} decisions=${rec.counts.framingDecisions}/${rec.counts.framingRequests} gap=${rec.maxFrameGapMs} zoom=${rec.final.zoom}`);
   };
   const wheel = async (dy, n) => {
     const webgl = frame.locator('[data-renderer="webgl"] canvas').first();
@@ -95,8 +100,8 @@ try {
   };
   await measure("settled", "idle", false);
   for (let i = 1; i <= 3; i++) await measure("repeat", `fit-${i}`, true);
-  for (let i = 1; i <= 2; i++) { await wheel(240, 6); await measure("from-zoomed-out", `fit-${i}`, true); }
-  for (let i = 1; i <= 2; i++) { await wheel(-240, 6); await measure("from-zoomed-in", `fit-${i}`, true); }
+  for (let i = 1; i <= 1; i++) { await wheel(240, 6); await measure("from-zoomed-out", `fit-${i}`, true); }
+  for (let i = 1; i <= 1; i++) { await wheel(-240, 6); await measure("from-zoomed-in", `fit-${i}`, true); }
   await page.screenshot({ path: path.join(OUT, "final.png") });
 } catch (e) { steps.push({ step: "error", message: String(e?.message ?? e).slice(0, 600) }); console.log("error", String(e?.message ?? e).slice(0, 600)); await page?.screenshot({ path: path.join(OUT, "end.png") }).catch(() => {}); }
 finally { clearInterval(meter); await app?.close().catch(() => {}); }

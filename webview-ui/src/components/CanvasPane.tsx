@@ -75,7 +75,7 @@ import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, archi
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
-import { createSemanticZoom, framingStep, FRAMING_START_LOD, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
+import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
   shouldShowFlowMarker,
@@ -146,7 +146,7 @@ import {
   pushWebviewDebugEvent,
 } from "../lib/debugLog";
 import type { ChipKey } from "./FiltersBar";
-import { pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
+import { countProfile, pipelineEnabled, profileWebview } from "../lib/pipelineProfile";
 import type { ExportTraceStage, GroupToggleTrace } from "../lib/debugLog";
 import { renderJpeg } from "../lib/snapshotJpeg";
 
@@ -686,6 +686,22 @@ function pickDiagnosticOwner(
         return rangeSize(a.node.range) - rangeSize(b.node.range);
       })[0]?.node ?? null
   );
+}
+
+type FramingInputs = {
+  graph: GraphPayload | null | undefined;
+  files: ReadonlySet<string>;
+  folders: ReadonlySet<string>;
+  workspaceRoot: string | null | undefined;
+  profile: LayoutProfile | null;
+  visibleFiles: ReadonlySet<string>;
+};
+
+/** The rectangle around a layout's boxes; null without any. */
+function boundsOf(boxes: ReadonlyArray<{ x: number; y: number; w: number; h: number }>) {
+  if (!boxes.length) return null;
+  const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+  return { x, y, width: Math.max(...boxes.map((b) => b.x + b.w)) - x, height: Math.max(...boxes.map((b) => b.y + b.h)) - y };
 }
 
 function buildDiagnosticSummaryByNode(
@@ -1812,6 +1828,7 @@ function toReactFlowNodes(
 
   // P17-E: the geometry comes from the shared canvas layout (moved unchanged from here, see canvasLayout.ts);
   // this function adds node data, selection and transition states.
+  countProfile("layoutCalls");
   const layout = computeCanvasLayout(graph, collapsedFiles, collapsedFolders, workspaceRoot, layoutProfile);
   const { pad, headerH, folderPad, folderHeaderH } = CANVAS_LAYOUT;
 
@@ -2923,10 +2940,7 @@ export const CanvasPane = memo(function CanvasPane({
   // PIT-02E: one framing policy for both renderers. The level is chosen first (framingStep, one layout per step, in the
   // effect below) and the camera moves once, when it stands. Only the camera call differs by renderer.
   const layoutRect = useCallback(() => {
-    const boxes = [...layoutBoxesRef.current.values()];
-    if (!boxes.length) return null;
-    const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
-    return { x, y, width: Math.max(...boxes.map((b) => b.x + b.w)) - x, height: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+    return boundsOf([...layoutBoxesRef.current.values()]);
   }, []);
   const frameCamera = useCallback((inst: ReactFlowInstance, duration: number) => {
     const rect = activeWebglRef.current ? null : layoutRect();
@@ -2934,13 +2948,42 @@ export const CanvasPane = memo(function CanvasPane({
     if (rect) inst.fitBounds(rect, { padding: 0.12, duration });
     else fitGraphView(inst, duration);
   }, [layoutRect]);
+  // PIT-02F: the level is decided from the layouts' sizes before anything is drawn, so no other level appears on the
+  // way. The inputs below are the whole argument list of that layout, set on each render; the decision is kept while
+  // every one of them (and the pane size) is the same.
+  const framingInputsRef = useRef<FramingInputs | null>(null);
+  const framingDecisionRef = useRef<{ inputs: readonly unknown[]; level: SemanticLod } | null>(null);
+  const decideFramingLevel = useCallback(() => {
+    const input = framingInputsRef.current;
+    const pane = canvasFlowRef.current?.getBoundingClientRect();
+    if (!input?.graph?.nodes.length || !pane?.width || !pane.height) return null;
+    const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height] as const;
+    const kept = framingDecisionRef.current;
+    if (kept && kept.inputs.every((value, i) => value === key[i])) return kept.level;
+    countProfile("framingDecisions");
+    const { graph, files, folders, workspaceRoot: root, profile, visibleFiles } = input;
+    const level = framingLevel((candidate) => {
+      const groups = levelGroupState(candidate, visibleFiles, { files: files as Set<string>, folders: folders as Set<string> }, { files: EMPTY_PATHS, folders: EMPTY_PATHS }, root);
+      countProfile("layoutCalls");
+      const layout = computeCanvasLayout(graph, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
+      const rect = boundsOf([...canvasLayoutBoxes(graph, layout).values()]);
+      return rect ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : 1;
+    }, semanticZoom.thresholds);
+    framingDecisionRef.current = { inputs: key, level };
+    return level;
+  }, [semanticZoom]);
   const [framingTick, setFramingTick] = useState(0);
   const beginFraming = useCallback((inst: ReactFlowInstance, duration: number, refits: number) => {
-    const settling = semanticZoom.holdFraming(FRAMING_START_LOD);
+    countProfile("framingRequests");
+    const drawn = semanticZoom.applied;
+    const level = semanticZoom.canHoldFraming() ? decideFramingLevel() : null;
+    // Held also when it is the level on screen: the camera move must not change it. `settling`: its layout is not
+    // committed yet, so the camera waits for it.
+    const settling = level !== null && semanticZoom.holdFraming(level) && level !== drawn;
     framingRef.current = { key: layoutKeyRef.current, refits, at: Date.now(), duration, settling };
     if (settling) setFramingTick((tick) => tick + 1);
     else frameCamera(inst, duration);
-  }, [frameCamera, semanticZoom]);
+  }, [decideFramingLevel, frameCamera, semanticZoom]);
   const frameGraph = useCallback((inst: ReactFlowInstance | null, duration = 400) => {
     if (!inst) return;
     userCameraRef.current = false;
@@ -4233,6 +4276,7 @@ export const CanvasPane = memo(function CanvasPane({
   );
   const layoutKey = useMemo(() => layoutSignature(layoutBoxes), [layoutBoxes]);
   layoutKeyRef.current = layoutKey;
+  framingInputsRef.current = { graph: filteredGraph, files: explicitCollapsedFilePathSet, folders: explicitCollapsedFolderPathSet, workspaceRoot, profile: layoutProfile, visibleFiles: visibleFilePathSet };
   layoutBoxesRef.current = layoutBoxes;
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.
@@ -4379,24 +4423,17 @@ export const CanvasPane = memo(function CanvasPane({
     // Positions only: selection and edges are read at the change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layoutKey]);
-  // PIT-02E: one step of a framing per committed layout (declared after the layout effect, which leaves the camera
-  // alone while a framing settles).
+  // PIT-02F: the camera of a framing whose level needed another layout, once that layout is committed (declared after
+  // the layout effect, which leaves the camera alone meanwhile).
   useEffect(() => {
     const framing = framingRef.current;
     const inst = rfRef.current;
     if (!framing?.settling || !inst || semanticLod !== semanticZoom.applied) return;
-    const pane = canvasFlowRef.current?.getBoundingClientRect();
-    const rect = layoutRect();
-    if (!userCameraRef.current && semanticLod && rect && pane?.width && pane.height) {
-      const { zoom } = getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12);
-      const next = framingStep(semanticLod, zoom, semanticZoom.thresholds);
-      if (next && semanticZoom.holdFraming(next)) return;
-    }
     framing.settling = false;
     framing.key = layoutKey;
     framing.at = Date.now();
     if (!userCameraRef.current) frameCamera(inst, framing.duration);
-  }, [framingTick, semanticLod, layoutKey, semanticZoom, layoutRect, frameCamera]);
+  }, [framingTick, semanticLod, layoutKey, semanticZoom, frameCamera]);
   // P23-QA-F1: the canvas changes size (Inspector or Architecture Health opens/closes/moves, panel resized). Contract: the world
   // point that was at the canvas centre stays at the centre; zoom and layout are untouched and nothing is fitted. Exceptions:
   // a framing request that is still in flight (its target was computed for the old size) is re-evaluated for the new size,
