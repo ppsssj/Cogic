@@ -3,7 +3,7 @@
   "publisher": "ppsssj",
   "displayName": "Cogic",
   "description": "Explore TypeScript and JavaScript code as an interactive graph: structure, calls and data flow, call paths with the debugger, architecture metrics, and shareable exports.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "assets/icon.png",
   "engines": {

@@ -4,6 +4,31 @@ All notable changes to the "cogic" extension will be documented in this file.
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.3.0] - 2026-12-14
+
+A stabilization release. No settings or export schema changes.
+
+### Fixed
+- **Export provenance on Windows:** uncommitted files, unsaved editor buffers and files reverted after the analysis could
+  be reported as `verified`. Exports made with 0.2.0 on Windows should not rely on a `verified` state. The Git status is
+  now re-read at export, and a status that cannot be read is reported as `unverified`.
+- The in-memory analysis cache is no longer served after the files or dependency types it was built from change.
+- Automatic `@types` are resolved from the analyzed project rather than from the extension host's working directory.
+- Closing the Cogic panel cancels the analysis and runtime work that was still running for it.
+- Runtime observation ignores debugger stops that happened before it was started.
+- React Flow: the canvas could stay blank, and **Fit Graph** could alternate between two Semantic Zoom levels.
+
+### Changed
+- **Fit Graph** chooses the Semantic Zoom level the same way in both renderers, and computes it without drawing each
+  level first.
+- Graph Debugger keeps the runtime comparison counts of different populations apart.
+- The Inspector presents reference contexts, and the whole Param Flow header is one toggle.
+
+### Known limitations
+- Verified on Windows 11 with VS Code 1.149.0. macOS, Linux, attach debugging sessions, debuggers other than Node,
+  multi-root workspaces, symbolic links and pnpm layouts were not verified for this release.
+- Static analysis only sees what the TypeScript compiler sees; Runtime shows sampled stops, not a trace.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
