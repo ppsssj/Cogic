@@ -1,21 +1,28 @@
 # 제품 동결 보고서
 
 - 일자: 2026-12-14
-- 브랜치: `feat/product-refinement` (Draft PR #116)
-- 상태: **제품 검증 완료. PR의 GitGuardian 검사는 실패 상태입니다(§5).** `main` 병합과 Marketplace 배포는 하지 않았습니다(별도 승인 필요).
+- 상태: **Cogic 0.3.0을 연구용 기준 버전으로 동결했습니다.** `main` 병합, `v0.3.0` 태그, GitHub Release, Marketplace 배포를 마쳤습니다.
 
 ## 1. 동결 대상
 
 | 항목 | 값 |
 |---|---|
-| 제품 커밋 (VSIX 빌드 기준) | `76b25f5` (이후 커밋은 문서·증거만) |
-| 연구용 VSIX | `cogic-0.2.0-research-76b25f5.vsix`, 5,244,006 bytes |
-| SHA-256 | `75c401e3b681c3cebbfc6f994851277bf645889b42f2a5ba8f1cde7fa4246ea2` |
-| 확장 ID / 버전 | `ppsssj.cogic` 0.2.0 |
+| 제품 커밋 | `bdfedafe505d3759ec9b37a2bd7493898528d7aa` (PR #116 병합 커밋, 태그 `v0.3.0`) |
+| 버전 / 확장 ID | 0.3.0 / `ppsssj.cogic` |
+| VSIX | `cogic-0.3.0.vsix`, 5,244,525 bytes |
+| SHA-256 | `b59a1f8bce6f66c7eb2120c8c10ab6dad7872ae052c98f05de31b706388ea025` |
 
-- VSIX는 저장소에 넣지 않았습니다. 생성 위치는 작업 PC의 `cogic-releases` 폴더입니다.
-- 버전 문자열이 배포 태그 `v0.2.0`과 같습니다. **파일 이름과 SHA-256으로 구분해야 합니다.**
-- 이전 산출물 `…-b995beb.vsix`(SHA-256 `5883791939377c7be03044c2438e184fcf098660065b61c079d408bcb6bfd4c7`)는 §3 결함을 포함하므로 **사용하지 않습니다.**
+**배포본과 연구 평가용 VSIX는 같은 파일입니다.** 병합된 `main`에서 한 번만 만들었고 다시 빌드하지 않았습니다.
+
+| 확인 | 결과 |
+|---|---|
+| GitHub Release `v0.3.0` 첨부 파일의 digest | 위 SHA-256과 일치 |
+| Marketplace 공개 버전 | 0.3.0 `validated` (2026-12-14T11:34:03Z) |
+| Marketplace에서 내려받은 VSIX의 SHA-256 | 일치 |
+| 격리된 위치에 `ppsssj.cogic`으로 설치 | 0.3.0, `out`·`media` 92개 파일이 VSIX와 동일 |
+
+- 이 커밋 뒤의 `main` 커밋은 문서·증거만 담습니다.
+- 동결 전에 만든 `0.2.0-research-*` VSIX 두 개는 **사용하지 않습니다.**
 
 ## 2. 실행 환경과 설정
 
@@ -38,38 +45,33 @@
 - **실제 앱:** 커밋·수정·미저장·되돌림 상태를 판정 사유까지 확인했습니다. `git.autorefresh`를 켠 실행과 끈 실행 모두 12/12.
 - **기존 테스트의 허점:** 이전 시나리오는 "`verified`가 아니면 통과"여서 수정 시각만으로 통과할 수 있었고, 미저장 상태는 SKIP이었습니다. 이번에 보강했습니다.
 
-**배포본 영향:** `main`과 태그 `v0.2.0`의 코드에 같은 비교문이 있습니다(`v0.1.0`에는 해당 비교문이 없습니다). **`v0.2.0`을 직접 실행해 재현하지는 않았고**, Marketplace 배포본과 태그의 일치 여부도 확인하지 않았습니다. 배포본의 export `verified` 표시는 신뢰하지 않는 것이 안전합니다. 언제부터 생긴 문제인지는 조사하지 않았습니다.
+**0.2.0 영향:** 태그 `v0.2.0`의 코드에 같은 비교문이 있습니다(`v0.1.0`에는 없습니다). **0.2.0을 직접 실행해 재현하지는 않았습니다.** 0.2.0에서 만든 export의 `verified` 표시는 신뢰하지 마십시오. 0.3.0에서 수정했고 CHANGELOG와 릴리스 노트에 적었습니다. 언제부터 생긴 문제인지는 조사하지 않았습니다.
 
 ## 4. 검증 결과
 
-| 검증 | 결과 |
+| 검증 (버전 0.3.0) | 결과 |
 |---|---|
-| Build, Type Check(extension·webview) | 통과 |
-| Lint | 오류 0 (경고는 기존 항목) |
+| Build, Type Check(extension·webview), Lint | 통과, lint 오류 0 |
 | VS Code 단위 테스트 | 527 통과, 0 실패 |
 | Node 테스트(navigation, provenance, measured nodes, types) | 32/32 |
 | PRL-01A/B harness | 44 통과, 0 실패, 1 TODO(PRL-C1 가정 순서) |
-| 통합(Fit·렌더러 전환·관계·Alt zoom·Graph Debugger·정지 세션) | 렌더러별 16/16 |
-| Graph Debugger 경로 탐색·Runtime follow 중 Fit | 렌더러별 8/8 |
-| Aggregate Inspector | 46/46 |
-| WebGL drill-down | 15/15 |
-| **설치한 VSIX**: 패널·그래프·닫기/재열기 | 렌더러별 12/12 |
-| **설치한 VSIX**: export·출처 | WebGL 76/76, React Flow 18/18 |
+| 통합 / Graph Debugger 경로·Runtime follow 중 Fit | 렌더러별 16/16, 8/8 |
+| Aggregate Inspector / WebGL drill-down | 46/46, 15/15 |
+| **릴리스 VSIX 설치**: export·출처 | WebGL 76/76, React Flow 18/18 |
+| **릴리스 VSIX 설치**: 패널·그래프·닫기/재열기 | WebGL 12/12. React Flow는 아래 참조 |
 
-설치 검증은 격리된 `--user-data-dir`/`--extensions-dir`에 VSIX를 설치하고 `--extensionDevelopmentPath` 없이 실행했습니다. 사용 중인 VS Code에는 설치하지 않았습니다.
+설치 검증은 격리된 `--user-data-dir`/`--extensions-dir`에 VSIX를 설치하고 `--extensionDevelopmentPath` 없이 실행했습니다.
 
-**실패와 재실행 기록**
+**React Flow 설치 점검의 간헐적 실패**
 
-- `b995beb` 설치본의 React Flow 첫 실행이 2회차 반복에서 명령 팔레트를 열지 못해 중단됐습니다. 같은 조건의 재실행 2회와 최종 VSIX 실행은 통과했습니다. 원인은 확인하지 않았습니다(`vsix-reactflow-first-run-failure.log`).
-- PRL-01A harness 첫 실행은 `NODE_PATH` 누락으로 전부 실패했고, 설정 후 통과했습니다.
-- Fit 검증 harness는 작성 중 4회 실패했습니다(접힌 카드, View 버튼 선택자, root 고정). 제품 코드는 바꾸지 않았습니다.
+- 릴리스 VSIX의 첫 실행은 9 통과, 1 실패였습니다. 패널을 닫고 다시 여는 반복 중 명령 팔레트가 30초 동안 보이지 않았습니다. `b995beb` 빌드에서도 같은 증상이 한 번 있었습니다.
+- 진단용 harness(실패 시 상태 기록 후 키 재입력)로 6회 실행했습니다. 5회는 12/12였고, 1회는 첫 `Ctrl+Shift+P`에 반응이 없었으나 **두 번째 입력에 바로 열렸습니다.** 당시 포커스는 코드 편집기, Cogic 탭은 열린 상태였고 확장 로그·webview 오류는 없었습니다.
+- UI 정지가 아닌 키 입력 1회 유실로 보고 배포를 진행했습니다. **유실 원인은 확인하지 못했고**, 사람이 직접 조작할 때도 생기는지는 확인하지 않았습니다. Backlog에 넣습니다.
 
 ## 5. GitGuardian
 
 - 탐지: 커밋 `e6ede70`, `e2e/prv-01a/provenance.test.mjs`의 Git remote URL. 인증 정보 누출을 검사하는 **테스트용 가짜 값**이며 실제 토큰 형식이 아니고 네트워크에 쓰이지 않습니다. 폐기·교체 대상이 없습니다.
-- 처리: 사용자가 GitGuardian에서 test credential로 분류했고, `63e9cf3`의 검사 결과가 `skipped`임을 GitHub API로 확인했습니다.
-- **재발생:** 이후 push한 `4f127e7`의 검사는 다시 `failure`입니다. 같은 incident(43144461, 커밋 `e6ede70`)가 `Triggered`로 표시됩니다. `skipped`는 그 검사 1회에만 적용된 것으로 보입니다(추정). **PR 검사는 현재 통과 상태가 아닙니다.**
-- 남은 조치: GitGuardian 대시보드에서 **incident 자체**를 test credential로 ignore 처리한 뒤 검사를 다시 실행해야 합니다.
+- 처리: 사용자가 incident 43144461을 Ignored(Test credential)로 처리했습니다. PR을 닫았다가 다시 열어 재검사했고 `77af000`과 `fa9df8f`가 `success`였습니다.
 - 이력 재작성, 문자열 난독화, 검사 비활성화는 하지 않았습니다.
 
 ## 6. 미검증 범위
@@ -87,8 +89,9 @@
 2. 대형 그래프 성능 추가 개선.
 3. 지원 환경 확장 검증(§6의 OS·디버거·패키지 관리자·workspace 형태).
 4. webview lint 경고 정리.
-5. `v0.2.0` 배포본의 §3 결함 대응(패치 배포 여부 결정).
+5. React Flow에서 관찰한 키 입력 유실의 원인 확인(§4).
+6. PR에서 빌드·테스트를 실행하는 CI 구성(현재는 작업 PC 결과만 있음).
 
 ## 8. 증거
 
-`freeze-evidence/` (경로·사용자 이름 익명화). 메모리 보호 기준을 지켜 순차 실행했고 `stages.jsonl`에 단계별 기록이 있습니다.
+`release-0.3.0-evidence/` (0.3.0 최종 검증), `freeze-evidence/` (동결 전 검증과 결함 재현). (경로·사용자 이름 익명화). 메모리 보호 기준을 지켜 순차 실행했고 `stages.jsonl`에 단계별 기록이 있습니다.

@@ -1,0 +1,97 @@
+{
+ "renderer": "webgl",
+ "checks": [
+  {
+   "id": "panel-opens",
+   "status": "PASS",
+   "detail": {}
+  },
+  {
+   "id": "generate-graph",
+   "status": "PASS",
+   "detail": {
+    "nodes": 5
+   }
+  },
+  {
+   "id": "renderer-is-webgl",
+   "status": "PASS",
+   "detail": {
+    "webgl": true,
+    "rf": false,
+    "snapshot": null
+   }
+  },
+  {
+   "id": "d1-close-1",
+   "status": "PASS",
+   "detail": {
+    "webviewControls": 0,
+    "tabs": []
+   }
+  },
+  {
+   "id": "d1-reopen-1",
+   "status": "PASS",
+   "detail": {
+    "nodes": 5
+   }
+  },
+  {
+   "id": "d1-close-2",
+   "status": "PASS",
+   "detail": {
+    "webviewControls": 0,
+    "tabs": []
+   }
+  },
+  {
+   "id": "d1-reopen-2",
+   "status": "PASS",
+   "detail": {
+    "nodes": 5
+   }
+  },
+  {
+   "id": "d1-close-3",
+   "status": "PASS",
+   "detail": {
+    "webviewControls": 0,
+    "tabs": []
+   }
+  },
+  {
+   "id": "d1-reopen-3",
+   "status": "PASS",
+   "detail": {
+    "nodes": 5
+   }
+  },
+  {
+   "id": "installed-copy-only",
+   "status": "PASS",
+   "detail": {
+    "installed": [
+     "ppsssj.cogic-0.3.0"
+    ]
+   }
+  },
+  {
+   "id": "exthost-log-no-disposed-or-cogic-error",
+   "status": "PASS",
+   "detail": {
+    "logs": 1,
+    "lines": 18,
+    "bad": []
+   }
+  },
+  {
+   "id": "no-webview-page-or-csp-errors",
+   "status": "PASS",
+   "detail": {
+    "pageErrors": [],
+    "csp": []
+   }
+  }
+ ]
+}

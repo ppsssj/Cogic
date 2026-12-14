@@ -1,0 +1,197 @@
+- Resolving version...
+√ Validated version: 1.149.0
+√ Found existing install in <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0
+(node:21292) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+[main 2026-12-14T10:04:04.483Z] [node-compile-cache] main: packaged cache enabled (status: enabled, configured: <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0\fd90a6deb0\resources\app\node-compile-cache\main, active: <repo>\.vscode-test\vscode-win32-x64-archive-1.149.0\fd90a6deb0\resources\app\node-compile-cache\main\v24.22.3-x64-c7cbf323)
+[main 2026-12-14T10:04:04.498Z] StorageMainService: creating application shared storage
+[main 2026-12-14T10:04:04.574Z] [shared storage] Creating shared storage database at ':memory:' (wasCreated: true)
+[main 2026-12-14T10:04:04.575Z] [shared storage] Initializing fallback application storage (path: in-memory)
+[main 2026-12-14T10:04:04.600Z] [shared storage] Fallback application storage initialized with 3 items
+[main 2026-12-14T10:04:04.601Z] update#setState disabled
+[main 2026-12-14T10:04:04.601Z] update#ctor - updates are disabled by the environment
+Via 'product.json#extensionEnabledApiProposals' extension 'ms-vscode.remote-repositories' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.vscode-pull-request-github' wants API proposal 'agentsWindowActivation' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.remotehub' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[AgentHost:renderer] Acquiring MessagePort to agent host...
+[main 2026-12-14T10:04:05.431Z] AgentHostProcessManager: agent host started
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[AgentHost:renderer] MessagePort acquired, creating client...
+[AgentPluginRepositoryService] Both old and new agent-plugins directories exist; skipping directory migration
+Started local extension host with pid 11000.
+Loading development extension at <repo>
+[RemoteAgentHostProtocol] Sending initialize: address=local clientId=5e26e273-4c69-4615-afd9-7ac1b8f9c660 requestId=1
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+[RemoteAgentHostProtocol] Initialized: address=local clientId=5e26e273-4c69-4615-afd9-7ac1b8f9c660 durationMs=1236
+[AgentHost:renderer] Protocol connection established; clientId=5e26e273-4c69-4615-afd9-7ac1b8f9c660
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+Settings Sync: Account status changed from uninitialized to unavailable
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-49230f33-e527-45bf-88d4-3afdf392bbc1" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-49230f33-e527-45bf-88d4-3afdf392bbc1" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[0m[0m
+[0m  export provenance: analyzer paths are matched against the Git and editor paths[0m
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[main 2026-12-14T10:04:08.648Z] [AgentHost:stderr] (node:16576) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+
+(node:11000) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+  [32m  √[0m[90m a committed, unchanged file is verified[0m
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+  [31m  1) an uncommitted file is modified[0m
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+  [31m  2) a change the Git extension has not noticed yet is read before judging[0m
+  [31m  3) a file reverted after the analysis stays modified[0m
+  [31m  4) Git status that cannot be read is never verified[0m
+  [31m  5) Git status that cannot be requested is never verified[0m
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+  [31m  6) an unsaved editor buffer is modified[0m
+[92m [0m[32m 1 passing[0m[90m (2s)[0m
+[31m  6 failing[0m
+[0m  1) export provenance: analyzer paths are matched against the Git and editor paths
+       an uncommitted file is modified:
+
+      [31mAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   reason: 'source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)',
++   state: 'verified'
+-   reason: 'file has uncommitted changes',
+-   state: 'modified'
+  }
+[0m
+      [32m+ expected[0m [31m- actual[0m
+
+       {
+      [31m-  "reason": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)"[0m
+      [31m-  "state": "verified"[0m
+      [32m+  "reason": "file has uncommitted changes"[0m
+      [32m+  "state": "modified"[0m
+       }
+      [0m[90m
+  	at Context.<anonymous> (<repo>\out\test\exportProvenanceHost.test.js:56:16)
+[0m
+[0m  2) export provenance: analyzer paths are matched against the Git and editor paths
+       a change the Git extension has not noticed yet is read before judging:
+
+      [31mAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)'
+- 'file has uncommitted changes'
+[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)[0m
+      [32m+file has uncommitted changes[0m
+      [0m[90m
+  	at Context.<anonymous> (<repo>\out\test\exportProvenanceHost.test.js:61:16)
+[0m
+[0m  3) export provenance: analyzer paths are matched against the Git and editor paths
+       a file reverted after the analysis stays modified:
+
+      [31mAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   reason: 'source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)',
++   state: 'verified'
+-   reason: "the file's uncommitted changes were reverted or committed after the analysis ran",
+-   state: 'modified'
+  }
+[0m
+      [32m+ expected[0m [31m- actual[0m
+
+       {
+      [31m-  "reason": "source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)"[0m
+      [31m-  "state": "verified"[0m
+      [32m+  "reason": "the file's uncommitted changes were reverted or committed after the analysis ran"[0m
+      [32m+  "state": "modified"[0m
+       }
+      [0m[90m
+  	at Context.<anonymous> (<repo>\out\test\exportProvenanceHost.test.js:69:16)
+[0m
+[0m  4) export provenance: analyzer paths are matched against the Git and editor paths
+       Git status that cannot be read is never verified:
+
+      [31mAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'verified'
+- 'unverified'
+[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-verified[0m
+      [32m+unverified[0m
+      [0m[90m
+  	at Context.<anonymous> (<repo>\out\test\exportProvenanceHost.test.js:73:20)
+[0m
+[0m  5) export provenance: analyzer paths are matched against the Git and editor paths
+       Git status that cannot be requested is never verified:
+
+      [31mAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'verified'
+- 'unverified'
+[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-verified[0m
+      [32m+unverified[0m
+      [0m[90m
+  	at Context.<anonymous> (<repo>\out\test\exportProvenanceHost.test.js:73:20)
+[0m
+[0m  6) export provenance: analyzer paths are matched against the Git and editor paths
+       an unsaved editor buffer is modified:
+
+      [31mAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)'
+- 'the editor holds unsaved changes to this file'
+[0m
+      [32m+ expected[0m [31m- actual[0m
+
+      [31m-source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)[0m
+      [32m+the editor holds unsaved changes to this file[0m
+      [0m[90m
+  	at Context.<anonymous> (<repo>\out\test\exportProvenanceHost.test.js:86:20)
+[0m
+6 tests failed.
+[main 2026-12-14T10:04:10.262Z] Extension host with pid 11000 exited with code: 0, signal: unknown.
+[main 2026-12-14T10:04:11.225Z] AgentHostStarter: cannot create window connection: Agent Host process manager is shutting down.
+Exit code:   1
+TestRunFailedError: Test run failed with code 1
+    at ChildProcess.onProcessClosed (<repo>\node_modules\@vscode\test-electron\out\runTest.js:110:24)
+    at ChildProcess.emit (node:events:508:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:294:12) {
+  code: 1,
+  signal: undefined
+}

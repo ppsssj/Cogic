@@ -1,0 +1,78 @@
+{
+ "renderer": "reactflow",
+ "checks": [
+  {
+   "id": "panel-opens",
+   "status": "PASS",
+   "detail": {}
+  },
+  {
+   "id": "generate-graph",
+   "status": "PASS",
+   "detail": {
+    "nodes": 5
+   }
+  },
+  {
+   "id": "renderer-is-reactflow",
+   "status": "PASS",
+   "detail": {
+    "webgl": false,
+    "rf": true,
+    "snapshot": null
+   }
+  },
+  {
+   "id": "d1-close-1",
+   "status": "PASS",
+   "detail": {
+    "webviewControls": 0,
+    "tabs": []
+   }
+  },
+  {
+   "id": "d1-reopen-1",
+   "status": "PASS",
+   "detail": {
+    "nodes": 5
+   }
+  },
+  {
+   "id": "d1-close-2",
+   "status": "PASS",
+   "detail": {
+    "webviewControls": 0,
+    "tabs": []
+   }
+  },
+  {
+   "id": "d1-reopen-2",
+   "status": "PASS",
+   "detail": {
+    "nodes": 5
+   }
+  },
+  {
+   "id": "harness",
+   "status": "FAIL",
+   "detail": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.quick-input-widget input.input') to be visible\u001b[22m\n\u001b[2m    62 × locator resolved to hidden <input wrap=\"off\" type=\"text\" class=\"input\" autocorrect=\"off\" spellcheck=\"false\" autocapitalize=\"off\" aria-controls=\"quickInput_list\" aria-describedby=\"quickInput_message\" aria-label=\"Type the name of a command to run.\" placeholder=\"Type the name of a command to run.\"/>\u001b[22m\n\n    at quick (<repo>\\e2e\\pit-01b\\product.mjs:42:152)\n    at async file:///<repo>/e2e/pit-01b/product.mjs:5"
+  },
+  {
+   "id": "exthost-log-no-disposed-or-cogic-error",
+   "status": "PASS",
+   "detail": {
+    "logs": 1,
+    "lines": 18,
+    "bad": []
+   }
+  },
+  {
+   "id": "no-webview-page-or-csp-errors",
+   "status": "PASS",
+   "detail": {
+    "pageErrors": [],
+    "csp": []
+   }
+  }
+ ]
+}

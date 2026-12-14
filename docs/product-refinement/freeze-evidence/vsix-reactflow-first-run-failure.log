@@ -1,0 +1,14 @@
+Installing extensions...
+Extension 'cogic-0.2.0-research-b995beb.vsix' was successfully installed.
+(node:20028) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+(node:13388) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS panel-opens {}
+PASS generate-graph {"nodes":5}
+PASS renderer-is-reactflow {"webgl":false,"rf":true,"snapshot":null}
+PASS d1-close-1 {"webviewControls":0,"tabs":[]}
+PASS d1-reopen-1 {"nodes":5}
+FAIL harness "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.quick-input-widget input.input') to be visible\u001b[22m\n\u001b[2m    63 × locator resolved to hidden <input wrap=\"off\" type=\"text\" class=\"input\" autocorrect=\"off\" spellcheck=\"false\" autocapitalize=
+PASS exthost-log-no-disposed-or-cogic-error {"logs":1,"lines":18,"bad":[]}
+PASS no-webview-page-or-csp-errors {"pageErrors":[],"csp":[]}

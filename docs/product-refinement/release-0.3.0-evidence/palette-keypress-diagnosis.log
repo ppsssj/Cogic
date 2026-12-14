@@ -1,0 +1,18 @@
+Installing extensions...
+Extension 'cogic-0.3.0.vsix' was successfully installed.
+(node:13340) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+(node:25828) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS panel-opens {}
+PASS generate-graph {"nodes":5}
+PASS renderer-is-reactflow {"webgl":false,"rf":true,"snapshot":null}
+PASS d1-close-1 {"webviewControls":0,"tabs":[]}
+PASS d1-reopen-1 {"nodes":5}
+PASS d1-close-2 {"webviewControls":0,"tabs":[]}
+PASS d1-reopen-2 {"nodes":5}
+PASS d1-close-3 {"webviewControls":0,"tabs":[]}
+PASS d1-reopen-3 {"nodes":5}
+PASS installed-copy-only {"installed":["ppsssj.cogic-0.3.0"]}
+PASS exthost-log-no-disposed-or-cogic-error {"logs":1,"lines":18,"bad":[]}
+PASS no-webview-page-or-csp-errors {"pageErrors":[],"csp":[]}

@@ -1,0 +1,684 @@
+{
+ "renderer": "webgl",
+ "checks": [
+  {
+   "name": "a call path is found between entry and finish",
+   "pass": true,
+   "detail": {
+    "phase": "result",
+    "start": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "end": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "nodes": [
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+    ],
+    "edges": [
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@"
+    ]
+   }
+  },
+  {
+   "name": "Fit keeps the explored path and is repeatable",
+   "pass": true,
+   "detail": {
+    "one": [
+     "file",
+     1.0948,
+     28,
+     248
+    ],
+    "two": [
+     "file",
+     1.0948,
+     28,
+     248
+    ]
+   }
+  },
+  {
+   "name": "Fit after focusing a representative path returns to the whole graph with the path kept",
+   "pass": true,
+   "detail": {
+    "focused": [
+     "file",
+     1.0948,
+     28,
+     248
+    ],
+    "refit": [
+     "file",
+     1.0948,
+     28,
+     248
+    ]
+   }
+  },
+  {
+   "name": "with follow on, Fit shows the whole graph and stays",
+   "pass": true,
+   "detail": {
+    "paused": [
+     null,
+     1.2,
+     -747,
+     96
+    ],
+    "fit": [
+     null,
+     0.4019,
+     28,
+     291
+    ],
+    "idle": [
+     null,
+     0.4019,
+     28,
+     291
+    ]
+   }
+  },
+  {
+   "name": "the next stop moves the camera to the new frame again",
+   "pass": true,
+   "detail": {
+    "from": "global.finish:12",
+    "to": "global.middle:8",
+    "view": [
+     null,
+     1.2,
+     -339,
+     96
+    ]
+   }
+  },
+  {
+   "name": "Fit after the step is the same as before it",
+   "pass": true,
+   "detail": {
+    "before": [
+     null,
+     0.4019,
+     28,
+     291
+    ],
+    "after": [
+     null,
+     0.4019,
+     28,
+     291
+    ]
+   }
+  },
+  {
+   "name": "Return to current frame still works after Fit",
+   "pass": true,
+   "detail": [
+    null,
+    1.2,
+    -339,
+    96
+   ]
+  },
+  {
+   "name": "after the session and debugger, Fit matches the framing from before",
+   "pass": true,
+   "detail": {
+    "before": [
+     "symbol",
+     0.4019,
+     28,
+     291
+    ],
+    "after": [
+     "symbol",
+     0.4019,
+     28,
+     291
+    ]
+   }
+  }
+ ],
+ "steps": [
+  {
+   "label": "fit",
+   "renderer": "webgl",
+   "lod": "file",
+   "zoom": 1.0948,
+   "x": 28,
+   "y": 248,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:359",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+   ],
+   "edgeIds": [
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 2@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@input <- input@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 1@@arg#0"
+   ],
+   "path": null,
+   "runtime": null,
+   "frame": null
+  },
+  {
+   "label": "path explored",
+   "renderer": "webgl",
+   "lod": "file",
+   "zoom": 0.3607,
+   "x": 17,
+   "y": 295,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:359",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+   ],
+   "edgeIds": [
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 2@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@input <- input@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 1@@arg#0"
+   ],
+   "path": {
+    "phase": "result",
+    "start": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "end": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "nodes": [
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+    ],
+    "edges": [
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@"
+    ]
+   },
+   "runtime": null,
+   "frame": null
+  },
+  {
+   "label": "path fit 1",
+   "renderer": "webgl",
+   "lod": "file",
+   "zoom": 1.0948,
+   "x": 28,
+   "y": 248,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:359",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+   ],
+   "edgeIds": [
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 2@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@input <- input@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 1@@arg#0"
+   ],
+   "path": {
+    "phase": "result",
+    "start": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "end": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "nodes": [
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+    ],
+    "edges": [
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@"
+    ]
+   },
+   "runtime": null,
+   "frame": null
+  },
+  {
+   "label": "path fit 2",
+   "renderer": "webgl",
+   "lod": "file",
+   "zoom": 1.0948,
+   "x": 28,
+   "y": 248,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:359",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+   ],
+   "edgeIds": [
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 2@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@input <- input@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 1@@arg#0"
+   ],
+   "path": {
+    "phase": "result",
+    "start": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "end": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "nodes": [
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+    ],
+    "edges": [
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@"
+    ]
+   },
+   "runtime": null,
+   "frame": null
+  },
+  {
+   "label": "representative path focused",
+   "renderer": "webgl",
+   "lod": "file",
+   "zoom": 1.0948,
+   "x": 28,
+   "y": 248,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:359",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+   ],
+   "edgeIds": [
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 2@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@input <- input@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 1@@arg#0"
+   ],
+   "path": {
+    "phase": "result",
+    "start": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "end": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "nodes": [
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288"
+    ],
+    "edges": [
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@"
+    ]
+   },
+   "runtime": null,
+   "frame": null
+  },
+  {
+   "label": "fit after focus",
+   "renderer": "webgl",
+   "lod": "file",
+   "zoom": 1.0948,
+   "x": 28,
+   "y": 248,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:359",
+    "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94"
+   ],
+   "edgeIds": [
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 2@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@input <- input@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:94->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@input <- 1@@arg#0"
+   ],
+   "path": {
+    "phase": "result",
+    "start": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+    "end": "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288",
+    "nodes": [
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211",
+     "function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288"
+    ],
+    "edges": [
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:0->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:152->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211@@@@",
+     "calls:function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:211->function:<scratch>/p04/debugger-webgl/workspace/src/index.ts:288@@@@"
+    ]
+   },
+   "runtime": null,
+   "frame": null
+  },
+  {
+   "label": "runtime file",
+   "renderer": "webgl",
+   "lod": "symbol",
+   "zoom": 0.4019,
+   "x": 28,
+   "y": 291,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96"
+   ],
+   "edgeIds": [
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "dataflow:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- 0@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@value <- 1@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- value@@arg#0"
+   ],
+   "path": null,
+   "runtime": null,
+   "frame": null
+  },
+  {
+   "label": "paused, following",
+   "renderer": "webgl",
+   "lod": null,
+   "zoom": 1.2,
+   "x": -747,
+   "y": 96,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96"
+   ],
+   "edgeIds": [
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "dataflow:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- 0@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@value <- 1@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- value@@arg#0"
+   ],
+   "path": null,
+   "runtime": "paused",
+   "frame": "global.finish:12"
+  },
+  {
+   "label": "paused fit 1",
+   "renderer": "webgl",
+   "lod": null,
+   "zoom": 0.4019,
+   "x": 28,
+   "y": 291,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96"
+   ],
+   "edgeIds": [
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "dataflow:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- 0@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@value <- 1@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- value@@arg#0"
+   ],
+   "path": null,
+   "runtime": "paused",
+   "frame": "global.finish:12"
+  },
+  {
+   "label": "paused fit 2",
+   "renderer": "webgl",
+   "lod": null,
+   "zoom": 0.4019,
+   "x": 28,
+   "y": 291,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96"
+   ],
+   "edgeIds": [
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "dataflow:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- 0@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@value <- 1@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- value@@arg#0"
+   ],
+   "path": null,
+   "runtime": "paused",
+   "frame": "global.finish:12"
+  },
+  {
+   "label": "paused idle",
+   "renderer": "webgl",
+   "lod": null,
+   "zoom": 0.4019,
+   "x": 28,
+   "y": 291,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96"
+   ],
+   "edgeIds": [
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "dataflow:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- 0@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@value <- 1@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- value@@arg#0"
+   ],
+   "path": null,
+   "runtime": "paused",
+   "frame": "global.finish:12"
+  },
+  {
+   "label": "stepped, following",
+   "renderer": "webgl",
+   "lod": null,
+   "zoom": 1.2,
+   "x": -339,
+   "y": 96,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96"
+   ],
+   "edgeIds": [
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "dataflow:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- 0@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@value <- 1@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- value@@arg#0"
+   ],
+   "path": null,
+   "runtime": "paused",
+   "frame": "global.middle:8"
+  },
+  {
+   "label": "fit after step",
+   "renderer": "webgl",
+   "lod": null,
+   "zoom": 0.4019,
+   "x": 28,
+   "y": 291,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96"
+   ],
+   "edgeIds": [
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "dataflow:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- 0@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@value <- 1@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- value@@arg#0"
+   ],
+   "path": null,
+   "runtime": "paused",
+   "frame": "global.middle:8"
+  },
+  {
+   "label": "returned to frame",
+   "renderer": "webgl",
+   "lod": null,
+   "zoom": 1.2,
+   "x": -339,
+   "y": 96,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96"
+   ],
+   "edgeIds": [
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "dataflow:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- 0@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@value <- 1@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- value@@arg#0"
+   ],
+   "path": null,
+   "runtime": "paused",
+   "frame": "global.middle:8"
+  },
+  {
+   "label": "after session",
+   "renderer": "webgl",
+   "lod": "symbol",
+   "zoom": 0.4019,
+   "x": 28,
+   "y": 291,
+   "nodeIds": [
+    "file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282",
+    "function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96"
+   ],
+   "edgeIds": [
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217@@@@",
+    "calls:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:217->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:282@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@@@",
+    "calls:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@@@",
+    "dataflow:file:<scratch>/p04/debugger-webgl/workspace/runtime.js:0->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- 0@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:26->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96@@value <- 1@@arg#0",
+    "dataflow:function:<scratch>/p04/debugger-webgl/workspace/runtime.js:96->function:<scratch>/p04/debugger-webgl/workspace/runtime.js:152@@value <- value@@arg#0"
+   ],
+   "path": null,
+   "runtime": "inactive",
+   "frame": null
+  }
+ ]
+}

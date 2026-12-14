@@ -1,0 +1,65 @@
+[
+ {
+  "file": "fit-debugger-reactflow.json",
+  "records": 1,
+  "sourceSha256": "5f6f5e0f7b2a33e0f30c35189f1aa8bec0f4805047df977703cadd3c704b8dc7",
+  "copySha256": "9ec19c00c6da4104a9dbc19e0a30a8f3a89e501c0f21d32e7dc70ecdd2e57758",
+  "replaced": true
+ },
+ {
+  "file": "fit-debugger-webgl.json",
+  "records": 1,
+  "sourceSha256": "9f581cc684cdeb0c581706ed68f49212dcac78c5df45051a83523cc958b69a82",
+  "copySha256": "c83db9a651979533bcedb9da063614eb2f88f4e7c5f37c15877583c8d92626a4",
+  "replaced": true
+ },
+ {
+  "file": "palette-keypress-diagnosis.log",
+  "records": 18,
+  "sourceSha256": "35f5a150b34d16c3ad8dfecea9bb98afd9e14cb98c2ff607af3907b4a2fe6626",
+  "copySha256": "35f5a150b34d16c3ad8dfecea9bb98afd9e14cb98c2ff607af3907b4a2fe6626",
+  "replaced": false
+ },
+ {
+  "file": "stages.jsonl",
+  "records": 23,
+  "sourceSha256": "7361161afc8bafe9dd0690b5d5414e24f558766f6f32eebd5a147d06991a0d98",
+  "copySha256": "6fbb9991c57a101901b62b4353e03735afedc1fcd664d60474074afc8c9cc7de",
+  "replaced": true
+ },
+ {
+  "file": "unit.log",
+  "records": 753,
+  "sourceSha256": "4f14133923ec36c7e0d71d102ffd6f1a28fcd5a3ebfabdce9d877430f12b3653",
+  "copySha256": "620a282d5002f569955a360bd818ac8b7ed63842c4f2d64635857cde134efcca",
+  "replaced": true
+ },
+ {
+  "file": "vsix-export-reactflow.log",
+  "records": 27,
+  "sourceSha256": "121848f220c4227a1cbcc8b0b9a54f0cf0c9ce858800d311f8437df5e2ec88e7",
+  "copySha256": "121848f220c4227a1cbcc8b0b9a54f0cf0c9ce858800d311f8437df5e2ec88e7",
+  "replaced": false
+ },
+ {
+  "file": "vsix-export-webgl.log",
+  "records": 84,
+  "sourceSha256": "7a8ab4fa683d081d5f70cf1836f5f3628bb21c9010c204bfc57a7f082d3e4a21",
+  "copySha256": "7a8ab4fa683d081d5f70cf1836f5f3628bb21c9010c204bfc57a7f082d3e4a21",
+  "replaced": false
+ },
+ {
+  "file": "vsix-product-reactflow.json",
+  "records": 1,
+  "sourceSha256": "17d8f0ed65362cb39da4c7e4ed01daa99013ad48653b9a03f89ee98bfc8e074e",
+  "copySha256": "01c149f3ce15adf1b9456a546e97353f8e3e4623039842324cd49dac4ae74ab3",
+  "replaced": true
+ },
+ {
+  "file": "vsix-product-webgl.json",
+  "records": 1,
+  "sourceSha256": "8d64dfd213adbf4c36d348ace5b9d6eb65728621ceef3735ac2e67da4309e02a",
+  "copySha256": "8d64dfd213adbf4c36d348ace5b9d6eb65728621ceef3735ac2e67da4309e02a",
+  "replaced": false
+ }
+]

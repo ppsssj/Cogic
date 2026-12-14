@@ -1,0 +1,84 @@
+Installing extensions...
+Extension 'cogic-0.2.0-research-76b25f5.vsix' was successfully installed.
+(node:22488) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+(node:2916) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS  F-invariance-folder {"layoutStatsBefore":{"changes":4,"compensations":1},"layoutStatsAfter":{"changes":4,"compensations":1},"viewportBefore":{"x":100.60096153846158,"y":45.75000000000006,"zoom":0.7331730769230768},"viewportAfter":{"x":100.60096153846158,"y":45.75000000000006,"zoom":0.7331730769230768}}
+PASS  F-svg-engine-folder {"foreignObject":false,"renderer":"webgl"}
+PASS  F-nodes-svg-vs-json-folder {"svg":4,"json":4,"jsonOnly":[],"svgOnly":[]}
+PASS  F-nodes-geometry-live-vs-json-folder {"compared":4,"mismatches":[],"mismatchCount":0}
+PASS  F-nodes-position-svg-vs-json-folder {"mismatches":[]}
+PASS  F-hierarchy-folder {"parentMismatch":[],"kinds":["folder","file"]}
+PASS  F-edges-live-vs-svg-folder {"liveDrawn":5,"svgEdges":5,"matchedByRouteGeometry":5,"unmatched":[],"endpointNodeMismatch":[]}
+PASS  F-aggregate-members-folder {"aggregates":4,"memberCountMismatch":[]}
+PASS  F-edges-svg-vs-json-folder {"svg":5,"json":5,"onlySvg":[],"onlyJson":[],"memberDiff":0,"endpointDiff":0}
+PASS  F-arrowheads-folder {"edges":5,"withoutArrowPath":0,"note":"arrowhead = a closed second path in the edge group"}
+PASS  F-labels-badges-folder {"liveVisibleLabels":4,"svgLabels":4}
+PASS  F-level-collapse-folder {"jsonLevel":"folder","live":{"mode":"folder","applied":"folder","lod":"symbol"},"collapsedFiles":5,"collapsedFolders":2}
+PASS  F-theme-folder {"theme":"dark"}
+PASS  F-html-vs-json-folder {"embeddedJson":true,"nodeCountEqual":true,"htmlSvgNodes":4,"jsonDisplayNodes":4}
+PASS  F-jpg-contract-folder {"jpg":[1240,2464],"expected":[1240,2464],"worldWithPadding":[620,1232],"resolution":2,"budgetCapped":false}
+PASS  F-jpg-nodes-painted-folder {"width":1240,"height":2464,"bg":[18,19,21,255],"painted":3,"total":3,"missed":[]}
+PASS  F-jpg-metadata-folder {"hasExif":false,"bytes":89622}
+PASS  F-privacy-svg-folder {"bytes":27313}
+PASS  F-privacy-html-folder {"bytes":64316}
+PASS  F-privacy-json-folder {"bytes":42880}
+PASS  F-invariance-file {"layoutStatsBefore":{"changes":5,"compensations":1},"layoutStatsAfter":{"changes":5,"compensations":1},"viewportBefore":{"x":39.706483644859844,"y":45.75000000000006,"zoom":0.44538551401869153},"viewportAfter":{"x":39.706483644859844,"y":45.75000000000006,"zoom":0.44538551401869153}}
+PASS  F-svg-engine-file {"foreignObject":false,"renderer":"webgl"}
+PASS  F-nodes-svg-vs-json-file {"svg":9,"json":9,"jsonOnly":[],"svgOnly":[]}
+PASS  F-nodes-geometry-live-vs-json-file {"compared":9,"mismatches":[],"mismatchCount":0}
+PASS  F-nodes-position-svg-vs-json-file {"mismatches":[]}
+PASS  F-hierarchy-file {"parentMismatch":[],"kinds":["folder","file"]}
+PASS  F-edges-live-vs-svg-file {"liveDrawn":11,"svgEdges":11,"matchedByRouteGeometry":11,"unmatched":[],"endpointNodeMismatch":[]}
+PASS  F-aggregate-members-file {"aggregates":6,"memberCountMismatch":[]}
+PASS  F-edges-svg-vs-json-file {"svg":11,"json":11,"onlySvg":[],"onlyJson":[],"memberDiff":0,"endpointDiff":0}
+PASS  F-arrowheads-file {"edges":11,"withoutArrowPath":0,"note":"arrowhead = a closed second path in the edge group"}
+PASS  F-labels-badges-file {"liveVisibleLabels":0,"svgLabels":0}
+PASS  F-level-collapse-file {"jsonLevel":"file","live":{"mode":"file","applied":"file","lod":"symbol"},"collapsedFiles":5,"collapsedFolders":2}
+PASS  F-theme-file {"theme":"dark"}
+PASS  F-html-vs-json-file {"embeddedJson":true,"nodeCountEqual":true,"htmlSvgNodes":9,"jsonDisplayNodes":9}
+PASS  F-jpg-contract-file {"jpg":[2217,3608],"expected":[2217.2,3608.2],"worldWithPadding":[1170,1904],"resolution":1.895,"budgetCapped":true}
+PASS  F-jpg-nodes-painted-file {"width":2217,"height":3608,"bg":[18,19,21,255],"painted":6,"total":6,"missed":[]}
+PASS  F-jpg-metadata-file {"hasExif":false,"bytes":232422}
+PASS  F-privacy-svg-file {"bytes":41109}
+PASS  F-privacy-html-file {"bytes":78108}
+PASS  F-privacy-json-file {"bytes":45346}
+PASS  F-invariance-symbol {"layoutStatsBefore":{"changes":6,"compensations":1},"layoutStatsAfter":{"changes":6,"compensations":1},"viewportBefore":{"x":27.589285714285722,"y":88.41135421745491,"zoom":0.19616955143832276},"viewportAfter":{"x":27.589285714285722,"y":88.41135421745491,"zoom":0.19616955143832276}}
+PASS  F-svg-engine-symbol {"foreignObject":false,"renderer":"webgl"}
+PASS  F-nodes-svg-vs-json-symbol {"svg":33,"json":33,"jsonOnly":[],"svgOnly":[]}
+PASS  F-nodes-geometry-live-vs-json-symbol {"compared":33,"mismatches":[],"mismatchCount":0}
+PASS  F-nodes-position-svg-vs-json-symbol {"mismatches":[]}
+PASS  F-hierarchy-symbol {"parentMismatch":[],"kinds":["folder","file","code"]}
+PASS  F-edges-live-vs-svg-symbol {"liveDrawn":92,"svgEdges":92,"matchedByRouteGeometry":92,"unmatched":[],"endpointNodeMismatch":[]}
+PASS  F-aggregate-members-symbol {"aggregates":1,"memberCountMismatch":[]}
+PASS  F-edges-svg-vs-json-symbol {"svg":92,"json":92,"onlySvg":[],"onlyJson":[],"memberDiff":0,"endpointDiff":0}
+PASS  F-arrowheads-symbol {"edges":92,"withoutArrowPath":0,"note":"arrowhead = a closed second path in the edge group"}
+PASS  F-labels-badges-symbol {"liveVisibleLabels":0,"svgLabels":0}
+PASS  F-level-collapse-symbol {"jsonLevel":"symbol","live":{"mode":"symbol","applied":"symbol","lod":"folder"},"collapsedFiles":5,"collapsedFolders":2}
+PASS  F-theme-symbol {"theme":"dark"}
+PASS  F-html-vs-json-symbol {"embeddedJson":true,"nodeCountEqual":true,"htmlSvgNodes":33,"jsonDisplayNodes":33}
+PASS  F-jpg-contract-symbol {"jpg":[2360,3390],"expected":[2359.6,3390.5],"worldWithPadding":[2536,3644],"resolution":0.9304,"budgetCapped":true}
+PASS  F-jpg-nodes-painted-symbol {"width":2360,"height":3390,"bg":[18,19,21,255],"painted":24,"total":24,"missed":[]}
+PASS  F-jpg-metadata-symbol {"hasExif":false,"bytes":677246}
+PASS  F-privacy-svg-symbol {"bytes":264241}
+PASS  F-privacy-html-symbol {"bytes":301161}
+PASS  F-privacy-json-symbol {"bytes":66879}
+PASS  fallback-announced {"notice":["Vector export was not possible (forced for a test); the DOM export was used instead. The picture was drawn by the DOM exporter instead of the vector exporter: it can be larger, may use embedded HTML (foreignObject) that some viewers do not render, and the report picture has no node selection."],"foreignObject":true,"bytes":1163158,"leak":false}
+PASS  fallback-state-unchanged {"before":{"x":39.706483644859844,"y":45.75000000000006,"zoom":0.44538551401869153},"after":{"x":39.706483644859844,"y":45.75000000000006,"zoom":0.44538551401869153}}
+PASS  fallback-recovers {"foreignObject":false,"noticeCleared":true}
+PASS  P-clean-tracked {"overall":"verified","files":{"main.ts":"verified","a.ts":"verified","many.ts":"verified"},"repos":[{"remote":"https://github.com/example/sample","webBase":"https://github.com/example/sample","commit":"f8955df"}],"reasons":{"main.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)","a.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)","many.ts":"source matc
+PASS  P-modified-after-analysis {"overall":"modified","files":{"main.ts":"verified","a.ts":"modified","many.ts":"verified"},"repos":[{"remote":"https://github.com/example/sample","webBase":"https://github.com/example/sample","commit":"f8955df"}],"reasons":{"main.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)","a.ts":"file has uncommitted changes","many.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote 
+PASS  P-dirty-analysed {"overall":"modified","files":{"main.ts":"verified","a.ts":"modified","many.ts":"verified"},"repos":[{"remote":"https://github.com/example/sample","webBase":"https://github.com/example/sample","commit":"f8955df"}],"reasons":{"main.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)","a.ts":"file has uncommitted changes","many.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote 
+PASS  P-dirty-then-reverted {"overall":"modified","files":{"main.ts":"verified","a.ts":"modified","many.ts":"verified"},"repos":[{"remote":"https://github.com/example/sample","webBase":"https://github.com/example/sample","commit":"f8955df"}],"reasons":{"main.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)","a.ts":"the file's uncommitted changes were reverted or committed after the analysis ran","many.ts":"source matches the commit and the commit is in
+PASS  P-head-moved-after-analysis {"before":{"main.ts":"verified","a.ts":"verified","many.ts":"verified"},"after":{"main.ts":"modified","a.ts":"modified","many.ts":"modified"},"reasons":{"main.ts":"the repository commit changed after the analysis ran","a.ts":"the repository commit changed after the analysis ran","many.ts":"the repository commit changed after the analysis ran"}}
+PASS  P-cache-restored {"cacheLookups":["hit"],"base":{"main.ts":"modified","a.ts":"modified","many.ts":"modified"},"restored":{"main.ts":"modified","a.ts":"modified","many.ts":"modified"},"reasons":{"main.ts":"the repository commit changed after the analysis ran","a.ts":"the repository commit changed after the analysis ran","many.ts":"the repository commit changed after the analysis ran"}}
+PASS  P-local-only-commit {"overall":"local-only","files":{"main.ts":"local-only","a.ts":"local-only","many.ts":"local-only"},"repos":[{"remote":"https://github.com/example/sample","webBase":"https://github.com/example/sample","commit":"627ff35"}],"reasons":{"main.ts":"commit is ahead of its remote-tracking branch (not pushed)","a.ts":"commit is ahead of its remote-tracking branch (not pushed)","many.ts":"commit is ahead of its remote-tracking branch (not pushed)"},"links":0,"leak":false}
+PASS  P-untracked {"overall":"modified","files":{"main.ts":"modified","a.ts":"verified","many.ts":"verified","untracked.ts":"modified"},"repos":[{"remote":"https://github.com/example/sample","webBase":"https://github.com/example/sample","commit":"627ff35"}],"reasons":{"main.ts":"file has uncommitted changes","a.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)","many.ts":"source matches the commit and the commit is in the last-fetched remote-t
+PASS  P-unsaved-buffer {"before":"verified","after":"modified","reason":"the editor holds unsaved changes to this file"}
+PASS  P-non-github-remote {"overall":"verified","files":{"main.ts":"verified","a.ts":"verified","many.ts":"verified","untracked.ts":"verified"},"repos":[{"remote":"gitlab.example.invalid","commit":"a48b34f"}],"reasons":{"main.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)","a.ts":"source matches the commit and the commit is in the last-fetched remote-tracking branch (no remote contact was made)","many.ts":"source matches the commit and the commit i
+warning: in the working copy of 'lib.ts', LF will be replaced by CRLF the next time Git touches it
+PASS  P-submodule {"overall":"modified","files":{"main.ts":"modified","a.ts":"modified","many.ts":"modified","untracked.ts":"modified"},"repos":[{"remote":"gitlab.example.invalid","commit":"7486547"}],"reasons":{"main.ts":"file has uncommitted changes","a.ts":"the repository commit changed after the analysis ran","many.ts":"the repository commit changed after the analysis ran","untracked.ts":"the repository commit changed after the analysis ran"},"links":0,"leak":false,"note":"a file in a submodule belongs to ano
+PASS  P-credentials-removed {"note":"LEAK regex (SECRETTOKEN, someuser) applied to every provenance export above; any hit would have set leak:true","leaks":0}
+OBS   environment {"renderer":"webgl","scenarios":["fidelity","fallback","provenance"],"workspace":"small","git":true,"node":"v24.12.0","freeMiB":2004}
+PASS  F-csp-no-violations {"violations":[],"count":0}
