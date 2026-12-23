@@ -1,0 +1,178 @@
+import * as assert from "assert";
+import { createSemanticZoom, nextSemanticLod, SEMANTIC_LODS, type SemanticLod } from "../shared/semanticZoom";
+import { DENSITY_PARAMS as P, fitLabelText, framingLevelDensity, labelScale, nextDensityLod, zoomOutLimit, type DensityInputs } from "../shared/semanticDensity";
+
+const inputs = (folders: number, files: number, symbols: number, visibleFraction = 1): DensityInputs => ({
+  totals: { folder: folders, file: files, symbol: symbols, detail: symbols }, visibleFraction,
+});
+const ZOOMS = Array.from({ length: 40 }, (_, i) => +(0.1 + i * 0.055).toFixed(3));
+
+suite("B2 density-aware level decision", () => {
+  test("a repeated decision at the same zoom is stable from every level (no back-and-forth)", () => {
+    for (const inp of [inputs(3, 20, 80), inputs(40, 600, 4000), inputs(1, 1, 5), inputs(5, 40, 400, 0.2)]) {
+      for (const z of ZOOMS) {
+        for (const start of SEMANTIC_LODS) {
+          const a = nextDensityLod(start, z, inp);
+          assert.strictEqual(nextDensityLod(a, z, inp), a, `zoom ${z} from ${start}`);
+        }
+      }
+    }
+  });
+
+  test("zooming in never moves to a coarser level, zooming out never to a finer one (fixed fraction)", () => {
+    const inp = inputs(10, 120, 900);
+    let level: SemanticLod = nextDensityLod(null, ZOOMS[0], inp);
+    for (const z of ZOOMS) {
+      const next = nextDensityLod(level, z, inp);
+      assert.ok(SEMANTIC_LODS.indexOf(next) >= SEMANTIC_LODS.indexOf(level), `in at ${z}`);
+      level = next;
+    }
+    for (const z of [...ZOOMS].reverse()) {
+      const next = nextDensityLod(level, z, inp);
+      assert.ok(SEMANTIC_LODS.indexOf(next) <= SEMANTIC_LODS.indexOf(level), `out at ${z}`);
+      level = next;
+    }
+  });
+
+  test("the target level's predicted count blocks a finer level even when its labels are readable", () => {
+    // 200 symbols in view at zoom 0.6: labels would be 7.8 px, but far above the budget
+    assert.strictEqual(nextDensityLod("file", 0.6, inputs(5, 30, 200)), "file");
+    // few symbols in view: the same zoom enters Symbol
+    assert.strictEqual(nextDensityLod("file", 0.6, inputs(5, 30, 20)), "symbol");
+    // zoomed in on a part of the graph (small fraction): enters Symbol
+    assert.strictEqual(nextDensityLod("file", 0.6, inputs(5, 30, 200, 0.1)), "symbol");
+  });
+
+  test("the budget is a parameter, 30 is only the starting value", () => {
+    assert.strictEqual(P.budget, 30);
+    assert.strictEqual(nextDensityLod("file", 0.6, inputs(5, 30, 60), { ...P, budget: 100 } as typeof P), "symbol");
+    assert.strictEqual(nextDensityLod("file", 0.6, inputs(5, 30, 60), { ...P, budget: 10 } as typeof P), "file");
+  });
+
+  test("hysteresis: between the enter and exit counts the current level is kept", () => {
+    const between = inputs(5, 30, 30); // 30: above enter (24), below exit (36)
+    assert.strictEqual(nextDensityLod("file", 0.6, between), "file");
+    assert.strictEqual(nextDensityLod("symbol", 0.6, between), "symbol");
+  });
+
+  test("an unreadable label forces a coarser level; rails bound each level", () => {
+    assert.strictEqual(nextDensityLod("symbol", 0.4, inputs(2, 4, 8)), "file");
+    assert.strictEqual(nextDensityLod("file", 0.12, inputs(2, 4, 8)), "folder");
+    assert.strictEqual(nextDensityLod("symbol", 0.2, inputs(2, 4, 8)), "folder");
+    assert.strictEqual(nextDensityLod("file", 0.3, inputs(2, 4, 8)), "file", "files stay readable by shape at 0.3");
+  });
+
+  test("a zoomed-in view keeps symbols however dense the whole graph is", () => {
+    assert.strictEqual(nextDensityLod("symbol", 1.0, inputs(50, 800, 9000)), "symbol");
+  });
+
+  test("symbol <-> detail follows the secondary line size (about 1.4 / 1.6 as before)", () => {
+    assert.strictEqual(nextDensityLod("symbol", 1.5, inputs(1, 5, 10)), "symbol");
+    assert.strictEqual(nextDensityLod("symbol", 1.6, inputs(1, 5, 10)), "detail");
+    assert.strictEqual(nextDensityLod("detail", 1.45, inputs(1, 5, 10)), "detail");
+    assert.strictEqual(nextDensityLod("detail", 1.35, inputs(1, 5, 10)), "symbol");
+  });
+
+  test("unusable zoom keeps the level", () => {
+    for (const z of [NaN, 0, -1, Infinity]) {assert.strictEqual(nextDensityLod("file", z, inputs(1, 2, 3)), "file");}
+    assert.strictEqual(nextDensityLod(null, NaN, inputs(1, 2, 3)), "symbol");
+  });
+
+  test("each level has a usable zoom range (the rails overlap, no level is a sliver)", () => {
+    const inp = inputs(4, 20, 300);
+    const span: Record<string, number[]> = { folder: [], file: [], symbol: [], detail: [] };
+    let level: SemanticLod = "folder";
+    for (const z of ZOOMS) { level = nextDensityLod(level, z, inp); span[level].push(z); }
+    for (const l of ["folder", "file", "symbol"]) {assert.ok(span[l].length >= 3, `${l} spans ${span[l].length} steps`);}
+  });
+});
+
+suite("B2 machine wiring", () => {
+  const make = () => { const m = createSemanticZoom(); m.setEnabled(true); return m; };
+
+  test("without a decision the fixed thresholds decide (default unchanged)", () => {
+    const m = make(); m.attach("webgl", 0.3);
+    assert.strictEqual(m.state.lod, nextSemanticLod(null, 0.3));
+  });
+
+  test("a density decision replaces the thresholds and can be removed again", () => {
+    const m = make();
+    m.setDecision((cur, z) => nextDensityLod(cur, z, inputs(5, 30, 20)));
+    m.attach("webgl", 0.6);
+    assert.strictEqual(m.state.lod, "symbol"); // fixed thresholds would say file at 0.6? no: 0.6 >= 0.5 -> symbol; use 0.45 below
+    m.updateZoom("webgl", 0.45);
+    assert.strictEqual(m.state.lod, "file");
+    m.setDecision(null);
+    m.updateZoom("webgl", 0.3);
+    assert.strictEqual(m.state.lod, nextSemanticLod("file", 0.3));
+  });
+
+  test("a pan (same zoom, other density) changes no level", () => {
+    const m = make();
+    let frac = 1;
+    m.setDecision((cur, z) => nextDensityLod(cur, z, inputs(5, 30, 200, frac)));
+    m.attach("webgl", 0.6);
+    const before = m.state.lod, count = m.state.transitions;
+    frac = 0.05; m.updateZoom("webgl", 0.6);
+    frac = 1; m.updateZoom("webgl", 0.6);
+    assert.strictEqual(m.state.lod, before);
+    assert.strictEqual(m.state.transitions, count);
+  });
+
+  test("a manual level and Alt-zoom hold ignore the decision", () => {
+    const m = make();
+    m.setDecision(() => "folder");
+    m.attach("webgl", 1);
+    m.setMode("symbol");
+    m.updateZoom("webgl", 1.2);
+    assert.strictEqual(m.applied, "symbol");
+    m.setMode("auto");
+    m.noteWheelInput("webgl", true);
+    m.updateZoom("webgl", 1.5);
+    assert.strictEqual(m.state.geometricLodHeld, true);
+  });
+});
+
+suite("B2 framing, zoom-out limit, labels", () => {
+  test("framing picks the finest level that is readable and within the budget", () => {
+    const m = (zooms: Record<SemanticLod, number>, units: Record<SemanticLod, number>) => (l: SemanticLod) => ({ zoom: zooms[l], units: units[l] });
+    assert.strictEqual(framingLevelDensity(m({ folder: 1, file: 0.9, symbol: 0.8, detail: 0.8 }, { folder: 3, file: 10, symbol: 20, detail: 20 })), "symbol");
+    assert.strictEqual(framingLevelDensity(m({ folder: 0.6, file: 0.5, symbol: 0.3, detail: 0.3 }, { folder: 5, file: 30, symbol: 300, detail: 300 })), "file");
+    assert.strictEqual(framingLevelDensity(m({ folder: 0.5, file: 0.15, symbol: 0.1, detail: 0.1 }, { folder: 9, file: 300, symbol: 4000, detail: 4000 })), "folder");
+    assert.strictEqual(framingLevelDensity(m({ folder: 2, file: 2, symbol: 1.9, detail: 1.9 }, { folder: 1, file: 1, symbol: 2, detail: 2 })), "detail");
+  });
+
+  test("the same measurements give the same level (no dependence on history)", () => {
+    const measure = (l: SemanticLod) => ({ zoom: l === "symbol" ? 0.3 : 0.7, units: l === "symbol" ? 400 : 12 });
+    assert.strictEqual(framingLevelDensity(measure), framingLevelDensity(measure));
+  });
+
+  test("zoom-out is limited only at the folder level and never above the fit zoom", () => {
+    assert.strictEqual(zoomOutLimit("file", 0.4), null);
+    assert.strictEqual(zoomOutLimit(null, 0.4), null);
+    assert.strictEqual(zoomOutLimit("folder", NaN), null);
+    const l = zoomOutLimit("folder", 0.4)!;
+    assert.ok(l <= 0.4 && l >= 0.1 && Math.abs(l - 0.3) < 1e-9);
+    assert.strictEqual(zoomOutLimit("folder", 0.12), 0.1);
+  });
+
+  test("label scale: unchanged when readable, enlarged when small, capped by the box and the maximum", () => {
+    assert.strictEqual(labelScale("file", 1, 100, 300, 14, 40), 1);
+    const s = labelScale("file", 0.3, 100, 320, 14, 60); // 12 px x 0.3 = 3.6 px -> wants 7/3.6
+    assert.ok(Math.abs(s - 7 / 3.6) < 1e-9);
+    assert.ok(labelScale("file", 0.3, 200, 240, 14, 60) <= (240 * 0.92) / 200 + 1e-9, "stays inside the box width");
+    assert.ok(labelScale("file", 0.3, 100, 320, 14, 20) <= 20 / 14 + 1e-9, "stays inside the box height");
+    assert.ok(labelScale("file", 0.12, 10, 5000, 14, 5000) <= 3, "capped");
+    assert.strictEqual(labelScale("file", 0.3, 400, 300, 14, 40), 1, "a name wider than the box is not enlarged");
+    assert.strictEqual(labelScale("file", NaN, 1, 1, 1, 1), 1);
+  });
+
+  test("text that does not fit is shortened with an ellipsis, never wider than allowed", () => {
+    const measure = (s: string) => s.length * 7;
+    assert.strictEqual(fitLabelText("short", 100, measure), "short");
+    const out = fitLabelText("a-rather-long-file-name.tsx", 70, measure);
+    assert.ok(out.endsWith("…") && measure(out) <= 70, out);
+    assert.strictEqual(fitLabelText("abc", 0, measure), "");
+    assert.strictEqual(fitLabelText("abcdef", 7, measure), "…");
+  });
+});

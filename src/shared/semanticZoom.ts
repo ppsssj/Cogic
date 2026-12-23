@@ -184,6 +184,9 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     appliedChanges: 0, geometricLodHeld: false, framingLodHeld: false, selectionLodHeld: false, selectionDrillPending: false, geometricZoomActive: false,
     ignoredZooms: 0, lastPublishMs: null, lastChangeAt: null, recent: [],
   };
+  /** Post-study B: the level decision. Fixed thresholds unless a density decision is set (setDecision). */
+  let decision: ((current: SemanticLod | null, zoom: number) => SemanticLod) | null = null;
+  const decide = (current: SemanticLod | null, zoom: number): SemanticLod => decision ? decision(current, zoom) : nextSemanticLod(current, zoom, thresholds);
   const listeners = new Set<(applied: SemanticLod | null) => void>();
   const stateListeners = new Set<() => void>();
   let pendingWheel: { source: SemanticZoomSource; geometric: boolean; token: number } | null = null;
@@ -207,7 +210,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
   /** PIT-02E: a zoom step never changes the level against its own direction (a framed level can sit outside its zoom
    * band), and a camera report without a zoom change (a pan) changes nothing. */
   const followZoom = (current: SemanticLod | null, previous: number | null, zoom: number): SemanticLod => {
-    const next = nextSemanticLod(current, zoom, thresholds);
+    const next = decide(current, zoom);
     if (current === null || previous === null) {return next;}
     const finer = SEMANTIC_LODS.indexOf(next) - SEMANTIC_LODS.indexOf(current);
     return (zoom > previous && finer >= 0) || (zoom < previous && finer <= 0) ? next : current;
@@ -230,7 +233,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
     const next = locked
       ? (state.selectionLodHeld ? selectionLod ?? state.lod ?? "symbol" : state.lod ?? "symbol")
       : drillThroughSelectionLock ? nextDrillLod(state.lod, zoom, thresholds)
-        : via === "zoom" ? followZoom(state.lod, previousZoom, zoom) : nextSemanticLod(state.lod, zoom, thresholds);
+        : via === "zoom" ? followZoom(state.lod, previousZoom, zoom) : decide(state.lod, zoom);
     if (next !== state.lod) {
       if (state.lod !== null) {state.transitions++;}
       state.lod = next;
@@ -248,6 +251,11 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
   const canHoldFraming = () => state.enabled && !state.suspended && state.mode === "auto" && !state.selectionLodHeld && !state.geometricLodHeld;
   return {
     thresholds,
+    /** Replace the level decision (density policy) or restore the fixed thresholds with null. Holds, the direction
+     * guard and the pan no-op are unchanged; the next camera report decides again. */
+    setDecision(next: ((current: SemanticLod | null, zoom: number) => SemanticLod) | null) {
+      decision = next;
+    },
     /** False while the user, a selection or the setting decides the level: a framing then only moves the camera. */
     canHoldFraming,
     get state(): Readonly<SemanticZoomState> {
@@ -308,7 +316,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
         selectionDrillToken++;
       }
       if (state.mode === "auto" && !state.geometricLodHeld && !state.framingLodHeld && !locked && state.zoom !== null) {
-        const next = nextSemanticLod(state.lod, state.zoom, thresholds);
+        const next = decide(state.lod, state.zoom);
         if (next !== state.lod) {
           if (state.lod !== null) {state.transitions++;}
           state.lod = next;
@@ -357,7 +365,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       selectionDrillToken++;
       pendingWheel = null;
       if (state.mode === "auto" && !state.selectionLodHeld && state.zoom !== null) {
-        const next = nextSemanticLod(state.lod, state.zoom, thresholds);
+        const next = decide(state.lod, state.zoom);
         if (next !== state.lod) {
           if (state.lod !== null) {state.transitions++;}
           state.lod = next;
@@ -381,7 +389,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
       }
       state.enabled = enabled;
       if (enabled && state.mode === "auto" && !state.selectionLodHeld && state.zoom !== null) {
-        const next = nextSemanticLod(state.lod, state.zoom, thresholds);
+        const next = decide(state.lod, state.zoom);
         if (next !== state.lod) {
           if (state.lod !== null) {state.transitions++;}
           state.lod = next;
@@ -412,7 +420,7 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
           if (state.selectionLodHeld && selectionLod) {
             state.lod = selectionLod;
           } else if (state.zoom !== null) {
-            const next = nextSemanticLod(state.lod, state.zoom, thresholds);
+            const next = decide(state.lod, state.zoom);
             if (next !== state.lod) {
               if (state.lod !== null) {state.transitions++;}
               state.lod = next;
