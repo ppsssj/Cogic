@@ -62,6 +62,15 @@ export const SEMANTIC_ZOOM_SETTING = "experimental.semanticZoom";
 /** The default when the setting is not set (also the webview's state before the host sends the setting). */
 export const DEFAULT_SEMANTIC_ZOOM_ENABLED = true;
 
+/** Post-study B: how Auto decides the level. "fixed" = the zoom thresholds above (default, unchanged); "density" =
+ * semanticDensity.ts (what is on screen). The default changes only with the author's approval. */
+export type SemanticZoomPolicy = "fixed" | "density";
+export const SEMANTIC_ZOOM_POLICY_SETTING = "experimental.semanticZoomPolicy";
+export const DEFAULT_SEMANTIC_ZOOM_POLICY: SemanticZoomPolicy = "fixed";
+export function parseSemanticZoomPolicy(value: unknown): SemanticZoomPolicy {
+  return value === "density" ? "density" : DEFAULT_SEMANTIC_ZOOM_POLICY;
+}
+
 export function parseSemanticZoomEnabled(value: unknown): boolean {
   return value === false ? false : DEFAULT_SEMANTIC_ZOOM_ENABLED;
 }

@@ -176,3 +176,76 @@ suite("B2 framing, zoom-out limit, labels", () => {
     assert.strictEqual(fitLabelText("abcdef", 7, measure), "…");
   });
 });
+
+suite("B5 compatibility with existing behaviour", () => {
+  const fs = require("fs") as typeof import("fs");
+  const path = require("path") as typeof import("path");
+  const read = (p: string) => fs.readFileSync(path.resolve(__dirname, "../..", p), "utf8");
+  const dense = (cur: SemanticLod | null, z: number) => nextDensityLod(cur, z, inputs(5, 30, 20));
+
+  test("the policy setting defaults to fixed and unknown values fall back to fixed", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { parseSemanticZoomPolicy, DEFAULT_SEMANTIC_ZOOM_POLICY } = require("../shared/semanticZoom") as typeof import("../shared/semanticZoom");
+    assert.strictEqual(DEFAULT_SEMANTIC_ZOOM_POLICY, "fixed");
+    assert.strictEqual(parseSemanticZoomPolicy(undefined), "fixed");
+    assert.strictEqual(parseSemanticZoomPolicy("nonsense"), "fixed");
+    assert.strictEqual(parseSemanticZoomPolicy("density"), "density");
+    const props = JSON.parse(read("package.json")).contributes.configuration.properties;
+    assert.strictEqual(props["cogic.experimental.semanticZoomPolicy"].default, "fixed");
+    assert.strictEqual(props["cogic.experimental.semanticZoom"].default, true, "the existing setting is unchanged");
+  });
+
+  test("a selection lock keeps the level under the density decision, and releasing it decides again", () => {
+    const m = createSemanticZoom(); m.setEnabled(true); m.setDecision(dense);
+    m.attach("webgl", 0.6);
+    assert.strictEqual(m.state.lod, "symbol");
+    m.setSelectionLocked(true);
+    m.updateZoom("webgl", 0.2);
+    assert.strictEqual(m.state.lod, "symbol", "held while selected");
+    m.setSelectionLocked(false);
+    assert.strictEqual(m.state.lod, "folder", "decided again from the current zoom");
+  });
+
+  test("a framing hold and a manual level are honoured; the density decision does not override them", () => {
+    const m = createSemanticZoom(); m.setEnabled(true); m.setDecision(dense);
+    m.attach("webgl", 0.6);
+    assert.strictEqual(m.holdFraming("file"), true);
+    m.updateZoom("webgl", 0.8);
+    assert.strictEqual(m.state.lod, "file");
+    m.setMode("detail");
+    m.updateZoom("webgl", 0.2);
+    assert.strictEqual(m.applied, "detail");
+  });
+
+  test("Alt (geometric) zoom holds the level; an ordinary wheel zoom releases it to the density decision", () => {
+    const m = createSemanticZoom(); m.setEnabled(true); m.setDecision(dense);
+    m.attach("webgl", 0.6);
+    m.noteWheelInput("webgl", true); m.updateZoom("webgl", 0.25);
+    assert.strictEqual(m.state.lod, "symbol");
+    m.noteWheelInput("webgl", false); m.updateZoom("webgl", 0.2);
+    assert.strictEqual(m.state.lod, "folder");
+  });
+
+  test("disabling Semantic Zoom or suspending it still applies no level (Graph Debugger / export)", () => {
+    const m = createSemanticZoom(); m.setEnabled(true); m.setDecision(dense);
+    m.attach("webgl", 0.6);
+    m.setSuspended("trace");
+    assert.strictEqual(m.applied, null);
+    m.setSuspended(null);
+    m.setEnabled(false);
+    assert.strictEqual(m.applied, null);
+  });
+
+  test("the code card texture key and the default header drawing do not change; only file/folder headers get a label token", () => {
+    const scene = read("webview-ui/src/webgl/scene.ts"), model = read("webview-ui/src/webgl/model.ts");
+    assert.ok(/v\.kind === "code" \? \(this\.hideSecondaryText\(\) \? "sz:compact" : ""\)/.test(scene), "code key unchanged");
+    assert.ok(/densityLabels && !this\.exporting \? wantedLabelScale/.test(scene), "off by default and never while exporting");
+    assert.ok(/wantScale = 1\)/.test(model) && /if \(wantScale > 1\)/.test(model), "scale 1 takes the old path");
+  });
+
+  test("both renderers feed one controller; the decision is shared (one policy, two renderers)", () => {
+    const pane = read("webview-ui/src/components/CanvasPane.tsx");
+    assert.ok(pane.includes('semanticZoom.updateZoom("reactflow"') && pane.includes("semanticZoom.setDecision("));
+    assert.ok(/densityPolicy=\{densityOn\}/.test(pane) && /labelScaling=\{densityOn\}/.test(pane), "both renderers get the same switch");
+  });
+});
