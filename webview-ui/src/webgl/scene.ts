@@ -33,7 +33,7 @@ import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
 import { getRouteRefiner, reportHeaderWidth, scheduleRouteDrain, subscribeRouteRefiner } from "../routeRefinerStore";
 import { getLabelBlocked, labelObstaclesVersion, subscribeLabelPlacement } from "../labelPlacementStore";
-import { badgeSize, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
+import { badgeKindText, badgeSize, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
 import { ROUTE_HEADER_LEFT } from "../../../src/shared/routeRefiner";
 import type { Cmd } from "../../../src/shared/pathGeometry";
 import { commandsToPath } from "../../../src/shared/edgeRoute";
@@ -79,6 +79,7 @@ export type SceneCallbacks = {
 type AggregateData = {
   id: string;
   kind: string;
+  kindLabel?: string;
   source: string;
   target: string;
   members: unknown[];
@@ -1101,6 +1102,7 @@ export class GraphScene {
         const info: BadgeInfo = {
           id: agg.id,
           kind: agg.kind,
+          kindLabel: agg.kindLabel,
           count: agg.members.length,
           focusedLabel: agg.focusedLabel,
           focusRelated: agg.focusRelatedIds?.length,
@@ -1119,7 +1121,7 @@ export class GraphScene {
           w: p.w,
           h: p.h,
           margin: m,
-          texKey: `badge|${info.kind}|${info.count}|${info.focusedLabel ?? ""}|${info.focusRelated ?? ""}|${info.selected}|${low}`,
+          texKey: `badge|${info.kind}|${info.kindLabel ?? ""}|${info.count}|${info.focusedLabel ?? ""}|${info.focusRelated ?? ""}|${info.selected}|${low}`,
           paint: (ctx, hover) => {
             ctx.translate(m, m);
             paintAggregateBadge(ctx, info, this.probe, low, hover);
@@ -1128,7 +1130,7 @@ export class GraphScene {
           edgeId: e.id,
           alpha: (p.st.opacity < 1 ? p.st.opacity : info.muted && !info.selected ? 0.45 : 1) * fade,
         });
-        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: badgeSize(`${agg.kind} ×${agg.members.length}`), slot: data.labelSlot, priority: agg.members.length } });
+        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: badgeSize(`${badgeKindText(agg.kind, agg.kindLabel)} ×${agg.members.length}`), slot: data.labelSlot, priority: agg.members.length } });
       } else if (data.label) {
         const slot = this.probe.edgeLabelStyle();
         const text = data.label;
@@ -2293,7 +2295,7 @@ export class GraphScene {
       if (!label.badge) continue;
       const { agg, info } = label.badge;
       controls.push({
-        id: "badge:" + agg.id, name: info.count + " " + info.kind + " relationships", pressed: info.selected,
+        id: "badge:" + agg.id, name: info.count + " " + badgeKindText(info.kind, info.kindLabel) + " relationships", pressed: info.selected,
         rect: () => this.labelScreenRect(label),
         activate: () => agg.onSelect({ id: agg.id, kind: agg.kind, source: agg.source, target: agg.target, members: agg.members }),
       });

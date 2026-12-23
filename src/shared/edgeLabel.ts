@@ -26,6 +26,14 @@ const STEPS = [0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3];
 export type LabelBox = { x: number; y: number; w: number; h: number };
 export type LabelPlacement = { x: number; y: number; t: number; clear: boolean; hits: number };
 
+/**
+ * The word a badge shows for its relation kind. An Architecture Health dependency edge carries kind "calls" (for
+ * styling and grouping) but its `kindLabel` is "dependency"; both renderers must show the label, never the raw kind.
+ */
+export function badgeKindText(kind: string, kindLabel?: string): string {
+  return kindLabel ?? kind;
+}
+
 /** World size of an aggregate badge for its text (10 px bold, 8 px padding, 1 px border; what both renderers draw at zoom 1). */
 export function badgeSize(text: string): { w: number; h: number } {
   return { w: Math.ceil(18 + 6.2 * text.length), h: 20 };

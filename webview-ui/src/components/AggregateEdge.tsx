@@ -9,7 +9,7 @@ import {
 import type { GraphEdgeKind } from "../../../src/shared/protocol";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
 import { useLabelPoint, useRoutedPath, type EdgePortData } from "./routedEdge";
-import { labelPairKey } from "../../../src/shared/edgeLabel";
+import { badgeKindText, labelPairKey } from "../../../src/shared/edgeLabel";
 
 /** What the canvas hands to the Inspector when an aggregated edge is selected. */
 export type AggregateSelection = {
@@ -163,7 +163,7 @@ export function AggregateEdge(props: EdgeProps<EdgePortData & { aggregate?: Aggr
   const { d: path } = useRoutedPath(props, "bezier");
   // P18-D: the badge on the drawn route (src/shared/edgeLabel.ts), sized by "<kind> ×<count>"
   const agg = data?.aggregate;
-  const at = useLabelPoint(id, path, agg ? `${agg.kind} ×${agg.members.length}` : null, data?.labelSlot, agg?.members.length ?? 1, labelPairKey(props.source, props.target));
+  const at = useLabelPoint(id, path, agg ? `${badgeKindText(agg.kind, agg.kindLabel)} ×${agg.members.length}` : null, data?.labelSlot, agg?.members.length ?? 1, labelPairKey(props.source, props.target));
 
   return (
     <>
