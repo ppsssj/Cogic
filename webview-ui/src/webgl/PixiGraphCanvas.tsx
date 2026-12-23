@@ -36,6 +36,9 @@ type Props = {
   children?: ReactNode;
   /** P17-A: the canvas's shared Semantic Zoom controller (kept across renderer switches). */
   semanticZoom?: SemanticZoom | null;
+  /** Post-study B: density policy (screen-space label scaling) and the zoom-out floor of the folder level (null = none). */
+  densityPolicy?: boolean;
+  zoomOutFloor?: number | null;
   /** P17-F: how the change from the previous nodes/edges is shown (level, group, focus: animated; none: at once). */
   transitionKind?: TransitionKind;
 };
@@ -159,6 +162,11 @@ export function PixiGraphCanvas(props: Props) {
   useEffect(() => {
     if (ready) sceneRef.current?.setSemanticZoom(props.semanticZoom ?? null);
   }, [ready, props.semanticZoom]);
+  useEffect(() => {
+    if (!ready) return;
+    sceneRef.current?.setDensityLabels(Boolean(props.densityPolicy));
+    sceneRef.current?.setZoomOutFloor(props.zoomOutFloor ?? null);
+  }, [ready, props.densityPolicy, props.zoomOutFloor]);
 
   // Data changes go straight to the scene; the first data also frames the graph (React Flow's `fitView`).
   const fittedRef = useRef(false);

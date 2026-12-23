@@ -21,6 +21,7 @@ import { groupBodyStale } from "../../../src/shared/layoutTransition";
 import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/shared/edgeHitIndex";
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
+import { wantedLabelScale } from "../../../src/shared/semanticDensity";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
 import { measureGeometry, type MetricEdge, type Obstacle } from "../../../src/shared/geometryMetrics";
@@ -673,6 +674,29 @@ export class GraphScene {
     } else apply(null);
   }
 
+  /** Post-study B3: density policy label scaling for file/folder card names (off = unchanged drawing). */
+  private densityLabels = false;
+  setDensityLabels(on: boolean) {
+    if (on === this.densityLabels) return;
+    this.densityLabels = on;
+    for (const d of this.displays.values()) d.texKey = undefined;
+    this.requestRender();
+  }
+
+  /** Zoom-out floor for user zoom (wheel, zoom buttons) while the folder level is drawn; never raises the current zoom. */
+  private zoomOutFloor: number | null = null;
+  setZoomOutFloor(floor: number | null) {
+    this.zoomOutFloor = floor !== null && Number.isFinite(floor) && floor > 0 ? floor : null;
+  }
+  private userMinZoom() {
+    return this.zoomOutFloor === null ? MIN_ZOOM : Math.max(MIN_ZOOM, Math.min(this.zoomOutFloor, this.vp.zoom));
+  }
+
+  /** The quantized scale a header name wants at the current zoom and level (1 = none). */
+  private headerLabelStep() {
+    return this.densityLabels && !this.exporting ? wantedLabelScale(this.semanticLod, this.vp.zoom) : 1;
+  }
+
   /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */
   private hideSecondaryText() {
     // P24-B1: an export keeps the level's compact cards, like the screen (it used to show the secondary line).
@@ -889,7 +913,8 @@ export class GraphScene {
     const hoverChild = this.hover?.kind === "child" && v.children?.some((c) => c.item.id === this.hover!.id) ? this.hover.id : "";
     const hoverHeader = this.hover?.kind === "header" && this.hover.id === v.id ? "h" : "";
     // The semantic token comes before the hover parts, which ensureNodeTexture reads from the end of the key.
-    const semantic = v.kind === "code" && this.hideSecondaryText() ? "sz:compact" : "";
+    const step = v.kind === "code" ? 1 : this.headerLabelStep();
+    const semantic = v.kind === "code" ? (this.hideSecondaryText() ? "sz:compact" : "") : step > 1 ? `ls:${step}` : "";
     const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
     return `${v.key}|${semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
   }
@@ -910,7 +935,7 @@ export class GraphScene {
       const hover = key.endsWith("|h");
       d.sprite.texture = this.atlas.get(key, hb.w + 2 * m, hb.h + 2 * m, (ctx) => {
         ctx.translate(m, m);
-        paintHeader(ctx, v, this.probe, hover);
+        paintHeader(ctx, v, this.probe, hover, this.headerLabelStep());
       });
     }
     d.texKey = key;
@@ -1594,7 +1619,7 @@ export class GraphScene {
   zoomBy(factor: number, duration = 0) {
     const w = this.renderer.width / 2;
     const h = this.renderer.height / 2;
-    const zoom = clamp(this.vp.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+    const zoom = clamp(this.vp.zoom * factor, this.userMinZoom(), MAX_ZOOM);
     return this.setViewport({ x: w - ((w - this.vp.x) * zoom) / this.vp.zoom, y: h - ((h - this.vp.y) * zoom) / this.vp.zoom, zoom }, { duration });
   }
 
@@ -2258,7 +2283,7 @@ export class GraphScene {
     const factor = e.ctrlKey && navigator.platform.toUpperCase().includes("MAC") ? 10 : 1;
     const delta = -e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002) * factor;
     const p = this.toWorld(e.clientX, e.clientY);
-    const zoom = clamp(this.vp.zoom * 2 ** delta, MIN_ZOOM, MAX_ZOOM);
+    const zoom = clamp(this.vp.zoom * 2 ** delta, this.userMinZoom(), MAX_ZOOM);
     this.anim = null;
     this.applyViewport({ x: p.sx - p.x * zoom, y: p.sy - p.y * zoom, zoom });
   };

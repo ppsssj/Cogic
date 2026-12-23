@@ -4,6 +4,7 @@ import { groupCountText } from "../../../src/shared/semanticProjection";
 import { controlSpan, groupAnchor } from "../../../src/shared/edgeAnchors";
 import { CLASS_HEADER_ANCHOR_Y } from "../../../src/shared/graphSizeSpec";
 import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
+import { fitLabelText } from "../../../src/shared/semanticDensity";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
 import { paintIcon, paintSymbolIcon, symbolIconKind } from "./symbolIcons";
@@ -422,7 +423,7 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
   }
 }
 
-export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hover: boolean) {
+export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hover: boolean, wantScale = 1) {
   const kind = v.kind as "file" | "folder";
   const gs = probe.groupStyle(kind, v.groupStates ?? "");
   const h = gs.header;
@@ -440,6 +441,21 @@ export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: Styl
   ctx.beginPath();
   ctx.rect(h.borderX, 0, box.w - 2 * h.borderX, box.h);
   ctx.clip();
+  if (wantScale > 1) {
+    // Density policy, screen-space label scaling: the name alone, enlarged as far as the header box allows (the
+    // path and count are unreadable at this zoom); a name that still does not fit is shortened with an ellipsis.
+    const lineH = h.title.height;
+    const textW = measureText(title, h.title.style);
+    const fit = Math.min(((box.w - 2 * h.borderX) * 0.92) / Math.max(1, textW), (box.h * 0.9) / lineH);
+    const s = Math.max(1, Math.min(wantScale, fit));
+    if (s > 1) {
+      ctx.translate(box.w / 2, (box.h - lineH * s) / 2);
+      ctx.scale(s, s);
+      drawText(ctx, fitLabelText(title, (box.w - 2 * h.borderX - 2 * h.padX) * 0.96 / s, (t) => measureText(t, h.title.style)), h.title.style, 0, 0, lineH, "center");
+      ctx.restore();
+      return;
+    }
+  }
   if (h.align === "center") {
     drawText(ctx, title, h.title.style, box.w / 2, h.title.top, h.title.height, "center");
     const rowW = pathW + h.meta.gap + countW;
@@ -448,7 +464,7 @@ export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: Styl
     drawText(ctx, count, h.count, start + pathW + h.meta.gap, h.meta.top, h.meta.height);
   } else {
     const left = h.borderX + h.padX;
-    drawText(ctx, title, h.title.style, left, h.title.top, h.title.height);
+    drawText(ctx, wantScale > 1 ? ellipsize(title, h.title.style, inner) : title, h.title.style, left, h.title.top, h.title.height);
     drawText(ctx, path, h.path, left, h.meta.top, h.meta.height);
     drawText(ctx, count, h.count, left + pathW + h.meta.gap, h.meta.top, h.meta.height);
   }

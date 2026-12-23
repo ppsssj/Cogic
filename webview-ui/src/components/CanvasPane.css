@@ -1665,3 +1665,26 @@ body.vscode-light .canvas {
 @media (max-width: 520px) {
   .cgDiagSummary { right: auto; top: auto; left: 12px; bottom: 12px; }
 }
+
+/* Post-study B3: density policy, screen-space label scaling for the React Flow renderer. --cg-label-scale is set by
+   SemanticZoomReporter (1 = off). The name grows, stays inside its card (clipped with an ellipsis) and the path and
+   count line, unreadable at this zoom, is hidden. */
+.canvasFlow[data-label-scale="on"] .cgGroupHeader,
+.canvasFlow[data-label-scale="on"] .cgFolderHeader {
+  overflow: hidden;
+}
+.canvasFlow[data-label-scale="on"] .cgGroupTitle,
+.canvasFlow[data-label-scale="on"] .cgFolderTitle {
+  display: block;
+  max-width: calc(100% / var(--cg-label-scale, 1));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: scale(var(--cg-label-scale, 1));
+  transform-origin: center center;
+}
+.canvasFlow[data-label-scale="on"] .cgGroupPath,
+.canvasFlow[data-label-scale="on"] .cgGroupCount,
+.canvasFlow[data-label-scale="on"] .cgFolderMeta {
+  visibility: hidden;
+}

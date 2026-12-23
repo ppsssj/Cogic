@@ -162,3 +162,20 @@ export function fitLabelText(text: string, maxWidth: number, measure: (s: string
   }
   return lo === 0 ? (measure(ell) <= maxWidth ? ell : "") : text.slice(0, lo) + ell;
 }
+
+/** Label scales actually drawn: a few steps, so a continuous zoom repaints a card texture a handful of times, not per frame. */
+export const LABEL_SCALE_STEPS: readonly number[] = [1, 1.25, 1.5, 2, 2.5, 3];
+
+/** The largest step not above `wanted` (1 when nothing is wanted or the value is unusable). */
+export function quantizeLabelScale(wanted: number): number {
+  if (!usable(wanted)) {return 1;}
+  let step = 1;
+  for (const s of LABEL_SCALE_STEPS) {if (s <= wanted + 1e-9) {step = s;}}
+  return step;
+}
+
+/** The label scale a level wants at `zoom` before the node box is considered. */
+export function wantedLabelScale(level: SemanticLod | null, zoom: number, p: DensityParams = DENSITY_PARAMS): number {
+  if (level !== "file" && level !== "folder") {return 1;}
+  return usable(zoom) ? quantizeLabelScale(p.scaleTargetPx / labelPx(level, zoom, p)) : 1;
+}
