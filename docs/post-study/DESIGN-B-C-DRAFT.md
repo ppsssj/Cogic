@@ -42,3 +42,21 @@ Analysis cache keys and persisted caches, export schema versioning, payload size
 
 ## Regression scope needed later (not run now)
 AH-LABEL-01 on screen in both renderers (Architecture Health badge text/size/export SVG `data-kind`); B: all LOD transitions on 650-node fixture and Hono, Alt zoom, pin, Focus, Fit Graph, anchor, both renderers, pan/zoom performance (PERF-02 style); C: analyzer determinism, cache invalidation, export round trip, payload size/cold generate (PERF-01/03 style).
+
+---
+
+## B1 contract (added when implementing B)
+
+Findings from reading the state machine (`createSemanticZoom`):
+- Every level decision goes through `nextSemanticLod(current, zoom, thresholds)` (5 call sites inside the machine: `track`, `setSelectionLocked`, `resetLodHolds`, `setEnabled`, `setMode`) plus `followZoom` (the "never against the zoom direction" guard, which also makes a pan, i.e. an unchanged zoom, a no-op). Holds (geometric/Alt zoom, framing, selection lock, manual mode) wrap that call and stay untouched.
+- Both renderers report only zoom to the machine (`updateZoom`); the only renderer-side inputs for density are the current layout boxes (`layoutBoxesRef`) and the camera. Fit Graph decides its level from `framingLevel(fitZoomAt, thresholds)` using real per-level layouts.
+- Zoom limits 0.1-2.2 are constants in React Flow props (`minZoom`/`maxZoom`) and `webgl/scene.ts` (`MIN_ZOOM`).
+
+Contract:
+1. New pure module `src/shared/semanticDensity.ts` (no DOM): `nextDensityLod`, `framingLevelDensity`, `zoomOutLimit`, `labelScale`, `fitLabelText`. All numbers are `DensityParams` (budget 30 is an adjustable starting value, not a tuned optimum).
+2. Machine option `setDecision(fn | null)`: when set, it replaces `nextSemanticLod` in all five sites and in `followZoom`; null restores the fixed thresholds. Holds, direction guard and pan no-op are unchanged.
+3. Setting `cogic.experimental.semanticZoomPolicy` = `"fixed"` (default, today's behaviour) | `"density"`. The default is NOT changed pending author approval.
+4. Density input = fraction of the drawn level's layout boxes that intersect the viewport; units visible at level L are estimated as `total[L] x fraction` (totals from the graph: folders, files, symbols). Going finer needs the TARGET level's predicted count <= budget x 0.8 and its label readable x 1.1; going coarser needs the current count > budget x 1.2, or label unreadable, or zoom below the level's rail. Density never coarsens at zoom >= 0.9 (a user zoomed in keeps symbols).
+5. Per-level zoom rails (min/max) bound each level so the in-level range is wide; symbol <-> detail stays label-pixel based (about 1.4 / 1.6 as before).
+6. Zoom-out limit only while the folder level is applied: 0.75 x the zoom that fits the folder layout (never prevents Fit Graph).
+7. Label scale: on-screen name size is held at >= the minimum by scaling up to a cap, never beyond what fits in the node's box; text that still does not fit is shortened with an ellipsis.
