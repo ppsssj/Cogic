@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { createSemanticZoom, SEMANTIC_LODS, parseSemanticZoomPolicy, type SemanticLod } from "../shared/semanticZoom";
 import { achievedLabelPx, DENSITY_PARAMS, nextDensityLod, wantedLabelScale, type DensityInputs } from "../shared/semanticDensity";
-import { ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, labelStepOf, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
+import { ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, labelStepOf, withMeasuredRoom, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
 
 const inputs = (folders: number, files: number, symbols: number): DensityInputs => ({ visible: { folder: folders, file: files, symbol: symbols, detail: symbols } });
 const ZOOMS = Array.from({ length: 60 }, (_, i) => +(0.05 + i * 0.04).toFixed(3));
@@ -99,12 +99,27 @@ suite("B7 adaptive readability", () => {
     assert.strictEqual(f.state.lod, "file", "a framing hold is not overridden");
   });
 
-  test("zoom-out stops at a share of the fit zoom of the drawn layout, never above the fit zoom, null without a level", () => {
-    assert.ok(Math.abs(adaptiveZoomOutLimit("file", 0.4)! - 0.3) < 1e-9);
-    assert.ok(adaptiveZoomOutLimit("symbol", 0.2)! <= 0.2);
-    assert.strictEqual(adaptiveZoomOutLimit("folder", 0.04), 0.04, "never above the fit zoom");
-    assert.strictEqual(adaptiveZoomOutLimit(null, 0.4), null);
-    assert.strictEqual(adaptiveZoomOutLimit("file", NaN), null);
+  test("zoom-out limit: graph bounds, information, readability and aggregation decide; the pane share plays no part", () => {
+    const T = (folder: number, file: number, symbol: number) => ({ folder, file, symbol, detail: symbol });
+    const auto = { levelFollowsZoom: true };
+    // nothing coarser to wait for (Folder; or a coarser level that aggregates little): stops near the fit zoom
+    const f = adaptiveZoomOutLimit("folder", 0.4, { ...auto, totals: T(5, 40, 300) })!;
+    assert.ok(Math.abs(f - 0.4 * A.zoomOutSlack) < 1e-9 && f <= 0.4);
+    assert.ok(adaptiveZoomOutLimit("file", 0.33, { ...auto, totals: T(11, 13, 44) })! <= 0.33, "11 folders for 13 files: aggregation is not worth waiting for");
+    // a readable coarser level with real aggregation: no limit here, the level change takes over
+    assert.strictEqual(adaptiveZoomOutLimit("symbol", 0.2857, { ...auto, totals: T(11, 13, 44) }), null);
+    assert.strictEqual(adaptiveZoomOutLimit("file", 0.3, { ...auto, totals: T(3, 40, 300) }), null);
+    // a single aggregate box is not an aggregation worth leaving the view for (a one-file graph)
+    assert.ok(adaptiveZoomOutLimit("symbol", 1, { ...auto, totals: T(1, 1, 12) })! <= 1, "one file for twelve symbols: limited at the fit");
+    assert.strictEqual(adaptiveZoomOutLimit("symbol", 1, { ...auto, totals: T(2, 2, 12) }), null);
+    // a coarser level that is not readable at that zoom cannot take over (wide names disabled): limit applies
+    assert.ok(adaptiveZoomOutLimit("symbol", 0.05, { ...auto, totals: T(11, 13, 44) }, { ...A, minLabelPx: { ...A.minLabelPx, file: 200 } })! <= 0.05);
+    // a pinned layer or unknown totals: the existing contract, no added limit when the level cannot follow / the data is missing
+    assert.strictEqual(adaptiveZoomOutLimit("symbol", 0.3, { levelFollowsZoom: false, totals: T(1, 1, 5) }), null);
+    assert.ok(adaptiveZoomOutLimit("file", 0.3, auto)! <= 0.3, "no totals: the bounds rule alone");
+    assert.strictEqual(adaptiveZoomOutLimit(null, 0.4, auto), null);
+    assert.strictEqual(adaptiveZoomOutLimit("file", NaN, auto), null);
+    assert.strictEqual(adaptiveZoomOutLimit("folder", 0.04, auto), 0.05 > 0.04 ? 0.04 : 0.05, "never above the fit zoom");
   });
 
   test("Fit Graph picks the finest readable level of the whole graph", () => {
@@ -157,11 +172,30 @@ suite("B7 adaptive readability", () => {
     const lp = adaptiveLabelParams({ ...A, scaleTargetPx: 10 });
     const z = 0.3883; // symbol: 13 x 0.3883 = 5.05 px -> wants 1.98
     assert.strictEqual(labelStepOf(lp, "symbol", z), 2);
+    assert.ok(13 * z * labelStepOf(lp, "symbol", z) <= 10 * 1.11, "the finer steps overshoot the target by about 10 % at most");
     assert.ok(13 * z * labelStepOf(lp, "symbol", z) >= 10 - 1e-9);
     assert.strictEqual(wantedLabelScale("symbol", z, { ...DENSITY_PARAMS, scaleTargetPx: 10 }), 1.5, "B6 rounds down");
     assert.strictEqual(labelStepOf(lp, "symbol", 2), 1);
     assert.strictEqual(labelStepOf(lp, null, 0.3), 1);
     assert.ok(labelStepOf(lp, "symbol", 0.05) <= lp.scaleCap.symbol + 1e-9, "never above the cap");
     assert.strictEqual(labelStepOf(DENSITY_PARAMS as never, "symbol", z), wantedLabelScale("symbol", z), "without roundUp it is B6 step");
+  });
+
+  test("readability follows the room the cards really have, not the configured cap", () => {
+    const inp = inputs(3, 20, 80);
+    const wide = readableFromZoom("symbol", A)!;
+    const tight = withMeasuredRoom(A, 1.2);
+    assert.strictEqual(tight.measuredRoom, 1.2);
+    const narrow = readableFromZoom("symbol", tight)!;
+    assert.ok(narrow > wide, `Symbol needs more zoom when the cards hold only x1.2 (${narrow} > ${wide})`);
+    assert.strictEqual(nextAdaptiveLod("file", wide * 1.02, inp, A), "symbol");
+    assert.strictEqual(nextAdaptiveLod("file", wide * 1.02, inp, tight), "file", "the same zoom stays File when the cards cannot hold the enlarged names");
+    // the renderer's own steps are not limited by it: each card is scaled as far as its own room allows
+    assert.strictEqual(labelStepOf(adaptiveLabelParams(tight), "symbol", 0.3883), labelStepOf(adaptiveLabelParams(A), "symbol", 0.3883));
+    assert.strictEqual(withMeasuredRoom(A, null), A);
+    assert.strictEqual(withMeasuredRoom(tight, 1.2), tight, "same room, same object (no needless re-render)");
+    assert.strictEqual(withMeasuredRoom(A, 0.4).measuredRoom, 1, "never below 1");
+    assert.strictEqual(resolveAdaptiveParams({ roomQuantile: 0.25 }).roomQuantile, 0.25);
+    assert.strictEqual(resolveAdaptiveParams({ roomQuantile: 0.7 }).roomQuantile, 0.5);
   });
 });

@@ -73,6 +73,8 @@ export type SceneCallbacks = {
   onMoveEnd?: (viewport: Viewport) => void;
   onError?: (error: unknown) => void;
   onLowDetailChange?: (low: boolean) => void;
+  /** B7: how much larger the plain cards' names can be drawn in their own cards (25th percentile and median of the room), when cards of that kind exist. */
+  onCardRoom?: (room: { p25: number; median: number }) => void;
   /** P18-E: an edge was clicked (or activated from the keyboard); `others`: edges under the pointer just as close */
   onEdgeClick?: (event: MouseEvent | KeyboardEvent | null, edgeId: string, others: string[]) => void;
   /** P18-E: the one-line tooltip text for a hovered edge, or null for none */
@@ -94,6 +96,8 @@ type AggregateData = {
 };
 
 type NodeDisplay = {
+  /** Measurement: the name scale this card's texture really got (limited by the card's own room). */
+  nameScale?: number;
   key: string;
   container: Container;
   sprite?: Sprite; // code card or group header
@@ -725,6 +729,21 @@ export class GraphScene {
     return this.semanticLod === "file" || this.semanticLod === "folder";
   }
 
+  private lastRoom = "";
+  private reportCardRoom() {
+    if (!this.cb.onCardRoom) return;
+    const rooms: number[] = [];
+    for (const v of this.vnodes.values()) if (v.kind === "code" && v.nameRoom !== undefined && !v.collapsed) rooms.push(v.nameRoom);
+    if (!rooms.length) return;
+    rooms.sort((a, b) => a - b);
+    const at = (f: number) => Math.round(rooms[Math.min(rooms.length - 1, Math.floor(f * rooms.length))] * 10) / 10;
+    const room = { p25: at(0.25), median: at(0.5) };
+    const key = `${room.p25}|${room.median}`;
+    if (key === this.lastRoom) return;
+    this.lastRoom = key;
+    this.cb.onCardRoom(room);
+  }
+
   private ghostSink: ((id: string, display: NodeDisplay) => void) | null = null;
 
   private rebuildNodes() {
@@ -736,6 +755,7 @@ export class GraphScene {
     this.stats.buildMs.vnodes = t1 - t0;
     this.drawOrder = [...this.vnodes.values()].sort((a, b) => a.z - b.z || a.order - b.order);
     this.stats.collapsed = this.drawOrder.filter((v) => v.collapsed).length;
+    this.reportCardRoom();
     const seen = new Set<string>();
     const transitionsEnabled = document.documentElement.dataset.cogicDisableGroupMotion !== "true";
     for (const v of this.drawOrder) {
@@ -938,11 +958,14 @@ export class GraphScene {
     const code = v.kind === "code" ? this.codeLabelState() : null;
     const step = code ? code.step : this.headerLabelStep();
     const semantic = code
-      ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff ? `ls:${step}${code.secondaryOff ? "x" : ""}` : "")
+      ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff ? `ls:${step}${code.secondaryOff ? "x" : ""}${(this.labelParams as LabelParams).roundUp ? "f" : ""}` : "")
       : step > 1 ? `ls:${step}` : "";
     const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
     return `${v.key}|${semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
   }
+
+  /** Name scale per painted card texture key (measurement only; a texture cache hit does not paint again). */
+  private nameScaleByKey = new Map<string, number>();
 
   private ensureNodeTexture(v: VNode, d: NodeDisplay) {
     const key = this.nodeTexKey(v);
@@ -955,9 +978,11 @@ export class GraphScene {
       const size = paintedCardSize(v);
       d.sprite.texture = this.atlas.get(key, size.w + 2 * m, size.h + 2 * m, (ctx) => {
         ctx.translate(m, m);
-        const label = /\|ls:([\d.]+)(x?)\|/.exec(key);
-        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, label?.[2] === "x");
+        const label = /\|ls:([\d.]+)([xf]*)\|/.exec(key);
+        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, Boolean(label?.[2].includes("x")), Boolean(label?.[2].includes("f")));
+        this.nameScaleByKey.set(key, v.nameScaleUsed ?? 1);
       });
+      d.nameScale = this.nameScaleByKey.get(key) ?? 1;
     } else {
       const hb = v.header!;
       const hover = key.endsWith("|h");
@@ -2020,6 +2045,7 @@ export class GraphScene {
         // P17-G.1: hit testing skips nodes whose alpha is 0 (P16 "collapsing" state); exposed for diagnosis.
         alpha: v.alpha, transitionState: (v.flow.data as { transitionState?: string }).transitionState ?? null, containerAlpha: this.displays.get(v.id)?.container.alpha ?? null,
         title: String((v.flow.data as { title?: string }).title ?? ""),
+        nameScale: v.kind === "code" ? this.displays.get(v.id)?.nameScale ?? null : null,
         collapsed: v.collapsed ?? null,
         selected: Boolean(v.flow.selected || (v.flow.data as { selected?: boolean }).selected),
         rect: toScreen(v.x, v.y, v.w, v.h),
@@ -2335,7 +2361,9 @@ export class GraphScene {
     const factor = e.ctrlKey && navigator.platform.toUpperCase().includes("MAC") ? 10 : 1;
     const delta = -e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002) * factor;
     const p = this.toWorld(e.clientX, e.clientY);
-    const zoom = clamp(this.vp.zoom * 2 ** delta, this.userMinZoom(), MAX_ZOOM);
+    // B7: Alt zoom is the user's explicit geometric zoom (the level is held): the adaptive limit does not apply to it. B6 keeps its old behaviour.
+    const floor = e.altKey && (this.labelParams as LabelParams).roundUp ? MIN_ZOOM : this.userMinZoom();
+    const zoom = clamp(this.vp.zoom * 2 ** delta, floor, MAX_ZOOM);
     this.anim = null;
     this.applyViewport({ x: p.sx - p.x * zoom, y: p.sy - p.y * zoom, zoom });
   };

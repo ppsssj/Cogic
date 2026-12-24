@@ -28,6 +28,8 @@ type Props = {
   /** P18-E: one-line tooltip text for a hovered edge */
   edgeTip?: (edgeId: string, others: string[]) => string | null;
   onMoveEnd?: (viewport: Viewport) => void;
+  /** B7: the room plain cards have for an enlarged name (measured on the drawn cards). */
+  onCardRoom?: (room: { p25: number; median: number }) => void;
   onInit?: (instance: ReactFlowInstance) => void;
   onSnapshotReady?: (snapshot: WebglSnapshot | null) => void;
   onVectorReady?: (vector: WebglVector | null) => void;
@@ -119,6 +121,7 @@ export function PixiGraphCanvas(props: Props) {
       onEdgeClick: (_e, id, others) => propsRef.current.onEdgeClick?.(id, others),
       edgeTip: (id, others) => propsRef.current.edgeTip?.(id, others) ?? null,
       onMoveEnd: (vp) => propsRef.current.onMoveEnd?.(vp),
+      onCardRoom: (room) => propsRef.current.onCardRoom?.(room),
       onError: (error) => {
         if (!disposed) propsRef.current.onError?.(error);
       },

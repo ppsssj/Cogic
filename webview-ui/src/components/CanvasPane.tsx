@@ -76,7 +76,7 @@ import { architectureRelationMemberIds, POLICIES } from "../../../src/architectu
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityInputs, type DensityParams } from "../../../src/shared/semanticDensity";
-import { adaptiveLabelParams, adaptiveZoomOutLimit, framingLevelAdaptive, labelStepOf, nextAdaptiveLod, resolveAdaptiveParams, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { adaptiveLabelParams, adaptiveZoomOutLimit, framingLevelAdaptive, labelStepOf, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -2292,7 +2292,13 @@ export const CanvasPane = memo(function CanvasPane({
   // "density" (B6, comparison baseline) and "adaptive" (B7) share the plumbing; `adaptiveOn` picks B7's rules and parameters.
   const adaptiveOn = semanticZoomEnabled && semanticPolicy === "adaptive";
   const densityOn = semanticZoomEnabled && (semanticPolicy === "density" || adaptiveOn);
-  const adaptiveResolved = useMemo(() => resolveAdaptiveParams(adaptiveParams), [adaptiveParams]);
+  const adaptiveBase = useMemo(() => resolveAdaptiveParams(adaptiveParams), [adaptiveParams]);
+  // B7: what the drawn plain cards really have room for (WebGL; React Flow has no measurement and keeps the cap).
+  const [cardRoom, setCardRoom] = useState<{ p25: number; median: number } | null>(null);
+  const adaptiveResolved = useMemo(() => withMeasuredRoom(adaptiveBase, cardRoom ? (adaptiveBase.roomQuantile <= 0.25 ? cardRoom.p25 : cardRoom.median) : null), [adaptiveBase, cardRoom]);
+  // Read through a ref where a changing identity would re-run effects: framing (a new decideFramingLevel re-fits the camera).
+  const adaptiveRef = useRef(adaptiveResolved);
+  adaptiveRef.current = adaptiveResolved;
   const policyParams: DensityParams = adaptiveOn ? adaptiveLabelParams(adaptiveResolved) : DENSITY_PARAMS;
   const [densityIndexOf] = useState(createDensityIndexCache);
   // P17-G.1b: the session's layout profile (target aspect), taken once from the canvas when a graph is first drawn
@@ -3003,13 +3009,13 @@ export const CanvasPane = memo(function CanvasPane({
       return rect ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : 1;
     };
     const level = adaptiveOn
-      ? framingLevelAdaptive((candidate) => ({ zoom: fitAt(candidate), units: densityIndexOf(graph).totals[candidate] }), adaptiveResolved)
+      ? framingLevelAdaptive((candidate) => ({ zoom: fitAt(candidate), units: densityIndexOf(graph).totals[candidate] }), adaptiveRef.current)
       : densityOn
       ? framingLevelDensity((candidate) => ({ zoom: fitAt(candidate), units: densityIndexOf(graph).totals[candidate] }))
       : framingLevel(fitAt, semanticZoom.thresholds);
     framingDecisionRef.current = { inputs: key, level };
     return level;
-  }, [adaptiveOn, adaptiveResolved, densityIndexOf, densityOn, semanticZoom]);
+  }, [adaptiveOn, densityIndexOf, densityOn, semanticZoom]);
   // Post-study B: with the density policy the level decision reads what is on screen (units of the target level that
   // would be in view). Fixed thresholds stay the default and are restored by null.
   // The graph's structure is indexed once per graph; what is in view is counted from the drawn layout boxes on a zoom
@@ -4341,8 +4347,8 @@ export const CanvasPane = memo(function CanvasPane({
     const rect = densityOn && semanticLod ? boundsOf([...layoutBoxes.values()]) : null;
     const fit = rect && pane?.width && pane.height ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : NaN;
     // fixed: no limit applies (zoomOutLimit returns null for a null level), so the density index is not built at all
-    setZoomOutFloor(adaptiveOn ? adaptiveZoomOutLimit(semanticLod, fit, adaptiveResolved) : densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
-  }, [adaptiveOn, adaptiveResolved, densityIndexOf, densityOn, filteredGraph, layoutBoxes, semanticLod]);
+    setZoomOutFloor(adaptiveOn ? adaptiveZoomOutLimit(semanticLod, fit, { totals: densityIndexOf(filteredGraph).totals, levelFollowsZoom: semanticViewMode === "auto" }, adaptiveResolved) : densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
+  }, [adaptiveOn, adaptiveResolved, densityIndexOf, densityOn, filteredGraph, layoutBoxes, semanticLod, semanticViewMode]);
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.
   const routeRefinerRef = useRef<RouteRefiner | null>(null);
@@ -5854,6 +5860,7 @@ export const CanvasPane = memo(function CanvasPane({
               semanticZoom={semanticZoom}
               densityPolicy={densityOn}
               labelParams={policyParams}
+              onCardRoom={adaptiveOn ? setCardRoom : undefined}
               zoomOutFloor={zoomOutFloor}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onNodeHover={reportGraphDebuggerPickHover}

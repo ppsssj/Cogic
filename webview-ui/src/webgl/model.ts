@@ -55,6 +55,10 @@ export type ChildItem = {
 };
 
 export type VNode = {
+  /** Debug/measurement: the name scale the card was last painted with (its own room limits the wanted step). */
+  nameScaleUsed?: number;
+  /** B7: the largest name scale this plain card's own name area holds (undefined for class cards and groups). */
+  nameRoom?: number;
   card?: { w: number; h: number };
   id: string;
   kind: "code" | "file" | "folder";
@@ -198,11 +202,12 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     let w = num(n.style?.width);
     let h = num(n.style?.height) ?? geo.height;
     const plainSized = w === undefined && !children.length;
+    const slots = { e: style.errorBadge, w: style.warnBadge, k: style.kindBadge };
+    const badgesW = badges.reduce((s, b, i) => s + badgeWidth(slots[b.k], b.text, b.icon) + (i ? geo.badgeGap : 0), 0);
+    const titleW = measureText(d.title ?? "", style.title);
     if (w === undefined) {
-      const slots = { e: style.errorBadge, w: style.warnBadge, k: style.kindBadge };
-      const badgesW = badges.reduce((s, b, i) => s + badgeWidth(slots[b.k], b.text, b.icon) + (i ? geo.badgeGap : 0), 0);
       w = plainCardWidth({
-        titleW: measureText(d.title ?? "", style.title), badgesW, badgeCount: badges.length, topGap: geo.topGap,
+        titleW, badgesW, badgeCount: badges.length, topGap: geo.topGap,
         captionW: captionWidth(cardSizingCaption(d), style.caption),
         padL: geo.padL, padR: geo.padR, borderL: geo.borderL, borderR: geo.borderR, minWidth: geo.minWidth, maxWidth: geo.maxWidth,
       });
@@ -222,6 +227,11 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
       }
       x = nx; y = ny;
     }
+    // How much larger this card's name can be drawn: the card's own name area against the name (measurement for B7).
+    const nameRoom = plainSized
+      ? Math.min((w - geo.borderL - geo.borderR - geo.padL - geo.padR - (badges.length ? badgesW + geo.topGap : 0)) / Math.max(1, titleW),
+        (Math.max(geo.title.top + geo.title.height, geo.sub.top + geo.sub.height) - Math.min(geo.title.top, geo.sub.top)) / geo.title.height)
+      : undefined;
     let childBoxes: VNode["children"];
     let card: VNode["card"];
     if (children.length) {
@@ -234,7 +244,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     }
     const childKey = children.map((c) => `${c.id}:${c.title}:${c.subtitle}:${c.kind}:${c.selected ? 1 : 0}${c.focusContext ? 1 : 0}:${c.diagnosticCount ?? 0}/${c.warningCount ?? 0}:${(c as ChildItem & { architectureClass?: string; architectureLabel?: string }).architectureClass ?? ""}/${(c as ChildItem & { architectureLabel?: string }).architectureLabel ?? ""}`).join(",");
     out.set(n.id, {
-      id: n.id, kind: "code", flow: n, order, z, x, y, w, h, tw: w, th: h,
+      id: n.id, kind: "code", flow: n, order, z, x, y, w, h, tw: w, th: h, nameRoom,
       alpha: d.transitionState === "collapsing" ? 0 : focusAlpha,
       key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${d.architectureLabel ?? ""}|${childKey}`,
       margin: Math.max(24, boxOverflow(style.box)),
@@ -347,20 +357,26 @@ function paintCaption(ctx: CanvasRenderingContext2D, subtitle: string, st: Capti
  * name still too long is shortened with an ellipsis). Returns false, drawing nothing, when it cannot be enlarged, so
  * the caller draws the ordinary name. The secondary line is the caller's: it is left out when this returns true.
  */
-function drawScaledName(ctx: CanvasRenderingContext2D, text: string, style: TextStyle, left: number, top: number, lineH: number, availW: number, availH: number, want: number): boolean {
-  if (!(want > 1) || !(availW > 0) || !(availH > 0)) return false;
+/** Draws a name enlarged by `want`, limited to what the card's name area holds; returns the scale used (0 = not enlarged). */
+function drawScaledName(ctx: CanvasRenderingContext2D, text: string, style: TextStyle, left: number, top: number, lineH: number, availW: number, availH: number, want: number): number {
+  if (!(want > 1) || !(availW > 0) || !(availH > 0)) return 0;
   const tw = measureText(text, style);
   const s = Math.max(1, Math.min(want, availW / Math.max(1, tw), availH / lineH));
-  if (s <= 1.001) return false;
+  if (s <= 1.001) return 0;
   ctx.save();
   ctx.translate(left, top + (availH - lineH * s) / 2);
   ctx.scale(s, s);
   drawText(ctx, fitLabelText(text, availW / s, (t) => measureText(t, style)), style, 0, 0, lineH);
   ctx.restore();
-  return true;
+  return s;
 }
 
-export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, hoverCard = false, nameScale = 1, secondaryOff = false) {
+/**
+ * `roomFix` (B7): a plain card's caption sits ABOVE its name, so the vertical room of an enlarged name is the block from the
+ * caption's top to the name's bottom. B6 measured `sub.top + sub.height - title.top` (negative for these cards), so its
+ * Symbol/Detail card names were never enlarged; that is kept as it was for the B6 baseline.
+ */
+export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, hoverCard = false, nameScale = 1, secondaryOff = false, roomFix = false) {
   const d = v.flow.data as CodeData;
   const geo = probe.codeGeometry(v.badgeSig ?? "");
   const st = probe.codeStyle(v.tone ?? "cgNode--default", `${v.states ?? ""}${hoverCard ? " cgNode--hover" : ""}`);
@@ -401,7 +417,10 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
     bx += widths[i] + geo.badgeGap;
   });
   const titleMax = innerRight - innerLeft - (badges.length ? total + geo.topGap : 0);
-  const scaledName = drawScaledName(ctx, d.title ?? "", st.title, geo.title.left, geo.title.top, geo.title.height, titleMax, geo.sub.top + geo.sub.height - geo.title.top, nameScale);
+  const blockTop = roomFix ? Math.min(geo.title.top, geo.sub.top) : geo.title.top;
+  const blockH = roomFix ? Math.max(geo.title.top + geo.title.height, geo.sub.top + geo.sub.height) - blockTop : geo.sub.top + geo.sub.height - geo.title.top;
+  const scaledName = drawScaledName(ctx, d.title ?? "", st.title, geo.title.left, blockTop, geo.title.height, titleMax, blockH, nameScale);
+  v.nameScaleUsed = scaledName || 1; // the scale this card's name really got (the card's own room), for measurement
   if (!scaledName) drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, geo.title.top, geo.title.height);
   const architectureLabel = (d as CodeData & { architectureLabel?: string }).architectureLabel;
   if (!hideSecondary && !scaledName && !secondaryOff) {

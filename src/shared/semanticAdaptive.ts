@@ -10,7 +10,7 @@
  * Every number is an adjustable parameter and a candidate, not a tuned optimum.
  */
 import { SEMANTIC_LODS, type SemanticLod } from "./semanticZoom";
-import { achievedLabelPx, DENSITY_PARAMS, labelPx, LABEL_SCALE_STEPS, secondaryPx, wantedLabelScale, type DensityInputs, type DensityParams } from "./semanticDensity";
+import { achievedLabelPx, DENSITY_PARAMS, labelPx, secondaryPx, wantedLabelScale, type DensityInputs, type DensityParams } from "./semanticDensity";
 
 export type AdaptiveParams = DensityParams & {
   /** World size of one cell of a level in the drawn layouts (column x row pitch); with the zoom it gives how much
@@ -22,6 +22,15 @@ export type AdaptiveParams = DensityParams & {
   hardCap: number;
   /** How far a plain card may grow on screen beyond its layout box, inside the layout's own slack (experiment limit). */
   nodeGrowMax: number;
+  /** Zoom-out limit: the drawn layout counts as fully in view at this share of its fit zoom (the fit leaves a 12 % margin). */
+  zoomOutSlack: number;
+  /** A coarser level is worth waiting for when it has at most this share of the units of the drawn one. */
+  aggregationGain: number;
+  /** The name scale the plain cards really have room for (a quantile over the drawn cards, measured by the renderer); when
+   * known it replaces the Symbol/Detail cap in readability decisions. Undefined: the cap above stands. */
+  measuredRoom?: number;
+  /** Which cards the decision must hold for: 0.25 = three in four cards reach the cap, 0.5 = the typical card. */
+  roomQuantile: number;
 };
 
 export const ADAPTIVE_PARAMS: AdaptiveParams = {
@@ -43,6 +52,9 @@ export const ADAPTIVE_PARAMS: AdaptiveParams = {
   minCellPx2: { folder: 0, file: 1500, symbol: 2500, detail: 0 },
   hardCap: 250,
   nodeGrowMax: 1,
+  zoomOutSlack: 0.9,
+  aggregationGain: 0.6,
+  roomQuantile: 0.5,
 };
 
 /** What the renderer needs for the adaptive policy: the label parameters, with the cap the cards can hold when plain
@@ -62,6 +74,9 @@ export function adaptiveLabelParams(p: AdaptiveParams): LabelParams {
   return e;
 }
 
+/** B7 scale steps: finer than B6's, so a name that has to be corrected overshoots its target by at most about 10 %. */
+export const ADAPTIVE_LABEL_STEPS: readonly number[] = [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2, 2.2, 2.5, 2.8, 3];
+
 /** The name scale step to draw (>= 1). B6 rounds the wanted scale down to a step; with `roundUp` (B7) the smallest step that
  * reaches the target is used, unless the cap allows only a lower one. */
 export function labelStepOf(p: LabelParams, level: SemanticLod | null, zoom: number): number {
@@ -69,9 +84,10 @@ export function labelStepOf(p: LabelParams, level: SemanticLod | null, zoom: num
   if (level === null || !usable(zoom)) {return 1;}
   const wanted = Math.min(p.scaleCap[level], p.scaleTargetPx / labelPx(level, zoom, p));
   if (!(wanted > 1)) {return 1;}
-  const up = LABEL_SCALE_STEPS.find((s) => s >= wanted - 1e-9) ?? LABEL_SCALE_STEPS[LABEL_SCALE_STEPS.length - 1];
+  const steps = ADAPTIVE_LABEL_STEPS;
+  const up = steps.find((s) => s >= wanted - 1e-9) ?? steps[steps.length - 1];
   if (up <= p.scaleCap[level] + 1e-9) {return up;}
-  return [...LABEL_SCALE_STEPS].reverse().find((s) => s <= p.scaleCap[level] + 1e-9) ?? 1;
+  return [...steps].reverse().find((s) => s <= p.scaleCap[level] + 1e-9) ?? 1;
 }
 
 /** How much a plain function card grows on screen (>= 1, steps of 0.05) so its enlarged name has room: only Symbol and
@@ -82,6 +98,22 @@ export function cardGrowthOf(p: LabelParams, level: SemanticLod | null, zoom: nu
   const wanted = p.scaleTargetPx / labelPx(level, zoom, p);
   if (!(wanted > base)) {return 1;}
   return Math.max(1, Math.floor(Math.min(p.growth.max, wanted / base) * 20 + 1e-9) / 20);
+}
+
+const decisionCache = new WeakMap<AdaptiveParams, LabelParams>();
+/** Parameters readability is decided with: the cards' measured room limits the Symbol/Detail cap (the renderer still scales
+ * each card as far as that card allows, up to the plain cap). */
+function decisionParams(p: AdaptiveParams): LabelParams {
+  const base = adaptiveLabelParams(p);
+  if (p.measuredRoom === undefined) {return base;}
+  let e = decisionCache.get(p);
+  if (!e) {
+    const cap = { ...base.scaleCap };
+    for (const l of ["symbol", "detail"] as const) {cap[l] = Math.min(cap[l], p.measuredRoom);}
+    e = { ...base, scaleCap: cap };
+    decisionCache.set(p, e);
+  }
+  return e;
 }
 
 const idx = (l: SemanticLod) => SEMANTIC_LODS.indexOf(l);
@@ -100,6 +132,13 @@ export function validAdaptiveParams(p: AdaptiveParams): boolean {
   return targetReachable && p.enterRatio < p.exitRatio && p.hardCap > 0 && SEMANTIC_LODS.every((l) => p.scaleCap[l] >= 1);
 }
 
+/** The same parameters with the measured card room applied (the cap the cards really hold). */
+export function withMeasuredRoom(p: AdaptiveParams, room: number | null | undefined): AdaptiveParams {
+  if (room === null || room === undefined || !usable(room)) {return p.measuredRoom === undefined ? p : { ...p, measuredRoom: undefined };}
+  const r = Math.max(1, Math.round(room * 10) / 10);
+  return p.measuredRoom === r ? p : { ...p, measuredRoom: r };
+}
+
 /** Overrides from the (hidden) setting, applied over the defaults; an invalid result falls back to the defaults. */
 export function resolveAdaptiveParams(overrides: unknown): AdaptiveParams {
   if (!overrides || typeof overrides !== "object") {return ADAPTIVE_PARAMS;}
@@ -114,7 +153,9 @@ export function resolveAdaptiveParams(overrides: unknown): AdaptiveParams {
     ...ADAPTIVE_PARAMS,
     scaleTargetPx: num(o.scaleTargetPx, ADAPTIVE_PARAMS.scaleTargetPx),
     hardCap: num(o.hardCap, ADAPTIVE_PARAMS.hardCap),
-    zoomOutShare: num(o.zoomOutShare, ADAPTIVE_PARAMS.zoomOutShare),
+    roomQuantile: o.roomQuantile === 0.25 ? 0.25 : ADAPTIVE_PARAMS.roomQuantile,
+    zoomOutSlack: Math.min(1, num(o.zoomOutSlack, ADAPTIVE_PARAMS.zoomOutSlack)),
+    aggregationGain: Math.min(1, num(o.aggregationGain, ADAPTIVE_PARAMS.aggregationGain)),
     nodeGrowMax: Math.max(1, num(o.nodeGrowMax, ADAPTIVE_PARAMS.nodeGrowMax)),
     minLabelPx: perLevel(o.minLabelPx, ADAPTIVE_PARAMS.minLabelPx, (x, d) => (typeof x === "number" && x >= 0 ? x : d)),
     scaleCap: perLevel(o.scaleCap, ADAPTIVE_PARAMS.scaleCap, (x, d) => (typeof x === "number" && x >= 1 ? x : d)),
@@ -132,7 +173,7 @@ export function cellPx2(level: SemanticLod, zoom: number, p: AdaptiveParams = AD
 /** A level is readable at `zoom` when its (scaled) name reaches `labelMin` px and its cells have their minimum room. */
 function readable(level: SemanticLod, zoom: number, labelMargin: number, areaMargin: number, p: AdaptiveParams): boolean {
   if (level === "detail") {return secondaryPx(zoom, p) >= (labelMargin > 1 ? p.detailEnterPx : p.detailExitPx);}
-  return achievedLabelPx(level, zoom, adaptiveLabelParams(p)) >= p.minLabelPx[level] * labelMargin && cellPx2(level, zoom, p) >= p.minCellPx2[level] * areaMargin;
+  return achievedLabelPx(level, zoom, decisionParams(p)) >= p.minLabelPx[level] * labelMargin && cellPx2(level, zoom, p) >= p.minCellPx2[level] * areaMargin;
 }
 
 function mayEnter(finer: SemanticLod, zoom: number, inputs: DensityInputs, p: AdaptiveParams): boolean {
@@ -181,16 +222,33 @@ export function framingLevelAdaptive(measure: (level: SemanticLod) => { zoom: nu
   return ok("file") ? "file" : "folder";
 }
 
+export type ZoomOutContext = {
+  /** Units per level of the whole graph (what a coarser level would aggregate). */
+  totals?: Record<SemanticLod, number>;
+  /** Auto mode with the level following the zoom. False for a pinned layer: the user chose it, so no limit is added. */
+  levelFollowsZoom: boolean;
+};
+
 /**
- * Zoom-out limit for the drawn level (null = none). Below the zoom that fits the drawn layout the whole of it is already
- * in view, so shrinking further shows nothing new; it stops at `zoomOutShare` of that fit zoom. Whether a coarser level
- * would help is decided by readability before this limit is reached (the level changes first, and the limit is then
- * taken from the new layout). Never above the fit zoom, so Fit Graph stays valid; the scene never lets it trap a zoom
- * that is already lower.
+ * Zoom-out limit for the drawn level (null = none). Zooming out is useful while it shows more of the graph or hands over
+ * to a coarser level that aggregates something. It is limited when neither is true:
+ *  - the graph's bounds: below the zoom that fits the drawn layout (`zoomOutSlack` of it, the fit keeps a margin) all of it is
+ *    already in view and shrinking shows nothing new;
+ *  - the information: the coarser level must have fewer units (`aggregationGain`), or it adds nothing;
+ *  - the readability: that coarser level must be readable at that zoom, or the level will not change there;
+ * so when a coarser level is both worth it and readable there is no limit here (the level change takes over and the limit then
+ * comes from the coarser layout). The share of the pane the graph covers plays no part. Never above the fit zoom, so Fit
+ * Graph stays valid; the scene never lets a limit trap a zoom that is already lower (no camera move: the user stops where
+ * the level changed). A pinned layer has no added limit (the existing contract); Alt zoom holds the level, so the coarser
+ * level cannot take over and no limit applies there either.
  */
-export function adaptiveZoomOutLimit(applied: SemanticLod | null, fitZoom: number, p: AdaptiveParams = ADAPTIVE_PARAMS): number | null {
-  if (applied === null || !usable(fitZoom)) {return null;}
-  return Math.min(fitZoom, Math.max(p.absoluteMinZoom, fitZoom * p.zoomOutShare));
+export function adaptiveZoomOutLimit(applied: SemanticLod | null, fitZoom: number, ctx: ZoomOutContext, p: AdaptiveParams = ADAPTIVE_PARAMS): number | null {
+  if (applied === null || !usable(fitZoom) || !ctx.levelFollowsZoom) {return null;}
+  const edge = fitZoom * p.zoomOutSlack;
+  const coarser = idx(applied) > 0 ? SEMANTIC_LODS[idx(applied) - 1] : null;
+  // One aggregate box (a single file, a single folder) shows nothing the layout in view does not: not worth zooming out for.
+  if (coarser && ctx.totals && ctx.totals[coarser] >= 2 && ctx.totals[coarser] <= ctx.totals[applied] * p.aggregationGain && readable(coarser, edge, 1, 1, p)) {return null;}
+  return Math.min(fitZoom, Math.max(p.absoluteMinZoom, edge));
 }
 
 /** Zoom at which `level` can be entered from the coarser one by readability alone (rails and cap not considered). */
