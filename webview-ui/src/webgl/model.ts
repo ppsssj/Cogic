@@ -148,7 +148,8 @@ function badgeWidth(slot: BadgeSlot, text: string, icon?: DiagKind) {
 }
 
 /** Resolves boxes for every node (layout positions are relative to the parent node). */
-export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Map<string, { x: number; y: number }>): Map<string, VNode> {
+/** `growth` (B7 option A, >= 1): plain function cards (no members, size from their text) are drawn larger around their centre. */
+export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Map<string, { x: number; y: number }>, growth = 1): Map<string, VNode> {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const out = new Map<string, VNode>();
   const absCache = new Map<string, { x: number; y: number }>();
@@ -164,7 +165,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
   };
 
   nodes.forEach((n, order) => {
-    const { x, y } = abs(n);
+    let { x, y } = abs(n);
     // Focus mode's context nodes (0.25), and P17-D.1 Edge Focus's unrelated nodes (0.5: dim, text still readable).
     const focusAlpha = n.className?.includes("cgFocus--context") ? 0.25 : n.className?.includes("cgFocus--dim") ? 0.5 : 1;
     const z = num(n.style?.zIndex) ?? n.zIndex ?? 0;
@@ -195,7 +196,8 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     const style = probe.codeStyle(tone, states);
     const children = d.childItems ?? [];
     let w = num(n.style?.width);
-    const h = num(n.style?.height) ?? geo.height;
+    let h = num(n.style?.height) ?? geo.height;
+    const plainSized = w === undefined && !children.length;
     if (w === undefined) {
       const slots = { e: style.errorBadge, w: style.warnBadge, k: style.kindBadge };
       const badgesW = badges.reduce((s, b, i) => s + badgeWidth(slots[b.k], b.text, b.icon) + (i ? geo.badgeGap : 0), 0);
@@ -204,6 +206,21 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
         captionW: captionWidth(cardSizingCaption(d), style.caption),
         padL: geo.padL, padR: geo.padR, borderL: geo.borderL, borderR: geo.borderR, minWidth: geo.minWidth, maxWidth: geo.maxWidth,
       });
+    }
+    if (plainSized && growth > 1) {
+      // Grown around the centre, then moved back inside its group if that crosses the group's border (a card never
+      // leaves its file group; it is not shrunk, so every plain card grows by the same factor).
+      const w0 = w, h0 = h;
+      w = w0 * growth; h = h0 * growth;
+      let nx = x - (w - w0) / 2, ny = y - (h - h0) / 2;
+      const parent = n.parentNode ? byId.get(n.parentNode) : undefined;
+      const pw = num(parent?.style?.width), ph = num(parent?.style?.height);
+      if (parent && pw !== undefined && ph !== undefined) {
+        const p = abs(parent);
+        if (w <= pw) nx = Math.min(Math.max(nx, p.x), p.x + pw - w);
+        if (h <= ph) ny = Math.min(Math.max(ny, p.y), p.y + ph - h);
+      }
+      x = nx; y = ny;
     }
     let childBoxes: VNode["children"];
     let card: VNode["card"];

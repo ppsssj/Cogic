@@ -10,7 +10,7 @@
  * Every number is an adjustable parameter and a candidate, not a tuned optimum.
  */
 import { SEMANTIC_LODS, type SemanticLod } from "./semanticZoom";
-import { achievedLabelPx, DENSITY_PARAMS, secondaryPx, type DensityInputs, type DensityParams } from "./semanticDensity";
+import { achievedLabelPx, DENSITY_PARAMS, labelPx, LABEL_SCALE_STEPS, secondaryPx, wantedLabelScale, type DensityInputs, type DensityParams } from "./semanticDensity";
 
 export type AdaptiveParams = DensityParams & {
   /** World size of one cell of a level in the drawn layouts (column x row pitch); with the zoom it gives how much
@@ -44,6 +44,45 @@ export const ADAPTIVE_PARAMS: AdaptiveParams = {
   hardCap: 250,
   nodeGrowMax: 1,
 };
+
+/** What the renderer needs for the adaptive policy: the label parameters, with the cap the cards can hold when plain
+ * cards may grow (base cap x nodeGrowMax) and the growth rule (option A: inside the layout's own slack). */
+export type LabelParams = DensityParams & { growth?: { base: Record<SemanticLod, number>; max: number }; /** Round the scale step up (the name reaches the target) instead of down (B6: it can stay under it). */ roundUp?: boolean };
+
+const effCache = new WeakMap<AdaptiveParams, LabelParams>();
+/** The parameters label scaling and readability are judged with: card growth raises the cap of Symbol/Detail names. */
+export function adaptiveLabelParams(p: AdaptiveParams): LabelParams {
+  let e = effCache.get(p);
+  if (!e) {
+    const cap = { ...p.scaleCap };
+    if (p.nodeGrowMax > 1) {for (const l of ["symbol", "detail"] as const) {cap[l] = p.scaleCap[l] * p.nodeGrowMax;}}
+    e = { ...p, scaleCap: cap, roundUp: true, growth: p.nodeGrowMax > 1 ? { base: { ...p.scaleCap }, max: p.nodeGrowMax } : undefined };
+    effCache.set(p, e);
+  }
+  return e;
+}
+
+/** The name scale step to draw (>= 1). B6 rounds the wanted scale down to a step; with `roundUp` (B7) the smallest step that
+ * reaches the target is used, unless the cap allows only a lower one. */
+export function labelStepOf(p: LabelParams, level: SemanticLod | null, zoom: number): number {
+  if (!p.roundUp) {return wantedLabelScale(level, zoom, p);}
+  if (level === null || !usable(zoom)) {return 1;}
+  const wanted = Math.min(p.scaleCap[level], p.scaleTargetPx / labelPx(level, zoom, p));
+  if (!(wanted > 1)) {return 1;}
+  const up = LABEL_SCALE_STEPS.find((s) => s >= wanted - 1e-9) ?? LABEL_SCALE_STEPS[LABEL_SCALE_STEPS.length - 1];
+  if (up <= p.scaleCap[level] + 1e-9) {return up;}
+  return [...LABEL_SCALE_STEPS].reverse().find((s) => s <= p.scaleCap[level] + 1e-9) ?? 1;
+}
+
+/** How much a plain function card grows on screen (>= 1, steps of 0.05) so its enlarged name has room: only Symbol and
+ * Detail, only beyond what the card holds at its layout size, never above nodeGrowMax. */
+export function cardGrowthOf(p: LabelParams, level: SemanticLod | null, zoom: number): number {
+  if (!p.growth || (level !== "symbol" && level !== "detail") || !usable(zoom)) {return 1;}
+  const base = p.growth.base[level];
+  const wanted = p.scaleTargetPx / labelPx(level, zoom, p);
+  if (!(wanted > base)) {return 1;}
+  return Math.max(1, Math.floor(Math.min(p.growth.max, wanted / base) * 20 + 1e-9) / 20);
+}
 
 const idx = (l: SemanticLod) => SEMANTIC_LODS.indexOf(l);
 const usable = (n: number) => typeof n === "number" && Number.isFinite(n) && n > 0;
@@ -93,7 +132,7 @@ export function cellPx2(level: SemanticLod, zoom: number, p: AdaptiveParams = AD
 /** A level is readable at `zoom` when its (scaled) name reaches `labelMin` px and its cells have their minimum room. */
 function readable(level: SemanticLod, zoom: number, labelMargin: number, areaMargin: number, p: AdaptiveParams): boolean {
   if (level === "detail") {return secondaryPx(zoom, p) >= (labelMargin > 1 ? p.detailEnterPx : p.detailExitPx);}
-  return achievedLabelPx(level, zoom, p) >= p.minLabelPx[level] * labelMargin && cellPx2(level, zoom, p) >= p.minCellPx2[level] * areaMargin;
+  return achievedLabelPx(level, zoom, adaptiveLabelParams(p)) >= p.minLabelPx[level] * labelMargin && cellPx2(level, zoom, p) >= p.minCellPx2[level] * areaMargin;
 }
 
 function mayEnter(finer: SemanticLod, zoom: number, inputs: DensityInputs, p: AdaptiveParams): boolean {

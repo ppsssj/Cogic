@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { createSemanticZoom, SEMANTIC_LODS, parseSemanticZoomPolicy, type SemanticLod } from "../shared/semanticZoom";
-import { achievedLabelPx, DENSITY_PARAMS, nextDensityLod, type DensityInputs } from "../shared/semanticDensity";
-import { ADAPTIVE_PARAMS as A, adaptiveZoomOutLimit, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
+import { achievedLabelPx, DENSITY_PARAMS, nextDensityLod, wantedLabelScale, type DensityInputs } from "../shared/semanticDensity";
+import { ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, labelStepOf, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
 
 const inputs = (folders: number, files: number, symbols: number): DensityInputs => ({ visible: { folder: folders, file: files, symbol: symbols, detail: symbols } });
 const ZOOMS = Array.from({ length: 60 }, (_, i) => +(0.05 + i * 0.04).toFixed(3));
@@ -130,5 +130,38 @@ suite("B7 adaptive readability", () => {
     assert.strictEqual(parseSemanticZoomPolicy("density"), "density");
     assert.strictEqual(parseSemanticZoomPolicy("anything"), "fixed");
     assert.strictEqual(parseSemanticZoomPolicy(undefined), "fixed");
+  });
+
+  test("option A: card growth is off by default, and when on it raises the cap only for Symbol/Detail, within nodeGrowMax", () => {
+    assert.strictEqual(A.nodeGrowMax, 1);
+    assert.strictEqual(cardGrowthOf(adaptiveLabelParams(A), "symbol", 0.3), 1, "no growth when nodeGrowMax is 1");
+    const g = { ...A, nodeGrowMax: 1.3 };
+    const lp = adaptiveLabelParams(g);
+    assert.strictEqual(lp.scaleCap.symbol, A.scaleCap.symbol * 1.3);
+    assert.strictEqual(lp.scaleCap.file, A.scaleCap.file, "headers do not grow");
+    assert.strictEqual(cardGrowthOf(lp, "symbol", 1.2), 1, "a card that already holds its name does not grow");
+    assert.strictEqual(cardGrowthOf(lp, "file", 0.2), 1, "only Symbol and Detail cards grow");
+    assert.strictEqual(cardGrowthOf(lp, null, 0.3), 1);
+    for (const z of [0.2, 0.25, 0.3, 0.4, 0.5]) {
+      const v = cardGrowthOf(lp, "symbol", z);
+      assert.ok(v >= 1 && v <= 1.3 + 1e-9, `growth ${v} at ${z}`);
+    }
+    assert.ok(cardGrowthOf(lp, "symbol", 0.25) > 1);
+    // growing makes Symbol readable at a lower zoom than the same parameters without growth
+    assert.ok(readableFromZoom("symbol", g)! < readableFromZoom("symbol", A)!);
+    assert.strictEqual(resolveAdaptiveParams({ nodeGrowMax: 1.3 }).nodeGrowMax, 1.3);
+    assert.strictEqual(resolveAdaptiveParams({ nodeGrowMax: 0.5 }).nodeGrowMax, 1, "never below 1");
+  });
+
+  test("label steps round up in B7 so the name reaches its target; B6 keeps rounding down", () => {
+    const lp = adaptiveLabelParams({ ...A, scaleTargetPx: 10 });
+    const z = 0.3883; // symbol: 13 x 0.3883 = 5.05 px -> wants 1.98
+    assert.strictEqual(labelStepOf(lp, "symbol", z), 2);
+    assert.ok(13 * z * labelStepOf(lp, "symbol", z) >= 10 - 1e-9);
+    assert.strictEqual(wantedLabelScale("symbol", z, { ...DENSITY_PARAMS, scaleTargetPx: 10 }), 1.5, "B6 rounds down");
+    assert.strictEqual(labelStepOf(lp, "symbol", 2), 1);
+    assert.strictEqual(labelStepOf(lp, null, 0.3), 1);
+    assert.ok(labelStepOf(lp, "symbol", 0.05) <= lp.scaleCap.symbol + 1e-9, "never above the cap");
+    assert.strictEqual(labelStepOf(DENSITY_PARAMS as never, "symbol", z), wantedLabelScale("symbol", z), "without roundUp it is B6 step");
   });
 });

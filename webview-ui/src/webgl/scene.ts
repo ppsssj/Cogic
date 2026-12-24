@@ -21,7 +21,8 @@ import { groupBodyStale } from "../../../src/shared/layoutTransition";
 import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/shared/edgeHitIndex";
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
-import { DENSITY_PARAMS, secondaryVisible, wantedLabelScale, type DensityParams } from "../../../src/shared/semanticDensity";
+import { DENSITY_PARAMS, secondaryVisible, type DensityParams } from "../../../src/shared/semanticDensity";
+import { cardGrowthOf, labelStepOf, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeometry";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
@@ -665,6 +666,7 @@ export class GraphScene {
     const apply = (lod: SemanticLod | null) => {
       if (lod === this.semanticLod) return;
       this.semanticLod = lod;
+      this.syncGrowth();
       this.stats.semantic.applied = lod;
       this.stats.semantic.changes++;
       this.requestRender();
@@ -678,10 +680,20 @@ export class GraphScene {
   /** Post-study B3: density policy label scaling for file/folder card names (off = unchanged drawing). */
   private densityLabels = false;
   private labelParams: DensityParams = DENSITY_PARAMS;
+  /** B7 option A: how much plain function cards are drawn larger now (1 = layout size). */
+  private cardGrowth = 1;
+  private syncGrowth() {
+    const g = this.densityLabels && !this.exporting ? cardGrowthOf(this.labelParams as LabelParams, this.semanticLod, this.vp.zoom) : 1;
+    if (g === this.cardGrowth) return;
+    this.cardGrowth = g;
+    this.nodesRebuildPending = this.edgeRebuildPending = true;
+    this.requestRender();
+  }
   setDensityLabels(on: boolean, params: DensityParams = DENSITY_PARAMS) {
     if (on === this.densityLabels && params === this.labelParams) return;
     this.densityLabels = on;
     this.labelParams = params;
+    this.syncGrowth();
     for (const d of this.displays.values()) d.texKey = undefined;
     this.requestRender();
   }
@@ -697,14 +709,14 @@ export class GraphScene {
 
   /** The quantized scale a header name wants at the current zoom and level (1 = none). */
   private headerLabelStep() {
-    return this.densityLabels && !this.exporting ? wantedLabelScale(this.semanticLod, this.vp.zoom, this.labelParams) : 1;
+    return this.densityLabels && !this.exporting ? labelStepOf(this.labelParams as LabelParams, this.semanticLod, this.vp.zoom) : 1;
   }
 
   /** Symbol/Detail card names: the scale step, and whether the secondary line (caption, signature) is too small to draw. */
   private codeLabelState(): { step: number; secondaryOff: boolean } {
     const lod = this.semanticLod;
     if (!this.densityLabels || this.exporting || (lod !== "symbol" && lod !== "detail")) return { step: 1, secondaryOff: false };
-    return { step: wantedLabelScale(lod, this.vp.zoom, this.labelParams), secondaryOff: !secondaryVisible(this.vp.zoom, 1, this.labelParams) };
+    return { step: labelStepOf(this.labelParams as LabelParams, lod, this.vp.zoom), secondaryOff: !secondaryVisible(this.vp.zoom, 1, this.labelParams) };
   }
 
   /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */
@@ -719,7 +731,7 @@ export class GraphScene {
     this.stats.semantic.nodeRebuilds++;
     this.keyboardDirty = true;
     const t0 = performance.now();
-    this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides);
+    this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides, this.cardGrowth);
     const t1 = performance.now();
     this.stats.buildMs.vnodes = t1 - t0;
     this.drawOrder = [...this.vnodes.values()].sort((a, b) => a.z - b.z || a.order - b.order);
@@ -1579,6 +1591,7 @@ export class GraphScene {
     this.stats.viewport = { ...this.vp };
     if (zoomChanged) {
       this.semanticZoom?.updateZoom("webgl", this.vp.zoom);
+      this.syncGrowth();
       this.placeLabels();
       if (this.overviewBadges.update(this.vp.zoom) !== null) this.scheduleDeclutter();
       if (this.hover?.kind === "edge") this.drawEdgeOutline(this.hover.id);
@@ -1996,6 +2009,8 @@ export class GraphScene {
     const toScreen = (x: number, y: number, w: number, h: number) => ({ x: r.left + x * z + this.vp.x, y: r.top + y * z + this.vp.y, w: w * z, h: h * z });
     return {
       viewport: this.getViewport(),
+      // B7: the name scale step drawn now (headers: folder/file names; code: Symbol/Detail names) and whether the secondary line is left out.
+      labelState: { lod: this.semanticLod, headerStep: this.headerLabelStep(), code: this.codeLabelState() },
       nodes: this.drawOrder.map((v) => ({
         id: v.id,
         kind: v.kind,

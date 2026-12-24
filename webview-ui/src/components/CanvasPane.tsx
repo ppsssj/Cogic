@@ -75,8 +75,8 @@ import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, archi
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
-import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, wantedLabelScale, zoomOutLimit, type DensityInputs, type DensityParams } from "../../../src/shared/semanticDensity";
-import { adaptiveZoomOutLimit, framingLevelAdaptive, nextAdaptiveLod, resolveAdaptiveParams } from "../../../src/shared/semanticAdaptive";
+import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityInputs, type DensityParams } from "../../../src/shared/semanticDensity";
+import { adaptiveLabelParams, adaptiveZoomOutLimit, framingLevelAdaptive, labelStepOf, nextAdaptiveLod, resolveAdaptiveParams, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -1348,7 +1348,7 @@ function SemanticZoomReporter({
       const el = store.getState().domNode as HTMLElement | null;
       if (!el) return;
       const applied = semanticZoom.applied;
-      const step = labelScaling ? wantedLabelScale(applied, zoom, labelParams) : 1;
+      const step = labelScaling ? labelStepOf(labelParams as LabelParams, applied, zoom) : 1;
       el.style.setProperty("--cg-label-scale", String(step));
       if (step > 1) el.dataset.labelScale = "on"; else delete el.dataset.labelScale;
       // Symbol/Detail: the secondary line (caption, signature) is never scaled; it is left out when small.
@@ -2293,7 +2293,7 @@ export const CanvasPane = memo(function CanvasPane({
   const adaptiveOn = semanticZoomEnabled && semanticPolicy === "adaptive";
   const densityOn = semanticZoomEnabled && (semanticPolicy === "density" || adaptiveOn);
   const adaptiveResolved = useMemo(() => resolveAdaptiveParams(adaptiveParams), [adaptiveParams]);
-  const policyParams: DensityParams = adaptiveOn ? adaptiveResolved : DENSITY_PARAMS;
+  const policyParams: DensityParams = adaptiveOn ? adaptiveLabelParams(adaptiveResolved) : DENSITY_PARAMS;
   const [densityIndexOf] = useState(createDensityIndexCache);
   // P17-G.1b: the session's layout profile (target aspect), taken once from the canvas when a graph is first drawn
   // and kept while exploring (Inspector, window and camera changes are viewport changes); only Re-layout replaces it.
