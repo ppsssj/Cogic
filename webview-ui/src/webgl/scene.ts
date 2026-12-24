@@ -23,6 +23,7 @@ import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { secondaryVisible, wantedLabelScale } from "../../../src/shared/semanticDensity";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
+import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeometry";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
 import { measureGeometry, type MetricEdge, type Obstacle } from "../../../src/shared/geometryMetrics";
 import type { EdgePortData } from "../components/routedEdge";
@@ -936,7 +937,9 @@ export class GraphScene {
     const m = v.margin;
     if (v.kind === "code") {
       const hoverChild = key.split("|").at(-2) || null;
-      d.sprite.texture = this.atlas.get(key, (v.card?.w ?? v.w) + 2 * m, (v.card?.h ?? v.h) + 2 * m, (ctx) => {
+      // The texture is painted at the target size (the size its key encodes), never at a transition's interpolated v.w/v.h.
+      const size = paintedCardSize(v);
+      d.sprite.texture = this.atlas.get(key, size.w + 2 * m, size.h + 2 * m, (ctx) => {
         ctx.translate(m, m);
         const label = /\|ls:([\d.]+)(x?)\|/.exec(key);
         paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, label?.[2] === "x");
@@ -950,6 +953,18 @@ export class GraphScene {
       });
     }
     d.texKey = key;
+  }
+
+  /**
+   * A plain card's texture is painted at its target size; while a transition interpolates the card's geometry the
+   * sprite is stretched to that geometry, so the drawn border always meets the edge ends (anchors use v.w/v.h).
+   * At rest the scale is 1.
+   */
+  private syncCardSprite(v: VNode, d: NodeDisplay) {
+    if (v.kind !== "code" || !d.sprite) return;
+    const { sx, sy } = cardSpriteScale(v);
+    if (d.sprite.scale.x !== sx || d.sprite.scale.y !== sy) d.sprite.scale.set(sx, sy);
+    d.sprite.position.set(-v.margin * sx, -v.margin * sy);
   }
 
   // ---------- edges ----------
@@ -1447,6 +1462,7 @@ export class GraphScene {
       if (on) {
         visible++;
         this.ensureNodeTexture(v, d);
+        this.syncCardSprite(v, d);
       }
     }
     const uiRes = this.uiAtlas.resolution;
@@ -1467,7 +1483,10 @@ export class GraphScene {
     for (const g of this.trans?.ghosts.values() ?? []) {
       const on = intersects(g.vnode, view, g.vnode.margin + (g.vnode.header ? g.vnode.header.h : 0));
       g.display.container.visible = on && g.display.container.alpha > 0;
-      if (on) this.ensureNodeTexture(g.vnode, g.display);
+      if (on) {
+        this.ensureNodeTexture(g.vnode, g.display);
+        this.syncCardSprite(g.vnode, g.display);
+      }
     }
     this.stats.visibleNodes = visible;
     if (!this.exporting && this.keyboard?.active) {
@@ -1991,6 +2010,11 @@ export class GraphScene {
         children: (v.children ?? []).map((c) => ({ id: c.item.id, title: c.item.title, rect: toScreen(v.x + c.box.x, v.y + c.box.y, c.box.w, c.box.h) })),
         // P17-C: the drawn card box (class cards: from the measured member rows), to compare with the layout box.
         drawn: v.card ? toScreen(v.x, v.y, v.card.w, v.card.h) : null,
+        // The card as its sprite is shown now (texture size x display scale, margins excluded); a plain card's equals `rect`.
+        shown: (() => {
+          const sp = v.kind === "code" ? this.displays.get(v.id)?.sprite : undefined;
+          return sp && sp.texture !== Texture.EMPTY ? toScreen(v.x, v.y, sp.width - 2 * v.margin * sp.scale.x, sp.height - 2 * v.margin * sp.scale.y) : null;
+        })(),
         // P17-A: the texture this card is currently drawn with leaves out the secondary text (null: not painted yet).
         secondaryHidden: v.kind === "code" ? (this.displays.get(v.id)?.texKey?.includes("|sz:compact|") ?? null) : null,
       })),

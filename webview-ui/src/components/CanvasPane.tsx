@@ -3498,7 +3498,8 @@ export const CanvasPane = memo(function CanvasPane({
     }, (duration) => { projectionTimes.current.levelMs = duration; });
   }, [buildNodesFor, displayCollapsedFilePathSet, displayCollapsedFolderPathSet, levelProjected, levelSummaries]);
   // Detail pass: the Structure layout with each function's and method's signature (as the Inspector shows it) in
-  // the secondary line. Cards keep their size (the line ellipsizes), so nothing moves.
+  // the secondary line. Cards keep their size (the line ellipsizes), so nothing moves: `sizeCaption` keeps the
+  // Symbol caption as what sizes a plain card in WebGL (src/shared/cardGeometry.ts cardSizingCaption).
   const detailNodes = useMemo(() => {
     if (semanticLod !== "detail") return null;
     return measureProfile(() => structureNodes.map((node) => {
@@ -3511,7 +3512,7 @@ export const CanvasPane = memo(function CanvasPane({
         const childSignature = c ? formatSignature(c) : null;
         return childSignature ? { ...child, subtitle: childSignature } : child;
       });
-      return { ...node, data: { ...data, subtitle: signature ?? data.subtitle, childItems } as CanvasNodeData };
+      return { ...node, data: { ...data, subtitle: signature ?? data.subtitle, sizeCaption: data.subtitle, childItems } as CanvasNodeData };
     }), (duration) => { projectionTimes.current.detailMs = duration; });
   }, [graphNodeById, semanticLod, structureNodes]);
   const nodes = levelNodes ?? detailNodes ?? structureNodes;

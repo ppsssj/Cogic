@@ -5,6 +5,7 @@ import { controlSpan, groupAnchor } from "../../../src/shared/edgeAnchors";
 import { CLASS_HEADER_ANCHOR_Y } from "../../../src/shared/graphSizeSpec";
 import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
 import { fitLabelText } from "../../../src/shared/semanticDensity";
+import { cardSizingCaption, paintedCardSize, plainCardWidth } from "../../../src/shared/cardGeometry";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
 import { paintIcon, paintSymbolIcon, symbolIconKind } from "./symbolIcons";
@@ -64,6 +65,9 @@ export type VNode = {
   y: number;
   w: number;
   h: number;
+  /** Target size from the model: unlike w/h it never changes during a transition. Textures are painted at this size (cardGeometry.ts). */
+  tw: number;
+  th: number;
   alpha: number;
   /** Visual identity: same key, same pixels (without hover). */
   key: string;
@@ -103,6 +107,8 @@ type CodeData = {
   subkind?: string;
   title?: string;
   subtitle?: string;
+  /** The caption that sizes the card when the secondary line shows something else (Detail's signature): see cardSizingCaption. */
+  sizeCaption?: string;
   selected?: boolean;
   highlighted?: boolean;
   searchHit?: boolean;
@@ -172,7 +178,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
       const gs = probe.groupStyle(kind, groupStates);
       const header = headerBox(gs, w, d.title ?? "", d.subtitle ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary));
       out.set(n.id, {
-        id: n.id, kind, flow: n, order, z, x, y, w, h, alpha: focusAlpha,
+        id: n.id, kind, flow: n, order, z, x, y, w, h, tw: w, th: h, alpha: focusAlpha,
         key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}|${d.summary ?? ""}|${d.architectureLabel ?? ""}`,
         margin: Math.max(16, boxOverflow(gs.header.box)),
         header, collapsed: Boolean(d.collapsed), groupStates,
@@ -193,10 +199,11 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     if (w === undefined) {
       const slots = { e: style.errorBadge, w: style.warnBadge, k: style.kindBadge };
       const badgesW = badges.reduce((s, b, i) => s + badgeWidth(slots[b.k], b.text, b.icon) + (i ? geo.badgeGap : 0), 0);
-      const titleW = measureText(d.title ?? "", style.title);
-      const subW = captionWidth(d.subtitle ?? "", style.caption);
-      const content = Math.max(titleW + (badges.length ? geo.topGap + badgesW : 0), subW);
-      w = Math.min(geo.maxWidth, Math.max(geo.minWidth, content + geo.padL + geo.padR + geo.borderL + geo.borderR));
+      w = plainCardWidth({
+        titleW: measureText(d.title ?? "", style.title), badgesW, badgeCount: badges.length, topGap: geo.topGap,
+        captionW: captionWidth(cardSizingCaption(d), style.caption),
+        padL: geo.padL, padR: geo.padR, borderL: geo.borderL, borderR: geo.borderR, minWidth: geo.minWidth, maxWidth: geo.maxWidth,
+      });
     }
     let childBoxes: VNode["children"];
     let card: VNode["card"];
@@ -210,7 +217,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     }
     const childKey = children.map((c) => `${c.id}:${c.title}:${c.subtitle}:${c.kind}:${c.selected ? 1 : 0}${c.focusContext ? 1 : 0}:${c.diagnosticCount ?? 0}/${c.warningCount ?? 0}:${(c as ChildItem & { architectureClass?: string; architectureLabel?: string }).architectureClass ?? ""}/${(c as ChildItem & { architectureLabel?: string }).architectureLabel ?? ""}`).join(",");
     out.set(n.id, {
-      id: n.id, kind: "code", flow: n, order, z, x, y, w, h,
+      id: n.id, kind: "code", flow: n, order, z, x, y, w, h, tw: w, th: h,
       alpha: d.transitionState === "collapsing" ? 0 : focusAlpha,
       key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${d.architectureLabel ?? ""}|${childKey}`,
       margin: Math.max(24, boxOverflow(style.box)),
@@ -340,7 +347,8 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   const d = v.flow.data as CodeData;
   const geo = probe.codeGeometry(v.badgeSig ?? "");
   const st = probe.codeStyle(v.tone ?? "cgNode--default", `${v.states ?? ""}${hoverCard ? " cgNode--hover" : ""}`);
-  const { w: W, h: H } = v.card ?? v;
+  // The target size, never v.w/v.h: a transition interpolates those, and the texture is cached under the target's key.
+  const { w: W, h: H } = paintedCardSize(v);
   paintBox(ctx, 0, 0, W, H, st.box);
   // ::before accent bar
   const bar = st.accentBar;
