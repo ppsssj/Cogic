@@ -750,7 +750,7 @@ export class CodeGraphPanel {
       if (e.affectsConfiguration(`${CONFIG_SECTION}.${CANVAS_RENDERER_SETTING}`)) {
         this.postCanvasRenderer();
       }
-      if (e.affectsConfiguration(`${CONFIG_SECTION}.${SEMANTIC_ZOOM_SETTING}`) || e.affectsConfiguration(`${CONFIG_SECTION}.${SEMANTIC_ZOOM_POLICY_SETTING}`)) {
+      if (e.affectsConfiguration(`${CONFIG_SECTION}.${SEMANTIC_ZOOM_SETTING}`) || e.affectsConfiguration(`${CONFIG_SECTION}.${SEMANTIC_ZOOM_POLICY_SETTING}`) || e.affectsConfiguration(`${CONFIG_SECTION}.experimental.adaptiveParams`)) {
         this.postSemanticZoom();
       }
       if (e.affectsConfiguration(`${CONFIG_SECTION}.${EDGE_FOCUS_SETTING}`)) {
@@ -887,7 +887,12 @@ export class CodeGraphPanel {
   private postSemanticZoom() {
     this.post({
       type: "semanticZoom",
-      payload: { enabled: getSemanticZoomEnabled(), policy: parseSemanticZoomPolicy(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SEMANTIC_ZOOM_POLICY_SETTING)) },
+      payload: {
+        enabled: getSemanticZoomEnabled(),
+        policy: parseSemanticZoomPolicy(vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>(SEMANTIC_ZOOM_POLICY_SETTING)),
+        // Hidden, undeclared setting for comparing parameter candidates with the author (B7); absent = defaults.
+        adaptiveParams: vscode.workspace.getConfiguration(CONFIG_SECTION).get<unknown>("experimental.adaptiveParams"),
+      },
     } satisfies ExtToWebviewMessage);
   }
 

@@ -2,6 +2,7 @@
 // existing CanvasPane code an object with the React Flow instance methods it uses, and keeps React state out
 // of the render loop: data changes call scene.setData; zoom and pan never touch React.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { DensityParams } from "../../../src/shared/semanticDensity";
 import type { SemanticZoom } from "../../../src/shared/semanticZoom";
 import type { TransitionKind } from "../../../src/shared/transitionMath";
 import type { Edge, Node, ReactFlowInstance } from "reactflow";
@@ -38,6 +39,8 @@ type Props = {
   semanticZoom?: SemanticZoom | null;
   /** Post-study B: density policy (screen-space label scaling) and the zoom-out floor of the folder level (null = none). */
   densityPolicy?: boolean;
+  /** Label-scaling parameters of the active policy (B6 or B7). */
+  labelParams?: DensityParams;
   zoomOutFloor?: number | null;
   /** P17-F: how the change from the previous nodes/edges is shown (level, group, focus: animated; none: at once). */
   transitionKind?: TransitionKind;
@@ -164,9 +167,9 @@ export function PixiGraphCanvas(props: Props) {
   }, [ready, props.semanticZoom]);
   useEffect(() => {
     if (!ready) return;
-    sceneRef.current?.setDensityLabels(Boolean(props.densityPolicy));
+    sceneRef.current?.setDensityLabels(Boolean(props.densityPolicy), props.labelParams);
     sceneRef.current?.setZoomOutFloor(props.zoomOutFloor ?? null);
-  }, [ready, props.densityPolicy, props.zoomOutFloor]);
+  }, [ready, props.densityPolicy, props.labelParams, props.zoomOutFloor]);
 
   // Data changes go straight to the scene; the first data also frames the graph (React Flow's `fitView`).
   const fittedRef = useRef(false);

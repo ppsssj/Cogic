@@ -75,7 +75,8 @@ import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, archi
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
-import { createDensityIndexCache, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, wantedLabelScale, zoomOutLimit, type DensityInputs } from "../../../src/shared/semanticDensity";
+import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, wantedLabelScale, zoomOutLimit, type DensityInputs, type DensityParams } from "../../../src/shared/semanticDensity";
+import { adaptiveZoomOutLimit, framingLevelAdaptive, nextAdaptiveLod, resolveAdaptiveParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -1328,11 +1329,13 @@ function SemanticZoomReporter({
   semanticZoom,
   restoringRef,
   labelScaling,
+  labelParams,
 }: {
   semanticZoom: SemanticZoom;
   restoringRef: MutableRefObject<Viewport | null>;
   /** Density policy: file/folder names are enlarged on screen (CSS variable on the canvas, no React state). */
   labelScaling: boolean;
+  labelParams: DensityParams;
 }) {
   const store = useStoreApi();
   // A layout effect: its cleanup runs before React Flow's own passive cleanup resets the store transform to
@@ -1345,12 +1348,12 @@ function SemanticZoomReporter({
       const el = store.getState().domNode as HTMLElement | null;
       if (!el) return;
       const applied = semanticZoom.applied;
-      const step = labelScaling ? wantedLabelScale(applied, zoom) : 1;
+      const step = labelScaling ? wantedLabelScale(applied, zoom, labelParams) : 1;
       el.style.setProperty("--cg-label-scale", String(step));
       if (step > 1) el.dataset.labelScale = "on"; else delete el.dataset.labelScale;
       // Symbol/Detail: the secondary line (caption, signature) is never scaled; it is left out when small.
       const symbolic = applied === "symbol" || applied === "detail";
-      if (labelScaling && symbolic && !secondaryVisible(zoom, 1)) el.dataset.secondaryOff = "on"; else delete el.dataset.secondaryOff;
+      if (labelScaling && symbolic && !secondaryVisible(zoom, 1, labelParams)) el.dataset.secondaryOff = "on"; else delete el.dataset.secondaryOff;
     };
     applyLabelScale(last);
     const unsubscribeApplied = semanticZoom.subscribe(() => applyLabelScale(store.getState().transform[2]));
@@ -1370,7 +1373,7 @@ function SemanticZoomReporter({
       const el = store.getState().domNode as HTMLElement | null;
       if (el) { el.style.removeProperty("--cg-label-scale"); delete el.dataset.labelScale; delete el.dataset.secondaryOff; }
     };
-  }, [labelScaling, restoringRef, semanticZoom, store]);
+  }, [labelParams, labelScaling, restoringRef, semanticZoom, store]);
   return null;
 }
 
@@ -2274,6 +2277,7 @@ export const CanvasPane = memo(function CanvasPane({
   renderer = "reactflow",
   semanticZoomEnabled = false,
   semanticPolicy = "fixed",
+  adaptiveParams,
   edgeRoutingMode = "canonical",
   semanticViewMode = "auto",
   onSemanticViewStatus,
@@ -2285,7 +2289,11 @@ export const CanvasPane = memo(function CanvasPane({
   const semanticZoomRef = useRef<SemanticZoom | null>(null);
   semanticZoomRef.current ??= createSemanticZoom();
   const semanticZoom = semanticZoomRef.current;
-  const densityOn = semanticZoomEnabled && semanticPolicy === "density";
+  // "density" (B6, comparison baseline) and "adaptive" (B7) share the plumbing; `adaptiveOn` picks B7's rules and parameters.
+  const adaptiveOn = semanticZoomEnabled && semanticPolicy === "adaptive";
+  const densityOn = semanticZoomEnabled && (semanticPolicy === "density" || adaptiveOn);
+  const adaptiveResolved = useMemo(() => resolveAdaptiveParams(adaptiveParams), [adaptiveParams]);
+  const policyParams: DensityParams = adaptiveOn ? adaptiveResolved : DENSITY_PARAMS;
   const [densityIndexOf] = useState(createDensityIndexCache);
   // P17-G.1b: the session's layout profile (target aspect), taken once from the canvas when a graph is first drawn
   // and kept while exploring (Inspector, window and camera changes are viewport changes); only Re-layout replaces it.
@@ -2982,7 +2990,7 @@ export const CanvasPane = memo(function CanvasPane({
     const input = framingInputsRef.current;
     const pane = canvasFlowRef.current?.getBoundingClientRect();
     if (!input?.graph?.nodes.length || !pane?.width || !pane.height) return null;
-    const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height, densityOn] as const;
+    const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height, densityOn, adaptiveOn] as const;
     const kept = framingDecisionRef.current;
     if (kept && kept.inputs.every((value, i) => value === key[i])) return kept.level;
     countProfile("framingDecisions");
@@ -2994,12 +3002,14 @@ export const CanvasPane = memo(function CanvasPane({
       const rect = boundsOf([...canvasLayoutBoxes(graph, layout).values()]);
       return rect ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : 1;
     };
-    const level = densityOn
+    const level = adaptiveOn
+      ? framingLevelAdaptive((candidate) => ({ zoom: fitAt(candidate), units: densityIndexOf(graph).totals[candidate] }), adaptiveResolved)
+      : densityOn
       ? framingLevelDensity((candidate) => ({ zoom: fitAt(candidate), units: densityIndexOf(graph).totals[candidate] }))
       : framingLevel(fitAt, semanticZoom.thresholds);
     framingDecisionRef.current = { inputs: key, level };
     return level;
-  }, [densityIndexOf, densityOn, semanticZoom]);
+  }, [adaptiveOn, adaptiveResolved, densityIndexOf, densityOn, semanticZoom]);
   // Post-study B: with the density policy the level decision reads what is on screen (units of the target level that
   // would be in view). Fixed thresholds stay the default and are restored by null.
   // The graph's structure is indexed once per graph; what is in view is counted from the drawn layout boxes on a zoom
@@ -3012,10 +3022,10 @@ export const CanvasPane = memo(function CanvasPane({
     return estimateVisible(layoutBoxesRef.current.values(), vp, pane, index);
   }, [densityIndexOf]);
   useLayoutEffect(() => {
-    semanticZoom.setDecision(densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
+    semanticZoom.setDecision(adaptiveOn ? (current, zoom) => nextAdaptiveLod(current, zoom, densityInputs(), adaptiveResolved) : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
     // A policy change decides again from the camera we have; the level does not change by itself otherwise.
     semanticZoom.resetLodHolds();
-  }, [densityInputs, densityOn, semanticZoom]);
+  }, [adaptiveOn, adaptiveResolved, densityInputs, densityOn, semanticZoom]);
   const [framingTick, setFramingTick] = useState(0);
   const beginFraming = useCallback((inst: ReactFlowInstance, duration: number, refits: number) => {
     countProfile("framingRequests");
@@ -4331,8 +4341,8 @@ export const CanvasPane = memo(function CanvasPane({
     const rect = densityOn && semanticLod ? boundsOf([...layoutBoxes.values()]) : null;
     const fit = rect && pane?.width && pane.height ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : NaN;
     // fixed: no limit applies (zoomOutLimit returns null for a null level), so the density index is not built at all
-    setZoomOutFloor(densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
-  }, [densityIndexOf, densityOn, filteredGraph, layoutBoxes, semanticLod]);
+    setZoomOutFloor(adaptiveOn ? adaptiveZoomOutLimit(semanticLod, fit, adaptiveResolved) : densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
+  }, [adaptiveOn, adaptiveResolved, densityIndexOf, densityOn, filteredGraph, layoutBoxes, semanticLod]);
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.
   const routeRefinerRef = useRef<RouteRefiner | null>(null);
@@ -5843,6 +5853,7 @@ export const CanvasPane = memo(function CanvasPane({
               edges={renderedEdges}
               semanticZoom={semanticZoom}
               densityPolicy={densityOn}
+              labelParams={policyParams}
               zoomOutFloor={zoomOutFloor}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onNodeHover={reportGraphDebuggerPickHover}
@@ -5961,7 +5972,7 @@ export const CanvasPane = memo(function CanvasPane({
             >
               <LowDetailEdges containerRef={canvasFlowRef} suspended={false} />
               <KeepRestoredCamera armRef={restoredCameraArmRef} restoringRef={restoringCameraRef} />
-              <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} labelScaling={densityOn} />
+              <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} labelScaling={densityOn} labelParams={policyParams} />
               <AggregateBadgeScale containerRef={canvasFlowRef} suspended={false} />
               {canvasOverlays}
             </ReactFlow>
@@ -6079,7 +6090,9 @@ type Props = {
   /** Setting cogic.experimental.semanticZoom (P17-A); on unless explicitly false (0.1.0). */
   semanticZoomEnabled?: boolean;
   /** Post-study B, setting cogic.experimental.semanticZoomPolicy: "fixed" thresholds (default) or the "density" policy. */
-  semanticPolicy?: "fixed" | "density";
+  semanticPolicy?: "fixed" | "density" | "adaptive";
+  /** B7: overrides for the adaptive policy from the hidden setting cogic.experimental.adaptiveParams (undefined = defaults). */
+  adaptiveParams?: unknown;
   /** P18-C3A / C3A2 hidden setting cogic.experimental.edgeRouting: "canonical" (P18-C1 routes), "hybrid" (C3A) or "refined" (C3A2). */
   edgeRoutingMode?: EdgeRoutingMode;
   /** P17-D View control: Auto follows the camera, a level is kept whatever the zoom. */

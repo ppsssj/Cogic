@@ -90,9 +90,9 @@
         },
         "cogic.experimental.semanticZoomPolicy": {
           "type": "string",
-          "enum": ["fixed", "density"],
+          "enum": ["fixed", "density", "adaptive"],
           "default": "fixed",
-          "markdownDescription": "How Semantic Zoom's Auto mode picks the level. `fixed`: the zoom thresholds (default). `density`: from what is on screen (units in view, label readability, per-level zoom range); experimental."
+          "markdownDescription": "How Semantic Zoom's Auto mode picks the level. `fixed`: the zoom thresholds (default). `density`: from what is on screen (units in view, label readability, per-level zoom range); experimental. `adaptive`: keeps a level while its names are readable and its cards have room, goes coarser only when readability is lost; experimental (B7)."
         },
         "cogic.experimental.edgeFocus": {
           "type": "boolean",

@@ -21,7 +21,7 @@ import { groupBodyStale } from "../../../src/shared/layoutTransition";
 import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/shared/edgeHitIndex";
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
-import { secondaryVisible, wantedLabelScale } from "../../../src/shared/semanticDensity";
+import { DENSITY_PARAMS, secondaryVisible, wantedLabelScale, type DensityParams } from "../../../src/shared/semanticDensity";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeometry";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
@@ -677,9 +677,11 @@ export class GraphScene {
 
   /** Post-study B3: density policy label scaling for file/folder card names (off = unchanged drawing). */
   private densityLabels = false;
-  setDensityLabels(on: boolean) {
-    if (on === this.densityLabels) return;
+  private labelParams: DensityParams = DENSITY_PARAMS;
+  setDensityLabels(on: boolean, params: DensityParams = DENSITY_PARAMS) {
+    if (on === this.densityLabels && params === this.labelParams) return;
     this.densityLabels = on;
+    this.labelParams = params;
     for (const d of this.displays.values()) d.texKey = undefined;
     this.requestRender();
   }
@@ -695,14 +697,14 @@ export class GraphScene {
 
   /** The quantized scale a header name wants at the current zoom and level (1 = none). */
   private headerLabelStep() {
-    return this.densityLabels && !this.exporting ? wantedLabelScale(this.semanticLod, this.vp.zoom) : 1;
+    return this.densityLabels && !this.exporting ? wantedLabelScale(this.semanticLod, this.vp.zoom, this.labelParams) : 1;
   }
 
   /** Symbol/Detail card names: the scale step, and whether the secondary line (caption, signature) is too small to draw. */
   private codeLabelState(): { step: number; secondaryOff: boolean } {
     const lod = this.semanticLod;
     if (!this.densityLabels || this.exporting || (lod !== "symbol" && lod !== "detail")) return { step: 1, secondaryOff: false };
-    return { step: wantedLabelScale(lod, this.vp.zoom), secondaryOff: !secondaryVisible(this.vp.zoom, 1) };
+    return { step: wantedLabelScale(lod, this.vp.zoom, this.labelParams), secondaryOff: !secondaryVisible(this.vp.zoom, 1, this.labelParams) };
   }
 
   /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */

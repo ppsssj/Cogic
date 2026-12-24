@@ -571,6 +571,7 @@ export default function App() {
   // Setting cogic.experimental.semanticZoom (P17-A); on unless the host says the setting is explicitly false.
   const [semanticZoomEnabled, setSemanticZoomEnabled] = useState(DEFAULT_SEMANTIC_ZOOM_ENABLED);
   const [semanticPolicy, setSemanticPolicy] = useState(DEFAULT_SEMANTIC_ZOOM_POLICY);
+  const [adaptiveParams, setAdaptiveParams] = useState<unknown>(undefined);
   // P17-D View control: the mode the user chose and what the canvas applies (reported only on level changes).
   const [semanticViewMode, setSemanticViewMode] = useState<SemanticViewMode>("auto");
   const [semanticViewStatus, setSemanticViewStatus] = useState<SemanticViewStatus | null>(null);
@@ -974,6 +975,7 @@ export default function App() {
       if (msg.type === "semanticZoom") {
         setSemanticZoomEnabled(msg.payload.enabled === true);
         setSemanticPolicy(parseSemanticZoomPolicy(msg.payload.policy));
+        setAdaptiveParams(msg.payload.adaptiveParams);
         return;
       }
 
@@ -2710,6 +2712,7 @@ export default function App() {
           renderer={canvasRenderer}
           semanticZoomEnabled={semanticZoomEnabled}
           semanticPolicy={semanticPolicy}
+          adaptiveParams={adaptiveParams}
           edgeRoutingMode={edgeRoutingMode}
           semanticViewMode={semanticViewMode}
           onSemanticViewStatus={setSemanticViewStatus}

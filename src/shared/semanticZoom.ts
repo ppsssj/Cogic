@@ -63,12 +63,12 @@ export const SEMANTIC_ZOOM_SETTING = "experimental.semanticZoom";
 export const DEFAULT_SEMANTIC_ZOOM_ENABLED = true;
 
 /** Post-study B: how Auto decides the level. "fixed" = the zoom thresholds above (default, unchanged); "density" =
- * semanticDensity.ts (what is on screen). The default changes only with the author's approval. */
-export type SemanticZoomPolicy = "fixed" | "density";
+ * semanticDensity.ts (what is on screen, B6 comparison baseline); "adaptive" = semanticAdaptive.ts (B7: keep a level while it is readable). The default changes only with the author's approval. */
+export type SemanticZoomPolicy = "fixed" | "density" | "adaptive";
 export const SEMANTIC_ZOOM_POLICY_SETTING = "experimental.semanticZoomPolicy";
 export const DEFAULT_SEMANTIC_ZOOM_POLICY: SemanticZoomPolicy = "fixed";
 export function parseSemanticZoomPolicy(value: unknown): SemanticZoomPolicy {
-  return value === "density" ? "density" : DEFAULT_SEMANTIC_ZOOM_POLICY;
+  return value === "density" || value === "adaptive" ? value : DEFAULT_SEMANTIC_ZOOM_POLICY;
 }
 
 export function parseSemanticZoomEnabled(value: unknown): boolean {

@@ -409,7 +409,7 @@ suite("B6 renderer wiring (source guards: no screen here)", () => {
 
   test("React Flow gets the same decision inputs: CSS scale for names, secondary line left out", () => {
     const pane = read("webview-ui/src/components/CanvasPane.tsx"), css = read("webview-ui/src/components/CanvasPane.css");
-    assert.ok(/secondaryVisible\(zoom, 1\)/.test(pane) && /dataset\.secondaryOff/.test(pane));
+    assert.ok(/secondaryVisible\(zoom, 1, labelParams\)/.test(pane) && /dataset\.secondaryOff/.test(pane));
     assert.ok(/data-label-scale="on"\] \.cgNodeTitle/.test(css) && /data-secondary-off="on"\] \.cgNodeSub/.test(css));
   });
 
