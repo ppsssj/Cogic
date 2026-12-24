@@ -1688,3 +1688,23 @@ body.vscode-light .canvas {
 .canvasFlow[data-label-scale="on"] .cgFolderMeta {
   visibility: hidden;
 }
+
+/* Post-study B6: Symbol/Detail names (cards and member rows). The name is enlarged in place and ellipsized inside its
+   line; the caption/signature line is never scaled and is left out while the name is scaled or when it is too small. */
+.canvasFlow[data-label-scale="on"] .cgNodeTitle,
+.canvasFlow[data-label-scale="on"] .cgChildTitle {
+  max-width: calc(100% / var(--cg-label-scale, 1));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: scale(var(--cg-label-scale, 1));
+  transform-origin: left center;
+}
+.canvasFlow[data-label-scale="on"][data-semantic-lod="symbol"] .cgNodeSub,
+.canvasFlow[data-label-scale="on"][data-semantic-lod="symbol"] .cgChildSub,
+.canvasFlow[data-label-scale="on"][data-semantic-lod="detail"] .cgNodeSub,
+.canvasFlow[data-label-scale="on"][data-semantic-lod="detail"] .cgChildSub,
+.canvasFlow[data-secondary-off="on"] .cgNodeSub,
+.canvasFlow[data-secondary-off="on"] .cgChildSub {
+  visibility: hidden;
+}

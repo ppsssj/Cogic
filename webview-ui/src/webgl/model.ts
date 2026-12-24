@@ -318,7 +318,25 @@ function paintCaption(ctx: CanvasRenderingContext2D, subtitle: string, st: Capti
 }
 
 /** `hideSecondary` (P17-A Semantic Zoom Overview) leaves out the secondary text of the card and its rows. */
-export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, hoverCard = false) {
+/**
+ * Density policy, Symbol/Detail names: draws `text` enlarged by up to `want` (as far as `availW` x `availH` allow; a
+ * name still too long is shortened with an ellipsis). Returns false, drawing nothing, when it cannot be enlarged, so
+ * the caller draws the ordinary name. The secondary line is the caller's: it is left out when this returns true.
+ */
+function drawScaledName(ctx: CanvasRenderingContext2D, text: string, style: TextStyle, left: number, top: number, lineH: number, availW: number, availH: number, want: number): boolean {
+  if (!(want > 1) || !(availW > 0) || !(availH > 0)) return false;
+  const tw = measureText(text, style);
+  const s = Math.max(1, Math.min(want, availW / Math.max(1, tw), availH / lineH));
+  if (s <= 1.001) return false;
+  ctx.save();
+  ctx.translate(left, top + (availH - lineH * s) / 2);
+  ctx.scale(s, s);
+  drawText(ctx, fitLabelText(text, availW / s, (t) => measureText(t, style)), style, 0, 0, lineH);
+  ctx.restore();
+  return true;
+}
+
+export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, hoverCard = false, nameScale = 1, secondaryOff = false) {
   const d = v.flow.data as CodeData;
   const geo = probe.codeGeometry(v.badgeSig ?? "");
   const st = probe.codeStyle(v.tone ?? "cgNode--default", `${v.states ?? ""}${hoverCard ? " cgNode--hover" : ""}`);
@@ -358,16 +376,17 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
     bx += widths[i] + geo.badgeGap;
   });
   const titleMax = innerRight - innerLeft - (badges.length ? total + geo.topGap : 0);
-  drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, geo.title.top, geo.title.height);
+  const scaledName = drawScaledName(ctx, d.title ?? "", st.title, geo.title.left, geo.title.top, geo.title.height, titleMax, geo.sub.top + geo.sub.height - geo.title.top, nameScale);
+  if (!scaledName) drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, geo.title.top, geo.title.height);
   const architectureLabel = (d as CodeData & { architectureLabel?: string }).architectureLabel;
-  if (!hideSecondary) {
+  if (!hideSecondary && !scaledName && !secondaryOff) {
     paintCaption(ctx, d.subtitle ?? "", st.caption, innerLeft, geo.sub.top, geo.sub.height, innerRight - innerLeft - (architectureLabel ? 44 : 0));
     if (architectureLabel) drawText(ctx, architectureLabel, st.sub, innerRight - 4, geo.sub.top, geo.sub.height, "right");
   }
-  if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId, hideSecondary);
+  if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId, hideSecondary, nameScale, secondaryOff);
 }
 
-function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false) {
+function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, nameScale = 1, secondaryOff = false) {
   const cg: ChildGeometry = probe.childGeometry();
   const W = v.card?.w ?? v.w;
   const tone = v.tone ?? "cgNode--class";
@@ -413,8 +432,9 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
       bx += widths[i] + cg.badgeGap;
     });
     const left = box.x + cg.title.left;
-    drawText(ctx, ellipsize(item.title, cs.title, right - left - total - 8), cs.title, left, y + cg.title.top, cg.title.height);
-    if (!hideSecondary) {
+    const scaledRow = drawScaledName(ctx, item.title, cs.title, left, y + cg.title.top, cg.title.height, right - left - total - 8, cg.sub.top + cg.sub.height - cg.title.top, nameScale);
+    if (!scaledRow) drawText(ctx, ellipsize(item.title, cs.title, right - left - total - 8), cs.title, left, y + cg.title.top, cg.title.height);
+    if (!hideSecondary && !scaledRow && !secondaryOff) {
       const architectureLabel = (item as ChildItem & { architectureLabel?: string }).architectureLabel;
       paintCaption(ctx, item.subtitle, cs.caption, box.x + cg.sub.left, y + cg.sub.top, cg.sub.height, right - left - (architectureLabel ? 40 : 0));
       if (architectureLabel) drawText(ctx, architectureLabel, cs.sub, right - 3, y + cg.sub.top, cg.sub.height, "right");

@@ -238,9 +238,9 @@ suite("B5 compatibility with existing behaviour", () => {
     assert.strictEqual(m.applied, null);
   });
 
-  test("the code card texture key and the default header drawing do not change; only file/folder headers get a label token", () => {
+  test("the code card texture key and the default header drawing do not change; only scaled cards and headers get a label token", () => {
     const scene = read("webview-ui/src/webgl/scene.ts"), model = read("webview-ui/src/webgl/model.ts");
-    assert.ok(/v\.kind === "code" \? \(this\.hideSecondaryText\(\) \? "sz:compact" : ""\)/.test(scene), "code key unchanged");
+    assert.ok(/this\.hideSecondaryText\(\) \? "sz:compact" : step > 1 \|\| code\.secondaryOff/.test(scene), "code key unchanged unless scaled or dropped");
     assert.ok(/densityLabels && !this\.exporting \? wantedLabelScale/.test(scene), "off by default and never while exporting");
     assert.ok(/wantScale = 1\)/.test(model) && /if \(wantScale > 1\)/.test(model), "scale 1 takes the old path");
   });
@@ -370,5 +370,38 @@ suite("B6 forced changes versus density, scaled readability, estimates, zoom-out
     assert.strictEqual(zoomOutLimit("detail", 1.2, T(5, 40, 300)), null);
     assert.strictEqual(zoomOutLimit("file", 0.4), null, "unknown totals: no limit");
     assert.strictEqual(zoomOutLimit(null, 0.4, T(1, 1, 1)), null);
+  });
+});
+
+suite("B6 renderer wiring (source guards: no screen here)", () => {
+  const fs = require("fs") as typeof import("fs");
+  const path = require("path") as typeof import("path");
+  const read = (p: string) => fs.readFileSync(path.resolve(__dirname, "../..", p), "utf8");
+
+  test("Symbol/Detail names scale in WebGL cards and member rows; the secondary line is dropped when scaled or small", () => {
+    const model = read("webview-ui/src/webgl/model.ts"), scene = read("webview-ui/src/webgl/scene.ts");
+    assert.ok(/nameScale = 1, secondaryOff = false\)/.test(model), "defaults draw as before");
+    assert.ok(/drawScaledName\(ctx, d\.title/.test(model) && /drawScaledName\(ctx, item\.title/.test(model), "card name and member row names");
+    assert.ok(/!hideSecondary && !scaledName && !secondaryOff/.test(model) && /!hideSecondary && !scaledRow && !secondaryOff/.test(model));
+    assert.ok(/step > 1 \|\| code\.secondaryOff \? `ls:/.test(scene), "a code card's texture key only changes when something is scaled or dropped");
+    assert.ok(/!this\.densityLabels \|\| this\.exporting/.test(scene), "off for the fixed policy and for export");
+  });
+
+  test("React Flow gets the same decision inputs: CSS scale for names, secondary line left out", () => {
+    const pane = read("webview-ui/src/components/CanvasPane.tsx"), css = read("webview-ui/src/components/CanvasPane.css");
+    assert.ok(/secondaryVisible\(zoom, 1\)/.test(pane) && /dataset\.secondaryOff/.test(pane));
+    assert.ok(/data-label-scale="on"\] \.cgNodeTitle/.test(css) && /data-secondary-off="on"\] \.cgNodeSub/.test(css));
+  });
+
+  test("the in-view estimate reads the drawn boxes and no layout is computed per camera event", () => {
+    const pane = read("webview-ui/src/components/CanvasPane.tsx");
+    const a = pane.indexOf("const densityInputs = useCallback"), b = pane.indexOf("}, [densityIndexOf]);", a);
+    const body = pane.slice(a, b);
+    assert.ok(body.includes("estimateVisible(layoutBoxesRef.current.values()") && !/computeCanvasLayout/.test(body));
+  });
+
+  test("the fixed policy does not depend on the density module", () => {
+    const zoom = read("src/shared/semanticZoom.ts");
+    assert.ok(!/from "\.\/semanticDensity"/.test(zoom), "semanticZoom.ts never imports the density policy");
   });
 });

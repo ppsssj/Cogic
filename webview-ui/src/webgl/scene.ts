@@ -21,7 +21,7 @@ import { groupBodyStale } from "../../../src/shared/layoutTransition";
 import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/shared/edgeHitIndex";
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
-import { wantedLabelScale } from "../../../src/shared/semanticDensity";
+import { secondaryVisible, wantedLabelScale } from "../../../src/shared/semanticDensity";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
 import { measureGeometry, type MetricEdge, type Obstacle } from "../../../src/shared/geometryMetrics";
@@ -697,6 +697,13 @@ export class GraphScene {
     return this.densityLabels && !this.exporting ? wantedLabelScale(this.semanticLod, this.vp.zoom) : 1;
   }
 
+  /** Symbol/Detail card names: the scale step, and whether the secondary line (caption, signature) is too small to draw. */
+  private codeLabelState(): { step: number; secondaryOff: boolean } {
+    const lod = this.semanticLod;
+    if (!this.densityLabels || this.exporting || (lod !== "symbol" && lod !== "detail")) return { step: 1, secondaryOff: false };
+    return { step: wantedLabelScale(lod, this.vp.zoom), secondaryOff: !secondaryVisible(this.vp.zoom, 1) };
+  }
+
   /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */
   private hideSecondaryText() {
     // P24-B1: an export keeps the level's compact cards, like the screen (it used to show the secondary line).
@@ -913,8 +920,11 @@ export class GraphScene {
     const hoverChild = this.hover?.kind === "child" && v.children?.some((c) => c.item.id === this.hover!.id) ? this.hover.id : "";
     const hoverHeader = this.hover?.kind === "header" && this.hover.id === v.id ? "h" : "";
     // The semantic token comes before the hover parts, which ensureNodeTexture reads from the end of the key.
-    const step = v.kind === "code" ? 1 : this.headerLabelStep();
-    const semantic = v.kind === "code" ? (this.hideSecondaryText() ? "sz:compact" : "") : step > 1 ? `ls:${step}` : "";
+    const code = v.kind === "code" ? this.codeLabelState() : null;
+    const step = code ? code.step : this.headerLabelStep();
+    const semantic = code
+      ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff ? `ls:${step}${code.secondaryOff ? "x" : ""}` : "")
+      : step > 1 ? `ls:${step}` : "";
     const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
     return `${v.key}|${semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
   }
@@ -928,7 +938,8 @@ export class GraphScene {
       const hoverChild = key.split("|").at(-2) || null;
       d.sprite.texture = this.atlas.get(key, (v.card?.w ?? v.w) + 2 * m, (v.card?.h ?? v.h) + 2 * m, (ctx) => {
         ctx.translate(m, m);
-        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card");
+        const label = /\|ls:([\d.]+)(x?)\|/.exec(key);
+        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, label?.[2] === "x");
       });
     } else {
       const hb = v.header!;
