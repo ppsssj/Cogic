@@ -219,6 +219,8 @@ export function createSemanticZoom(thresholds: SemanticZoomThresholds = SEMANTIC
   /** PIT-02E: a zoom step never changes the level against its own direction (a framed level can sit outside its zoom
    * band), and a camera report without a zoom change (a pan) changes nothing. */
   const followZoom = (current: SemanticLod | null, previous: number | null, zoom: number): SemanticLod => {
+    // A pan reports the same zoom and can change nothing: skip the decision (a density decision reads the layout).
+    if (current !== null && previous !== null && zoom === previous) {return current;}
     const next = decide(current, zoom);
     if (current === null || previous === null) {return next;}
     const finer = SEMANTIC_LODS.indexOf(next) - SEMANTIC_LODS.indexOf(current);

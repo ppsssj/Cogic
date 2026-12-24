@@ -1,9 +1,9 @@
 import * as assert from "assert";
 import { createSemanticZoom, nextSemanticLod, SEMANTIC_LODS, type SemanticLod } from "../shared/semanticZoom";
-import { DENSITY_PARAMS as P, fitLabelText, framingLevelDensity, labelScale, nextDensityLod, zoomOutLimit, type DensityInputs } from "../shared/semanticDensity";
+import { DENSITY_PARAMS as P, achievedLabelPx, buildDensityIndex, estimateVisible, fitLabelText, framingLevelDensity, labelScale, nextDensityLod, secondaryVisible, validDensityParams, wantedLabelScale, zoomOutLimit, type DensityBox, type DensityInputs } from "../shared/semanticDensity";
 
 const inputs = (folders: number, files: number, symbols: number, visibleFraction = 1): DensityInputs => ({
-  totals: { folder: folders, file: files, symbol: symbols, detail: symbols }, visibleFraction,
+  visible: { folder: folders * visibleFraction, file: files * visibleFraction, symbol: symbols * visibleFraction, detail: symbols * visibleFraction },
 });
 const ZOOMS = Array.from({ length: 40 }, (_, i) => +(0.1 + i * 0.055).toFixed(3));
 
@@ -56,9 +56,10 @@ suite("B2 density-aware level decision", () => {
   });
 
   test("an unreadable label forces a coarser level; rails bound each level", () => {
-    assert.strictEqual(nextDensityLod("symbol", 0.4, inputs(2, 4, 8)), "file");
+    assert.strictEqual(nextDensityLod("symbol", 0.4, inputs(2, 4, 8)), "symbol", "scaled names keep Symbol readable at 0.4");
+    assert.strictEqual(nextDensityLod("symbol", 0.2, inputs(2, 4, 8)), "file", "below the Symbol rail");
     assert.strictEqual(nextDensityLod("file", 0.12, inputs(2, 4, 8)), "folder");
-    assert.strictEqual(nextDensityLod("symbol", 0.2, inputs(2, 4, 8)), "folder");
+    assert.strictEqual(nextDensityLod("symbol", 0.12, inputs(2, 4, 8)), "folder");
     assert.strictEqual(nextDensityLod("file", 0.3, inputs(2, 4, 8)), "file", "files stay readable by shape at 0.3");
   });
 
@@ -79,11 +80,12 @@ suite("B2 density-aware level decision", () => {
   });
 
   test("each level has a usable zoom range (the rails overlap, no level is a sliver)", () => {
-    const inp = inputs(4, 20, 300);
-    const span: Record<string, number[]> = { folder: [], file: [], symbol: [], detail: [] };
-    let level: SemanticLod = "folder";
-    for (const z of ZOOMS) { level = nextDensityLod(level, z, inp); span[level].push(z); }
-    for (const l of ["folder", "file", "symbol"]) {assert.ok(span[l].length >= 3, `${l} spans ${span[l].length} steps`);}
+    for (const [name, inp, levels] of [["sparse", inputs(4, 20, 300), ["file", "symbol"]], ["dense", inputs(40, 400, 6000), ["folder", "file"]]] as const) {
+      const span: Record<string, number[]> = { folder: [], file: [], symbol: [], detail: [] };
+      let level: SemanticLod = "folder";
+      for (const z of ZOOMS) { level = nextDensityLod(level, z, inp); span[level].push(z); }
+      for (const l of levels) {assert.ok(span[l].length >= 3, `${name}: ${l} spans ${span[l].length} steps`);}
+    }
   });
 });
 
@@ -100,7 +102,7 @@ suite("B2 machine wiring", () => {
     m.setDecision((cur, z) => nextDensityLod(cur, z, inputs(5, 30, 20)));
     m.attach("webgl", 0.6);
     assert.strictEqual(m.state.lod, "symbol"); // fixed thresholds would say file at 0.6? no: 0.6 >= 0.5 -> symbol; use 0.45 below
-    m.updateZoom("webgl", 0.45);
+    m.updateZoom("webgl", 0.2);
     assert.strictEqual(m.state.lod, "file");
     m.setDecision(null);
     m.updateZoom("webgl", 0.3);
@@ -200,7 +202,7 @@ suite("B5 compatibility with existing behaviour", () => {
     m.attach("webgl", 0.6);
     assert.strictEqual(m.state.lod, "symbol");
     m.setSelectionLocked(true);
-    m.updateZoom("webgl", 0.2);
+    m.updateZoom("webgl", 0.12);
     assert.strictEqual(m.state.lod, "symbol", "held while selected");
     m.setSelectionLocked(false);
     assert.strictEqual(m.state.lod, "folder", "decided again from the current zoom");
@@ -220,9 +222,9 @@ suite("B5 compatibility with existing behaviour", () => {
   test("Alt (geometric) zoom holds the level; an ordinary wheel zoom releases it to the density decision", () => {
     const m = createSemanticZoom(); m.setEnabled(true); m.setDecision(dense);
     m.attach("webgl", 0.6);
-    m.noteWheelInput("webgl", true); m.updateZoom("webgl", 0.25);
+    m.noteWheelInput("webgl", true); m.updateZoom("webgl", 0.2);
     assert.strictEqual(m.state.lod, "symbol");
-    m.noteWheelInput("webgl", false); m.updateZoom("webgl", 0.2);
+    m.noteWheelInput("webgl", false); m.updateZoom("webgl", 0.12);
     assert.strictEqual(m.state.lod, "folder");
   });
 
@@ -247,5 +249,126 @@ suite("B5 compatibility with existing behaviour", () => {
     const pane = read("webview-ui/src/components/CanvasPane.tsx");
     assert.ok(pane.includes('semanticZoom.updateZoom("reactflow"') && pane.includes("semanticZoom.setDecision("));
     assert.ok(/densityPolicy=\{densityOn\}/.test(pane) && /labelScaling=\{densityOn\}/.test(pane), "both renderers get the same switch");
+  });
+});
+
+
+suite("B6 forced changes versus density, scaled readability, estimates, zoom-out", () => {
+  const T = (folder: number, file: number, symbol: number) => ({ folder, file, symbol, detail: symbol });
+
+  test("the default parameters are valid, and rails of neighbouring levels overlap", () => {
+    assert.ok(validDensityParams(P));
+    assert.ok(!validDensityParams({ ...P, rails: { ...P.rails, symbol: { min: 0.95, max: 2.2 } } }));
+  });
+
+  test("a rail-forced finer level is not sent back by density (the old Folder<->File loop at 0.5-0.9)", () => {
+    // 400 files in view: density alone wants Folder, but above the Folder rail (0.5) File is forced
+    const inp = inputs(40, 400, 6000);
+    for (const z of [0.52, 0.6, 0.75, 0.88]) {
+      const a = nextDensityLod("folder", z, inp), b = nextDensityLod("file", z, inp);
+      assert.strictEqual(a, b, `same level from either side at ${z}`);
+      assert.notStrictEqual(a, "folder", `forced out of Folder at ${z}`);
+    }
+  });
+
+  test("no repeated back-and-forth: a long in/out sweep with density that follows the zoom changes level only on direction", () => {
+    const sizes = (z: number) => inputs(30, 300, 4000, Math.min(1, 0.9 / (z * z)));
+    const m = createSemanticZoom(); m.setEnabled(true);
+    let zoom = 0.1;
+    m.setDecision((cur, z) => nextDensityLod(cur, z, sizes(z)));
+    m.attach("webgl", zoom);
+    const seq: SemanticLod[] = [];
+    const record = () => { if (seq.at(-1) !== m.state.lod) {seq.push(m.state.lod!);} };
+    record();
+    for (; zoom < 2.2; zoom *= 1.02) { m.updateZoom("webgl", zoom); record(); }
+    const up = [...seq];
+    for (; zoom > 0.1; zoom /= 1.02) { m.updateZoom("webgl", zoom); record(); }
+    const idxOf = (l: SemanticLod) => SEMANTIC_LODS.indexOf(l);
+    const upIdx = up.map(idxOf);
+    assert.deepStrictEqual(upIdx, [...upIdx].sort((a, b) => a - b), `zoom in is monotone: ${up.join(">")}`);
+    const down = seq.slice(up.length - 1).map(idxOf);
+    assert.deepStrictEqual(down, [...down].sort((a, b) => b - a), `zoom out is monotone: ${seq.slice(up.length - 1).join(">")}`);
+    assert.ok(seq.length <= 9, `${seq.length} level changes for a full in/out sweep: ${seq.join(">")}`);
+  });
+
+  test("repeated decisions at one zoom are idempotent for random inputs from every level", () => {
+    let seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (let n = 0; n < 400; n++) {
+      const inp = inputs(Math.ceil(rnd() * 60), Math.ceil(rnd() * 800), Math.ceil(rnd() * 9000), rnd() < 0.2 ? 0.02 + rnd() * 0.3 : 0.3 + rnd() * 0.7);
+      const z = 0.1 + rnd() * 2.1;
+      const results = new Set(SEMANTIC_LODS.map((start) => nextDensityLod(start, z, inp)));
+      for (const r of results) {assert.strictEqual(nextDensityLod(r, z, inp), r);}
+    }
+  });
+
+  test("readability counts the scaled name: Symbol holds further out than its nominal 13 px name would", () => {
+    assert.strictEqual(achievedLabelPx("symbol", 1, P), 13);
+    assert.strictEqual(achievedLabelPx("symbol", 0.4, P), 7);
+    assert.strictEqual(achievedLabelPx("symbol", 0.2, P), 5.2, "capped by what the card can hold (x2)");
+    assert.ok(wantedLabelScale("symbol", 0.4) > 1 && wantedLabelScale("symbol", 0.4) <= P.scaleCap.symbol);
+    assert.strictEqual(wantedLabelScale("symbol", 1.2), 1);
+    assert.strictEqual(wantedLabelScale(null, 0.4), 1);
+  });
+
+  test("the scale target is a parameter", () => {
+    assert.ok(wantedLabelScale("symbol", 0.4, { ...P, scaleTargetPx: 10 }) > wantedLabelScale("symbol", 0.4, { ...P, scaleTargetPx: 7 }));
+  });
+
+  test("Detail: the signature is never scaled; it is left out when small or when the name is scaled", () => {
+    assert.strictEqual(secondaryVisible(1.6, 1), true);
+    assert.strictEqual(secondaryVisible(0.3, 1), false, "3.3 px");
+    assert.strictEqual(secondaryVisible(1.6, 1.25), false, "its room goes to the scaled name");
+    assert.strictEqual(nextDensityLod("symbol", 1.5, inputs(1, 5, 10)), "symbol");
+    assert.strictEqual(nextDensityLod("symbol", 1.6, inputs(1, 5, 10)), "detail", "entered on the signature size (11 px x zoom)");
+  });
+
+  test("visible units come from the drawn boxes and the graph's own structure, with no new layout", () => {
+    const nodes = [
+      { id: "file:/r/a/x.ts:0", kind: "file", file: "/r/a/x.ts" }, { id: "fn1", kind: "function", file: "/r/a/x.ts" }, { id: "fn2", kind: "function", file: "/r/a/x.ts" },
+      { id: "file:/r/b/y.ts:0", kind: "file", file: "/r/b/y.ts" }, { id: "fn3", kind: "function", file: "/r/b/y.ts" },
+      { id: "ext", kind: "external", file: "/r/b/y.ts" },
+    ];
+    const index = buildDensityIndex(nodes);
+    assert.deepStrictEqual(index.totals, { folder: 2, file: 2, symbol: 3, detail: 3 });
+    const pane = { width: 1000, height: 800 }, cam = { x: 0, y: 0, zoom: 1 };
+    // Symbol level: x.ts open with two cards (in view), y.ts open far away
+    const symbolBoxes: DensityBox[] = [
+      { id: "folder:/r/a", parent: null, x: 0, y: 0, w: 500, h: 400, kind: "folderGroup" },
+      { id: "file:/r/a/x.ts:0", parent: "folder:/r/a", x: 10, y: 10, w: 400, h: 300, kind: "fileGroup" },
+      { id: "fn1", parent: "file:/r/a/x.ts:0", x: 20, y: 40, w: 200, h: 80, kind: "code" },
+      { id: "fn2", parent: "file:/r/a/x.ts:0", x: 20, y: 140, w: 200, h: 80, kind: "code" },
+      { id: "folder:/r/b", parent: null, x: 5000, y: 0, w: 500, h: 400, kind: "folderGroup" },
+      { id: "file:/r/b/y.ts:0", parent: "folder:/r/b", x: 5010, y: 10, w: 400, h: 300, kind: "fileGroup" },
+      { id: "fn3", parent: "file:/r/b/y.ts:0", x: 5020, y: 40, w: 200, h: 80, kind: "code" },
+    ];
+    assert.deepStrictEqual(estimateVisible(symbolBoxes, cam, pane, index).visible, { folder: 1, file: 1, symbol: 2, detail: 2 });
+    // File level: two collapsed files; only x.ts in view; it brings its 2 symbols
+    const fileBoxes: DensityBox[] = [
+      { id: "folder:/r/a", parent: null, x: 0, y: 0, w: 500, h: 200, kind: "folderGroup" },
+      { id: "file:/r/a/x.ts:0", parent: "folder:/r/a", x: 10, y: 10, w: 300, h: 80, kind: "fileGroup" },
+      { id: "folder:/r/b", parent: null, x: 5000, y: 0, w: 500, h: 200, kind: "folderGroup" },
+      { id: "file:/r/b/y.ts:0", parent: "folder:/r/b", x: 5010, y: 10, w: 300, h: 80, kind: "fileGroup" },
+    ];
+    assert.deepStrictEqual(estimateVisible(fileBoxes, cam, pane, index).visible, { folder: 1, file: 1, symbol: 2, detail: 2 });
+    // zoomed out so both are in view
+    assert.deepStrictEqual(estimateVisible(fileBoxes, { x: 0, y: 0, zoom: 0.1 }, pane, index).visible, { folder: 2, file: 2, symbol: 3, detail: 3 });
+    // Folder level: a collapsed folder brings its files and symbols
+    const folderBoxes: DensityBox[] = [
+      { id: "folder:/r/a", parent: null, x: 0, y: 0, w: 300, h: 100, kind: "folderGroup" },
+      { id: "folder:/r/b", parent: null, x: 4000, y: 0, w: 300, h: 100, kind: "folderGroup" },
+    ];
+    assert.deepStrictEqual(estimateVisible(folderBoxes, cam, pane, index).visible, { folder: 1, file: 1, symbol: 2, detail: 2 });
+    assert.deepStrictEqual(estimateVisible([], cam, pane, index).visible.symbol, 0);
+  });
+
+  test("zoom-out stops when nothing more can be merged or shown, at any level, never above the fit zoom", () => {
+    assert.ok(Math.abs(zoomOutLimit("folder", 0.4)! - 0.3) < 1e-9);
+    assert.strictEqual(zoomOutLimit("file", 0.4, T(5, 40, 300)), null, "files still merge into fewer folders");
+    assert.ok(zoomOutLimit("file", 0.4, T(1, 1, 5))! <= 0.4, "one folder and one file: Folder merges nothing");
+    assert.strictEqual(zoomOutLimit("symbol", 0.4, T(5, 40, 300)), null);
+    assert.ok(zoomOutLimit("symbol", 0.4, T(3, 3, 3))! <= 0.4, "a symbol per file, a file per folder: nothing to merge");
+    assert.strictEqual(zoomOutLimit("detail", 1.2, T(5, 40, 300)), null);
+    assert.strictEqual(zoomOutLimit("file", 0.4), null, "unknown totals: no limit");
+    assert.strictEqual(zoomOutLimit(null, 0.4, T(1, 1, 1)), null);
   });
 });
