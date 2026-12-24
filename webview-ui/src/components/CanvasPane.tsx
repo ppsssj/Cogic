@@ -75,7 +75,7 @@ import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, archi
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
-import { buildDensityIndex, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, wantedLabelScale, zoomOutLimit, type DensityIndex, type DensityInputs } from "../../../src/shared/semanticDensity";
+import { createDensityIndexCache, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, wantedLabelScale, zoomOutLimit, type DensityInputs } from "../../../src/shared/semanticDensity";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -2286,12 +2286,7 @@ export const CanvasPane = memo(function CanvasPane({
   semanticZoomRef.current ??= createSemanticZoom();
   const semanticZoom = semanticZoomRef.current;
   const densityOn = semanticZoomEnabled && semanticPolicy === "density";
-  const densityIndexRef = useRef<{ graph: GraphPayload | null | undefined; index: DensityIndex } | null>(null);
-  const densityIndexOf = useCallback((graph: GraphPayload | null | undefined): DensityIndex => {
-    let kept = densityIndexRef.current;
-    if (kept?.graph !== graph) kept = densityIndexRef.current = { graph, index: buildDensityIndex(graph?.nodes ?? []) };
-    return kept!.index;
-  }, []);
+  const [densityIndexOf] = useState(createDensityIndexCache);
   // P17-G.1b: the session's layout profile (target aspect), taken once from the canvas when a graph is first drawn
   // and kept while exploring (Inspector, window and camera changes are viewport changes); only Re-layout replaces it.
   const [layoutProfile, setLayoutProfile] = useState<LayoutProfile | null>(null);
@@ -4334,7 +4329,8 @@ export const CanvasPane = memo(function CanvasPane({
     const pane = canvasFlowRef.current?.getBoundingClientRect();
     const rect = densityOn && semanticLod ? boundsOf([...layoutBoxes.values()]) : null;
     const fit = rect && pane?.width && pane.height ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : NaN;
-    setZoomOutFloor(zoomOutLimit(densityOn ? semanticLod : null, fit, densityIndexOf(filteredGraph).totals));
+    // fixed: no limit applies (zoomOutLimit returns null for a null level), so the density index is not built at all
+    setZoomOutFloor(densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
   }, [densityIndexOf, densityOn, filteredGraph, layoutBoxes, semanticLod]);
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.

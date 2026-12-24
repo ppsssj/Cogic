@@ -1,6 +1,6 @@
 import * as assert from "assert";
 import { createSemanticZoom, nextSemanticLod, SEMANTIC_LODS, type SemanticLod } from "../shared/semanticZoom";
-import { DENSITY_PARAMS as P, achievedLabelPx, buildDensityIndex, estimateVisible, fitLabelText, framingLevelDensity, labelScale, nextDensityLod, secondaryVisible, validDensityParams, wantedLabelScale, zoomOutLimit, type DensityBox, type DensityInputs } from "../shared/semanticDensity";
+import { DENSITY_PARAMS as P, achievedLabelPx, buildDensityIndex, createDensityIndexCache, estimateVisible, fitLabelText, framingLevelDensity, labelScale, nextDensityLod, secondaryVisible, validDensityParams, wantedLabelScale, zoomOutLimit, type DensityBox, type DensityInputs } from "../shared/semanticDensity";
 
 const inputs = (folders: number, files: number, symbols: number, visibleFraction = 1): DensityInputs => ({
   visible: { folder: folders * visibleFraction, file: files * visibleFraction, symbol: symbols * visibleFraction, detail: symbols * visibleFraction },
@@ -320,6 +320,26 @@ suite("B6 forced changes versus density, scaled readability, estimates, zoom-out
     assert.strictEqual(secondaryVisible(1.6, 1.25), false, "its room goes to the scaled name");
     assert.strictEqual(nextDensityLod("symbol", 1.5, inputs(1, 5, 10)), "symbol");
     assert.strictEqual(nextDensityLod("symbol", 1.6, inputs(1, 5, 10)), "detail", "entered on the signature size (11 px x zoom)");
+  });
+
+  test("density index cache: builds on the first call even with no graph, and follows graph changes", () => {
+    const empty = buildDensityIndex([]).totals; // totals are floored at 1 per level by design
+    const g1 = { nodes: [{ id: "file:/r/a.ts:0", kind: "file", file: "/r/a.ts" }, { id: "f1", kind: "function", file: "/r/a.ts" }] };
+    const g2 = { nodes: [...g1.nodes, { id: "f2", kind: "function", file: "/r/a.ts" }] };
+    // regression: the first graph is undefined (webview before its first payload) — used to throw reading 'index' of null
+    for (const first of [undefined, null] as const) {
+      const of = createDensityIndexCache();
+      assert.deepStrictEqual(of(first).totals, empty, "no graph yet: the empty index, no throw");
+      assert.strictEqual(of(first), of(first), "same missing graph: kept");
+      const built = of(g1);
+      assert.strictEqual(built.totals.symbol, 1, "the first real graph replaces the empty index");
+      assert.strictEqual(of(g1), built, "same graph object: kept, not rebuilt");
+      assert.strictEqual(of(g2).totals.symbol, 2, "a changed graph is re-indexed");
+      assert.deepStrictEqual(of(first).totals, empty, "graph gone again: empty index");
+    }
+    const first = createDensityIndexCache();
+    assert.strictEqual(first(g1).totals.symbol, 1, "first call with a real graph");
+    assert.notStrictEqual(createDensityIndexCache()(g1), first(g1), "caches are independent per canvas");
   });
 
   test("visible units come from the drawn boxes and the graph's own structure, with no new layout", () => {

@@ -253,6 +253,18 @@ export type DensityGraphNode = { id: string; kind: string; file: string };
 
 const dirOf = (file: string) => file.replace(/\\/g, "/").replace(/\/[^/]*$/, "");
 
+/**
+ * One index per graph object, kept until the graph changes. The first call always builds, whatever `graph` is — a
+ * missing graph (null/undefined, before the first one arrives) gets the empty index, not an uninitialised cache.
+ */
+export function createDensityIndexCache(): (graph: { nodes: readonly DensityGraphNode[] } | null | undefined) => DensityIndex {
+  let kept: { graph: unknown; index: DensityIndex } | null = null;
+  return (graph) => {
+    if (kept === null || kept.graph !== graph) {kept = { graph, index: buildDensityIndex(graph?.nodes ?? []) };}
+    return kept.index;
+  };
+}
+
 export function buildDensityIndex(nodes: readonly DensityGraphNode[]): DensityIndex {
   const fileId = new Map<string, string>();
   for (const n of nodes) {if (n.kind === "file" && !fileId.has(n.file)) {fileId.set(n.file, n.id);}}
