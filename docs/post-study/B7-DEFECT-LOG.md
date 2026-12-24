@@ -28,3 +28,10 @@ signature on function cards only. Candidates: merge, or give Detail more (parame
 ## EDGE-LABEL-OVERLAP Parameter data-flow edge labels overlap
 
 Labels of parameter-flow edges can overlap each other. Candidates: collision avoidance and a stable label position.
+
+## B6-DENSITY-LABEL Symbol/Detail card names were never enlarged (post-v0.3.0, density policy only)
+
+`drawScaledName` got the vertical room `sub.top + sub.height - title.top`; on a plain card the caption is above the name, so it is
+negative and the name stays at scale 1 (file and folder headers were enlarged). Found by logging the painter during B7. v0.3.0 and
+`fixed` are not affected. `density` keeps the behaviour as a comparison baseline; `adaptive` uses `roomFix`. Evidence:
+`recordings\b7\compare2\symbol-before-after-z0.3883.png`. Related, still open: class-card member rows are not enlarged by either policy.

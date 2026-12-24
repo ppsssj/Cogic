@@ -1,7 +1,5 @@
-// B7 comparison harness: one policy, same graph and window, wheel sweep in then out; records zoom, level, label scale, graph use
-// and geometry integrity per step, plus screenshots. Element-targeted (Playwright locators); GitHub/Copilot/AI UI is disabled
-// in the settings and never touched.
-// Usage: VSCODE_EXE=... PLAYWRIGHT_CORE=... COGIC_REPO=... [DY=40] [NOVIDEO=1] node compare.mjs <policy> <outDir> [adaptiveParamsJson] [depth]
+// B7 harness (see docs/post-study/B7-SCREEN-COMPARISON.md). Element-targeted (Playwright locators); GitHub/Copilot/AI UI is disabled in
+// the settings and never touched. Usage: VSCODE_EXE=... PLAYWRIGHT_CORE=... COGIC_REPO=... [DY=40] [NOVIDEO=1] node compare.mjs <policy> <outDir> [adaptiveParamsJson] [depth]
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -69,7 +67,7 @@ try {
   const fit = async () => { await frame.locator('button[title="Fit Graph"]').click({ delay: 60 }); await sleep(2200); };
   await fit();
   const canvas = frame.locator('[data-renderer="webgl"] canvas').first();
-  const read = () => frame.evaluate(() => {
+  const read = () => frame.evaluate((NOM) => {
     const g = window.__cogicWebglDebug.geometry();
     const el = document.querySelector(".canvasFlow"); const p = el.getBoundingClientRect();
     let l = 1e9, t = 1e9, r = -1e9, b = -1e9, drawn = 0;
@@ -89,10 +87,14 @@ try {
     let maxGap = 0, gaps = 0;
     for (const e of g.edges) { if (!e.points.length) continue; for (const [id, pt] of [[e.source, e.points[0]], [e.target, e.points[e.points.length - 1]]]) { const n = byId.get(id); if (!n || n.kind !== "code" || (n.children && n.children.length) || !vis(n)) continue; const d = border(pt, n.rect); gaps++; maxGap = Math.max(maxGap, d); } }
     const shownGap = Math.max(0, ...codes.filter((c) => c.shown).map((c) => Math.max(Math.abs(c.shown.x - c.rect.x), Math.abs(c.shown.y - c.rect.y), Math.abs(c.shown.w - c.rect.w), Math.abs(c.shown.h - c.rect.h))));
-    return { integrity: { cards: codes.length, overlaps, outsideGroup: outside, maxOutsidePx: +maxOut.toFixed(1), edgeEnds: gaps, maxEdgeGapPx: +maxGap.toFixed(1), shownVsBoxPx: +shownGap.toFixed(2) }, lod: el.dataset.semanticLod, zoom: +g.viewport.zoom.toFixed(4), pane: [Math.round(p.width), Math.round(p.height)], label: g.labelState, drawn, codeInView: inView,
+    // What each plain card's name really got (the card's own room limits the wanted step): px = nominal x zoom x its scale.
+    const cardPx = codes.filter((n) => !(n.children && n.children.length)).map((n) => NOM[el.dataset.semanticLod] * g.viewport.zoom * (n.nameScale ?? 1)).sort((a, b) => a - b);
+    const q = (f) => (cardPx.length ? +cardPx[Math.min(cardPx.length - 1, Math.floor(f * cardPx.length))].toFixed(2) : null);
+    const centre = { x: Math.round(((p.width / 2 - g.viewport.x) / g.viewport.zoom)), y: Math.round(((p.height / 2 - g.viewport.y) / g.viewport.zoom)) };
+    return { cardNamePx: { n: cardPx.length, min: q(0), p10: q(0.1), median: q(0.5) }, worldCentre: centre, integrity: { cards: codes.length, overlaps, outsideGroup: outside, maxOutsidePx: +maxOut.toFixed(1), edgeEnds: gaps, maxEdgeGapPx: +maxGap.toFixed(1), shownVsBoxPx: +shownGap.toFixed(2) }, lod: el.dataset.semanticLod, zoom: +g.viewport.zoom.toFixed(4), pane: [Math.round(p.width), Math.round(p.height)], label: g.labelState, drawn, codeInView: inView,
       margins: { top: Math.round(t - p.top), bottom: Math.round(p.bottom - b), left: Math.round(l - p.left), right: Math.round(p.right - r) },
       useOfPane: +(Math.max(0, vr - vl) * Math.max(0, vb - vt) / (p.width * p.height)).toFixed(3) };
-  });
+  }, NOMINAL);
   const steps = [];
   let n = 0;
   const record = async (phase) => {
