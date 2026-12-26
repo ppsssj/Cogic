@@ -75,10 +75,10 @@ import { aggregateArchitectureVisualEdges, architectureDependencyEmphasis, archi
 import { architectureRelationMemberIds, POLICIES } from "../../../src/architecture/architectureMetrics";
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
-import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityInputs, type DensityParams } from "../../../src/shared/semanticDensity";
+import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityParams } from "../../../src/shared/semanticDensity";
 import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
-import { adaptiveLabelParams, adaptiveZoomOutLimit, framingLevelAdaptive, labelStepOf, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { adaptiveLabelParams, adaptiveZoomOutLimit, framingLevelAdaptive, labelStepOf, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -3023,12 +3023,12 @@ export const CanvasPane = memo(function CanvasPane({
   // would be in view). Fixed thresholds stay the default and are restored by null.
   // The graph's structure is indexed once per graph; what is in view is counted from the drawn layout boxes on a zoom
   // change (never a new layout, and not on a pan: the controller skips the decision when the zoom is unchanged).
-  const densityInputs = useCallback((): DensityInputs => {
+  const densityInputs = useCallback((): AdaptiveInputs => {
     const index = densityIndexOf(framingInputsRef.current?.graph);
     const pane = canvasFlowRef.current?.getBoundingClientRect();
     const vp = rfRef.current?.getViewport();
-    if (!pane?.width || !pane.height || !vp || !(vp.zoom > 0)) return { visible: index.totals };
-    return estimateVisible(layoutBoxesRef.current.values(), vp, pane, index);
+    if (!pane?.width || !pane.height || !vp || !(vp.zoom > 0)) return { visible: index.totals, totals: index.totals };
+    return { ...estimateVisible(layoutBoxesRef.current.values(), vp, pane, index), totals: index.totals };
   }, [densityIndexOf]);
   useLayoutEffect(() => {
     semanticZoom.setDecision(adaptiveOn ? (current, zoom) => nextAdaptiveLod(current, zoom, densityInputs(), adaptiveResolved) : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
@@ -4386,7 +4386,7 @@ export const CanvasPane = memo(function CanvasPane({
     const rect = densityOn && semanticLod ? boundsOf([...layoutBoxes.values()]) : null;
     const fit = rect && pane?.width && pane.height ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : NaN;
     // fixed: no limit applies (zoomOutLimit returns null for a null level), so the density index is not built at all
-    setZoomOutFloor(adaptiveOn ? adaptiveZoomOutLimit(semanticLod, fit, { totals: densityIndexOf(filteredGraph).totals, levelFollowsZoom: semanticViewMode === "auto" }, adaptiveResolved) : densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
+    setZoomOutFloor(adaptiveOn ? adaptiveZoomOutLimit(semanticLod, fit, { levelFollowsZoom: semanticViewMode === "auto" }, adaptiveResolved) : densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
   }, [adaptiveOn, adaptiveResolved, densityIndexOf, densityOn, filteredGraph, layoutBoxes, semanticLod, semanticViewMode]);
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.

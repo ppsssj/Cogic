@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { createSemanticZoom, SEMANTIC_LODS, parseSemanticZoomPolicy, type SemanticLod } from "../shared/semanticZoom";
 import { achievedLabelPx, DENSITY_PARAMS, nextDensityLod, wantedLabelScale, type DensityInputs } from "../shared/semanticDensity";
-import { ADAPTIVE_PARAMS as AD, ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, labelStepOf, withMeasuredRoom, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
+import { ADAPTIVE_PARAMS as AD, ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, labelStepOf, timingFactor, withMeasuredRoom, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
 
 const inputs = (folders: number, files: number, symbols: number): DensityInputs => ({ visible: { folder: folders, file: files, symbol: symbols, detail: symbols } });
 const ZOOMS = Array.from({ length: 60 }, (_, i) => +(0.05 + i * 0.04).toFixed(3));
@@ -111,27 +111,57 @@ suite("B7 adaptive readability", () => {
     assert.strictEqual(f.state.lod, "file", "a framing hold is not overridden");
   });
 
-  test("zoom-out limit: graph bounds, information, readability and aggregation decide; the pane share plays no part", () => {
-    const T = (folder: number, file: number, symbol: number) => ({ folder, file, symbol, detail: symbol });
+  test("zoom-out limit applies from the top layer (Folder) on; no layer below it is ever blocked, whatever it aggregates or how few nodes there are", () => {
     const auto = { levelFollowsZoom: true };
-    // nothing coarser to wait for (Folder; or a coarser level that aggregates little): stops near the fit zoom
-    const f = adaptiveZoomOutLimit("folder", 0.4, { ...auto, totals: T(5, 40, 300) })!;
-    assert.ok(Math.abs(f - 0.4 * A.zoomOutSlack) < 1e-9 && f <= 0.4);
-    assert.ok(adaptiveZoomOutLimit("file", 0.33, { ...auto, totals: T(11, 13, 44) })! <= 0.33, "11 folders for 13 files: aggregation is not worth waiting for");
-    // a readable coarser level with real aggregation: no limit here, the level change takes over
-    assert.strictEqual(adaptiveZoomOutLimit("symbol", 0.2857, { ...auto, totals: T(11, 13, 44) }), null);
-    assert.strictEqual(adaptiveZoomOutLimit("file", 0.3, { ...auto, totals: T(3, 40, 300) }), null);
-    // a single aggregate box is not an aggregation worth leaving the view for (a one-file graph)
-    assert.ok(adaptiveZoomOutLimit("symbol", 1, { ...auto, totals: T(1, 1, 12) })! <= 1, "one file for twelve symbols: limited at the fit");
-    assert.strictEqual(adaptiveZoomOutLimit("symbol", 1, { ...auto, totals: T(2, 2, 12) }), null);
-    // a coarser level that is not readable at that zoom cannot take over (wide names disabled): limit applies
-    assert.ok(adaptiveZoomOutLimit("symbol", 0.05, { ...auto, totals: T(11, 13, 44) }, { ...A, minLabelPx: { ...A.minLabelPx, file: 200 } })! <= 0.05);
-    // a pinned layer or unknown totals: the existing contract, no added limit when the level cannot follow / the data is missing
-    assert.strictEqual(adaptiveZoomOutLimit("symbol", 0.3, { levelFollowsZoom: false, totals: T(1, 1, 5) }), null);
-    assert.ok(adaptiveZoomOutLimit("file", 0.3, auto)! <= 0.3, "no totals: the bounds rule alone");
+    for (const level of ["symbol", "file", "detail"] as const) {assert.strictEqual(adaptiveZoomOutLimit(level, 0.4, auto), null, level);}
+    const f = adaptiveZoomOutLimit("folder", 0.4, auto)!;
+    assert.ok(Math.abs(f - 0.4 * A.zoomOutSlack) < 1e-9 && f <= 0.4, "the Folder layer stops near its fit zoom");
+    assert.strictEqual(adaptiveZoomOutLimit("folder", 0.04, auto), 0.04, "never above the fit zoom");
+    assert.strictEqual(adaptiveZoomOutLimit("folder", 0.4, { levelFollowsZoom: false }), null, "a pinned layer: no added limit");
     assert.strictEqual(adaptiveZoomOutLimit(null, 0.4, auto), null);
-    assert.strictEqual(adaptiveZoomOutLimit("file", NaN, auto), null);
-    assert.strictEqual(adaptiveZoomOutLimit("folder", 0.04, auto), 0.05 > 0.04 ? 0.04 : 0.05, "never above the fit zoom");
+    assert.strictEqual(adaptiveZoomOutLimit("folder", NaN, auto), null);
+  });
+
+  // Every layer must be reachable on the way out and back, for graphs of every shape.
+  const GRAPHS: Array<[string, Record<SemanticLod, number>]> = [
+    ["one file", { folder: 1, file: 1, symbol: 12, detail: 12 }],
+    ["files in one folder", { folder: 1, file: 6, symbol: 24, detail: 24 }],
+    ["low aggregation (13 files, 10 folders)", { folder: 10, file: 13, symbol: 44, detail: 44 }],
+    ["high aggregation (12 files, 3 folders)", { folder: 3, file: 12, symbol: 48, detail: 48 }],
+    ["large", { folder: 40, file: 400, symbol: 3000, detail: 3000 }],
+  ];
+  const sweep = (totals: Record<SemanticLod, number>, p = A) => {
+    const zs = Array.from({ length: 70 }, (_, i) => +(2.2 * Math.pow(0.9, i)).toFixed(4)).filter((z) => z >= 0.1); // the scene's smallest zoom is 0.1
+    let level: SemanticLod = "symbol";
+    const out: Array<[SemanticLod, number]> = []; const back: Array<[SemanticLod, number]> = [];
+    const visibleAt = (z: number) => ({ folder: Math.min(totals.folder, Math.ceil(totals.folder * 0.2 / (z * z))), file: Math.min(totals.file, Math.ceil(totals.file * 0.2 / (z * z))), symbol: Math.min(totals.symbol, Math.ceil(totals.symbol * 0.2 / (z * z))), detail: 1 });
+    for (const z of zs) {const n = nextAdaptiveLod(level, z, { visible: visibleAt(z), totals }, p); if (n !== level) {out.push([n, z]);} level = n;}
+    for (const z of [...zs].reverse()) {const n = nextAdaptiveLod(level, z, { visible: visibleAt(z), totals }, p); if (n !== level) {back.push([n, z]);} level = n;}
+    return { out, back };
+  };
+  test("Auto reaches Symbol, File and Folder on the way out and back for every graph shape, in order and without going back and forth", () => {
+    for (const [name, totals] of GRAPHS) {
+      const { out, back } = sweep(totals);
+      assert.deepStrictEqual(out.map(([l]) => l), ["file", "folder"], `${name}: out ${JSON.stringify(out)}`);
+      assert.deepStrictEqual(back.map(([l]) => l), ["file", "symbol"], `${name}: back ${JSON.stringify(back)}`);
+      // hysteresis: a layer is entered on the way in at a higher zoom than it was left on the way out
+      const left = Object.fromEntries(out.map(([l, z], i) => [i === 0 ? "symbol" : "file", z]));
+      const entered = Object.fromEntries(back.map(([l, z]) => [l === "file" ? "folder" : "file", z]));
+      assert.ok(entered.folder >= left.file - 1e-9 && entered.file >= left.symbol - 1e-9, `${name}: hysteresis ${JSON.stringify({ left, entered })}`);
+    }
+  });
+
+  test("what a coarser layer aggregates only moves the change: the higher the gain, the earlier File is left", () => {
+    const leaveFile = (totals: Record<SemanticLod, number>) => sweep(totals).out.find(([l]) => l === "folder")![1];
+    const low = leaveFile({ folder: 12, file: 13, symbol: 44, detail: 44 }), mid = leaveFile({ folder: 10, file: 13, symbol: 44, detail: 44 }), high = leaveFile({ folder: 3, file: 12, symbol: 48, detail: 48 });
+    assert.ok(high > mid && mid > low, `earlier (higher zoom) with more aggregation: ${high} > ${mid} > ${low}`);
+    assert.ok(low > 0.1, "even with almost no gain the Folder layer is reached above the scene's smallest zoom");
+    const none = sweep({ folder: 13, file: 13, symbol: 44, detail: 44 }, { ...A, aggregationTiming: 0 }).out.find(([l]) => l === "folder")![1];
+    assert.ok(Math.abs(none - low) <= 0.1 * low + 0.02 && none <= low + 0.02, "timing 0 is the readability limit alone");
+    assert.strictEqual(timingFactor("file", { folder: 1, file: 5, symbol: 20, detail: 20 }, A), 1, "a single aggregate box does not move the change");
+    assert.strictEqual(timingFactor("folder", { folder: 3, file: 12, symbol: 48, detail: 48 }, A), 1, "nothing coarser than Folder");
+    assert.ok(timingFactor("file", { folder: 3, file: 12, symbol: 48, detail: 48 }, A) > timingFactor("file", { folder: 10, file: 13, symbol: 44, detail: 44 }, A));
+    assert.strictEqual(timingFactor("file", undefined, A), 1);
   });
 
   test("Fit Graph picks the finest readable level of the whole graph", () => {
