@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { createSemanticZoom, SEMANTIC_LODS, parseSemanticZoomPolicy, type SemanticLod } from "../shared/semanticZoom";
 import { achievedLabelPx, DENSITY_PARAMS, nextDensityLod, wantedLabelScale, type DensityInputs } from "../shared/semanticDensity";
-import { ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, labelStepOf, withMeasuredRoom, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
+import { ADAPTIVE_PARAMS as AD, ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, labelStepOf, withMeasuredRoom, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
 
 const inputs = (folders: number, files: number, symbols: number): DensityInputs => ({ visible: { folder: folders, file: files, symbol: symbols, detail: symbols } });
 const ZOOMS = Array.from({ length: 60 }, (_, i) => +(0.05 + i * 0.04).toFixed(3));
@@ -70,11 +70,23 @@ suite("B7 adaptive readability", () => {
     assert.strictEqual(nextAdaptiveLod("file", zin * 0.95, inp), "file");
   });
 
-  test("Detail is entered and left on the signature size, as in B6", () => {
-    assert.strictEqual(nextAdaptiveLod("symbol", 1.5, inputs(1, 5, 10)), "symbol");
-    assert.strictEqual(nextAdaptiveLod("symbol", 1.6, inputs(1, 5, 10)), "detail");
-    assert.strictEqual(nextAdaptiveLod("detail", 1.45, inputs(1, 5, 10)), "detail");
-    assert.strictEqual(nextAdaptiveLod("detail", 1.35, inputs(1, 5, 10)), "symbol");
+  test("with the global Detail level switched on, it is entered and left on the signature size, as in B6", () => {
+    const A = { ...AD, globalDetail: true };
+    assert.strictEqual(nextAdaptiveLod("symbol", 1.5, inputs(1, 5, 10), A), "symbol");
+    assert.strictEqual(nextAdaptiveLod("symbol", 1.6, inputs(1, 5, 10), A), "detail");
+    assert.strictEqual(nextAdaptiveLod("detail", 1.45, inputs(1, 5, 10), A), "detail");
+    assert.strictEqual(nextAdaptiveLod("detail", 1.35, inputs(1, 5, 10), A), "symbol");
+  });
+
+  test("by default Auto is Folder -> File -> Symbol: no zoom reaches Detail, and a Detail state falls back to Symbol", () => {
+    assert.strictEqual(AD.globalDetail, false);
+    for (const z of [1.6, 2, 2.2, 5]) {
+      for (const start of SEMANTIC_LODS) {assert.notStrictEqual(nextAdaptiveLod(start, z, inputs(1, 5, 10)), "detail", `zoom ${z} from ${start}`);}
+    }
+    assert.strictEqual(nextAdaptiveLod("detail", 1.7, inputs(1, 5, 10)), "symbol");
+    assert.strictEqual(nextAdaptiveLod("symbol", 2.2, inputs(1, 5, 10)), "symbol");
+    assert.strictEqual(resolveAdaptiveParams({ globalDetail: true }).globalDetail, true, "kept as an option for comparison");
+    assert.strictEqual(resolveAdaptiveParams({ globalDetail: "yes" }).globalDetail, false);
   });
 
   test("unusable zoom keeps the current level", () => {
@@ -127,7 +139,9 @@ suite("B7 adaptive readability", () => {
     assert.strictEqual(framingLevelAdaptive(m({ folder: 1, file: 0.9, symbol: 0.8, detail: 0.8 }, { folder: 3, file: 10, symbol: 20, detail: 20 })), "symbol");
     assert.strictEqual(framingLevelAdaptive(m({ folder: 0.6, file: 0.5, symbol: 0.15, detail: 0.15 }, { folder: 5, file: 30, symbol: 300, detail: 300 })), "file");
     assert.strictEqual(framingLevelAdaptive(m({ folder: 0.5, file: 0.08, symbol: 0.05, detail: 0.05 }, { folder: 9, file: 300, symbol: 4000, detail: 4000 })), "folder");
-    assert.strictEqual(framingLevelAdaptive(m({ folder: 2, file: 2, symbol: 1.9, detail: 1.9 }, { folder: 1, file: 1, symbol: 2, detail: 2 })), "detail");
+    const big = m({ folder: 2, file: 2, symbol: 1.9, detail: 1.9 }, { folder: 1, file: 1, symbol: 2, detail: 2 });
+    assert.strictEqual(framingLevelAdaptive(big), "symbol", "no global Detail by default");
+    assert.strictEqual(framingLevelAdaptive(big, { ...A, globalDetail: true }), "detail");
   });
 
   test("hidden parameter overrides are validated; invalid ones fall back to the defaults", () => {

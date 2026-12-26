@@ -2477,8 +2477,9 @@ export const CanvasPane = memo(function CanvasPane({
     semanticZoom.setSuspended(semanticSuspension);
     // P17-D: the mode is kept on React Flow too (setting or fallback): the projection is shared, so a fallback draws
     // the same level; only the View control is WebGL-only.
-    semanticZoom.setMode(semanticViewMode);
-  }, [semanticZoom, semanticZoomEnabled, semanticSuspension, semanticViewMode]);
+    // The adaptive policy has no global Detail: a Detail view kept from another policy is Symbol here.
+    semanticZoom.setMode(adaptiveOn && semanticViewMode === "detail" ? "symbol" : semanticViewMode);
+  }, [adaptiveOn, semanticZoom, semanticZoomEnabled, semanticSuspension, semanticViewMode]);
   const hasSelectedNodes = Boolean(selectedNodeId || selectedNodeIds?.length || (architectureMode && architectureExplorerSelection));
   useLayoutEffect(() => {
     semanticZoom.setSelectionLocked(hasSelectedNodes);

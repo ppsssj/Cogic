@@ -2639,7 +2639,7 @@ export default function App() {
       <FiltersBar
         active={activeChip}
         onChange={setActiveChip}
-        view={semanticZoomEnabled ? { mode: semanticViewMode, status: semanticViewStatus, onChange: setSemanticViewMode } : undefined}
+        view={semanticZoomEnabled ? { mode: semanticViewMode, status: semanticViewStatus, onChange: setSemanticViewMode, hidden: semanticPolicy === "adaptive" ? ["detail"] : undefined } : undefined}
       />
 
       <div

@@ -33,6 +33,8 @@ export type AdaptiveParams = DensityParams & {
   measuredRoom?: number;
   /** Which cards the decision must hold for: 0.25 = three in four cards reach the cap, 0.5 = the typical card. */
   roomQuantile: number;
+  /** The global Detail level in Auto. Off: Auto is Folder -> File -> Symbol and Detail is what Focus gives one card (Focus Detail). */
+  globalDetail: boolean;
 };
 
 export const ADAPTIVE_PARAMS: AdaptiveParams = {
@@ -58,6 +60,7 @@ export const ADAPTIVE_PARAMS: AdaptiveParams = {
   zoomOutSlack: 0.9,
   aggregationGain: 0.6,
   roomQuantile: 0.25,
+  globalDetail: false,
 };
 
 /** What the renderer needs for the adaptive policy: the label parameters, with the cap the cards can hold when plain
@@ -158,6 +161,7 @@ export function resolveAdaptiveParams(overrides: unknown): AdaptiveParams {
     hardCap: num(o.hardCap, ADAPTIVE_PARAMS.hardCap),
     roomQuantile: o.roomQuantile === 0.25 || o.roomQuantile === 0.5 ? o.roomQuantile : ADAPTIVE_PARAMS.roomQuantile,
     nodeGrowAxis: o.nodeGrowAxis === "width" ? "width" : "both",
+    globalDetail: o.globalDetail === true,
     zoomOutSlack: Math.min(1, num(o.zoomOutSlack, ADAPTIVE_PARAMS.zoomOutSlack)),
     aggregationGain: Math.min(1, num(o.aggregationGain, ADAPTIVE_PARAMS.aggregationGain)),
     nodeGrowMax: Math.max(1, num(o.nodeGrowMax, ADAPTIVE_PARAMS.nodeGrowMax)),
@@ -204,9 +208,11 @@ export function nextAdaptiveLod(current: SemanticLod | null, zoom: number, input
     if (seen.has(i)) {return SEMANTIC_LODS[Math.min(...seen)];}
     seen.add(i);
     const level = SEMANTIC_LODS[i];
+    if (level === "detail" && !p.globalDetail) {i--; continue;}
     if (i > 0 && mustLeave(level, zoom, inputs, p)) {i--; continue;}
     if (i < SEMANTIC_LODS.length - 1) {
       const finer = SEMANTIC_LODS[i + 1];
+      if (finer === "detail" && !p.globalDetail) {return level;}
       const forced = zoom > p.rails[level].max && readable(finer, zoom, 1, 1, p);
       if (forced || mayEnter(finer, zoom, inputs, p)) {i++; continue;}
     }
@@ -221,7 +227,7 @@ export function framingLevelAdaptive(measure: (level: SemanticLod) => { zoom: nu
     return !usable(m.zoom) || (readable(level, m.zoom, 1, 1, p) && m.units <= p.hardCap * p.exitRatio);
   };
   const first = measure("symbol");
-  if (usable(first.zoom) && secondaryPx(first.zoom, p) >= p.detailEnterPx) {return "detail";}
+  if (p.globalDetail && usable(first.zoom) && secondaryPx(first.zoom, p) >= p.detailEnterPx) {return "detail";}
   if (ok("symbol")) {return "symbol";}
   return ok("file") ? "file" : "folder";
 }

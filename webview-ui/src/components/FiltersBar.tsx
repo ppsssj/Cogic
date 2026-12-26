@@ -20,6 +20,8 @@ type Props = {
     mode: SemanticViewMode;
     status: SemanticViewStatus | null;
     onChange: (next: SemanticViewMode) => void;
+    /** View options not offered (the adaptive policy has no global Detail: Focus gives one card its Detail). */
+    hidden?: readonly SemanticViewMode[];
   };
 };
 
@@ -47,7 +49,8 @@ const VIEW_OPTIONS: Array<{ key: SemanticViewMode; label: string; hint: string }
   { key: "detail", label: "Detail", hint: "Symbols with their signatures" },
 ];
 
-function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
+function ViewControl({ mode, status, onChange, hidden }: NonNullable<Props["view"]>) {
+  const options = hidden?.length ? VIEW_OPTIONS.filter((o) => !hidden.includes(o.key)) : VIEW_OPTIONS;
   const webgl = status?.webgl ?? false;
   const suspended = status?.suspended ?? null;
   const disabled = !webgl || Boolean(suspended);
@@ -71,8 +74,8 @@ function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
     if (!step || disabled) return;
     event.preventDefault();
-    const i = VIEW_OPTIONS.findIndex((o) => o.key === mode);
-    const next = VIEW_OPTIONS[(i + step + VIEW_OPTIONS.length) % VIEW_OPTIONS.length].key;
+    const i = options.findIndex((o) => o.key === mode);
+    const next = options[(i + step + options.length) % options.length].key;
     onChange(next);
     const group = event.currentTarget;
     requestAnimationFrame(() => group.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus());
@@ -87,7 +90,7 @@ function ViewControl({ mode, status, onChange }: NonNullable<Props["view"]>) {
     >
       <span className="filtersLabel" id="cgViewLabel">View:</span>
       <div className="viewOptions" role="radiogroup" aria-labelledby="cgViewLabel" aria-disabled={disabled || undefined} onKeyDown={onKeyDown}>
-        {VIEW_OPTIONS.map((o) => {
+        {options.map((o) => {
           const checked = o.key === mode;
           // Auto names the level it currently applies, so the actual level is always visible.
           const label = o.key === "auto" && checked && applied && !disabled ? `Auto · ${LEVEL_LABEL[applied]}` : o.label;
