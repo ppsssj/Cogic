@@ -3,6 +3,9 @@ import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
 import {
   absolutePosition,
   anchorToLayout,
+  NO_VISIBILITY_OVERRIDES,
+  toggleGroupVisibility,
+  visibilityGroupState,
   checkDrawnEdgeKinds,
   checkEdgePartition,
   explicitCollapsedPaths,
@@ -349,6 +352,31 @@ suite("P17-B semantic projection: layout, summaries, signatures", () => {
     assert.deepStrictEqual([fileView[1].position, fileView[1].style], [{ x: 34, y: 122 }, { width: 700, height: 600 }]);
     const unchanged = anchorToLayout(projected, structure);
     assert.deepStrictEqual(unchanged[0].style, { width: 360, height: 210 }, "without the option the earlier behaviour stands");
+  });
+
+  test("group visibility within a layer (D2): show and hide one group at a time, nothing else changes", () => {
+    const files = [`${R}/src/a.ts`, `${R}/src/util/b.ts`, `${R}/src/util/c.ts`];
+    const none = { files: new Set<string>(), folders: new Set<string>() };
+    // File layer: every file is drawn hidden (its symbols not shown); folders open. Show one file.
+    let o = toggleGroupVisibility(NO_VISIBILITY_OVERRIDES, "file", files[1], true);
+    let st = visibilityGroupState("file", files, none, o, R);
+    assert.deepStrictEqual([...st.files].sort(), [files[0], files[2]].sort(), "only the clicked file opens");
+    // Hide a folder at the same layer: it is added as hidden, the opened file stays opened.
+    o = toggleGroupVisibility(o, "folder", `${R}/src/util`, false);
+    st = visibilityGroupState("file", files, none, o, R);
+    assert.ok(st.folders.has(`${R}/src/util`));
+    assert.ok(!st.files.has(files[1]), "the file shown earlier is still shown (its folder is hidden separately)");
+    // Show it again, hide the file again: back to the layer's own state.
+    o = toggleGroupVisibility(toggleGroupVisibility(o, "folder", `${R}/src/util`, true), "file", files[1], false);
+    st = visibilityGroupState("file", files, none, o, R);
+    assert.deepStrictEqual([...st.files].sort(), [...files].sort());
+    assert.strictEqual(st.folders.size, 0);
+    // Symbol layer: nothing hidden by the layer; hiding one file hides only that file's symbols.
+    st = visibilityGroupState("symbol", files, none, toggleGroupVisibility(NO_VISIBILITY_OVERRIDES, "file", files[0], false), R);
+    assert.deepStrictEqual([...st.files], [files[0]]);
+    assert.strictEqual(visibilityGroupState("symbol", files, none, NO_VISIBILITY_OVERRIDES, R).files.size, 0);
+    // The inputs are not changed.
+    assert.strictEqual(NO_VISIBILITY_OVERRIDES.closeFiles.size, 0);
   });
 
   test("summaries count only what the graph holds; count text shared by both renderers", () => {

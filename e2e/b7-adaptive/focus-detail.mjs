@@ -1,13 +1,13 @@
-// B7 Focus Detail verification: Single-/Multi-Focus, every card, repeated add/release; measures overlaps, gaps, group exits, edge ends
-// and restoration per frame during the transition. Cards are clicked through the app geometry hook (no fixed screen coordinates).
-// Usage: VSCODE_EXE=... PLAYWRIGHT_CORE=... COGIC_REPO=... [ROOT_FILE=checkoutFlow.ts] node focus-detail.mjs <policy> <outDir> [depth] [workspaceDir]
+// Focus Detail verification (B7): Single-Focus, Multi-Focus, every node, repeated add/release. WebGL renderer, Playwright-Electron.
+// Cards are clicked through the app's own geometry hook (the card's rect read from the page), no fixed screen coordinates.
+// Usage: node focus-detail.mjs <policy> <outDir> [depth] [workspaceDir]
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { _electron: electron } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
-const REPO = process.env.COGIC_REPO ?? process.cwd();
-const VSCODE = process.env.VSCODE_EXE;
+const { _electron: electron } = require("playwright-core");
+const REPO = "C:/dev/Cogic";
+const VSCODE = "C:/Users/tt/AppData/Local/Programs/Microsoft VS Code/Code.exe";
 const [policy, outArg, depthArg, wsArg] = process.argv.slice(2);
 const OUT = path.resolve(outArg);
 if (fs.existsSync(OUT)) fs.rmSync(OUT, { recursive: true, force: true });
@@ -18,7 +18,7 @@ fs.cpSync(wsArg ? path.resolve(wsArg) : path.join(REPO, "docs", "demo-workspace"
 fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({
   "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": false, "window.restoreWindows": "none",
   "window.commandCenter": false, "git.enabled": false, "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden",
-  "cogic.experimental.renderer": "webgl", "cogic.experimental.semanticZoomPolicy": policy,
+  "cogic.experimental.renderer": "webgl", "cogic.experimental.semanticZoomPolicy": policy, ...(process.env.ADAPTIVE_PARAMS ? { "cogic.experimental.adaptiveParams": JSON.parse(process.env.ADAPTIVE_PARAMS) } : {}),
 }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let stage0 = null;

@@ -531,6 +531,43 @@ export function levelGroupState(
   return { files, folders };
 }
 
+// ---------- group visibility within a layer (B7 experiment, fixedGeometry "d2") ----------
+
+/**
+ * Groups the user showed or hid by a click, within the layer they are in. This is projection state only: no layout, no user group
+ * state (collapsed paths) and no Focus is touched. `open*`: shown although the layer hides them; `close*`: hidden although the layer shows them.
+ */
+export type VisibilityOverrides = {
+  openFiles: ReadonlySet<string>;
+  closeFiles: ReadonlySet<string>;
+  openFolders: ReadonlySet<string>;
+  closeFolders: ReadonlySet<string>;
+};
+
+export const NO_VISIBILITY_OVERRIDES: VisibilityOverrides = { openFiles: new Set(), closeFiles: new Set(), openFolders: new Set(), closeFolders: new Set() };
+
+/** A click on a group: a group drawn hidden (its content not shown) is shown, a shown one is hidden. Pure; the sets are copied. */
+export function toggleGroupVisibility(current: VisibilityOverrides, kind: "file" | "folder", path: string, drawnHidden: boolean): VisibilityOverrides {
+  const openFiles = new Set(current.openFiles), closeFiles = new Set(current.closeFiles);
+  const openFolders = new Set(current.openFolders), closeFolders = new Set(current.closeFolders);
+  const open = kind === "file" ? openFiles : openFolders, close = kind === "file" ? closeFiles : closeFolders;
+  if (drawnHidden) {close.delete(path); open.add(path);} else {open.delete(path); close.add(path);}
+  return { openFiles, closeFiles, openFolders, closeFolders };
+}
+
+/** The collapsed (content hidden) file and folder sets a layer draws once the shown/hidden groups are applied: the layer's own sets with the opened groups left out, plus the closed ones. */
+export function visibilityGroupState(
+  level: "folder" | "file" | "symbol" | "detail" | null,
+  visibleFiles: Iterable<string>,
+  user: GroupSets,
+  overrides: VisibilityOverrides,
+  workspaceRoot?: string | null,
+): GroupSets {
+  const base = levelGroupState(level, visibleFiles, user, { files: overrides.openFiles, folders: overrides.openFolders }, workspaceRoot);
+  if (!overrides.closeFiles.size && !overrides.closeFolders.size) {return base;}
+  return { files: new Set([...base.files, ...overrides.closeFiles]), folders: new Set([...base.folders, ...overrides.closeFolders]) };
+}
+
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Counts of what a file of the current graph contains (its file node excluded). */

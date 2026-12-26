@@ -131,6 +131,9 @@ import {
   normalizePath,
   anchorToLayout,
   levelGroupState,
+  toggleGroupVisibility as toggleVisibilityOverrides,
+  visibilityGroupState,
+  type VisibilityOverrides as VisibilitySets,
   projectEdges,
   projectNodes,
   resolveExternalDuplicates,
@@ -164,6 +167,9 @@ const SNAPSHOT_CANVAS_SETTINGS: CanvasRenderingContext2DSettings = { willReadFre
 
 /** Never mutated: the empty file transition sets of a projected pass. */
 const EMPTY_PATHS = new Set<string>();
+/** B7 experiment (fixedGeometry "d2"): groups shown or hidden by a click within the current layer; reset when the layer changes. */
+type VisibilityOverride = VisibilitySets & { level: SemanticLod | null };
+const EMPTY_VISIBILITY: VisibilityOverride = { level: null, openFiles: EMPTY_PATHS, closeFiles: EMPTY_PATHS, openFolders: EMPTY_PATHS, closeFolders: EMPTY_PATHS };
 
 /** Profiling harness only: records the stages of one snapshot export. Returns a no-op otherwise. */
 function startExportTrace(detail: Record<string, unknown>) {
@@ -2833,6 +2839,14 @@ export const CanvasPane = memo(function CanvasPane({
     () => (manualView && levelOpened.level === semanticLod ? levelOpened : { files: EMPTY_PATHS, folders: EMPTY_PATHS }),
     [levelOpened, manualView, semanticLod],
   );
+  // B7 experiment (D2): a click on a group shows or hides what is inside it, within the layer, with no layout change (the group keeps its
+  // size and place; hidden nodes are not passed on). A layer change by zoom or View starts from the layer's own representation again.
+  const visibilityOn = fixedGeometry === "d2";
+  const [visibilityOverride, setVisibilityOverride] = useState<VisibilityOverride>(EMPTY_VISIBILITY);
+  useLayoutEffect(() => {
+    if (visibilityOverride.level !== null && (visibilityOverride.level !== semanticLod || !visibilityOn)) setVisibilityOverride(EMPTY_VISIBILITY);
+  }, [semanticLod, visibilityOn, visibilityOverride.level]);
+  const visibilityActive = visibilityOn && visibilityOverride.level === semanticLod ? visibilityOverride : EMPTY_VISIBILITY;
   const explicitCollapsedFilePathSet = useMemo(
     () => new Set([...explicitCollapsedPaths(effectiveLayoutState.explicitFileStates)].filter((path) => visibleFilePathSet.has(path))),
     [effectiveLayoutState.explicitFileStates, visibleFilePathSet],
@@ -2847,15 +2861,13 @@ export const CanvasPane = memo(function CanvasPane({
   // less, so an explicitly collapsed group stays collapsed). Default layout folds are kept for non-semantic mode,
   // but are not mistaken for explicit user intent by Symbol or Detail.
   const displayGroups = useMemo(
-    () => levelGroupState(
-      semanticLod,
-      visibleFilePathSet,
-      { files: semanticUserCollapsedFiles, folders: semanticUserCollapsedFolders },
-      openedInLevel,
-      workspaceRoot,
-    ),
-    [openedInLevel, semanticLod, semanticUserCollapsedFiles, semanticUserCollapsedFolders, visibleFilePathSet, workspaceRoot],
+    () => visibilityOn
+      ? visibilityGroupState(semanticLod, visibleFilePathSet, { files: semanticUserCollapsedFiles, folders: semanticUserCollapsedFolders }, visibilityActive, workspaceRoot)
+      : levelGroupState(semanticLod, visibleFilePathSet, { files: semanticUserCollapsedFiles, folders: semanticUserCollapsedFolders }, openedInLevel, workspaceRoot),
+    [openedInLevel, semanticLod, semanticUserCollapsedFiles, semanticUserCollapsedFolders, visibilityActive, visibilityOn, visibleFilePathSet, workspaceRoot],
   );
+  // The projection runs for the File and Folder layers, and (D2) for any layer where a group was hidden by a click.
+  const viewProjected = levelProjected || (visibilityOn && (visibilityActive.closeFiles.size > 0 || visibilityActive.closeFolders.size > 0));
   const displayCollapsedFilePathSet = displayGroups.files as Set<string>;
   const displayCollapsedFolderPathSet = displayGroups.folders as Set<string>;
   const displayGroupsRef = useRef(displayGroups);
@@ -3094,8 +3106,18 @@ export const CanvasPane = memo(function CanvasPane({
     if (follow) setGroupFollowRequest((current) => ({ nodeId, token: (current?.token ?? 0) + 1 }));
   }, []);
 
+  /** B7 experiment (D2): show or hide what a group holds, within the layer. No layout, camera or group state (collapsed paths) changes; Focus is untouched. */
+  const toggleGroupVisibility = useCallback((kind: "file" | "folder", path: string) => {
+    semanticZoom.releaseFraming();
+    const lod = semanticLodRef.current;
+    const drawnCollapsed = (kind === "file" ? displayGroupsRef.current.files : displayGroupsRef.current.folders).has(path);
+    setVisibilityOverride((current) => ({ level: lod, ...toggleVisibilityOverrides(current.level === lod ? current : EMPTY_VISIBILITY, kind, path, drawnCollapsed) }));
+    suppressTopologyFit();
+  }, [semanticZoom, suppressTopologyFit]);
+
   const handleToggleFileGroup = useCallback(
     (filePath: string) => {
+      if (visibilityOn) { toggleGroupVisibility("file", normalizePath(filePath)); return; }
       semanticZoom.releaseFraming();
       const normalized = normalizePath(filePath);
       const groupNodeId = fileGroupIdByFile.get(normalized) ?? `file:${filePath}`;
@@ -3165,11 +3187,12 @@ export const CanvasPane = memo(function CanvasPane({
         };
       });
     },
-    [anchorOrFollowGroup, fileGroupIdByFile, semanticZoom, suppressTopologyFit, updateLayoutState],
+    [anchorOrFollowGroup, fileGroupIdByFile, semanticZoom, suppressTopologyFit, toggleGroupVisibility, updateLayoutState, visibilityOn],
   );
 
   const handleToggleFolderGroup = useCallback(
     (folderPath: string) => {
+      if (visibilityOn) { toggleGroupVisibility("folder", folderPath); return; }
       semanticZoom.releaseFraming();
       const view = groupToggleViewRef.current.folder;
       const lod = semanticLodRef.current;
@@ -3227,7 +3250,7 @@ export const CanvasPane = memo(function CanvasPane({
         };
       });
     },
-    [anchorOrFollowGroup, semanticZoom, suppressTopologyFit, updateLayoutState],
+    [anchorOrFollowGroup, semanticZoom, suppressTopologyFit, toggleGroupVisibility, updateLayoutState, visibilityOn],
   );
 
   const resolveVisibleNodeId = useCallback(
@@ -3437,7 +3460,8 @@ export const CanvasPane = memo(function CanvasPane({
           if (!target) return;
           onOpenNode?.(target);
         },
-        (nodeId) => {
+        // D2: a click on a group header shows or hides what is inside it; it does not also select the group (a selection holds the Auto layer).
+        visibilityOn ? undefined : (nodeId) => {
           const target = graph?.nodes.find((node) => node.id === nodeId);
           pushWebviewDebugEvent("canvas.file-group.select", {
             nodeId,
@@ -3447,7 +3471,7 @@ export const CanvasPane = memo(function CanvasPane({
           });
           onSelectNode(nodeId);
         },
-        (nodeId) => {
+        visibilityOn ? undefined : (nodeId) => {
           pushWebviewDebugEvent("canvas.folder-group.select", {
             nodeId,
             ...getGraphCounts(graph),
@@ -3477,6 +3501,7 @@ export const CanvasPane = memo(function CanvasPane({
       searchHitIds,
       focusPulseRequests,
       visibleHighlightedNodeIds,
+      visibilityOn,
       workspaceRoot,
       layoutProfile,
     ],
@@ -3497,7 +3522,7 @@ export const CanvasPane = memo(function CanvasPane({
   );
   // File / Folder level summaries: what the current graph contains per file and folder (never more than analyzed).
   const levelSummaries = useMemo(() => {
-    if (!levelProjected || !filteredGraph) return null;
+    if (!viewProjected || !filteredGraph) return null;
     const nodesByFile = new Map<string, GraphNode[]>();
     for (const node of filteredGraph.nodes) {
       const key = normalizePath(node.file);
@@ -3521,13 +3546,13 @@ export const CanvasPane = memo(function CanvasPane({
         return t ? summarizeFolder(t.files, t.elements) : undefined;
       },
     };
-  }, [filteredGraph, levelProjected, workspaceRoot]);
+  }, [filteredGraph, viewProjected, workspaceRoot]);
   const projectionTimes = useRef({ levelMs: 0, detailMs: 0, levelPasses: 0 });
   // File / Folder pass: the same builder with the level's collapsed files and folders (user state included),
   // anchored to the Symbol layout (no relayout), and group headers carrying their summary. Computed only while one
   // of these levels is applied; a manual level never recomputes it on pan or zoom.
   const levelNodes = useMemo(() => {
-    if (!levelProjected || !levelSummaries) return null;
+    if (!viewProjected || !levelSummaries) return null;
     return measureProfile(() => {
       projectionTimes.current.levelPasses++;
       const projected = buildNodesFor(
@@ -3551,7 +3576,7 @@ export const CanvasPane = memo(function CanvasPane({
       // B7 experiment (Visibility): the Symbol layout's geometry is kept for every layer; only the nodes the projection leaves out are gone.
       return fixedGeometry !== "off" ? anchorToLayout(summarised, structureNodes, { keepGroupSizes: true }) : summarised;
     }, (duration) => { projectionTimes.current.levelMs = duration; });
-  }, [buildNodesFor, displayCollapsedFilePathSet, displayCollapsedFolderPathSet, fixedGeometry, levelProjected, levelSummaries, structureNodes]);
+  }, [buildNodesFor, displayCollapsedFilePathSet, displayCollapsedFolderPathSet, fixedGeometry, levelSummaries, structureNodes, viewProjected]);
   // Detail pass: the Structure layout with each function's and method's signature (as the Inspector shows it) in
   // the secondary line. Cards keep their size (the line ellipsizes), so nothing moves: `sizeCaption` keeps the
   // Symbol caption as what sizes a plain card in WebGL (src/shared/cardGeometry.ts cardSizingCaption).
@@ -4556,7 +4581,7 @@ export const CanvasPane = memo(function CanvasPane({
     else if (traceVisible) skipped = "trace";
     else if (Date.now() < cameraIntentUntilRef.current) skipped = "camera move in progress";
     else if (!anchor || !viewport || !inst) skipped = "no anchor";
-    else if (fixedGeometryRef.current !== "off" && levelChanged && transition.moved.length === 0) skipped = "fixed geometry";
+    else if (fixedGeometryRef.current !== "off" && (levelChanged || fixedGeometryRef.current === "d2") && transition.moved.length === 0) skipped = "fixed geometry";
     if (!skipped && anchor && viewport && inst && layoutRevisionsRef.current.isCurrent(revision)) {
       cameraAfter = compensateViewport(viewport, anchor);
       // On the running transition's clock (WebGL), so the anchor does not move while nodes do.
