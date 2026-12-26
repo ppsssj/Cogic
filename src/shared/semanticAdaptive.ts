@@ -45,6 +45,13 @@ export type AdaptiveParams = DensityParams & {
   roomQuantile: number;
   /** The global Detail level in Auto. Off: Auto is Folder -> File -> Symbol and Detail is what Focus gives one card (Focus Detail). */
   globalDetail: boolean;
+  /**
+   * Experiment (Visibility-based Semantic Zoom). "off": a layer is a layout of its own (collapsed groups packed small), as before.
+   * "d1" / "d2": every layer is drawn on the Symbol layout's geometry (group sizes and positions unchanged); a layer only chooses
+   * which nodes are visible, and its aggregated edges end on the unchanged group boxes. d1 keeps the group header as it is; d2 puts
+   * the name and the analysed counts in the middle of the group box, sized for reading.
+   */
+  fixedGeometry: "off" | "d1" | "d2";
 };
 
 export const ADAPTIVE_PARAMS: AdaptiveParams = {
@@ -75,6 +82,7 @@ export const ADAPTIVE_PARAMS: AdaptiveParams = {
   aggregationTiming: 1.5,
   roomQuantile: 0.25,
   globalDetail: false,
+  fixedGeometry: "off",
 };
 
 /** What the renderer needs for the adaptive policy: the label parameters, with the cap the cards can hold when plain
@@ -169,6 +177,7 @@ export function resolveAdaptiveParams(overrides: unknown): AdaptiveParams {
     if (v && typeof v === "object") {for (const l of SEMANTIC_LODS) {r[l] = f((v as Record<string, unknown>)[l], d[l]);}}
     return r;
   };
+  const fixedGeometry = o.fixedGeometry === "d1" || o.fixedGeometry === "d2" ? o.fixedGeometry : "off";
   const p: AdaptiveParams = {
     ...ADAPTIVE_PARAMS,
     scaleTargetPx: num(o.scaleTargetPx, ADAPTIVE_PARAMS.scaleTargetPx),
@@ -180,7 +189,9 @@ export function resolveAdaptiveParams(overrides: unknown): AdaptiveParams {
     arrivalShare: Math.min(1, num(o.arrivalShare, ADAPTIVE_PARAMS.arrivalShare)),
     minLayerSpan: Math.max(1, num(o.minLayerSpan, ADAPTIVE_PARAMS.minLayerSpan)),
     earlyShare: Math.min(1, num(o.earlyShare, ADAPTIVE_PARAMS.earlyShare)),
-    fitAware: o.fitAware === false ? false : ADAPTIVE_PARAMS.fitAware,
+    fixedGeometry,
+    // One geometry for every layer: the layers' fit zooms are one value, and occupancy is not a timing rule (readability and aggregation are).
+    fitAware: fixedGeometry !== "off" || o.fitAware === false ? false : ADAPTIVE_PARAMS.fitAware,
     aggregationTiming: typeof o.aggregationTiming === "number" && Number.isFinite(o.aggregationTiming) && o.aggregationTiming >= 0 ? o.aggregationTiming : ADAPTIVE_PARAMS.aggregationTiming,
     nodeGrowMax: Math.max(1, num(o.nodeGrowMax, ADAPTIVE_PARAMS.nodeGrowMax)),
     minLabelPx: perLevel(o.minLabelPx, ADAPTIVE_PARAMS.minLabelPx, (x, d) => (typeof x === "number" && x >= 0 ? x : d)),

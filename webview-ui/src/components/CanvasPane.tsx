@@ -129,6 +129,7 @@ import {
   MODULE_CONTROL_HANDLE,
   MODULE_DATAFLOW_HANDLE,
   normalizePath,
+  anchorToLayout,
   levelGroupState,
   projectEdges,
   projectNodes,
@@ -269,6 +270,8 @@ type FileGroupData = {
   /** P17-B Overview: what the current graph holds inside this group, shown instead of the count. */
   summary?: string;
   collapsed?: boolean;
+  /** B7 experiment (fixedGeometry "d2"): the group's name and counts are drawn in the middle of its box. */
+  centerLabel?: boolean;
   transitionState?: "collapsing" | "expanding";
   onSelect?: () => void;
   onToggleCollapsed?: () => void;
@@ -287,6 +290,7 @@ type FolderGroupData = {
   /** P17-B Overview: what the current graph holds inside this group, shown instead of the count. */
   summary?: string;
   collapsed?: boolean;
+  centerLabel?: boolean;
   transitionState?: "collapsing" | "expanding";
   onSelect?: () => void;
   onToggleCollapsed?: () => void;
@@ -702,8 +706,10 @@ type FramingInputs = {
 };
 
 /** The zoom at which `candidate`'s own layout fits the pane (the layout the level draws, from the same inputs as the framing decision). */
-function layoutFitZoom(input: FramingInputs, pane: { width: number; height: number }, candidate: SemanticLod): number {
+function layoutFitZoom(input: FramingInputs, pane: { width: number; height: number }, candidateLevel: SemanticLod, fixedGeometry = false): number {
   const { graph, files, folders, workspaceRoot: root, profile, visibleFiles } = input;
+  // Visibility mode: every layer is drawn on the Symbol layout, so that layout is what fits the pane for each of them.
+  const candidate: SemanticLod = fixedGeometry ? "symbol" : candidateLevel;
   const groups = levelGroupState(candidate, visibleFiles, { files: files as Set<string>, folders: folders as Set<string> }, { files: EMPTY_PATHS, folders: EMPTY_PATHS }, root);
   countProfile("layoutCalls");
   const layout = computeCanvasLayout(graph as GraphPayload, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
@@ -2311,6 +2317,8 @@ export const CanvasPane = memo(function CanvasPane({
   // Read through a ref where a changing identity would re-run effects: framing (a new decideFramingLevel re-fits the camera).
   const adaptiveRef = useRef(adaptiveResolved);
   adaptiveRef.current = adaptiveResolved;
+  // B7 experiment: "d1" / "d2" draw every layer on the Symbol layout's geometry (visibility only); "off" is the adaptive layouts.
+  const fixedGeometry = adaptiveOn ? adaptiveResolved.fixedGeometry : "off";
   const policyParams: DensityParams = adaptiveOn ? adaptiveLabelParams(adaptiveResolved) : DENSITY_PARAMS;
   const [densityIndexOf] = useState(createDensityIndexCache);
   // P17-G.1b: the session's layout profile (target aspect), taken once from the canvas when a graph is first drawn
@@ -3009,12 +3017,13 @@ export const CanvasPane = memo(function CanvasPane({
     const input = framingInputsRef.current;
     const pane = canvasFlowRef.current?.getBoundingClientRect();
     if (!input?.graph?.nodes.length || !pane?.width || !pane.height) return null;
-    const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height, densityOn, adaptiveOn] as const;
+    const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height, densityOn, adaptiveOn, adaptiveRef.current.fixedGeometry] as const;
     const kept = framingDecisionRef.current;
     if (kept && kept.inputs.every((value, i) => value === key[i])) return kept.level;
     countProfile("framingDecisions");
     const { graph } = input;
-    const fitAt = (candidate: SemanticLod) => layoutFitZoom(input, pane, candidate);
+    const fixedLayers = adaptiveOn && adaptiveRef.current.fixedGeometry !== "off";
+    const fitAt = (candidate: SemanticLod) => layoutFitZoom(input, pane, candidate, fixedLayers);
     const level = adaptiveOn
       ? framingLevelAdaptive((candidate) => ({ zoom: fitAt(candidate), units: densityIndexOf(graph).totals[candidate] }), adaptiveRef.current)
       : densityOn
@@ -3033,10 +3042,11 @@ export const CanvasPane = memo(function CanvasPane({
     const input = framingInputsRef.current;
     const pane = canvasFlowRef.current?.getBoundingClientRect();
     if (!input?.graph?.nodes.length || !pane?.width || !pane.height) return undefined;
-    const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height] as const;
+    const fixed = adaptiveRef.current.fixedGeometry !== "off";
+    const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height, fixed] as const;
     const kept = levelFitsRef.current;
     if (kept && kept.key.every((value, i) => value === key[i])) return kept.fits;
-    const fits = { folder: layoutFitZoom(input, pane, "folder"), file: layoutFitZoom(input, pane, "file"), symbol: layoutFitZoom(input, pane, "symbol"), detail: 0 };
+    const fits = { folder: layoutFitZoom(input, pane, "folder", fixed), file: layoutFitZoom(input, pane, "file", fixed), symbol: layoutFitZoom(input, pane, "symbol", fixed), detail: 0 };
     fits.detail = fits.symbol;
     levelFitsRef.current = { key, fits };
     return fits;
@@ -3526,19 +3536,22 @@ export const CanvasPane = memo(function CanvasPane({
       );
       // P17-E: the level's own canonical layout (its collapsed groups packed), not the Symbol layout: hidden symbols
       // keep no space. The user's place is kept by the camera (layout anchor), not by pinning positions.
-      return projected.map((node) => {
+      const center = fixedGeometry === "d2";
+      const summarised = projected.map((node) => {
         if (node.type === "fileGroup") {
           const data = node.data as FileGroupData;
-          return data.collapsed ? { ...node, data: { ...data, summary: levelSummaries.file(data.file) } as CanvasNodeData } : node;
+          return data.collapsed ? { ...node, data: { ...data, summary: levelSummaries.file(data.file), ...(center ? { centerLabel: true } : {}) } as CanvasNodeData } : node;
         }
         if (node.type === "folderGroup") {
           const data = node.data as FolderGroupData;
-          return { ...node, data: { ...data, summary: levelSummaries.folder(data.path) } as CanvasNodeData };
+          return { ...node, data: { ...data, summary: levelSummaries.folder(data.path), ...(center && data.collapsed ? { centerLabel: true } : {}) } as CanvasNodeData };
         }
         return node;
       });
+      // B7 experiment (Visibility): the Symbol layout's geometry is kept for every layer; only the nodes the projection leaves out are gone.
+      return fixedGeometry !== "off" ? anchorToLayout(summarised, structureNodes, { keepGroupSizes: true }) : summarised;
     }, (duration) => { projectionTimes.current.levelMs = duration; });
-  }, [buildNodesFor, displayCollapsedFilePathSet, displayCollapsedFolderPathSet, levelProjected, levelSummaries]);
+  }, [buildNodesFor, displayCollapsedFilePathSet, displayCollapsedFolderPathSet, fixedGeometry, levelProjected, levelSummaries, structureNodes]);
   // Detail pass: the Structure layout with each function's and method's signature (as the Inspector shows it) in
   // the secondary line. Cards keep their size (the line ellipsizes), so nothing moves: `sizeCaption` keeps the
   // Symbol caption as what sizes a plain card in WebGL (src/shared/cardGeometry.ts cardSizingCaption).
@@ -4471,6 +4484,8 @@ export const CanvasPane = memo(function CanvasPane({
     setRouteRefiner(routeRefiner);
   }, [routeRefiner, edgeRoutingMode]);
   useEffect(() => () => setRouteRefiner(null), []);
+  const fixedGeometryRef = useRef(fixedGeometry);
+  fixedGeometryRef.current = fixedGeometry;
   const layoutRevisionsRef = useRef(createLayoutRevisions());
   const layoutPrevRef = useRef<{ boxes: Map<string, LayoutBox>; key: string; graph: string; selectionRep: string | null; edges: Array<[string, string, string]>; lod: SemanticLod | null; mode: string } | null>(null);
   const lastLayoutTransitionRef = useRef<(LayoutTransition & { compensated: boolean; skipped?: string; cameraBefore?: Viewport; cameraAfter?: Viewport; edges: { previous: Array<[string, string, string]>; next: Array<[string, string, string]> }; layoutMs: number }) | null>(null);
@@ -4541,6 +4556,7 @@ export const CanvasPane = memo(function CanvasPane({
     else if (traceVisible) skipped = "trace";
     else if (Date.now() < cameraIntentUntilRef.current) skipped = "camera move in progress";
     else if (!anchor || !viewport || !inst) skipped = "no anchor";
+    else if (fixedGeometryRef.current !== "off" && levelChanged && transition.moved.length === 0) skipped = "fixed geometry";
     if (!skipped && anchor && viewport && inst && layoutRevisionsRef.current.isCurrent(revision)) {
       cameraAfter = compensateViewport(viewport, anchor);
       // On the running transition's clock (WebGL), so the anchor does not move while nodes do.

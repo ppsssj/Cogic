@@ -581,12 +581,15 @@ type LayoutNode = {
  * collapsed by the projection keeps its own (small) size at its Symbol position, so headers do not move and the
  * layout engine is not run again for a level change.
  */
-export function anchorToLayout<T extends LayoutNode>(projected: readonly T[], structure: readonly LayoutNode[]): T[] {
+export function anchorToLayout<T extends LayoutNode>(projected: readonly T[], structure: readonly LayoutNode[], options: { keepGroupSizes?: boolean } = {}): T[] {
   const byId = new Map(structure.map((n) => [n.id, n]));
   return projected.map((n): T => {
     const s = byId.get(n.id);
     if (!s || s.parentNode !== n.parentNode) {return n;}
-    const keepSize = n.type === "folderGroup" && !(n.data as { collapsed?: boolean } | undefined)?.collapsed;
+    // Visibility mode (B7 experiment): every group keeps the Symbol layout's size, a collapsed one too, so a layer only changes what is shown.
+    const keepSize = options.keepGroupSizes
+      ? n.type === "folderGroup" || n.type === "fileGroup"
+      : n.type === "folderGroup" && !(n.data as { collapsed?: boolean } | undefined)?.collapsed;
     return {
       ...n,
       position: { ...s.position },

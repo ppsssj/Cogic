@@ -177,16 +177,16 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     const z = num(n.style?.zIndex) ?? n.zIndex ?? 0;
     if (n.type === "fileGroup" || n.type === "folderGroup") {
       const kind = n.type === "fileGroup" ? "file" : "folder";
-      const d = n.data as { collapsed?: boolean; transitionState?: string; title?: string; subtitle?: string; count?: number; summary?: string; architectureClass?: string; architectureLabel?: string };
+      const d = n.data as { collapsed?: boolean; centerLabel?: boolean; transitionState?: string; title?: string; subtitle?: string; count?: number; summary?: string; architectureClass?: string; architectureLabel?: string };
       const w = num(n.style?.width) ?? 320;
       const h = num(n.style?.height) ?? 160;
       const p = kind === "file" ? "cgGroup" : "cgFolder";
       const groupStates = [n.selected ? `${p}--selected` : "", d.collapsed ? `${p}--collapsed` : "", d.transitionState ? `${p}--${d.transitionState}` : "", d.architectureClass ?? ""].filter(Boolean).join(" ");
       const gs = probe.groupStyle(kind, groupStates);
-      const header = headerBox(gs, w, d.title ?? "", d.subtitle ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary));
+      const header = d.centerLabel ? centerLabelBox(w, h) : headerBox(gs, w, d.title ?? "", d.subtitle ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary));
       out.set(n.id, {
         id: n.id, kind, flow: n, order, z, x, y, w, h, tw: w, th: h, alpha: focusAlpha,
-        key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}|${d.summary ?? ""}|${d.architectureLabel ?? ""}`,
+        key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}|${d.summary ?? ""}|${d.architectureLabel ?? ""}${d.centerLabel ? `|c${h}` : ""}`,
         margin: Math.max(16, boxOverflow(gs.header.box)),
         header, collapsed: Boolean(d.collapsed), groupStates,
       });
@@ -268,6 +268,28 @@ function headerBox(gs: GroupStyle, W: number, title: string, path: string, count
   const maxW = Math.min(h.maxFrac * W, h.maxPx);
   const w = Math.max(h.minWidth, Math.min(maxW, content + 2 * h.padX + 2 * h.borderX));
   return { x: h.leftFrac * W + h.leftPx - h.widthFrac * w, y: -h.topFrac * h.height, w, h: h.height };
+}
+
+/**
+ * B7 experiment (fixedGeometry "d2"): the label block of a group drawn in the middle of its box instead of a header at its top. Capped
+ * so the texture stays small; the group keeps its size and position. The side-border end points (header row) then meet the middle.
+ */
+function centerLabelBox(W: number, H: number): Box {
+  const w = Math.min(0.92 * W, 900), h = Math.min(0.8 * H, 220);
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+
+/** The group's name and its analysed counts (what the projection summarises) in the middle block, as large as the label policy asks and the block holds. */
+function paintCenterLabel(ctx: CanvasRenderingContext2D, box: Box, h: GroupStyle["header"], title: string, count: string, wantScale: number) {
+  const lineT = h.title.height, lineC = h.meta.height, gap = 4;
+  const natural = lineT + gap + lineC;
+  const s = Math.max(1, Math.min(wantScale, (box.h * 0.95) / natural, (box.w * 0.96) / Math.max(1, measureText(title, h.title.style))));
+  ctx.save();
+  ctx.translate(box.w / 2, (box.h - natural * s) / 2);
+  ctx.scale(s, s);
+  drawText(ctx, fitLabelText(title, (box.w * 0.96) / s, (t) => measureText(t, h.title.style)), h.title.style, 0, 0, lineT, "center");
+  drawText(ctx, ellipsize(count, h.count, (box.w * 0.96) / s), h.count, 0, lineT + gap, lineC, "center");
+  ctx.restore();
 }
 
 /** Absolute anchor of a handle (React Flow's getHandlePosition on the handle box). */
@@ -511,8 +533,12 @@ export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: Styl
   const kind = v.kind as "file" | "folder";
   const gs = probe.groupStyle(kind, v.groupStates ?? "");
   const h = gs.header;
-  const d = v.flow.data as { title?: string; subtitle?: string; count?: number; collapsed?: boolean; summary?: string; architectureLabel?: string };
+  const d = v.flow.data as { title?: string; subtitle?: string; count?: number; collapsed?: boolean; centerLabel?: boolean; summary?: string; architectureLabel?: string };
   const box = v.header!;
+  if (d.centerLabel) {
+    paintCenterLabel(ctx, box, h, d.title ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary) + (d.architectureLabel ? ` · ${d.architectureLabel}` : ""), wantScale);
+    return;
+  }
   const bs: BoxStyle = hover ? gs.headerHover : h.box;
   paintBox(ctx, 0, 0, box.w, box.h, bs);
   const inner = box.w - 2 * h.padX - 2 * h.borderX;

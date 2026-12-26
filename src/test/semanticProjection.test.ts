@@ -330,6 +330,27 @@ suite("P17-B semantic projection: layout, summaries, signatures", () => {
     assert.deepStrictEqual(absolutePosition(structure, "file:a"), { x: 34, y: 122 });
   });
 
+  test("anchoring with keepGroupSizes (B7 visibility experiment): collapsed groups keep the Symbol size and position too; what is left out is simply absent", () => {
+    const structure = [
+      { id: "folder:/w/lib", type: "folderGroup", position: { x: 500, y: 40 }, style: { width: 900, height: 700 } },
+      { id: "file:a", type: "fileGroup", parentNode: "folder:/w/lib", position: { x: 34, y: 122 }, style: { width: 700, height: 600 } },
+      { id: "fn:1", type: "code", parentNode: "file:a", position: { x: 20, y: 90 } },
+    ];
+    const projected = [
+      { id: "folder:/w/lib", type: "folderGroup", position: { x: 0, y: 0 }, style: { width: 360, height: 210 }, data: { collapsed: true } },
+    ];
+    const folderView = anchorToLayout(projected, structure, { keepGroupSizes: true });
+    assert.deepStrictEqual([folderView[0].position, folderView[0].style], [{ x: 500, y: 40 }, { width: 900, height: 700 }]);
+    assert.strictEqual(folderView.length, 1, "the files and symbols are not passed on");
+    const fileView = anchorToLayout([
+      { id: "folder:/w/lib", type: "folderGroup", position: { x: 0, y: 0 }, style: { width: 420, height: 300 }, data: { collapsed: false } },
+      { id: "file:a", type: "fileGroup", parentNode: "folder:/w/lib", position: { x: 0, y: 0 }, style: { width: 320, height: 176 }, data: { collapsed: true } },
+    ], structure, { keepGroupSizes: true });
+    assert.deepStrictEqual([fileView[1].position, fileView[1].style], [{ x: 34, y: 122 }, { width: 700, height: 600 }]);
+    const unchanged = anchorToLayout(projected, structure);
+    assert.deepStrictEqual(unchanged[0].style, { width: 360, height: 210 }, "without the option the earlier behaviour stands");
+  });
+
   test("summaries count only what the graph holds; count text shared by both renderers", () => {
     const inB = graph.nodes.filter((n) => n.file === B && n.kind !== "file");
     assert.strictEqual(summarizeFile(inB), "1 class · 2 methods");

@@ -87,6 +87,13 @@ suite("B7 adaptive readability", () => {
     assert.strictEqual(nextAdaptiveLod("symbol", 2.2, inputs(1, 5, 10)), "symbol");
     assert.strictEqual(resolveAdaptiveParams({ globalDetail: true }).globalDetail, true, "kept as an option for comparison");
     assert.strictEqual(resolveAdaptiveParams({ globalDetail: "yes" }).globalDetail, false);
+    // B7 experiment: fixed geometry (Visibility). Off by default; "d1" / "d2" only; it replaces the fit-based timing (one geometry, one fit).
+    assert.strictEqual(A.fixedGeometry, "off");
+    assert.strictEqual(resolveAdaptiveParams({ fixedGeometry: "d1" }).fixedGeometry, "d1");
+    assert.strictEqual(resolveAdaptiveParams({ fixedGeometry: "d2" }).fixedGeometry, "d2");
+    assert.strictEqual(resolveAdaptiveParams({ fixedGeometry: "d3" }).fixedGeometry, "off");
+    assert.strictEqual(resolveAdaptiveParams({ fixedGeometry: "d2" }).fitAware, false);
+    assert.strictEqual(resolveAdaptiveParams({}).fitAware, true);
   });
 
   test("unusable zoom keeps the current level", () => {
