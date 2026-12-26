@@ -52,3 +52,30 @@ Evidence: `C:\dev\cogic-vscode-sandbox\recordings\b7\fd-*` (`results.json`, `sho
 - React Flow does not draw the Detail form yet (WebGL first, by design); the decision and layout modules are renderer-independent.
 - A node click centring the camera at zoom 1.2 is the existing behaviour and still applies.
 - Hidden test setting for the old behaviour: `cogic.experimental.adaptiveParams` `{ "globalDetail": true }`.
+
+## Fix: Inspector X left the Detail card in place (found in hands-on use)
+
+**Symptom.** Ctrl+click several nodes (each becomes a Detail card), then X on one of them in the Inspector's "Selected nodes" list: it left the list, its card stayed Detail.
+
+**Cause.** Detail was already derived from the focus state (`edgeFocus` -> `focusedNodeIds`; nothing is stored separately), and the Focus bar's chips read the same state.
+The list's X is `Remove ... from selection`: it removed the node from the selection only and, by design of an earlier change, *detached* the node's focus from the
+selection (`selectionFocusRef.delete`), so the focus - and with it the Detail card - stayed. Its `Clear` did the same for every node. The canvas does it the other way (Ctrl+re-click
+toggles selection and focus together; Escape clears the selection and the focus the selection added), so the two paths disagreed.
+
+**Fix** (`App.tsx`, `selectionEscape.ts`): removing a node from that list now also releases the focus *if the selection added it* (`releaseSelectedNodeFocus`); `Clear` does what
+Escape does. A focus the user added on its own (the Inspector's node-focus toggle) is not owned by the selection and stays, as before. No Detail state was added: the card returns because the
+focus is gone, through the same path as every other release; the layout is re-derived from the canonical layout and the remaining focus.
+
+**Regression run** (`e2e/b7-adaptive/focus-release.mjs`, real window, 13 checks; Depth 0 and Depth 3 of the fixture). Per check: cards in Detail form, Focus bar chips, Inspector list,
+overlaps / group exits / edge ends sampled every frame during the transition, and (after a full release) the layout against the canonical one.
+
+| path | before | after |
+|---|---|---|
+| Inspector X on one of three | card stays Detail, chip stays | that card returns, the other two stay Detail |
+| Inspector X until none left (then Ctrl+re-click on the last) | stays | canonical layout (worst 0.01 world px) |
+| Inspector Clear | all three stay | all return (like Escape) |
+| Inspector X on a self-added focus | kept | kept (meaning unchanged) |
+| Inspector X on the selection-owned node while a self-added focus exists | stays | released, the self-added one stays |
+| Ctrl+re-click, Focus bar chip X, Focus bar Clear, empty canvas click, Escape | correct | correct (unchanged; Clear and empty click: canonical layout, worst 0.07) |
+
+Before: 5 of 13 failed (all Inspector list paths). After: 13 of 13, 0 overlaps, 0 group exits, edge ends <= 3.6 px, camera zoom and level unchanged. Evidence: `recordings\b7\fr-before`, `fr-after`, `fr-after-d3`.

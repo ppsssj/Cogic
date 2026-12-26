@@ -14,7 +14,7 @@ import { ArchitectureViewCache, effectiveArchitectureMetric, resolveArchitecture
 import { ArchitectureControls } from "./components/ArchitectureControls";
 import { GraphDebuggerControls } from "./components/GraphDebuggerControls";
 import { mergeGraphPayload } from "../../src/shared/graphMerge";
-import { clearSelectionFocus, escapeAction } from "../../src/shared/selectionEscape";
+import { clearSelectionFocus, escapeAction, releaseSelectedNodeFocus } from "../../src/shared/selectionEscape";
 import { relationHighlightId } from "../../src/shared/relationPreview";
 import {
   useCallback,
@@ -1904,6 +1904,20 @@ export default function App() {
     [replaceSelectedNodes, requestEdgeFocus, toggleSelectedNode],
   );
 
+  // The Inspector's selected-nodes list: a node removed from it leaves the selection and the focus the selection added (as Ctrl+re-click
+  // does); Clear does what Escape does. A focus the user added on its own (the node focus toggle below) is kept.
+  const removeSelectedFromInspector = useCallback((id: string) => {
+    const owned = new Set(selectionFocusRef.current);
+    selectionFocusRef.current.delete(id);
+    toggleSelectedNode(id);
+    requestEdgeFocus((current) => releaseSelectedNodeFocus(current, id, owned));
+  }, [requestEdgeFocus, toggleSelectedNode]);
+  const clearSelectedFromInspector = useCallback(() => {
+    const owned = new Set(selectionFocusRef.current);
+    selectionFocusRef.current.clear();
+    replaceSelectedNodes(null);
+    if (owned.size) requestEdgeFocus((current) => clearSelectionFocus(current, owned));
+  }, [replaceSelectedNodes, requestEdgeFocus]);
   // P17-D.1: Inspector focus toggles change only the focus: not the selection, the Inspector or the camera.
   const toggleInspectorFocusNode = useCallback((nodeId: string) => {
     selectionFocusRef.current.delete(nodeId);
@@ -2784,8 +2798,8 @@ export default function App() {
           graph={graph}
           selectedNode={selectedNode}
           selectedNodeIds={selectedNodeIds}
-          onRemoveSelectedNode={(id) => { selectionFocusRef.current.delete(id); toggleSelectedNode(id); }}
-          onClearSelectedNodes={() => { selectionFocusRef.current.clear(); replaceSelectedNodes(null); }}
+          onRemoveSelectedNode={removeSelectedFromInspector}
+          onClearSelectedNodes={clearSelectedFromInspector}
           selectedFolderPath={selectedNodeId?.startsWith("folder:") ? selectedNodeId.slice("folder:".length) : null}
           runtimeDebug={runtimeDebug}
           runtimeActiveNode={runtimeActiveNode}
