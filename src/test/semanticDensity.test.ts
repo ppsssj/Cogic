@@ -415,7 +415,7 @@ suite("B6 renderer wiring (source guards: no screen here)", () => {
 
   test("the in-view estimate reads the drawn boxes and no layout is computed per camera event", () => {
     const pane = read("webview-ui/src/components/CanvasPane.tsx");
-    const a = pane.indexOf("const densityInputs = useCallback"), b = pane.indexOf("}, [densityIndexOf]);", a);
+    const a = pane.indexOf("const densityInputs = useCallback"), b = pane.indexOf("}, [adaptiveOn, densityIndexOf, levelFits]);", a); // the layer fit zooms (B7) are computed once per graph and pane size in levelFits, not here
     const body = pane.slice(a, b);
     assert.ok(body.includes("estimateVisible(layoutBoxesRef.current.values()") && !/computeCanvasLayout/.test(body));
   });

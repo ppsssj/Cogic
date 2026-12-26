@@ -24,8 +24,16 @@ export type AdaptiveParams = DensityParams & {
   nodeGrowMax: number;
   /** Which sides grow: both, or the width only (the name area is limited by the width; the vertical block already holds x2). */
   nodeGrowAxis: "both" | "width";
-  /** Zoom-out limit: the drawn layout counts as fully in view at this share of its fit zoom (the fit leaves a 12 % margin). */
-  zoomOutSlack: number;
+  /** The top layer (Folder) is the end of the zoom-out: it stops at this share of that layout's fit zoom, where it is still a graph and not a dot. */
+  topFloorShare: number;
+  /** Relative zoom (zoom / the layer's own fit zoom) the next coarser layer should have when it takes over, at the latest: 1 is a layout that just fits the pane. */
+  arrivalShare: number;
+  /** Every layer between the finest and the top keeps at least this zoom range on the way out (left zoom of the finer layer / zoom it is left at), so it is never skipped. */
+  minLayerSpan: number;
+  /** A layer is not left before its own layout is smaller than this share of its fit (a layer keeps some range below its fit zoom). */
+  earlyShare: number;
+  /** Use the layers' fit zooms for the timing (off: the earlier cell-area timing of aggregationTiming; kept to compare the two). */
+  fitAware: boolean;
   /** Timing, never access: the more a coarser level aggregates (units of the coarser / units of this level, over the whole graph),
    * the earlier this level is left on the way out (its cells must be this much larger to be kept: 1 + timing x (1 - ratio)).
    * Only when the coarser level has at least two units; a low gain delays the change, it never blocks it. */
@@ -59,7 +67,11 @@ export const ADAPTIVE_PARAMS: AdaptiveParams = {
   hardCap: 250,
   nodeGrowMax: 1,
   nodeGrowAxis: "both",
-  zoomOutSlack: 0.9,
+  topFloorShare: 0.35,
+  arrivalShare: 0.5,
+  minLayerSpan: 1.3,
+  earlyShare: 0.8,
+  fitAware: true,
   aggregationTiming: 1.5,
   roomQuantile: 0.25,
   globalDetail: false,
@@ -164,7 +176,11 @@ export function resolveAdaptiveParams(overrides: unknown): AdaptiveParams {
     roomQuantile: o.roomQuantile === 0.25 || o.roomQuantile === 0.5 ? o.roomQuantile : ADAPTIVE_PARAMS.roomQuantile,
     nodeGrowAxis: o.nodeGrowAxis === "width" ? "width" : "both",
     globalDetail: o.globalDetail === true,
-    zoomOutSlack: Math.min(1, num(o.zoomOutSlack, ADAPTIVE_PARAMS.zoomOutSlack)),
+    topFloorShare: Math.min(1, num(o.topFloorShare, ADAPTIVE_PARAMS.topFloorShare)),
+    arrivalShare: Math.min(1, num(o.arrivalShare, ADAPTIVE_PARAMS.arrivalShare)),
+    minLayerSpan: Math.max(1, num(o.minLayerSpan, ADAPTIVE_PARAMS.minLayerSpan)),
+    earlyShare: Math.min(1, num(o.earlyShare, ADAPTIVE_PARAMS.earlyShare)),
+    fitAware: o.fitAware === false ? false : ADAPTIVE_PARAMS.fitAware,
     aggregationTiming: typeof o.aggregationTiming === "number" && Number.isFinite(o.aggregationTiming) && o.aggregationTiming >= 0 ? o.aggregationTiming : ADAPTIVE_PARAMS.aggregationTiming,
     nodeGrowMax: Math.max(1, num(o.nodeGrowMax, ADAPTIVE_PARAMS.nodeGrowMax)),
     minLabelPx: perLevel(o.minLabelPx, ADAPTIVE_PARAMS.minLabelPx, (x, d) => (typeof x === "number" && x >= 0 ? x : d)),
@@ -182,7 +198,57 @@ export function cellPx2(level: SemanticLod, zoom: number, p: AdaptiveParams = AD
 
 /** What the decision may read besides what is in view: the units per level of the whole graph (constant for a graph, so it
  * moves no threshold while the user zooms). */
-export type AdaptiveInputs = DensityInputs & { totals?: Record<SemanticLod, number> };
+export type AdaptiveInputs = DensityInputs & {
+  totals?: Record<SemanticLod, number>;
+  /** The zoom at which each layer's own layout fits the pane (constant for a graph and a pane size). */
+  fits?: Record<SemanticLod, number>;
+};
+
+/**
+ * The zoom below which `level` hands over to the next coarser layer on the way out, and (with a margin) above which it is taken back on the
+ * way in. It follows the sizes of the layouts, not fixed numbers: a layer is not left while its own layout is more than fully in view
+ * (it is the latest-useful size to keep it: `early` = its fit zoom), and the coarser layer takes over no later than the zoom at which it
+ * would be `arrivalShare` of its own fit size (`late`). How strongly the coarser layer condenses the graph (1 - units ratio) moves the change
+ * from `late` (a little aggregation: stay as long as acceptable) towards `early` (much: aggregate as soon as the layout is in view).
+ * 0 = no fit-based rule (no sizes known, or the coarser layer has a single unit, which is not worth leaving the view for).
+ */
+function rawSwitchZoom(level: SemanticLod, inputs: AdaptiveInputs, p: AdaptiveParams): number {
+  const fits = p.fitAware ? inputs.fits : undefined, totals = inputs.totals;
+  const coarser = idx(level) > 0 ? SEMANTIC_LODS[idx(level) - 1] : null;
+  if (!coarser || !fits || !totals || level === "detail") {return 0;}
+  const fitOwn = fits[level], fitUp = fits[coarser], own = totals[level], up = totals[coarser];
+  if (!usable(fitOwn) || !usable(fitUp) || !(own > 0) || !(up >= 2)) {return 0;}
+  const gain = Math.min(1, Math.max(0, 1 - up / own));
+  const early = p.earlyShare * fitOwn, late = p.arrivalShare * fitUp;
+  return Math.min(early, late + gain * (early - late));
+}
+
+const exitCache = new WeakMap<AdaptiveParams, Map<SemanticLod, number>>();
+/** The smallest zoom at which `level` is still readable by itself (label size, cell room): what its names allow, whatever the layouts do. */
+export function exitZoom(level: SemanticLod, p: AdaptiveParams): number {
+  let m = exitCache.get(p);
+  if (!m) {m = new Map(); exitCache.set(p, m);}
+  const hit = m.get(level);
+  if (hit !== undefined) {return hit;}
+  let z = 3;
+  while (z > p.absoluteMinZoom && readable(level, z * 0.99, 1, 1, p)) {z *= 0.99;}
+  m.set(level, z);
+  return z;
+}
+
+export function switchZoom(level: SemanticLod, inputs: AdaptiveInputs, p: AdaptiveParams): number {
+  const raw = rawSwitchZoom(level, inputs, p);
+  if (raw <= 0) {return 0;}
+  // The layer below this one (Symbol for File) is left at the larger of its own readability limit and its own switch; this layer must keep a
+  // range of at least minLayerSpan below that, or it would be skipped on the way out.
+  const finer = SEMANTIC_LODS[idx(level) + 1];
+  if (!finer || finer === "detail") {return raw;}
+  const finerLeft = Math.max(exitZoom(finer, p), rawSwitchZoom(finer, inputs, p));
+  return Math.min(raw, finerLeft / p.minLayerSpan);
+}
+
+/** Margin on the way in: a layer is taken back this much above the zoom it was left at (no back and forth). */
+const SWITCH_ENTER_MARGIN = 1.12;
 
 /** How much more room the cells of `level` must have, from what the next coarser level would aggregate (>= 1; see aggregationTiming). */
 export function timingFactor(level: SemanticLod, totals: Record<SemanticLod, number> | undefined, p: AdaptiveParams): number {
@@ -201,12 +267,16 @@ function readable(level: SemanticLod, zoom: number, labelMargin: number, areaMar
 
 function mayEnter(finer: SemanticLod, zoom: number, inputs: AdaptiveInputs, p: AdaptiveParams): boolean {
   if (zoom < p.rails[finer].min) {return false;}
-  return readable(finer, zoom, p.labelEnterMargin, 1.15, p, inputs.totals) && inputs.visible[finer] <= p.hardCap * p.enterRatio;
+  const sw = switchZoom(finer, inputs, p);
+  if (sw > 0 && zoom < sw * SWITCH_ENTER_MARGIN) {return false;}
+  return readable(finer, zoom, p.labelEnterMargin, 1.15, p, (p.fitAware && inputs.fits) ? undefined : inputs.totals) && inputs.visible[finer] <= p.hardCap * p.enterRatio;
 }
 
 function mustLeave(level: SemanticLod, zoom: number, inputs: AdaptiveInputs, p: AdaptiveParams): boolean {
   if (zoom < p.rails[level].min) {return true;}
-  if (!readable(level, zoom, 1, 1, p, inputs.totals)) {return true;}
+  if (!readable(level, zoom, 1, 1, p, (p.fitAware && inputs.fits) ? undefined : inputs.totals)) {return true;}
+  const sw = switchZoom(level, inputs, p);
+  if (sw > 0 && zoom < sw) {return true;}
   return level !== "detail" && level !== "folder" && zoom < p.noCoarsenAtZoom && inputs.visible[level] > p.hardCap * p.exitRatio;
 }
 
@@ -228,7 +298,7 @@ export function nextAdaptiveLod(current: SemanticLod | null, zoom: number, input
     if (i < SEMANTIC_LODS.length - 1) {
       const finer = SEMANTIC_LODS[i + 1];
       if (finer === "detail" && !p.globalDetail) {return level;}
-      const forced = zoom > p.rails[level].max && readable(finer, zoom, 1, 1, p, inputs.totals);
+      const forced = zoom > p.rails[level].max && readable(finer, zoom, 1, 1, p, (p.fitAware && inputs.fits) ? undefined : inputs.totals);
       if (forced || mayEnter(finer, zoom, inputs, p)) {i++; continue;}
     }
     return SEMANTIC_LODS[i];
@@ -248,6 +318,8 @@ export function framingLevelAdaptive(measure: (level: SemanticLod) => { zoom: nu
 }
 
 export type ZoomOutContext = {
+  /** The zoom the top layer (Folder) is entered at on the way out. The limit stays at least `minLayerSpan` below it, so the layer keeps a range. */
+  entryZoom?: number;
   /** Auto mode with the level following the zoom. False for a pinned layer: the user chose it, so no limit is added. */
   levelFollowsZoom: boolean;
 };
@@ -256,13 +328,19 @@ export type ZoomOutContext = {
  * Zoom-out limit for the drawn level (null = none). Every layer is reachable on the way out (Symbol -> File -> Folder): what a
  * coarser layer aggregates only moves *when* the change happens (aggregationTiming), it never blocks it, and the number of nodes
  * is no reason either (a one-file graph still has its File and Folder layers). The limit applies from the top layer on, the Folder
- * layer: there nothing coarser is left, and below the zoom that fits that layout (zoomOutSlack of it, the fit keeps a margin) all
- * of it is in view and shrinking shows nothing new. Never above the fit zoom, so Fit Graph stays valid; the scene never lets a
+ * layer: there nothing coarser is left, so it stops at `topFloorShare` of that layout's fit zoom (where the graph is still a graph). Never above the fit zoom, so Fit Graph stays valid; the scene never lets a
  * limit trap a zoom that is already lower (no camera move). A pinned layer has no added limit; Alt zoom has none either (scene).
  */
 export function adaptiveZoomOutLimit(applied: SemanticLod | null, fitZoom: number, ctx: ZoomOutContext, p: AdaptiveParams = ADAPTIVE_PARAMS): number | null {
   if (applied === null || !usable(fitZoom) || !ctx.levelFollowsZoom || idx(applied) > 0) {return null;}
-  return Math.min(fitZoom, Math.max(p.absoluteMinZoom, fitZoom * p.zoomOutSlack));
+  const byFit = fitZoom * p.topFloorShare;
+  const byEntry = usable(ctx.entryZoom ?? NaN) ? (ctx.entryZoom as number) / p.minLayerSpan : Infinity;
+  return Math.min(fitZoom, Math.max(p.absoluteMinZoom, Math.min(byFit, byEntry)));
+}
+
+/** The zoom the layer `level` is left at on the way out (its own readability limit, or the fit-based switch when that is higher). */
+export function leaveZoom(level: SemanticLod, inputs: AdaptiveInputs, p: AdaptiveParams): number {
+  return Math.max(exitZoom(level, p), switchZoom(level, inputs, p));
 }
 
 /** Zoom at which `level` can be entered from the coarser one by readability alone (rails and cap not considered). */

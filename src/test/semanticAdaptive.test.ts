@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { createSemanticZoom, SEMANTIC_LODS, parseSemanticZoomPolicy, type SemanticLod } from "../shared/semanticZoom";
 import { achievedLabelPx, DENSITY_PARAMS, nextDensityLod, wantedLabelScale, type DensityInputs } from "../shared/semanticDensity";
-import { ADAPTIVE_PARAMS as AD, ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, labelStepOf, timingFactor, withMeasuredRoom, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
+import { ADAPTIVE_PARAMS as AD, ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, exitZoom, labelStepOf, leaveZoom, switchZoom, timingFactor, withMeasuredRoom, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
 
 const inputs = (folders: number, files: number, symbols: number): DensityInputs => ({ visible: { folder: folders, file: files, symbol: symbols, detail: symbols } });
 const ZOOMS = Array.from({ length: 60 }, (_, i) => +(0.05 + i * 0.04).toFixed(3));
@@ -115,7 +115,7 @@ suite("B7 adaptive readability", () => {
     const auto = { levelFollowsZoom: true };
     for (const level of ["symbol", "file", "detail"] as const) {assert.strictEqual(adaptiveZoomOutLimit(level, 0.4, auto), null, level);}
     const f = adaptiveZoomOutLimit("folder", 0.4, auto)!;
-    assert.ok(Math.abs(f - 0.4 * A.zoomOutSlack) < 1e-9 && f <= 0.4, "the Folder layer stops near its fit zoom");
+    assert.ok(Math.abs(f - 0.4 * A.topFloorShare) < 1e-9 && f <= 0.4, "the Folder layer stops at a share of its fit zoom");
     assert.strictEqual(adaptiveZoomOutLimit("folder", 0.04, auto), 0.04, "never above the fit zoom");
     assert.strictEqual(adaptiveZoomOutLimit("folder", 0.4, { levelFollowsZoom: false }), null, "a pinned layer: no added limit");
     assert.strictEqual(adaptiveZoomOutLimit(null, 0.4, auto), null);
@@ -246,5 +246,90 @@ suite("B7 adaptive readability", () => {
     assert.strictEqual(resolveAdaptiveParams({ nodeGrowAxis: "width" }).nodeGrowAxis, "width");
     assert.strictEqual(resolveAdaptiveParams({ nodeGrowAxis: "x" }).nodeGrowAxis, "both");
     assert.strictEqual(adaptiveLabelParams({ ...A, nodeGrowMax: 1.3, nodeGrowAxis: "width" }).growth?.axis, "width");
+  });
+
+  // ---- layer fit zooms: the change follows the sizes of the layouts, not fixed numbers ----
+  type Fits = Record<SemanticLod, number>;
+  const FIT_SHAPES: Array<[string, Record<SemanticLod, number>, Fits]> = [
+    ["low gain, several folders", { folder: 10, file: 13, symbol: 44, detail: 44 }, { folder: 0.52, file: 0.33, symbol: 0.2, detail: 0.2 }],
+    ["high gain", { folder: 4, file: 13, symbol: 25, detail: 25 }, { folder: 0.56, file: 0.28, symbol: 0.2, detail: 0.2 }],
+    ["large", { folder: 40, file: 400, symbol: 3000, detail: 3000 }, { folder: 0.2, file: 0.06, symbol: 0.02, detail: 0.02 }],
+    ["small, wide fits", { folder: 3, file: 6, symbol: 20, detail: 20 }, { folder: 1.1, file: 0.8, symbol: 0.6, detail: 0.6 }],
+  ];
+  const fitSweep = (totals: Record<SemanticLod, number>, fits: Fits, p = A) => {
+    const zs = Array.from({ length: 160 }, (_, i) => +(2.2 * Math.pow(0.97, i)).toFixed(5)).filter((z) => z >= 0.1);
+    let level: SemanticLod = "symbol";
+    const out: Array<[SemanticLod, number]> = [], back: Array<[SemanticLod, number]> = [];
+    const visibleAt = (z: number) => ({ folder: Math.min(totals.folder, Math.ceil(totals.folder * 0.2 / (z * z))), file: Math.min(totals.file, Math.ceil(totals.file * 0.2 / (z * z))), symbol: Math.min(totals.symbol, Math.ceil(totals.symbol * 0.2 / (z * z))), detail: 1 });
+    for (const z of zs) {const n = nextAdaptiveLod(level, z, { visible: visibleAt(z), totals, fits }, p); if (n !== level) {out.push([n, z]);} level = n;}
+    for (const z of [...zs].reverse()) {const n = nextAdaptiveLod(level, z, { visible: visibleAt(z), totals, fits }, p); if (n !== level) {back.push([n, z]);} level = n;}
+    return { out, back };
+  };
+  test("switchZoom: never above the layer's own fit zoom, never below the coarser layer's arrival share, later for a low gain, earlier for a high gain", () => {
+    for (const [name, totals, fits] of FIT_SHAPES) {
+      for (const level of ["symbol", "file"] as const) {
+        const coarser = level === "symbol" ? "file" : "folder";
+        const sw = switchZoom(level, { visible: totals, totals, fits }, A);
+        assert.ok(sw > 0 && sw <= fits[level] + 1e-9, `${name} ${level}: ${sw} <= fit ${fits[level]}`);
+        const late = A.arrivalShare * fits[coarser];
+        // never later than the coarser layer's arrival share, unless the finer layer's own range needs it (minLayerSpan keeps every layer reachable)
+        const finer = level === "file" ? "symbol" : null;
+        const floor = finer ? Math.min(late, exitZoom(finer, A) / A.minLayerSpan) : late;
+        if (late <= A.earlyShare * fits[level]) {assert.ok(sw >= floor - 1e-9, `${name} ${level}: ${sw} >= ${floor}`);}
+      }
+    }
+    // the finest layer has nothing finer to wait for, so the gain shows undisturbed
+    const wide = FIT_SHAPES[3]; // fits far apart: the coarser arrival share lies below the finer layer's early share
+    const lo = switchZoom("symbol", { visible: wide[1], totals: { ...wide[1], file: 18 }, fits: wide[2] }, A);
+    const hi = switchZoom("symbol", { visible: wide[1], totals: { ...wide[1], file: 4 }, fits: wide[2] }, A);
+    assert.ok(hi > lo, "more aggregation changes earlier (higher zoom)");
+    const none = { folder: 1, file: 5, symbol: 20, detail: 20 };
+    assert.strictEqual(switchZoom("file", { visible: none, totals: none, fits: { folder: 1.2, file: 1, symbol: 0.8, detail: 0.8 } }, A), 0, "a single aggregate unit is not a reason to leave the view");
+    assert.strictEqual(switchZoom("file", { visible: none, totals: none }, A), 0, "without sizes no fit-based rule");
+    assert.strictEqual(switchZoom("folder", { visible: none, totals: none, fits: FIT_SHAPES[0][2] }, A), 0);
+  });
+
+  test("with the layer fit zooms every layer is still reached in order, each keeps a usable range, and the coarser layer is taken back above where it was left", () => {
+    for (const [name, totals, fits] of FIT_SHAPES) {
+      const { out, back } = fitSweep(totals, fits);
+      assert.deepStrictEqual(out.map(([l]) => l), ["file", "folder"], `${name}: out ${JSON.stringify(out)}`);
+      assert.deepStrictEqual(back.map(([l]) => l), ["file", "symbol"], `${name}: back ${JSON.stringify(back)}`);
+      const [symbolLeft, fileLeft] = [out[0][1], out[1][1]];
+      assert.ok(symbolLeft / fileLeft >= A.minLayerSpan - 0.03, `${name}: File keeps its range on the way out (${(symbolLeft / fileLeft).toFixed(2)} >= ${A.minLayerSpan})`);
+      assert.ok(back[0][1] >= fileLeft - 1e-9 && back[1][1] >= symbolLeft - 1e-9, `${name}: hysteresis`);
+    }
+  });
+
+  test("the fit-based timing and the earlier cell-area timing can be compared on the same graph (fitAware off)", () => {
+    for (const [name, totals, fits] of FIT_SHAPES) {
+      const on = fitSweep(totals, fits).out, off = fitSweep(totals, fits, { ...A, fitAware: false }).out;
+      assert.deepStrictEqual(off.map(([l]) => l), ["file", "folder"], name);
+      assert.ok(on[1][1] > 0 && off[1][1] > 0);
+    }
+  });
+
+  test("no particular graph is built in: the switch zooms follow the fit zooms (another pane size)", () => {
+    const [, totals, fits] = FIT_SHAPES[0];
+    const k = 2;
+    const scaled = Object.fromEntries(Object.entries(fits).map(([l, v]) => [l, v * k])) as Fits;
+    const a = switchZoom("file", { visible: totals, totals, fits }, A), b = switchZoom("file", { visible: totals, totals, fits: scaled }, A);
+    assert.ok(b >= a - 1e-9 && b <= a * k + 1e-9, `the switch follows the pane (${a} -> ${b}), bounded by what the finer layer needs`);
+    const sym = switchZoom("symbol", { visible: totals, totals, fits }, A), sym2 = switchZoom("symbol", { visible: totals, totals, fits: scaled }, A);
+    assert.ok(Math.abs(sym2 - sym * k) < 1e-9, "the finest layer has nothing finer to wait for: it scales exactly");
+  });
+
+  test("a layer keeps range below its own fit zoom (earlyShare), and the top layer's zoom-out limit keeps a range below where it is entered", () => {
+    for (const [name, totals, fits] of FIT_SHAPES) {
+      for (const level of ["symbol", "file"] as const) {
+        const sw = switchZoom(level, { visible: totals, totals, fits }, A);
+        assert.ok(sw <= A.earlyShare * fits[level] + 1e-9, `${name} ${level}: left only once its layout is smaller than ${A.earlyShare} of its fit (${sw} vs ${A.earlyShare * fits[level]})`);
+      }
+      const entry = leaveZoom("file", { visible: totals, totals, fits }, A);
+      const limit = adaptiveZoomOutLimit("folder", fits.folder, { levelFollowsZoom: true, entryZoom: entry }, A)!;
+      assert.ok(limit <= entry / A.minLayerSpan + 1e-9 || limit === A.absoluteMinZoom, `${name}: Folder keeps a range (${limit} <= ${entry} / ${A.minLayerSpan})`);
+      assert.ok(limit <= fits.folder * A.topFloorShare + 1e-9);
+    }
+    // without an entry zoom it is the share of the fit zoom, as before
+    assert.ok(Math.abs(adaptiveZoomOutLimit("folder", 0.4, { levelFollowsZoom: true }, A)! - 0.4 * A.topFloorShare) < 1e-9);
   });
 });

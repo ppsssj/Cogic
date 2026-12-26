@@ -78,7 +78,7 @@ import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityParams } from "../../../src/shared/semanticDensity";
 import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
-import { adaptiveLabelParams, adaptiveZoomOutLimit, framingLevelAdaptive, labelStepOf, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { adaptiveLabelParams, adaptiveZoomOutLimit, framingLevelAdaptive, labelStepOf, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -700,6 +700,16 @@ type FramingInputs = {
   profile: LayoutProfile | null;
   visibleFiles: ReadonlySet<string>;
 };
+
+/** The zoom at which `candidate`'s own layout fits the pane (the layout the level draws, from the same inputs as the framing decision). */
+function layoutFitZoom(input: FramingInputs, pane: { width: number; height: number }, candidate: SemanticLod): number {
+  const { graph, files, folders, workspaceRoot: root, profile, visibleFiles } = input;
+  const groups = levelGroupState(candidate, visibleFiles, { files: files as Set<string>, folders: folders as Set<string> }, { files: EMPTY_PATHS, folders: EMPTY_PATHS }, root);
+  countProfile("layoutCalls");
+  const layout = computeCanvasLayout(graph as GraphPayload, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
+  const rect = boundsOf([...canvasLayoutBoxes(graph as GraphPayload, layout).values()]);
+  return rect ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : 1;
+}
 
 /** The rectangle around a layout's boxes; null without any. */
 function boundsOf(boxes: ReadonlyArray<{ x: number; y: number; w: number; h: number }>) {
@@ -3003,14 +3013,8 @@ export const CanvasPane = memo(function CanvasPane({
     const kept = framingDecisionRef.current;
     if (kept && kept.inputs.every((value, i) => value === key[i])) return kept.level;
     countProfile("framingDecisions");
-    const { graph, files, folders, workspaceRoot: root, profile, visibleFiles } = input;
-    const fitAt = (candidate: SemanticLod) => {
-      const groups = levelGroupState(candidate, visibleFiles, { files: files as Set<string>, folders: folders as Set<string> }, { files: EMPTY_PATHS, folders: EMPTY_PATHS }, root);
-      countProfile("layoutCalls");
-      const layout = computeCanvasLayout(graph, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
-      const rect = boundsOf([...canvasLayoutBoxes(graph, layout).values()]);
-      return rect ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : 1;
-    };
+    const { graph } = input;
+    const fitAt = (candidate: SemanticLod) => layoutFitZoom(input, pane, candidate);
     const level = adaptiveOn
       ? framingLevelAdaptive((candidate) => ({ zoom: fitAt(candidate), units: densityIndexOf(graph).totals[candidate] }), adaptiveRef.current)
       : densityOn
@@ -3023,13 +3027,32 @@ export const CanvasPane = memo(function CanvasPane({
   // would be in view). Fixed thresholds stay the default and are restored by null.
   // The graph's structure is indexed once per graph; what is in view is counted from the drawn layout boxes on a zoom
   // change (never a new layout, and not on a pan: the controller skips the decision when the zoom is unchanged).
+  // The zoom at which each layer's own layout fits the pane, kept while the graph, the collapsed state, the profile and the pane size are the same.
+  const levelFitsRef = useRef<{ key: readonly unknown[]; fits: Record<SemanticLod, number> } | null>(null);
+  const levelFits = useCallback((): Record<SemanticLod, number> | undefined => {
+    const input = framingInputsRef.current;
+    const pane = canvasFlowRef.current?.getBoundingClientRect();
+    if (!input?.graph?.nodes.length || !pane?.width || !pane.height) return undefined;
+    const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height] as const;
+    const kept = levelFitsRef.current;
+    if (kept && kept.key.every((value, i) => value === key[i])) return kept.fits;
+    const fits = { folder: layoutFitZoom(input, pane, "folder"), file: layoutFitZoom(input, pane, "file"), symbol: layoutFitZoom(input, pane, "symbol"), detail: 0 };
+    fits.detail = fits.symbol;
+    levelFitsRef.current = { key, fits };
+    return fits;
+  }, []);
+  // The zoom the Folder layer is entered at on the way out (the File layer's leave zoom): the zoom-out limit keeps a range below it.
+  const folderEntryZoom = useCallback((): number | undefined => {
+    const index = densityIndexOf(framingInputsRef.current?.graph);
+    return leaveZoom("file", { visible: index.totals, totals: index.totals, fits: levelFits() }, adaptiveRef.current);
+  }, [densityIndexOf, levelFits]);
   const densityInputs = useCallback((): AdaptiveInputs => {
     const index = densityIndexOf(framingInputsRef.current?.graph);
     const pane = canvasFlowRef.current?.getBoundingClientRect();
     const vp = rfRef.current?.getViewport();
     if (!pane?.width || !pane.height || !vp || !(vp.zoom > 0)) return { visible: index.totals, totals: index.totals };
-    return { ...estimateVisible(layoutBoxesRef.current.values(), vp, pane, index), totals: index.totals };
-  }, [densityIndexOf]);
+    return { ...estimateVisible(layoutBoxesRef.current.values(), vp, pane, index), totals: index.totals, fits: adaptiveOn ? levelFits() : undefined };
+  }, [adaptiveOn, densityIndexOf, levelFits]);
   useLayoutEffect(() => {
     semanticZoom.setDecision(adaptiveOn ? (current, zoom) => nextAdaptiveLod(current, zoom, densityInputs(), adaptiveResolved) : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
     // A policy change decides again from the camera we have; the level does not change by itself otherwise.
@@ -4386,8 +4409,8 @@ export const CanvasPane = memo(function CanvasPane({
     const rect = densityOn && semanticLod ? boundsOf([...layoutBoxes.values()]) : null;
     const fit = rect && pane?.width && pane.height ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : NaN;
     // fixed: no limit applies (zoomOutLimit returns null for a null level), so the density index is not built at all
-    setZoomOutFloor(adaptiveOn ? adaptiveZoomOutLimit(semanticLod, fit, { levelFollowsZoom: semanticViewMode === "auto" }, adaptiveResolved) : densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
-  }, [adaptiveOn, adaptiveResolved, densityIndexOf, densityOn, filteredGraph, layoutBoxes, semanticLod, semanticViewMode]);
+    setZoomOutFloor(adaptiveOn ? adaptiveZoomOutLimit(semanticLod, fit, { levelFollowsZoom: semanticViewMode === "auto", entryZoom: folderEntryZoom() }, adaptiveResolved) : densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
+  }, [adaptiveOn, adaptiveResolved, densityIndexOf, densityOn, filteredGraph, folderEntryZoom, layoutBoxes, semanticLod, semanticViewMode]);
   // P18-C3A: hybrid routing — one refiner per displayed layout state, shared by both renderers; a new state keeps the
   // routes whose corridor saw no obstacle change (spatial invalidation). Canonical mode: no refiner, P18-C1 routes.
   const routeRefinerRef = useRef<RouteRefiner | null>(null);
