@@ -113,6 +113,8 @@ type CodeData = {
   subtitle?: string;
   /** The caption that sizes the card when the secondary line shows something else (Detail's signature): see cardSizingCaption. */
   sizeCaption?: string;
+  /** B7 Focus Detail: what the analysis gives for this focused card (parameters, return type), drawn under the header. */
+  detail?: { lines: Array<{ kind: string; text: string }> };
   selected?: boolean;
   highlighted?: boolean;
   searchHit?: boolean;
@@ -246,7 +248,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
     out.set(n.id, {
       id: n.id, kind: "code", flow: n, order, z, x, y, w, h, tw: w, th: h, nameRoom,
       alpha: d.transitionState === "collapsing" ? 0 : focusAlpha,
-      key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${d.architectureLabel ?? ""}|${childKey}`,
+      key: `code|${tone}|${states}|${badgeSig}|${w}|${h}|${d.title}|${d.subtitle}|${badges.map((b) => b.text).join(",")}|${d.architectureLabel ?? ""}|${childKey}${d.detail ? `|dt:${d.detail.lines.map((l) => l.kind[0] + l.text).join("¦")}` : ""}`,
       margin: Math.max(24, boxOverflow(style.box)),
       tone, states, badgeSig, children: childBoxes, card,
     });
@@ -428,8 +430,25 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
     if (architectureLabel) drawText(ctx, architectureLabel, st.sub, innerRight - 4, geo.sub.top, geo.sub.height, "right");
   }
   if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId, hideSecondary, nameScale, secondaryOff);
+  else if (d.detail?.lines.length) paintFocusDetail(ctx, d.detail.lines, st, geo.height, W);
 }
 
+/** B7 Focus Detail: a divider and the analysed lines under the header (parameters; the return type in the kind style). */
+function paintFocusDetail(ctx: CanvasRenderingContext2D, lines: Array<{ kind: string; text: string }>, st: ReturnType<StyleProbe["codeStyle"]>, headerH: number, W: number) {
+  const padX = 14, top = headerH + 8, lineH = 17;
+  ctx.save();
+  ctx.strokeStyle = "rgba(140,140,150,0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padX, headerH + 3.5);
+  ctx.lineTo(W - padX, headerH + 3.5);
+  ctx.stroke();
+  ctx.restore();
+  lines.forEach((line, i) => {
+    const style = st.caption.loc; // the kind style is upper-case; a type is shown as written
+    drawText(ctx, ellipsize(line.text, style, W - 2 * padX), style, padX, top + i * lineH, lineH);
+  });
+}
 
 function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, nameScale = 1, secondaryOff = false) {
   const cg: ChildGeometry = probe.childGeometry();

@@ -76,6 +76,8 @@ import { architectureRelationMemberIds, POLICIES } from "../../../src/architectu
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityInputs, type DensityParams } from "../../../src/shared/semanticDensity";
+import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
+import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
 import { adaptiveLabelParams, adaptiveZoomOutLimit, framingLevelAdaptive, labelStepOf, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
@@ -3532,7 +3534,43 @@ export const CanvasPane = memo(function CanvasPane({
       return { ...node, data: { ...data, subtitle: signature ?? data.subtitle, sizeCaption: data.subtitle, childItems } as CanvasNodeData };
     }), (duration) => { projectionTimes.current.detailMs = duration; });
   }, [graphNodeById, semanticLod, structureNodes]);
-  const nodes = levelNodes ?? detailNodes ?? structureNodes;
+  const unexpandedNodes = levelNodes ?? detailNodes ?? structureNodes;
+  // B7 Focus Detail (adaptive policy, Symbol level): the explicitly focused cards are drawn in their Detail form and the layout
+  // makes room for them (expansionLayout.ts: only what they would overlap moves). A function or interface card shows its
+  // parameters and return type; a class card shows each member's signature in its rows (a focused method stands for its class).
+  // Connected neighbours are not focused and do not expand. No focus: the canonical layout, as it was.
+  const focusDetailNodes = useMemo(() => {
+    if (!adaptiveOn || semanticLod !== "symbol" || !edgeFocusScope || edgeFocusScope.focusedNodeIds.size === 0) return null;
+    return measureProfile(() => {
+      const cardIds = focusDetailTargets(edgeFocusScope.focusedNodeIds, (id) => resolveVisibleNodeId(id));
+      const byId = new Map(unexpandedNodes.map((node) => [node.id, node]));
+      const content = new Map<string, DetailContent>();
+      const classCards = new Set<string>();
+      for (const id of cardIds) {
+        const node = byId.get(id);
+        if (!node || node.type !== "code") continue;
+        if ((node.data as CodeNodeData).childItems?.length) { classCards.add(id); continue; }
+        const own = graphNodeById.get(id);
+        const c = own ? detailContentOf(own) : null;
+        if (c) content.set(id, c);
+      }
+      if (!content.size && !classCards.size) return null;
+      const base = classCards.size
+        ? unexpandedNodes.map((node) => {
+          if (!classCards.has(node.id)) return node;
+          const data = node.data as CodeNodeData;
+          const childItems = data.childItems?.map((child) => {
+            const c = graphNodeById.get(child.id);
+            const signature = c ? formatSignature(c) : null;
+            return signature ? { ...child, subtitle: signature } : child;
+          });
+          return { ...node, data: { ...data, sizeCaption: data.subtitle, childItems } as CanvasNodeData };
+        })
+        : unexpandedNodes;
+      return content.size ? expandFocusedNodes(base, content).nodes : base;
+    }, (duration) => { projectionTimes.current.detailMs = duration; });
+  }, [adaptiveOn, edgeFocusScope, graphNodeById, resolveVisibleNodeId, semanticLod, unexpandedNodes]);
+  const nodes = focusDetailNodes ?? unexpandedNodes;
   // Sets a class on each drawn node. Collapsed groups and class cards stand for the members
   // they hide, and the groups around a kept node stay readable.
   const focusedDisplayNodes = useMemo(() => {
