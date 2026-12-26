@@ -750,7 +750,7 @@ export class GraphScene {
     this.stats.semantic.nodeRebuilds++;
     this.keyboardDirty = true;
     const t0 = performance.now();
-    this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides, this.cardGrowth);
+    this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides, this.cardGrowth, (this.labelParams as LabelParams).growth?.axis ?? "both");
     const t1 = performance.now();
     this.stats.buildMs.vnodes = t1 - t0;
     this.drawOrder = [...this.vnodes.values()].sort((a, b) => a.z - b.z || a.order - b.order);

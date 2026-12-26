@@ -196,6 +196,11 @@ suite("B7 adaptive readability", () => {
     assert.strictEqual(withMeasuredRoom(tight, 1.2), tight, "same room, same object (no needless re-render)");
     assert.strictEqual(withMeasuredRoom(A, 0.4).measuredRoom, 1, "never below 1");
     assert.strictEqual(resolveAdaptiveParams({ roomQuantile: 0.25 }).roomQuantile, 0.25);
-    assert.strictEqual(resolveAdaptiveParams({ roomQuantile: 0.7 }).roomQuantile, 0.5);
+    assert.strictEqual(resolveAdaptiveParams({ roomQuantile: 0.5 }).roomQuantile, 0.5);
+    assert.strictEqual(resolveAdaptiveParams({ roomQuantile: 0.7 }).roomQuantile, A.roomQuantile);
+    assert.strictEqual(A.roomQuantile, 0.25, "the lower quartile of the cards decides by default");
+    assert.strictEqual(resolveAdaptiveParams({ nodeGrowAxis: "width" }).nodeGrowAxis, "width");
+    assert.strictEqual(resolveAdaptiveParams({ nodeGrowAxis: "x" }).nodeGrowAxis, "both");
+    assert.strictEqual(adaptiveLabelParams({ ...A, nodeGrowMax: 1.3, nodeGrowAxis: "width" }).growth?.axis, "width");
   });
 });

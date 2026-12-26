@@ -153,7 +153,7 @@ function badgeWidth(slot: BadgeSlot, text: string, icon?: DiagKind) {
 
 /** Resolves boxes for every node (layout positions are relative to the parent node). */
 /** `growth` (B7 option A, >= 1): plain function cards (no members, size from their text) are drawn larger around their centre. */
-export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Map<string, { x: number; y: number }>, growth = 1): Map<string, VNode> {
+export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Map<string, { x: number; y: number }>, growth = 1, growthAxis: "both" | "width" = "both"): Map<string, VNode> {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const out = new Map<string, VNode>();
   const absCache = new Map<string, { x: number; y: number }>();
@@ -216,7 +216,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
       // Grown around the centre, then moved back inside its group if that crosses the group's border (a card never
       // leaves its file group; it is not shrunk, so every plain card grows by the same factor).
       const w0 = w, h0 = h;
-      w = w0 * growth; h = h0 * growth;
+      w = w0 * growth; h = growthAxis === "width" ? h0 : h0 * growth;
       let nx = x - (w - w0) / 2, ny = y - (h - h0) / 2;
       const parent = n.parentNode ? byId.get(n.parentNode) : undefined;
       const pw = num(parent?.style?.width), ph = num(parent?.style?.height);
@@ -429,6 +429,7 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   }
   if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId, hideSecondary, nameScale, secondaryOff);
 }
+
 
 function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, nameScale = 1, secondaryOff = false) {
   const cg: ChildGeometry = probe.childGeometry();

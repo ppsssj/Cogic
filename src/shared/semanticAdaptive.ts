@@ -22,6 +22,8 @@ export type AdaptiveParams = DensityParams & {
   hardCap: number;
   /** How far a plain card may grow on screen beyond its layout box, inside the layout's own slack (experiment limit). */
   nodeGrowMax: number;
+  /** Which sides grow: both, or the width only (the name area is limited by the width; the vertical block already holds x2). */
+  nodeGrowAxis: "both" | "width";
   /** Zoom-out limit: the drawn layout counts as fully in view at this share of its fit zoom (the fit leaves a 12 % margin). */
   zoomOutSlack: number;
   /** A coarser level is worth waiting for when it has at most this share of the units of the drawn one. */
@@ -52,14 +54,15 @@ export const ADAPTIVE_PARAMS: AdaptiveParams = {
   minCellPx2: { folder: 0, file: 1500, symbol: 2500, detail: 0 },
   hardCap: 250,
   nodeGrowMax: 1,
+  nodeGrowAxis: "both",
   zoomOutSlack: 0.9,
   aggregationGain: 0.6,
-  roomQuantile: 0.5,
+  roomQuantile: 0.25,
 };
 
 /** What the renderer needs for the adaptive policy: the label parameters, with the cap the cards can hold when plain
  * cards may grow (base cap x nodeGrowMax) and the growth rule (option A: inside the layout's own slack). */
-export type LabelParams = DensityParams & { growth?: { base: Record<SemanticLod, number>; max: number }; /** Round the scale step up (the name reaches the target) instead of down (B6: it can stay under it). */ roundUp?: boolean };
+export type LabelParams = DensityParams & { growth?: { base: Record<SemanticLod, number>; max: number; axis: "both" | "width" }; /** Round the scale step up (the name reaches the target) instead of down (B6: it can stay under it). */ roundUp?: boolean };
 
 const effCache = new WeakMap<AdaptiveParams, LabelParams>();
 /** The parameters label scaling and readability are judged with: card growth raises the cap of Symbol/Detail names. */
@@ -68,7 +71,7 @@ export function adaptiveLabelParams(p: AdaptiveParams): LabelParams {
   if (!e) {
     const cap = { ...p.scaleCap };
     if (p.nodeGrowMax > 1) {for (const l of ["symbol", "detail"] as const) {cap[l] = p.scaleCap[l] * p.nodeGrowMax;}}
-    e = { ...p, scaleCap: cap, roundUp: true, growth: p.nodeGrowMax > 1 ? { base: { ...p.scaleCap }, max: p.nodeGrowMax } : undefined };
+    e = { ...p, scaleCap: cap, roundUp: true, growth: p.nodeGrowMax > 1 ? { base: { ...p.scaleCap }, max: p.nodeGrowMax, axis: p.nodeGrowAxis } : undefined };
     effCache.set(p, e);
   }
   return e;
@@ -153,7 +156,8 @@ export function resolveAdaptiveParams(overrides: unknown): AdaptiveParams {
     ...ADAPTIVE_PARAMS,
     scaleTargetPx: num(o.scaleTargetPx, ADAPTIVE_PARAMS.scaleTargetPx),
     hardCap: num(o.hardCap, ADAPTIVE_PARAMS.hardCap),
-    roomQuantile: o.roomQuantile === 0.25 ? 0.25 : ADAPTIVE_PARAMS.roomQuantile,
+    roomQuantile: o.roomQuantile === 0.25 || o.roomQuantile === 0.5 ? o.roomQuantile : ADAPTIVE_PARAMS.roomQuantile,
+    nodeGrowAxis: o.nodeGrowAxis === "width" ? "width" : "both",
     zoomOutSlack: Math.min(1, num(o.zoomOutSlack, ADAPTIVE_PARAMS.zoomOutSlack)),
     aggregationGain: Math.min(1, num(o.aggregationGain, ADAPTIVE_PARAMS.aggregationGain)),
     nodeGrowMax: Math.max(1, num(o.nodeGrowMax, ADAPTIVE_PARAMS.nodeGrowMax)),
