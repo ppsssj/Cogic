@@ -330,7 +330,8 @@ export function placeLabels(items: readonly LabelItem[], blocked?: (box: LabelBo
     }
     let done = false;
     // the normal leader (short); when no place is free within it, the last resort allows a longer one rather than an overlap
-    for (const slack of [LEADER_SLACK, LEADER_SLACK_LAST]) for (const [size, form] of [[it.size, "single"], ...(it.wrap ? [[it.wrap, "wrapped"]] : [])] as Array<[{ w: number; h: number }, "single" | "wrapped"]>) {
+    for (const slack of [LEADER_SLACK, LEADER_SLACK_LAST]) {
+    for (const [size, form] of [[it.size, "single"], ...(it.wrap ? [[it.wrap, "wrapped"]] : [])] as Array<[{ w: number; h: number }, "single" | "wrapped"]>) {
       if (done) {break;}
       // preferably the leader starts at a point of the route that no other label covers (else it seems to belong to the label above it); when every such place is
       // taken, one whose leader starts under another label is still better than an overlap
@@ -341,6 +342,7 @@ export function placeLabels(items: readonly LabelItem[], blocked?: (box: LabelBo
         add(it.id, boxOf(it, c, size));
         done = true;
       }
+    }
     }
     if (!done) {add(it.id, fallback.get(it.id)!);}
   }
