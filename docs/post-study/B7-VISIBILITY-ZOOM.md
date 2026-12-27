@@ -19,6 +19,8 @@ fixed, density, the adaptive layouts, Analyzer and GraphPayload are not changed.
   - A hidden (collapsed) group, a click on its body or header: it is selected (relation Focus, edge emphasis, Inspector group info, Root Node Select), its content is shown, and the camera goes to it,
     sized by the group (the zoom that shows the whole group, never below the current zoom and never above the 1.2 a node click uses). That move does not change the Auto layer
     (the layer is held like a Fit Graph framing: only the clicked group opens); the user's next wheel input releases the hold and Auto decides again.
+  - The camera move starts with the wipe and takes 180-450 ms by its distance (`groupMoveDuration`: pan as a share of the view diagonal plus half the zoom change; none when the group is in place), with the
+    scene's in-out curve (soft start, slowing to a stop). A wheel or a pan cancels it at once. Symbol Focus's own camera move is unchanged.
   - A shown group, a click on its header: its content is hidden and only that group's Focus is released (other selected / Multi-Focus nodes stay). The camera does not move.
   - An empty spot inside a shown group stays the pane click (clears the selection and Focus). A Symbol or class member row click does not touch its group.
   - Ctrl/Cmd+click on a group header or body only changes the selection (Multi-Focus); it is not tied to Show/Hide.

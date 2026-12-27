@@ -34,6 +34,15 @@ export function easeInOutCubic(t: number): number {
 }
 
 /**
+ * D2 group click: how long the camera takes to bring the clicked group into view. `motion` = the pan (as a share of the view's diagonal) plus half the zoom change
+ * (natural log): 180 ms for a nudge, up to 450 ms for a long move, and 0 (no animation) when the group is already in place. It starts with the wipe (350 ms).
+ */
+export function groupMoveDuration(motion: number): number {
+  if (!(motion > 0.01)) {return 0;}
+  return Math.round(Math.min(450, Math.max(180, 180 + 270 * motion)));
+}
+
+/**
  * A wipe that is started while the same group's wipe is still running goes on from the boundary where it is (no jump, no forced completion): it runs from
  * there to the edge it now heads for. Its time is the full duration scaled by the distance left (never below 40 % of it), so the speed stays natural.
  */

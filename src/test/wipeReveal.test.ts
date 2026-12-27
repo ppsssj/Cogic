@@ -1,7 +1,18 @@
 import * as assert from "assert";
-import { easeInOutCubic, TRANSITION_MS, transitionDuration, wipeBoundary, wipeLegDuration, wipeLegPosition } from "../shared/transitionMath";
+import { groupMoveDuration, easeInOutCubic, TRANSITION_MS, transitionDuration, wipeBoundary, wipeLegDuration, wipeLegPosition } from "../shared/transitionMath";
 
 suite("B7 D2 Wipe Reveal timing", () => {
+  test("the camera move of a group click: 180-450 ms by its distance, none when already in place, and 450 ms is the long-move candidate beside the 350 ms wipe", () => {
+    assert.strictEqual(groupMoveDuration(0), 0);
+    assert.strictEqual(groupMoveDuration(0.005), 0);
+    assert.strictEqual(groupMoveDuration(0.02), 185);
+    assert.ok(groupMoveDuration(0.2) > 180 && groupMoveDuration(0.2) < groupMoveDuration(0.6));
+    assert.strictEqual(groupMoveDuration(1), 450);
+    assert.strictEqual(groupMoveDuration(5), 450);
+    let last = 0;
+    for (let m = 0.02; m < 3; m += 0.05) { const d = groupMoveDuration(m); assert.ok(d >= last && d >= 180 && d <= 450); last = d; }
+  });
+
   test("a leg that goes on from the current boundary: same path shape, time by the distance left, never a jump", () => {
     // fresh Hidden = the boundary from the right edge to the left edge
     assert.strictEqual(wipeLegPosition(500, 100, 0), 500);

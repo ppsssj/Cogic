@@ -110,7 +110,7 @@ import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
 import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths } from "../routeRefinerStore";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
-import { mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
+import { groupMoveDuration, mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
 import type { DrawnEdge, VisualEdge } from "../../../src/shared/edgeAggregation";
@@ -3149,11 +3149,19 @@ export const CanvasPane = memo(function CanvasPane({
       if (inst && box && pane?.width && pane.height) {
         // Size-aware: the zoom that shows the whole group, never below the current zoom and never above the 1.2 a node click uses.
         const fit = getViewportForBounds({ x: box.x, y: box.y, width: box.w, height: box.h }, pane.width, pane.height, 0.05, 2.2, 0.18).zoom;
-        const zoom = Math.max(inst.getViewport().zoom, Math.min(fit, 1.2));
+        const vp = inst.getViewport();
+        const zoom = Math.max(vp.zoom, Math.min(fit, 1.2));
+        const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+        // The move starts with the wipe and takes as long as its distance asks: a long move 450 ms, a short one as little as 180 ms, none at all when the group
+        // is already in place. It uses the scene's in-out curve (soft start, slowing to a stop). A wheel or a pan cancels it at once (the scene drops its animation).
+        const diag = Math.hypot(pane.width, pane.height);
+        const panFraction = Math.hypot((cx - (pane.width / 2 - vp.x) / vp.zoom) * vp.zoom, (cy - (pane.height / 2 - vp.y) / vp.zoom) * vp.zoom) / diag;
+        const motion = panFraction + 0.5 * Math.abs(Math.log(zoom / vp.zoom));
         semanticZoom.holdFraming(lod);
-        cameraIntentUntilRef.current = Date.now() + 900;
+        cameraIntentUntilRef.current = Date.now() + 1200;
         userCameraRef.current = true;
-        void inst.setCenter(box.x + box.w / 2, box.y + box.h / 2, { zoom, duration: 320 });
+        const duration = groupMoveDuration(motion);
+        if (duration > 0) void inst.setCenter(cx, cy, { zoom, duration });
       }
     }
   }, [fileGroupIdByFile, semanticZoom, suppressTopologyFit]);
