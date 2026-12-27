@@ -4637,8 +4637,8 @@ export const CanvasPane = memo(function CanvasPane({
       const pad = CENTER_LABEL_PAD;
       const map = new Map<string, { x: number; y: number; w: number; h: number }>();
       for (const el of Array.from(root.querySelectorAll<HTMLElement>(".react-flow__node"))) {
-        const group = el.querySelector<HTMLElement>(":scope > .cgGroup--collapsed");
-        const header = group?.querySelector<HTMLElement>(":scope > .cgGroupHeader");
+        const group = el.querySelector<HTMLElement>(":scope > .cgGroup--collapsed, :scope > .cgFolder--collapsed");
+        const header = group?.querySelector<HTMLElement>(":scope > .cgGroupHeader, :scope > .cgFolderHeader");
         const id = el.getAttribute("data-id");
         if (!group || !header || !id) continue;
         // layout sizes (CSS px inside the viewport transform = world units; the header's own scale does not enter): the label is drawn up to 3x, never beyond its group

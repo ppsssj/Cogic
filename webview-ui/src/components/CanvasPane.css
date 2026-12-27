@@ -981,8 +981,12 @@
 }
 
 /* D2 on React Flow: a group whose content is hidden shows its name and counts in the middle of its box, as the WebGL card does. */
-.canvasFlow--d2 .cgGroup--collapsed > .cgGroupHeader {
+.canvasFlow.canvasFlow--d2 .cgGroup--collapsed > .cgGroupHeader,
+.canvasFlow.canvasFlow--d2 .cgFolder--collapsed > .cgFolderHeader {
+  left: 50%;
   top: 50%;
+  align-items: center;
+  text-align: center;
   transform: translate(-50%, -50%) scale(min(var(--cg-center-scale, 1), var(--cg-center-fit, 3)));
 }
 
