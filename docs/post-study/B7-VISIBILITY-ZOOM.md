@@ -70,13 +70,19 @@ Changes (`src/shared/edgeLabel.ts`, shared by both renderers; the scene only sup
   nothing is dropped, and with no such exchange the label stays where the greedy pass put it, reported as not clear (`stats.labelPlacement.unclear`);
 - a label or badge of the Focus (or a selected relation) is placed first (`FOCUS_LABEL_PRIORITY`), so it gets the preferred point on its route;
 - placement is in world space and recomputed only when the routes, sizes, obstacles or priorities change (the key), never per frame, never by pairs of all labels (a 128 px grid); a pan or zoom moves no label (checked: max move 0.00).
-Result on the reproduction: overlapping pairs 2 -> 1, a label on a card 1 -> 0; the same in the File and Folder layers (the Focus stays). One pair is left: the `orders` and `couponCode` routes share one short horizontal run (about 200 px) and each label is about 190 px wide.
-Not decided (alternatives for the author, only when a label cannot be placed clear):
-- offset the label sideways of its route with a short leader line (keeps the correspondence, costs a little clutter);
-- wrap long labels onto two lines (`orders <- new` / `OrderRepository()`): narrower, taller, nothing removed;
-- spread the shared run into parallel lanes (a routing change: it moves the edge, not the label);
-- keep the overlap but raise the hovered / selected label to the front (the content is all there);
-- show the labels of a crowded corner one by one on hover (content kept, not always visible).
+Result of that first step on the reproduction: overlapping pairs 2 -> 1, a label on a card 1 -> 0. One pair was left (the `orders` and `couponCode` routes share one short run of about 200 px and each label is about 190 px wide).
+
+### Order of the remaining resolution (decided by the author)
+1. the one-row label, as drawn today (every label starts here, and almost all stay);
+2. only when it overlaps something: a data-flow label (`target <- source`) in two lines at its meaning boundary (`orders <-` / `new OrderRepository()`); the text is only split (`labelWrapLines`), never shortened;
+3. its place searched again along its own route (the relaxed end distance, the repair exchange, then the two-line form with the same search);
+4. still none: next to the route (`labelAdjacentCandidates`: both sides, nearest the middle first, the shortest leader first) with a short leader line (10-24 px) from a point of the route to the nearest point of the label box.
+   The label box must not lie on another part of its own route; the leader preferably starts at a point no other label covers (else a place whose leader starts under another label is still taken, before an overlap).
+Every collision check uses the drawn size (the single row or the two-line form as measured by the renderer) and the existing obstacles (cards, rows, group headers, centred group labels) and the labels already placed (the 128 px grid); nothing is deleted and nothing is hover-only.
+The two-line form and the leader exist only for the labels that needed them: the label's texture changes only for those (`|2l` in its key), the leader is a short stroke on a layer under the label sprites. Placement is world-space and keyed (routes, sizes, wrap sizes, priorities, obstacles), so a pan or zoom moves nothing (max move 0.00).
+Parallel lanes (a routing change) are not done; labels are never hidden or shown only on hover.
+Measured on the reproduction (demo, Depth 3, Focus on `checkout()`), single and Multi-Focus (`checkout()` + `CheckoutService`), and in the File and Folder layers the Focus stays in: overlapping label pairs 0, labels on a card or a group name 0, unplaced labels 0 (`stats.labelPlacement.unclear`);
+one label (`couponCode <- couponCode`) sits beside its route with a leader, none needed the two-line form. The two-line form and the leader are covered by unit tests (`p18dFollowup.test.ts`).
 
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)
 - unit tests (`semanticProjection`, `semanticAdaptive`): group visibility toggle/state, `keepGroupSizes`, parameter resolution.

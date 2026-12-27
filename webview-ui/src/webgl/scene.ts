@@ -36,7 +36,7 @@ import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
 import { getRouteRefiner, reportHeaderWidth, scheduleRouteDrain, setCenterLabels, subscribeRouteRefiner } from "../routeRefinerStore";
 import { getLabelBlocked, labelObstaclesVersion, subscribeLabelPlacement } from "../labelPlacementStore";
-import { badgeKindText, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
+import { badgeKindText, labelWrapLines, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
 import { ROUTE_HEADER_LEFT } from "../../../src/shared/routeRefiner";
 import type { Cmd } from "../../../src/shared/pathGeometry";
 import { commandsToPath } from "../../../src/shared/edgeRoute";
@@ -46,11 +46,13 @@ import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, 
 import {
   badgeParts,
   buildVNodes,
+  edgeLabelLinesSize,
   edgeLabelWidth,
   handleAnchor,
   paintAggregateBadge,
   paintCode,
   paintEdgeLabel,
+  paintEdgeLabelLines,
   paintHeader,
   type BadgeInfo,
   type Box,
@@ -196,7 +198,7 @@ export type SceneStats = {
   /** P18-E: the edge hit index (syncs, cost) and queries; `recent`: the last query times (ms) and candidate counts */
   edgeHit: { syncs: number; setCalls: number; lastSyncMs: number; maxSyncMs: number; totalSyncMs: number; edges: number; segments: number; queries: number; maxSliceMs?: number; lastSlices?: number; recent?: { ms: number[]; candidates: number[] } };
   /** P18-D: the last label placement pass (labelled edges, ms) and how many passes ran */
-  labelPlacement?: { count: number; ms: number; passes: number; /** labels that found no clear position on their route (overlap something) */ unclear?: number };
+  labelPlacement?: { count: number; ms: number; passes: number; /** labels that found no clear position on their route (overlap something) */ unclear?: number; /** labels drawn beside their route with a leader line, and labels in their two-line form */ leaders?: number; wrapped?: number };
 };
 
 /**
@@ -274,6 +276,8 @@ export class GraphScene {
   private retiringAtlases = new Set<Atlas>();
   private nodeLayer = new Container();
   private labelLayer = new Container();
+  /** Short lines from a route to a label that had to sit next to it (edgeLabel.ts, the last placement tier); under the label sprites. */
+  private leaderG = new Graphics();
   private flowMarkerLayer = new Container();
   private pulseLayer = new Container();
   private atlas: Atlas;
@@ -1221,7 +1225,7 @@ export class GraphScene {
     };
     const labelSpecs: Array<Omit<LabelDisplay, "sprite">> = [];
     // P18-D: labelled edges to place on their drawn routes (one pass per state, at rest)
-    const placeReq: Array<{ idx: number; item: LabelItem; key: string }> = [];
+    const placeReq: Array<{ idx: number; item: LabelItem; key: string; wrapped?: () => void }> = [];
     let vertices = 0;
     const meshEntries: EdgeMeshEntry[] = [];
     const seenRoutes = new Set<string>();
@@ -1412,7 +1416,12 @@ export class GraphScene {
           },
           alpha: (data.muted ? 0.28 : data.collapsedBridge ? 0.55 : 1) * fade,
         });
-        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: { w, h: slot.height }, slot: data.labelSlot, priority: 1 + (data.highlighted ? FOCUS_LABEL_PRIORITY : 0) } });
+        // The one-row design is the default. A data-flow label also carries its two-line form, used only when the single row finds no place.
+        const lines = labelWrapLines(text);
+        const wrapSize = lines ? edgeLabelLinesSize(lines, slot) : undefined;
+        const spec = labelSpecs[labelSpecs.length - 1];
+        const wrapped = lines && wrapSize ? () => { spec.w = wrapSize.w; spec.h = wrapSize.h; spec.texKey = `label|${text}|${border ?? ""}|2l`; spec.paint = (ctx: CanvasRenderingContext2D) => { ctx.translate(m, m); paintEdgeLabelLines(ctx, lines, slot, border); }; } : undefined;
+        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", wrapped, item: { id: e.id, cmds: geo.cmds, size: { w, h: slot.height }, wrap: wrapSize, slot: data.labelSlot, priority: 1 + (data.highlighted ? FOCUS_LABEL_PRIORITY : 0) } });
       }
     }
     for (const l of layers.values()) {
@@ -1443,14 +1452,23 @@ export class GraphScene {
     // In a transition the route function's point is kept (no per-frame placement cost); the pass runs on the last frame.
     if (!tr && placeReq.length) {
       const tP = performance.now();
-      const key = `${labelObstaclesVersion()}#` + placeReq.map((r) => `${r.item.id}|${r.key}|${r.item.size.w}|${r.item.size.h}|${r.item.slot ?? 0}|${r.item.priority}`).join(";");
+      const key = `${labelObstaclesVersion()}#` + placeReq.map((r) => `${r.item.id}|${r.key}|${r.item.size.w}|${r.item.size.h}|${r.item.wrap?.w ?? 0}|${r.item.slot ?? 0}|${r.item.priority}`).join(";");
       if (key !== this.labelPlaceKey) {
         this.labelPlacements = placeLabels(placeReq.map((r) => r.item), getLabelBlocked());
         this.labelPlaceKey = key;
         this.stats.labelPlacement = { count: placeReq.length, ms: performance.now() - tP, passes: (this.stats.labelPlacement?.passes ?? 0) + 1, unclear: [...this.labelPlacements.values()].filter((q) => !q.clear).length };
       }
-      for (const r of placeReq) { const p = this.labelPlacements.get(r.item.id); if (p) { labelSpecs[r.idx].x = p.x; labelSpecs[r.idx].y = p.y; } }
-    }
+      const leaders: Array<{ ax: number; ay: number; bx: number; by: number; color: string }> = [];
+      for (const r of placeReq) {
+        const p = this.labelPlacements.get(r.item.id);
+        if (!p) continue;
+        labelSpecs[r.idx].x = p.x; labelSpecs[r.idx].y = p.y;
+        if (p.form === "wrapped") r.wrapped?.();
+        if (p.leader) leaders.push({ ...p.leader, color: labelSpecs[r.idx].badge ? "rgba(148,163,184,0.9)" : "rgba(56,189,248,0.8)" });
+      }
+      this.drawLeaders(leaders);
+      if (this.stats.labelPlacement) { this.stats.labelPlacement.leaders = leaders.length; (this.stats.labelPlacement as Record<string, unknown>).leaderDebug = [...this.labelPlacements].map(([id, q]) => [id.split("@@")[1] ?? id, Math.round(q.x), Math.round(q.y), +q.t.toFixed(2), q.clear, q.form ?? "-", q.leader ? 1 : 0]); this.stats.labelPlacement.wrapped = placeReq.filter((r) => this.labelPlacements.get(r.item.id)?.form === "wrapped").length; }
+    } else this.drawLeaders([]);
     if (!labelsOnly) this.markHitDirty();
     const t1 = performance.now();
     this.rebuildLabels(labelSpecs);
@@ -1470,6 +1488,17 @@ export class GraphScene {
       b.anchorMs += timing.anchorMs; b.routeMs += timing.routeMs; b.tessellateMs += timing.tessellateMs; b.meshMs += timing.meshMs;
       b.otherMs += Math.max(0, total - timing.anchorMs - timing.routeMs - timing.tessellateMs - timing.meshMs);
       b.chunkInPlace += timing.chunkInPlace; b.chunkRebuilt += timing.chunkRebuilt;
+    }
+  }
+
+  private drawLeaders(list: ReadonlyArray<{ ax: number; ay: number; bx: number; by: number; color: string }>) {
+    if (!this.leaderG.parent) this.labelLayer.addChildAt(this.leaderG, 0);
+    const g = this.leaderG;
+    g.clear();
+    for (const l of list) {
+      const c = toPixi(l.color);
+      g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: 1.5, color: c.color, alpha: c.alpha });
+      g.circle(l.ax, l.ay, 2).fill({ color: c.color, alpha: c.alpha });
     }
   }
 

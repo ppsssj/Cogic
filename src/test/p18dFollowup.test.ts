@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { badgeSize, labelPointOnPath, obstacleCounter, placeLabels, type LabelBox } from "../shared/edgeLabel";
+import { badgeSize, labelPointOnPath, labelWrapLines, obstacleCounter, placeLabels, type LabelBox } from "../shared/edgeLabel";
 import { badgeShownInOverview, createOverviewBadgeMode, nextOverviewBadges } from "../shared/edgeDetail";
 import { isDataflowMuted } from "../shared/focusNeighborhood";
 import type { Cmd } from "../shared/pathGeometry";
@@ -122,11 +122,90 @@ suite("B7 edge labels: repair pass", () => {
     assert.deepStrictEqual([...placeLabels(items, () => 0)].map(([k, v]) => [k, v.x]), [...out].map(([k, v]) => [k, v.x]), "deterministic");
   });
 
-  test("when no exchange exists the label stays where it was put, reported as not clear (never removed)", () => {
+  test("when no exchange exists the labels are all still placed: the ones the route has no room for sit beside it with a leader (nothing is dropped or left on top of another)", () => {
     const s1 = [{ c: "M" as const, p: [440, 0] }, { c: "L" as const, p: [560, 0] }];
     const items = [{ id: "A", cmds: s1, size, priority: 2 }, { id: "B", cmds: s1, size, priority: 1 }, { id: "C", cmds: s1, size, priority: 0 }];
     const out = placeLabels(items, () => 0);
     assert.strictEqual(out.size, 3, "all three are placed");
-    assert.ok([...out.values()].some((p) => !p.clear), "the route has room for two of the three only");
+    const boxes = items.map((it) => { const p = out.get(it.id)!; return { x: p.x - size.w / 2, y: p.y - size.h / 2, w: size.w, h: size.h }; });
+    for (let a = 0; a < 3; a++) { for (let b = a + 1; b < 3; b++) { assert.ok(!(boxes[a].x < boxes[b].x + boxes[b].w && boxes[b].x < boxes[a].x + boxes[a].w && boxes[a].y < boxes[b].y + boxes[b].h && boxes[b].y < boxes[a].y + boxes[a].h), "no overlap"); } }
+    assert.ok([...out.values()].some((p) => p.leader), "at least one sits beside the route, with a leader");
+  });
+});
+
+suite("B7 edge labels: two lines, then next to the route with a leader", () => {
+  const horiz = (len: number, y = 0) => [{ c: "M" as const, p: [0, y] }, { c: "L" as const, p: [len, y] }];
+  const single = { w: 190, h: 22 };
+  const wrap = { w: 100, h: 40 };
+  const boxOf = (p: { x: number; y: number }, s: { w: number; h: number }) => ({ x: p.x - s.w / 2, y: p.y - s.h / 2, w: s.w, h: s.h });
+  const over = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  test("labelWrapLines splits a data-flow label at its meaning boundary and nothing else", () => {
+    assert.deepStrictEqual(labelWrapLines("orders <- new OrderRepository()"), ["orders <-", "new OrderRepository()"]);
+    assert.deepStrictEqual(labelWrapLines("couponCode <- couponCode"), ["couponCode <-", "couponCode"]);
+    assert.strictEqual(labelWrapLines("calls x3"), null);
+    assert.strictEqual(labelWrapLines("<- x"), null);
+    for (const t of ["a <- b", "orders <- new OrderRepository()"]) { assert.strictEqual(labelWrapLines(t)!.join(" "), t, "joined, it is the original text"); }
+  });
+
+  test("a label that fits on its route stays single and is not touched by the later tiers", () => {
+    const items = [{ id: "a", cmds: horiz(600), size: single, wrap, priority: 1 }];
+    const p = placeLabels(items, () => 0).get("a")!;
+    assert.ok(p.clear);
+    assert.ok(p.form === undefined || p.form === "single");
+    assert.strictEqual(p.leader, undefined);
+  });
+
+  test("when the single row cannot be placed but its two-line form can, the label is wrapped on the route (no leader)", () => {
+    // a card on the route leaves two free windows of 120 px: a 190 px row fits in neither, the 100 px two-line form fits in one
+    const card = (b: LabelBox) => (b.x < 280 && b.x + b.w > 120 && b.y < 30 && b.y + b.h > -30 ? 1 : 0);
+    const withWrap = placeLabels([{ id: "a", cmds: horiz(400), size: single, wrap, priority: 1 }], card).get("a")!;
+    assert.ok(withWrap.clear, "placed clear");
+    assert.strictEqual(withWrap.form, "wrapped");
+    assert.strictEqual(withWrap.leader, undefined);
+    assert.strictEqual(withWrap.y, 0, "on the route");
+    assert.strictEqual(card(boxOf(withWrap, wrap)), 0, "the two-line box touches no obstacle");
+    const without = placeLabels([{ id: "a", cmds: horiz(400), size: single, priority: 1 }], card).get("a")!;
+    assert.notStrictEqual(without.form, "wrapped", "a label without a meaning boundary is never wrapped");
+  });
+
+  test("when nothing fits on the route, the label sits next to it with a short leader joining the two (single row first)", () => {
+    // everything on the line itself is blocked (a thin obstacle along the route); beside it is free
+    const line = (b: LabelBox) => (b.y < 5 && b.y + b.h > -5 ? 1 : 0);
+    const items = [{ id: "a", cmds: horiz(400), size: single, wrap, priority: 2 }, { id: "b", cmds: horiz(400), size: single, wrap, priority: 1 }];
+    const out = placeLabels(items, line);
+    const boxes = items.map((it) => ({ id: it.id, p: out.get(it.id)!, box: boxOf(out.get(it.id)!, single) }));
+    assert.ok(boxes.every((b) => b.p.clear && b.p.leader), "both beside the route with a leader");
+    assert.ok(boxes.every((b) => b.p.form === "single"), "the single row is tried before the two-line form");
+    assert.ok(!over(boxes[0].box, boxes[1].box), "they do not overlap");
+    for (const b of boxes) {
+      const l = b.p.leader!;
+      assert.ok(Math.hypot(l.bx - l.ax, l.by - l.ay) <= 12, "short");
+      assert.strictEqual(l.ay, 0, "starts on the route");
+      assert.strictEqual(line(b.box), 0, "the box touches the obstacle on the route: no");
+    }
+    assert.deepStrictEqual([...placeLabels(items, line)].map(([k, v]) => [k, v.x, v.y]), [...out].map(([k, v]) => [k, v.x, v.y]), "deterministic");
+  });
+
+  test("a leader on a vertical route ends on the side of the label box and is short; the box does not lie on the route", () => {
+    const vert = [{ c: "M" as const, p: [0, 0] }, { c: "L" as const, p: [0, 300] }];
+    const line = (b: LabelBox) => (b.x < 3 && b.x + b.w > -3 ? 1 : 0); // the route's column is blocked
+    const out = placeLabels([{ id: "a", cmds: vert, size: single, priority: 1 }], line);
+    const p = out.get("a")!;
+    assert.ok(p.clear && p.leader, "beside the route with a leader");
+    const l = p.leader!;
+    const box = boxOf(p, single);
+    assert.ok(l.bx >= box.x - 0.5 && l.bx <= box.x + box.w + 0.5 && l.by >= box.y - 0.5 && l.by <= box.y + box.h + 0.5, "the leader ends on the label box");
+    assert.strictEqual(l.ax, 0, "starts on the route");
+    const len = Math.hypot(l.bx - l.ax, l.by - l.ay);
+    assert.ok(len >= 9.5 && len <= 25, "short: " + len);
+    assert.ok(box.x > 0 || box.x + box.w < 0, "the box is beside the route");
+  });
+
+  test("with no place anywhere the label stays where it is and is reported as not clear (never removed)", () => {
+    const all = () => 1;
+    const out = placeLabels([{ id: "a", cmds: horiz(400), size: single, wrap, priority: 1 }], all);
+    assert.strictEqual(out.size, 1);
+    assert.strictEqual(out.get("a")!.clear, false);
   });
 });

@@ -635,6 +635,25 @@ export function paintEdgeLabel(ctx: CanvasRenderingContext2D, text: string, slot
   return w;
 }
 
+/** The two-line form of a data-flow label (labelWrapLines): the same box style, two text rows. Returns the box size. */
+export function paintEdgeLabelLines(ctx: CanvasRenderingContext2D, lines: readonly [string, string], slot: BadgeSlot, borderColor?: string) {
+  const w = Math.max(measureText(lines[0], slot.text), measureText(lines[1], slot.text)) + 2 * slot.padX + 2 * slot.borderX;
+  const rowH = slot.height - 2 * (slot.borderY + slot.padY);
+  const h = 2 * rowH + 2 * (slot.borderY + slot.padY);
+  const box = borderColor
+    ? { ...slot.box, top: { ...slot.box.top, color: borderColor }, right: { ...slot.box.right, color: borderColor }, bottom: { ...slot.box.bottom, color: borderColor }, left: { ...slot.box.left, color: borderColor } }
+    : slot.box;
+  paintBox(ctx, 0, 0, w, h, box);
+  lines.forEach((t, i) => drawText(ctx, t, slot.text, slot.borderX + slot.padX, slot.borderY + slot.padY + i * rowH, rowH));
+  return { w, h };
+}
+
+/** Size of that two-line form. */
+export function edgeLabelLinesSize(lines: readonly [string, string], slot: BadgeSlot) {
+  const rowH = slot.height - 2 * (slot.borderY + slot.padY);
+  return { w: Math.max(measureText(lines[0], slot.text), measureText(lines[1], slot.text)) + 2 * slot.padX + 2 * slot.borderX, h: 2 * rowH + 2 * (slot.borderY + slot.padY) };
+}
+
 export function edgeLabelWidth(text: string, slot: BadgeSlot) {
   return measureText(text, slot.text) + 2 * slot.padX + 2 * slot.borderX;
 }
