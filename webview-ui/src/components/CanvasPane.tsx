@@ -2327,6 +2327,8 @@ export const CanvasPane = memo(function CanvasPane({
   // Read through a ref where a changing identity would re-run effects: framing (a new decideFramingLevel re-fits the camera).
   const adaptiveRef = useRef(adaptiveResolved);
   adaptiveRef.current = adaptiveResolved;
+  const adaptiveOnRef = useRef(adaptiveOn);
+  adaptiveOnRef.current = adaptiveOn;
   // B7 experiment: "d1" / "d2" draw every layer on the Symbol layout's geometry (visibility only); "off" is the adaptive layouts.
   const fixedGeometry = adaptiveOn ? adaptiveResolved.fixedGeometry : "off";
   const policyParams: DensityParams = adaptiveOn ? adaptiveLabelParams(adaptiveResolved) : DENSITY_PARAMS;
@@ -2574,6 +2576,8 @@ export const CanvasPane = memo(function CanvasPane({
     visibleNodeId: string;
     token: number;
     focusOffsetY?: number;
+    /** Ctrl/Cmd click (Multi-Focus): the focus set changes later than for a plain click, so its camera move keeps the short wait. */
+    toggle?: boolean;
   } | null>(null);
   const lastArchitectureCameraFocusTokenRef = useRef(0);
   const architectureCameraAnimationRef = useRef(false);
@@ -3494,10 +3498,13 @@ export const CanvasPane = memo(function CanvasPane({
             token: (current?.token ?? 0) + 1,
           }));
           onSelectNode(nodeId, options);
+          // The click's camera move is the one camera move of this click: a layout change it causes (Focus Detail) does not add a compensation move of its own.
+          if (adaptiveOnRef.current) cameraIntentUntilRef.current = Date.now() + 900;
           setCanvasFocusRequest((current) => ({
             visibleNodeId,
             token: (current?.token ?? 0) + 1,
             focusOffsetY: options?.focusOffsetY,
+            toggle: options?.toggle,
           }));
         },
         (nodeId) => {
@@ -4622,8 +4629,12 @@ export const CanvasPane = memo(function CanvasPane({
         if (mapped.via !== "none" && mapped.fromId && mapped.toId) anchor = { reason: "cursor", previousId: mapped.fromId, nextId: mapped.toId, previous: world, next: mapped.point };
       }
     }
+    // Adaptive (Focus Detail): releasing one card's Detail while another card is clicked changes the layout and the selection together. The selection anchor maps the
+    // previous selection to the new one; for two different cards that is not "the same element" (the camera would pan by the distance between them), so only the same
+    // selection (or a level change, where the representative differs by design) anchors; otherwise the point the user looks at does.
+    const sameSelection = prev.selectionRep === (visibleSelectedNodeId ?? null);
     anchor ??= chooseAnchor(before, layoutBoxes, {
-      selection: { previousId: prev.selectionRep, nextId: visibleSelectedNodeId ?? null },
+      selection: adaptiveOn && !levelChanged && !sameSelection ? null : { previousId: prev.selectionRep, nextId: visibleSelectedNodeId ?? null },
       viewport,
       pane: paneRect ? { w: paneRect.width, h: paneRect.height } : null,
     });
@@ -5219,9 +5230,11 @@ export const CanvasPane = memo(function CanvasPane({
       token: (current?.token ?? 0) + 1,
     }));
     onSelectNode(node.id, { toggle });
+    if (adaptiveOnRef.current) cameraIntentUntilRef.current = Date.now() + 900; // see the embedded-card click above
     setCanvasFocusRequest((current) => ({
       visibleNodeId: node.id,
       token: (current?.token ?? 0) + 1,
+      toggle,
     }));
   };
 
@@ -5737,7 +5750,7 @@ export const CanvasPane = memo(function CanvasPane({
     const inst = rfRef.current;
     if (!inst || !canvasFocusRequest) return;
 
-    const timerId = window.setTimeout(() => {
+    const run = () => {
       const currentInst = rfRef.current;
       if (!currentInst) return;
       const node = currentInst.getNode(canvasFocusRequest.visibleNodeId);
@@ -5745,7 +5758,15 @@ export const CanvasPane = memo(function CanvasPane({
       focusCanvasNode(currentInst, node, 1.2, 260, {
         y: canvasFocusRequest.focusOffsetY ?? 0,
       });
-    }, 150);
+    };
+    // The 150 ms wait is for DOM measuring (React Flow). The WebGL scene has the clicked card's final size (the Focus Detail form included) in the same commit,
+    // so with it the move starts two frames after the click instead of after a wait that runs before it: the card expands and the camera moves together.
+    if (adaptiveOnRef.current && activeWebglRef.current && !canvasFocusRequest.toggle) {
+      let r2 = 0;
+      const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(run); });
+      return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
+    }
+    const timerId = window.setTimeout(run, 150);
 
     return () => window.clearTimeout(timerId);
   }, [canvasFocusRequest]);

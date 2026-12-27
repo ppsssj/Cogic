@@ -84,6 +84,23 @@ Parallel lanes (a routing change) are not done; labels are never hidden or shown
 Measured on the reproduction (demo, Depth 3, Focus on `checkout()`), single and Multi-Focus (`checkout()` + `CheckoutService`), and in the File and Folder layers the Focus stays in: overlapping label pairs 0, labels on a card or a group name 0, unplaced labels 0 (`stats.labelPlacement.unclear`);
 one label (`couponCode <- couponCode`) sits beside its route with a leader, none needed the two-line form. The two-line form and the leader are covered by unit tests (`p18dFollowup.test.ts`).
 
+## Symbol click camera: one move instead of a pan followed by a zoom (adaptive / Focus Detail)
+Measured per frame (x, y, zoom of the viewport) on the demo, Symbol layer, same clicks under fixed, adaptive and D2 (`e2e/b7-adaptive/symbol-click-camera-smoke.mjs`).
+- The click's camera move is one `setCenter(centre of the card, zoom 1.2, 260 ms)` (ease in-out cubic), issued after a 150 ms wait. x, y and zoom are interpolated by the scene at the same eased progress on one clock
+  (identical percentages in every frame). The code (150 ms, 260 ms, 1.2, the curve) is the same as in v0.3.0; fixed behaves as before (one segment, 246-278 ms to start, about 513-543 ms to rest).
+  Existing behaviour, not changed: the zoom target is a constant 1.2, so a click at a higher zoom (2.2) zooms OUT to 1.2 in v0.3.0 and fixed as well.
+- Cause of the pan first, zoom after (adaptive and D2, Focus Detail): a click on card B while card A is focused releases A's Detail in the same commit (A shrinks, its file group shrinks). The layout anchor
+  (`chooseAnchor`, reason "selection") mapped the previous selection A to the new selection B as if they were one element and shifted the camera by the distance between the two corners: a pan of 550-600 px
+  with the zoom unchanged, on the layout transition's clock and ease-out curve, 100-220 ms after the click, then the click's own move (zoom and pan, 260 ms, in-out) started from the shifted camera at about 270 ms.
+  Two camera requests on two clocks, in sequence. (With no previous selection the anchor shift is 1-2 px.) The Focus Detail growth itself is not the cause: the card keeps its top-left corner and the final centre was exact.
+- Fix (adaptive only; fixed and density unchanged): (1) the selection anchor is used only for the same selection or a level change, a change to another card anchors on what the user looks at;
+  (2) the click's camera request marks the camera as in motion (the existing `cameraIntentUntilRef`), so a layout change it causes adds no compensation move; (3) on WebGL a plain click starts its move two frames after the click
+  (the scene already holds the card's final Detail size in the same commit) instead of after the 150 ms wait that ran before the camera; a Ctrl/Cmd click keeps the 150 ms wait (its focus set arrives later, the target would miss).
+  Duration (260 ms) and easing are unchanged.
+- Result on the same clicks (adaptive / D2): one motion segment, x, y and zoom move together from the first frame; click to rest 372-398 ms (was 510-545 ms); final card centre at the pane centre (0, 0 px);
+  Multi-Focus: camera frames 16 as in fixed (was 24), the second card centred. Frames in the move: mean 16.7 ms, no frame over 25 ms in the move; layout, edge and label recalculation is under 1 ms per rebuild (not a cause).
+- Not changed (open): the constant target zoom 1.2 (zooms out from a higher zoom; a size-aware target as the D2 group click uses is a candidate); the interpolation is linear in x, y and zoom (not in log zoom or along a world-space path).
+
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)
 - unit tests (`semanticProjection`, `semanticAdaptive`): group visibility toggle/state, `keepGroupSizes`, parameter resolution.
 - `e2e/b7-adaptive/visibility-toggle-smoke.mjs`: file show/hide (cards 0 -> 2 -> 0, other files unchanged), folder hide/show, group sizes and positions unchanged,
