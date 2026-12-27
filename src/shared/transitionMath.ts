@@ -231,3 +231,11 @@ export function frameAlpha(plan: NodePlan, t: number, k: number, box: DisplayBox
 export function insideBox(child: { x: number; y: number; w: number; h: number }, parent: { x: number; y: number; w: number; h: number }, tolerance = 0.5): boolean {
   return child.x >= parent.x - tolerance && child.y >= parent.y - tolerance && child.x + child.w <= parent.x + parent.w + tolerance && child.y + child.h <= parent.y + parent.h + tolerance;
 }
+
+/**
+ * D2 draws every layer on the Symbol layout, so a large project's layout can need a zoom below the default floor of 0.1 to fit the pane (the 650-node project at its Folder layer
+ * needs about 0.09). With the visibility mode the floor is lower so Fit Graph and the layer framing can show the whole graph; every other policy keeps 0.1.
+ */
+export const DEFAULT_MIN_ZOOM = 0.1;
+export const D2_MIN_ZOOM = 0.04;
+export const minZoomFor = (visibilityMode: boolean): number => (visibilityMode ? D2_MIN_ZOOM : DEFAULT_MIN_ZOOM);

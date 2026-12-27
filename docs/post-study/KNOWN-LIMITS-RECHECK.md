@@ -1,0 +1,16 @@
+# Known limitations: re-check (WebGL, D2) on the 650 project, Hono cd50668 and the demo workspace
+
+Harness `e2e/b7-adaptive/known-limits-smoke.mjs`; each condition is judged by its expected and measured value. Defects found were fixed locally; items that did not reproduce are not called solved.
+
+| Limitation | Result |
+|---|---|
+| D-FRAME-01 (initial framing cut) | NOT reproduced: right after Generate, in a 515 x 819 pane (Cogic beside an editor), the whole graph is inside the pane and centred on all three projects (margins 28/157 px, 28/196, 28/137; left = right, top = bottom). The original portrait case (863 x 846, Depth 3) was not reproduced. Not marked solved; stays open. |
+| Fit Graph shows the whole graph | **Defect found and fixed** on the 650 project: the zoom floor of 0.1 cut the graph (top and bottom margin -19 px at 0.1) because D2 draws every layer on the Symbol layout. With the visibility mode the floor is 0.04 (`minZoomFor`, scene + framing + React Flow `minZoom`); now Fit gives zoom 0.085 and margins 385 / 44 px. Hono and demo pass as before. |
+| Centred-label detour fallback | Not reproduced: 0 `fallback` decisions with groups shown on the 650 project (36 reuse, 14 detour), Hono (53 / 9 detour) and the demo (3 reuse); earlier chained-detour fix holds. |
+| Leader line starts under another label / label overlap | **Defect found and fixed**: on the demo, after a Multi-Focus is cleared (selection stays), two data-flow labels overlapped by 3 px for good and the placement reported `unclear: 1`. Cause: every place beside the route within the short leader (10 + 14 px) was taken. Fix: a last resort in `placeLabels` allows a longer leader (up to 10 + 60 px) before a label falls back to an overlap; the short places are still preferred. After the fix `unclear 0`, 3 leaders, no overlapping pair (demo 9/9). Unit test added. The wording "the leader starts under another label" was not measured separately (leader geometry is not exposed); the anchor preference is unchanged. |
+| High-zoom Symbol click | Not a defect: at zoom 1.8 and 2.2 (measured 1.819 and 2.148) the click keeps the zoom exactly and the card ends at the pane centre (0, 0) on the 650 project and Hono. |
+| Several groups wiping at once | Not reproduced: a Symbol -> Folder layer change ends committed (Folder layer, nodes drawn) and no wipe is running 1.5 s later on all projects. The wipe statistics are not exposed, so the "no wipe running" part is weak. |
+| Long class member signatures | No defect measured: class cards (Hono `class Context` 16 members, `class Hono` 12) are 260 world px wide, within the 440 cap. The look of a long signature (ellipsis) was not inspected on a screenshot. The 650 project has no class card. |
+| Label re-placement during Detail expansion and release | Passed after the fix: 28 samples per project, no overlapping pair in any sample, and every label back at its position after release (650: 0 drift, Hono: 0, demo: 0). |
+
+Regression after these changes (WebGL, D2): click/wipe smokes 24 PASS, focus-release 13/13, camera contract 11/11. With the fixed policy the camera smoke's C10 (a D2-only anchor/Detail check) does not apply and "fails" by design; the other ten checks pass.

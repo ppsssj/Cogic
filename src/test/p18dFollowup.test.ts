@@ -209,3 +209,19 @@ suite("B7 edge labels: two lines, then next to the route with a leader", () => {
     assert.strictEqual(out.get("a")!.clear, false);
   });
 });
+
+suite("B7 edge labels: the last resort when every short place beside the route is taken", () => {
+  const horiz = (len: number, y = 0) => [{ c: "M" as const, p: [0, y] }, { c: "L" as const, p: [len, y] }];
+  const single = { w: 190, h: 22 };
+  test("a dense cluster that blocks everything within 40 px of the route: the label gets a longer leader instead of an overlap (and not a long one when a short place exists)", () => {
+    const dense = (b: LabelBox) => (b.y < 40 && b.y + b.h > -40 ? 1 : 0);
+    const out = placeLabels([{ id: "a", cmds: horiz(400), size: single, priority: 1 }], dense).get("a")!;
+    assert.ok(out.clear && out.leader, "placed clear, beside the route");
+    const l = out.leader!;
+    const len = Math.hypot(l.bx - l.ax, l.by - l.ay);
+    assert.ok(len > 24 && len <= 10 + 60, `a longer leader than the normal one (${len.toFixed(1)} px) but bounded`);
+    assert.strictEqual(dense({ x: out.x - single.w / 2, y: out.y - single.h / 2, w: single.w, h: single.h }), 0, "the box lies outside the dense area");
+    const free = placeLabels([{ id: "a", cmds: horiz(400), size: single, priority: 1 }], (b) => (b.y < 5 && b.y + b.h > -5 ? 1 : 0)).get("a")!;
+    assert.ok(Math.hypot(free.leader!.bx - free.leader!.ax, free.leader!.by - free.leader!.ay) <= 24, "a short place beside the route is still preferred");
+  });
+});

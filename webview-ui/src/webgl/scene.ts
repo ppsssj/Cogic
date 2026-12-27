@@ -28,7 +28,7 @@ import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeomet
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
 import { measureGeometry, type MetricEdge, type Obstacle } from "../../../src/shared/geometryMetrics";
 import type { EdgePortData } from "../components/routedEdge";
-import { easeInOutCubic, easeOutCubic, edgeFade, wipeLegDuration, wipeLegPosition, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
+import { minZoomFor, easeInOutCubic, easeOutCubic, edgeFade, wipeLegDuration, wipeLegPosition, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
 import { Atlas, resolutionBucket } from "./atlas";
 import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
@@ -480,9 +480,12 @@ export class GraphScene {
   // ---------- B7 D2: Wipe Reveal (a picture of a visibility change; the state is committed before it starts) ----------
   private visibilityWipe = false;
   private wipeFx: { groups: WipeGroup[]; ids: Set<string> } | null = null;
+  /** The zoom floor of this scene: 0.1, or lower in the visibility mode (minZoomFor). */
+  private minZoom = MIN_ZOOM;
   setVisibilityWipe(on: boolean) {
     if (on === this.visibilityWipe) return;
     this.visibilityWipe = on;
+    this.minZoom = minZoomFor(on);
     // D2 draws a shown Symbol by what it is (see cardLevel): the cards are drawn again with the rule that now applies
     this.syncGrowth();
     for (const d of this.displays.values()) d.texKey = undefined;
@@ -883,7 +886,7 @@ export class GraphScene {
     this.zoomOutFloor = floor !== null && Number.isFinite(floor) && floor > 0 ? floor : null;
   }
   private userMinZoom() {
-    return this.zoomOutFloor === null ? MIN_ZOOM : Math.max(MIN_ZOOM, Math.min(this.zoomOutFloor, this.vp.zoom));
+    return this.zoomOutFloor === null ? this.minZoom : Math.max(this.minZoom, Math.min(this.zoomOutFloor, this.vp.zoom));
   }
 
   /** The quantized scale a header name wants at the current zoom and level (1 = none). */
@@ -1826,7 +1829,7 @@ export class GraphScene {
 
   private applyViewport(vp: Viewport, settle = true) {
     const zoomChanged = vp.zoom !== this.vp.zoom;
-    this.vp = { x: vp.x, y: vp.y, zoom: clamp(vp.zoom, MIN_ZOOM, MAX_ZOOM) };
+    this.vp = { x: vp.x, y: vp.y, zoom: clamp(vp.zoom, this.minZoom, MAX_ZOOM) };
     this.stats.viewport = { ...this.vp };
     if (zoomChanged) {
       this.semanticZoom?.updateZoom("webgl", this.vp.zoom);
@@ -1855,14 +1858,14 @@ export class GraphScene {
       const tr = this.trans;
       return new Promise((resolve) => {
         this.anim?.resolve();
-        this.anim = { from: { ...this.vp }, to: { ...vp, zoom: clamp(vp.zoom, MIN_ZOOM, MAX_ZOOM) }, start: tr.start, dur: tr.duration, easing: easeOutCubic, resolve: () => resolve(true) };
+        this.anim = { from: { ...this.vp }, to: { ...vp, zoom: clamp(vp.zoom, this.minZoom, MAX_ZOOM) }, start: tr.start, dur: tr.duration, easing: easeOutCubic, resolve: () => resolve(true) };
         this.requestRender();
       });
     }
     if (opts?.duration && opts.duration > 0) {
       return new Promise((resolve) => {
         this.anim?.resolve();
-        this.anim = { from: { ...this.vp }, to: { ...vp, zoom: clamp(vp.zoom, MIN_ZOOM, MAX_ZOOM) }, start: performance.now(), dur: opts.duration!, resolve: () => resolve(true) };
+        this.anim = { from: { ...this.vp }, to: { ...vp, zoom: clamp(vp.zoom, this.minZoom, MAX_ZOOM) }, start: performance.now(), dur: opts.duration!, resolve: () => resolve(true) };
         this.requestRender();
       });
     }
@@ -1872,7 +1875,7 @@ export class GraphScene {
   }
 
   setCenter(x: number, y: number, opts?: { zoom?: number; duration?: number }) {
-    const zoom = clamp(opts?.zoom ?? this.vp.zoom, MIN_ZOOM, MAX_ZOOM);
+    const zoom = clamp(opts?.zoom ?? this.vp.zoom, this.minZoom, MAX_ZOOM);
     const w = this.renderer?.width ?? 1;
     const h = this.renderer?.height ?? 1;
     return this.setViewport({ x: w / 2 - x * zoom, y: h / 2 - y * zoom, zoom }, { duration: opts?.duration });
@@ -1895,7 +1898,7 @@ export class GraphScene {
       x1 = Math.max(x1, b.x + b.w);
       y1 = Math.max(y1, b.y + b.h);
     }
-    const vp = getViewportForBounds({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, this.renderer.width, this.renderer.height, opts?.minZoom ?? MIN_ZOOM, opts?.maxZoom ?? MAX_ZOOM, opts?.padding ?? 0.1);
+    const vp = getViewportForBounds({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, this.renderer.width, this.renderer.height, opts?.minZoom ?? this.minZoom, opts?.maxZoom ?? MAX_ZOOM, opts?.padding ?? 0.1);
     void this.setViewport(vp, { duration: opts?.duration });
     return true;
   }
@@ -2579,7 +2582,7 @@ export class GraphScene {
     const delta = -e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002) * factor;
     const p = this.toWorld(e.clientX, e.clientY);
     // B7: Alt zoom is the user's explicit geometric zoom (the level is held): the adaptive limit does not apply to it. B6 keeps its old behaviour.
-    const floor = e.altKey && (this.labelParams as LabelParams).roundUp ? MIN_ZOOM : this.userMinZoom();
+    const floor = e.altKey && (this.labelParams as LabelParams).roundUp ? this.minZoom : this.userMinZoom();
     const zoom = clamp(this.vp.zoom * 2 ** delta, floor, MAX_ZOOM);
     this.anim = null;
     this.applyViewport({ x: p.sx - p.x * zoom, y: p.sy - p.y * zoom, zoom });

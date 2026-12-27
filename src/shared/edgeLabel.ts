@@ -42,6 +42,8 @@ export type LabelPlacement = {
 export const LEADER_GAP = 10;
 /** How much longer than LEADER_GAP a leader may be when the nearest places beside the route are taken (px). */
 export const LEADER_SLACK = 14;
+/** Last resort, only for a label that found no place anywhere else (a dense cluster of cards and labels): the leader may be this much longer than LEADER_GAP (px). */
+export const LEADER_SLACK_LAST = 60;
 
 /**
  * The two lines of a data-flow label at its meaning boundary: `target <- source` is shown as `target <-` over `source`. Other labels have no such boundary
@@ -192,7 +194,7 @@ export function labelCandidates(cmds: readonly Cmd[], size: { w: number; h: numb
  * Positions next to the route for a label that found none on it: for every 16 px of arc length, both sides, the box just clear of the route by LEADER_GAP
  * (centre = route point + normal x (half the box's extent along the normal + gap)). Nearest the middle first, then the left side before the right.
  */
-export function labelAdjacentCandidates(cmds: readonly Cmd[], size: { w: number; h: number }, gap = LEADER_GAP, step = SCAN_STEP * 2): Array<{ x: number; y: number; t: number; ax: number; ay: number; bx: number; by: number; box: LabelBox; len: number }> {
+export function labelAdjacentCandidates(cmds: readonly Cmd[], size: { w: number; h: number }, gap = LEADER_GAP, step = SCAN_STEP * 2, slack = LEADER_SLACK): Array<{ x: number; y: number; t: number; ax: number; ay: number; bx: number; by: number; box: LabelBox; len: number }> {
   const { total, at } = sampler(cmds);
   const out: Array<{ x: number; y: number; t: number; ax: number; ay: number; bx: number; by: number; box: LabelBox; len: number }> = [];
   if (!(total > 0)) {return out;}
@@ -209,12 +211,12 @@ export function labelAdjacentCandidates(cmds: readonly Cmd[], size: { w: number;
     for (const side of [1, -1]) {
       // the nearest centre along the normal whose box is LEADER_GAP away from the route point (the leader is the short line from the point to the box)
       // every offset whose leader is between LEADER_GAP and LEADER_GAP + LEADER_SLACK long (shortest first); a box that lies on another part of the route is refused
-      for (let s = 0; s <= hw + hh + gap + LEADER_SLACK + 8; s += 2) {
+      for (let s = 0; s <= hw + hh + gap + slack + 8; s += 2) {
         const cx = p.x + side * nx * s, cy = p.y + side * ny * s;
         const qx = Math.min(cx + hw, Math.max(cx - hw, p.x)), qy = Math.min(cy + hh, Math.max(cy - hh, p.y));
         const dist = Math.hypot(qx - p.x, qy - p.y);
         if (dist < gap) {continue;}
-        if (dist > gap + LEADER_SLACK) {break;}
+        if (dist > gap + slack) {break;}
         const box = { x: cx - hw - LABEL_PAD, y: cy - hh - LABEL_PAD, w: size.w + 2 * LABEL_PAD, h: size.h + 2 * LABEL_PAD };
         if (own.some((q) => q.x > box.x && q.x < box.x + box.w && q.y > box.y && q.y < box.y + box.h)) {break;}
         out.push({ x: cx, y: cy, t: d / total, ax: p.x, ay: p.y, bx: qx, by: qy, box, len: dist });
@@ -327,16 +329,17 @@ export function placeLabels(items: readonly LabelItem[], blocked?: (box: LabelBo
       if (q.clear) { out.set(it.id, { ...q, form: "wrapped" }); add(it.id, boxOf(it, q, it.wrap)); continue; }
     }
     let done = false;
-    for (const [size, form] of [[it.size, "single"], ...(it.wrap ? [[it.wrap, "wrapped"]] : [])] as Array<[{ w: number; h: number }, "single" | "wrapped"]>) {
+    // the normal leader (short); when no place is free within it, the last resort allows a longer one rather than an overlap
+    for (const slack of [LEADER_SLACK, LEADER_SLACK_LAST]) for (const [size, form] of [[it.size, "single"], ...(it.wrap ? [[it.wrap, "wrapped"]] : [])] as Array<[{ w: number; h: number }, "single" | "wrapped"]>) {
+      if (done) {break;}
       // preferably the leader starts at a point of the route that no other label covers (else it seems to belong to the label above it); when every such place is
       // taken, one whose leader starts under another label is still better than an overlap
-      const cands = labelAdjacentCandidates(it.cmds, size).filter((k) => free(k.box) === 0);
+      const cands = labelAdjacentCandidates(it.cmds, size, LEADER_GAP, SCAN_STEP * 2, slack).filter((k) => free(k.box) === 0);
       const c = cands.find((k) => placedOver({ x: k.ax - 2, y: k.ay - 2, w: 4, h: 4 }).length === 0) ?? cands[0];
       if (c) {
         out.set(it.id, { x: c.x, y: c.y, t: c.t, clear: true, hits: 0, form, leader: { ax: c.ax, ay: c.ay, bx: c.bx, by: c.by } });
         add(it.id, boxOf(it, c, size));
         done = true;
-        break;
       }
     }
     if (!done) {add(it.id, fallback.get(it.id)!);}

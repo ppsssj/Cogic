@@ -112,7 +112,7 @@ import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefine
 import { CENTER_LABEL_PAD } from "../../../src/shared/centerLabel";
 import { runGroupWipe, type WipeCard } from "../rfWipe";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
-import { groupMoveDuration, mapPointAcrossLayouts, prefersReducedMotion, symbolClickZoom, type TransitionKind } from "../../../src/shared/transitionMath";
+import { groupMoveDuration, mapPointAcrossLayouts, minZoomFor, prefersReducedMotion, symbolClickZoom, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
 import type { DrawnEdge, VisualEdge } from "../../../src/shared/edgeAggregation";
@@ -728,7 +728,7 @@ function layoutFitZoom(input: FramingInputs, pane: { width: number; height: numb
   countProfile("layoutCalls");
   const layout = computeCanvasLayout(graph as GraphPayload, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
   const rect = boundsOf([...canvasLayoutBoxes(graph as GraphPayload, layout).values()]);
-  return rect ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : 1;
+  return rect ? getViewportForBounds(rect, pane.width, pane.height, minZoomFor(fixedGeometry), 2.2, 0.12).zoom : 1;
 }
 
 /** The rectangle around a layout's boxes; null without any. */
@@ -4475,7 +4475,7 @@ export const CanvasPane = memo(function CanvasPane({
         if (node) { architectureCameraAnimationRef.current = true; focusCanvasNode(inst, node, 1.2, 320); }
         return;
       }
-      const target = getViewportForBounds(bounds, Math.max(1, canvasRect.width), Math.max(1, canvasRect.height), 0.1, 1.05, 0.18);
+      const target = getViewportForBounds(bounds, Math.max(1, canvasRect.width), Math.max(1, canvasRect.height), minZoomFor(visibilityOnRef.current), 1.05, 0.18);
       cameraIntentUntilRef.current = Date.now() + 500;
       architectureCameraAnimationRef.current = true;
       void inst.setViewport(target, { duration: 360 });
@@ -4546,7 +4546,7 @@ export const CanvasPane = memo(function CanvasPane({
         }
         const bounds = architectureFocusBounds(worldRects, worldPoints);
         if (!bounds || cancelled) return;
-        const target = getViewportForBounds(bounds, Math.max(1, canvasRect.width), Math.max(1, canvasRect.height), 0.1, 1.05, 0.18);
+        const target = getViewportForBounds(bounds, Math.max(1, canvasRect.width), Math.max(1, canvasRect.height), minZoomFor(visibilityOnRef.current), 1.05, 0.18);
         cameraIntentUntilRef.current = Date.now() + 500;
         architectureCameraAnimationRef.current = true;
         lastGraphDebuggerFocusTokenRef.current = request.token;
@@ -4604,7 +4604,7 @@ export const CanvasPane = memo(function CanvasPane({
   useEffect(() => {
     const pane = canvasFlowRef.current?.getBoundingClientRect();
     const rect = densityOn && semanticLod ? boundsOf([...layoutBoxes.values()]) : null;
-    const fit = rect && pane?.width && pane.height ? getViewportForBounds(rect, pane.width, pane.height, 0.1, 2.2, 0.12).zoom : NaN;
+    const fit = rect && pane?.width && pane.height ? getViewportForBounds(rect, pane.width, pane.height, minZoomFor(visibilityOnRef.current), 2.2, 0.12).zoom : NaN;
     // fixed: no limit applies (zoomOutLimit returns null for a null level), so the density index is not built at all
     setZoomOutFloor(adaptiveOn ? adaptiveZoomOutLimit(semanticLod, fit, { levelFollowsZoom: semanticViewMode === "auto", entryZoom: folderEntryZoom() }, adaptiveResolved) : densityOn ? zoomOutLimit(semanticLod, fit, densityIndexOf(filteredGraph).totals) : null);
   }, [adaptiveOn, adaptiveResolved, densityIndexOf, densityOn, filteredGraph, folderEntryZoom, layoutBoxes, semanticLod, semanticViewMode]);
@@ -5173,7 +5173,7 @@ export const CanvasPane = memo(function CanvasPane({
         const boxes = canvasLayoutBoxes(filteredGraph, lay);
         const ms = performance.now() - t0;
         const bb = boundingBox(boxes);
-        const fit = Math.min(2.2, Math.max(0.1, Math.min((cw * 0.8) / Math.max(1, bb.w), (ch * 0.8) / Math.max(1, bb.h))));
+        const fit = Math.min(2.2, Math.max(minZoomFor(visibilityOnRef.current), Math.min((cw * 0.8) / Math.max(1, bb.w), (ch * 0.8) / Math.max(1, bb.h))));
         return { boxes, metrics: { w: Math.round(bb.w), h: Math.round(bb.h), area: Math.round(bb.area), aspect: +(bb.w / Math.max(1, bb.h)).toFixed(3), fitZoom: +fit.toFixed(4), cardScreenW: +(CODE_CARD.classWidth * fit).toFixed(1), layoutMs: +ms.toFixed(2), overlaps: findOverlaps(boxes).length, containment: containmentProblems(boxes).length, boxes: boxes.size } };
       };
       const files = displayCollapsedFilePathSet;
@@ -6263,7 +6263,7 @@ export const CanvasPane = memo(function CanvasPane({
               // D2 on React Flow: React Flow's own culling rejected every node of the D2 layout at the first frame (0 nodes until Fit Graph, observed; a later switch-on
               // rejected them again), so every node the projection passes on is rendered. The hidden ones are not passed on, so this is only what the layer shows.
               onlyRenderVisibleElements={!visibilityOn}
-              minZoom={zoomOutFloor === null ? 0.1 : Math.min(zoomOutFloor, rfRef.current?.getViewport().zoom ?? zoomOutFloor)}
+              minZoom={zoomOutFloor === null ? minZoomFor(visibilityOn) : Math.min(zoomOutFloor, rfRef.current?.getViewport().zoom ?? zoomOutFloor)}
               maxZoom={2.2}
               proOptions={{ hideAttribution: true }}
               onInit={(inst) => {
