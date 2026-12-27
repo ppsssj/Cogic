@@ -1,0 +1,148 @@
+{
+ "total": 19,
+ "recovered": 18,
+ "facts": [
+  {
+   "id": "E1 setCookie->generateCookie",
+   "ok": true,
+   "evidence": [
+    "src/helper/cookie/index.ts:100"
+   ]
+  },
+  {
+   "id": "E2 generateCookie->serialize (3 calls)",
+   "ok": true,
+   "evidence": [
+    "src/helper/cookie/index.ts:85",
+    "src/helper/cookie/index.ts:87",
+    "src/helper/cookie/index.ts:94"
+   ]
+  },
+  {
+   "id": "E3 serialize->_serialize",
+   "ok": true,
+   "evidence": [
+    "src/utils/cookie.ts:268"
+   ]
+  },
+  {
+   "id": "S1 name (setCookie->generateCookie, L100)",
+   "ok": true,
+   "evidence": [
+    "src/helper/cookie/index.ts:100"
+   ]
+  },
+  {
+   "id": "S1 value (setCookie->generateCookie, L100)",
+   "ok": true,
+   "evidence": [
+    "src/helper/cookie/index.ts:100"
+   ]
+  },
+  {
+   "id": "S1 opt (setCookie->generateCookie, L100)",
+   "ok": true,
+   "evidence": [
+    "src/helper/cookie/index.ts:100"
+   ]
+  },
+  {
+   "id": "S2 secure name (L85)",
+   "ok": true,
+   "evidence": ""
+  },
+  {
+   "id": "S2 secure value (L85)",
+   "ok": true,
+   "evidence": [
+    "src/helper/cookie/index.ts:85",
+    "src/helper/cookie/index.ts:87",
+    "src/helper/cookie/index.ts:94"
+   ]
+  },
+  {
+   "id": "S2 secure opt (L85)",
+   "ok": true,
+   "evidence": ""
+  },
+  {
+   "id": "S3 host name (L87)",
+   "ok": true,
+   "evidence": ""
+  },
+  {
+   "id": "S3 host value (L87)",
+   "ok": true,
+   "evidence": [
+    "src/helper/cookie/index.ts:85",
+    "src/helper/cookie/index.ts:87",
+    "src/helper/cookie/index.ts:94"
+   ]
+  },
+  {
+   "id": "S3 host opt (L87)",
+   "ok": true,
+   "evidence": ""
+  },
+  {
+   "id": "S4 default name (L94)",
+   "ok": true,
+   "evidence": ""
+  },
+  {
+   "id": "S4 default value (L94)",
+   "ok": true,
+   "evidence": [
+    "src/helper/cookie/index.ts:85",
+    "src/helper/cookie/index.ts:87",
+    "src/helper/cookie/index.ts:94"
+   ]
+  },
+  {
+   "id": "S4 default opt (L94)",
+   "ok": true,
+   "evidence": ""
+  },
+  {
+   "id": "S5 name (serialize->_serialize, L268)",
+   "ok": true,
+   "evidence": [
+    [
+     "src/utils/cookie.ts:268"
+    ],
+    [
+     "src/utils/cookie.ts:280"
+    ]
+   ]
+  },
+  {
+   "id": "S5 value (serialize->_serialize, L268)",
+   "ok": true,
+   "evidence": [
+    [
+     "src/utils/cookie.ts:268"
+    ],
+    [
+     "src/utils/cookie.ts:280"
+    ]
+   ]
+  },
+  {
+   "id": "S5 opt (serialize->_serialize, L268)",
+   "ok": true,
+   "evidence": [
+    [
+     "src/utils/cookie.ts:268"
+    ],
+    [
+     "src/utils/cookie.ts:280"
+    ]
+   ]
+  },
+  {
+   "id": "T1 encodeURIComponent transform (L267)",
+   "ok": false,
+   "evidence": "not a relation: stays IDE-assisted as in the frozen study"
+  }
+ ]
+}

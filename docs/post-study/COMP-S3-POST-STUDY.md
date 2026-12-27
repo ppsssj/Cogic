@@ -30,3 +30,13 @@ The three not recovered by the tool were the **`value <- value` correspondences 
 - The frozen 16/19 is not re-scored or overwritten. A new COMP-S3 run with human-style evaluation was not done; what is shown is that the information the study found missing is now present in the tool and reachable (Inspector, source jump, export).
 - References and updates keep no sites (not part of the call-site family).
 - The HTML report does not list sites (JSON does).
+
+## Final verification (this run)
+**New evaluation (post-study, separate from the frozen record).** The 19 facts of the frozen protocol (3 relations, 15 argument correspondences, 1 transformation) checked against the call sites the tool now records on Hono `cd50668` (`comp-s3-tools/facts.cjs`, result `facts.json`): **18 of 19 are recovered by the tool**, each argument correspondence at its own call-site line (S1 at L100, S2 secure at L85, S3 host at L87, S4 default at L94, S5 at L268; `generateCookie -> serialize` lists three calls). The 19th, T1 (`value = encodeURIComponent(value)`, L267), is not a relation and stays IDE-assisted exactly as in the frozen study (the frozen count of 16/19 included T1 through the IDE; under that same convention the new count is 19/19; tool-only it is 18/19). The evaluator is the same single AI evaluator as before (no independent human judgement); this is a data-level and Inspector-level evaluation, not a repeat of the human-operated session. The frozen 16/19 is not changed.
+
+**Inspector and source jump, expected vs measured (Playwright-Electron, WebGL D2).**
+- Hono: the relation detail of `value <- value` lists 85:44, 87:42, 94:30 and no cap note; each opens `index.ts` at `Ln 85, Col 44`, `Ln 87, Col 42`, `Ln 94, Col 30`, and the source text at that position starts with the argument `value` (3/3).
+- A 62-call fixture (`fixture-sites`: 60 calls on separate lines plus two on one line): the calls relation lists 8 sites with `Show all 50 sites` and the note `+12 more not listed (62 in all)` (visible without expanding), expanding lists 50; the first (5:8) and the last listed (54:8) open `app.ts` at exactly that line and column and the text there is the call `f(`. Analyzer: `sites` 50, `siteCount` 62; two calls on one line are two sites (65:10 and 65:17 on the argument edges); no duplicate position on any edge.
+- The UI note about omitted sites was made visible in the collapsed list (it was only shown after expanding).
+
+**Cache / export / determinism:** unchanged from the earlier section (cache off/cold/warm identical; Graph Data export carries `sites` with relative files and `siteCount`; unit tests for dedupe, cap, order, merge). **Not changed:** `sites[]` is not compressed (no payload problem was measured beyond the 15-18 % growth).

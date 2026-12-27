@@ -239,7 +239,7 @@ function MemberSites({ sites, total, jsx, onOpenSite }: { sites: Array<JsxSite |
         </button>
       ))}
       {sites.length > 8 && !all ? <button className="smallBtn" type="button" data-sites-more onClick={() => setAll(true)}>{`Show all ${sites.length} sites`}</button> : null}
-      {total > sites.length && (all || sites.length <= 8) ? <span className="mutedText" data-sites-capped>{`+${total - sites.length} more not listed (${total} in all)`}</span> : null}
+      {total > sites.length ? <span className="mutedText" data-sites-capped>{`+${total - sites.length} more not listed (${total} in all)`}</span> : null}
     </div>
   );
 }
