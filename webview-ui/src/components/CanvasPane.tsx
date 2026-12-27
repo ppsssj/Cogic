@@ -2276,6 +2276,7 @@ export const CanvasPane = memo(function CanvasPane({
   selectedNodeId,
   selectedNodeIds,
   onSelectNode,
+  onReleaseGroupNodes,
   onClearSelection,
   onOpenNode,
   onGenerateFromActive,
@@ -2896,8 +2897,8 @@ export const CanvasPane = memo(function CanvasPane({
   const selectOnGroupClick = useCallback((nodeId: string, event?: GroupClickEvent) => {
     if (isMultiClick(event)) onSelectNode(nodeId, { toggle: true }); // Ctrl/Cmd: the existing Multi-Focus, no Show/Hide tied to it
     else if (groupHiddenNow(nodeId)) onSelectNode(nodeId);
-    else if (selectedIdsRef.current.has(nodeId)) onSelectNode(nodeId, { toggle: true });
-  }, [groupHiddenNow, onSelectNode]);
+    else onReleaseGroupNodes?.(nodeId); // a shown group is being hidden: its own selection / Focus and that of everything inside it go; the rest of a Multi-Focus stays
+  }, [groupHiddenNow, onReleaseGroupNodes, onSelectNode]);
   const openedInLevelRef = useRef(openedInLevel);
   useLayoutEffect(() => {
     displayGroupsRef.current = displayGroups;
@@ -6255,6 +6256,8 @@ type Props = {
   selectedNodeId: string | null;
   selectedNodeIds: string[];
   onSelectNode: (nodeId: string, options?: { toggle?: boolean }) => void;
+  /** D2: a group was hidden by hand: its nodes leave the selection and the focus. */
+  onReleaseGroupNodes?: (groupId: string) => void;
   onClearSelection: () => void;
 
   onOpenNode?: (node: GraphNode) => void;

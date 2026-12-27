@@ -125,6 +125,14 @@ Fix (labels mode only, `RoutePolicy.chainDetour`): the obstacle nearest to the s
 Ends, arrow direction and every unblocked route are unchanged; `extraBends` stays 16 and the other modes (hybrid, refined) do not set the flag. Where no safe way round exists the route stays canonical (`fallback`) and is reported, not forced.
 Measured on the demo workspace (File shown, 12 states = Auto / File / Folder layer x no Focus / Single / Multi / released): routes through a centred label 1 -> 0, `fallback` 1-2 -> 0.
 
+## Hiding a group by hand releases the selection and the Focus inside it (D2)
+Defect (Stage 3): a Symbol Focused inside a group stayed in the Focus bar (and in the selection) after the group was hidden by a header click, so a hidden card was still a Focus node.
+Cause: the hide path (`toggleGroupVisibility`) never touched the selection or the Focus; only the group's own selection was toggled by the click handler.
+Fix: a header click on a SHOWN group (File or Folder) calls `onReleaseGroupNodes(groupId)`; App takes every held node inside the group (the group, nested folders and files, every Symbol: decided by the node's file and the folder path) out of the selection list and the primary node,
+out of the Focus (selection-owned or explicit: a hidden node has nothing left to focus) and out of `selectionFocusRef` (the ownership the selection kept). Relations, nodes outside the group and a Multi-Focus that reaches beyond it stay;
+the primary node moves to the last one left. No camera move, no layer change, no new Focus state: Detail, Focus bar, Inspector and Root Select follow the one Focus. Pure helpers: `groupReleaseSet`, `releaseGroupFocus`, `releaseGroupSelection` (`selectionEscape.ts`).
+Show again: the Symbols are plain cards (the click selects and focuses the group, as specified). Automatic Semantic Zoom does not call this path; its Focus policy is unchanged.
+
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)
 - unit tests (`semanticProjection`, `semanticAdaptive`): group visibility toggle/state, `keepGroupSizes`, parameter resolution.
 - `e2e/b7-adaptive/visibility-toggle-smoke.mjs`: file show/hide (cards 0 -> 2 -> 0, other files unchanged), folder hide/show, group sizes and positions unchanged,

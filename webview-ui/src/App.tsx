@@ -14,7 +14,7 @@ import { ArchitectureViewCache, effectiveArchitectureMetric, resolveArchitecture
 import { ArchitectureControls } from "./components/ArchitectureControls";
 import { GraphDebuggerControls } from "./components/GraphDebuggerControls";
 import { mergeGraphPayload } from "../../src/shared/graphMerge";
-import { clearSelectionFocus, escapeAction, releaseSelectedNodeFocus } from "../../src/shared/selectionEscape";
+import { clearSelectionFocus, escapeAction, groupReleaseSet, releaseGroupFocus, releaseGroupSelection, releaseSelectedNodeFocus } from "../../src/shared/selectionEscape";
 import { relationHighlightId } from "../../src/shared/relationPreview";
 import {
   useCallback,
@@ -55,7 +55,7 @@ import { configurePipelineProfile, newProfileRequestId, pipelineEnabled, profile
 import { DEFAULT_CANVAS_RENDERER, parseCanvasRenderer } from "../../src/shared/canvasRenderer";
 import { DEFAULT_SEMANTIC_ZOOM_ENABLED, DEFAULT_SEMANTIC_ZOOM_POLICY, parseSemanticZoomPolicy, type SemanticViewMode } from "../../src/shared/semanticZoom";
 import { parseEdgeRoutingMode, type EdgeRoutingMode } from "../../src/shared/routeRefiner";
-import { DEFAULT_EDGE_FOCUS_ENABLED, EMPTY_EDGE_FOCUS, focusOnly, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
+import { DEFAULT_EDGE_FOCUS_ENABLED, EMPTY_EDGE_FOCUS, focusOnly, groupMembership, pruneFocus, toggleFocusEdge, toggleFocusNode, type EdgeFocus } from "../../src/shared/edgeFocus";
 
 import type { SemanticViewStatus } from "./components/CanvasPane";
 import { ownsLoading } from "../../src/shared/requestOwnership";
@@ -1918,6 +1918,22 @@ export default function App() {
     replaceSelectedNodes(null);
     if (owned.size) requestEdgeFocus((current) => clearSelectionFocus(current, owned));
   }, [replaceSelectedNodes, requestEdgeFocus]);
+  // D2: a group hidden by hand takes its nodes out of the selection and the focus (the group, its files and Symbols; also the ownership the selection kept of that focus).
+  // What lies outside the group stays selected and focused. No camera move, no layer change.
+  const releaseGroupNodes = useCallback((groupId: string) => {
+    const member = groupMembership(graph, workspaceRoot)(groupId);
+    const fileOf = (id: string) => graph?.nodes.find((n) => n.id === id)?.file ?? null;
+    const released = groupReleaseSet(groupId, [...selectedNodeIds, ...edgeFocusRef.current.nodes, ...selectionFocusRef.current], fileOf, member);
+    if (!released.size) return;
+    for (const id of released) selectionFocusRef.current.delete(id);
+    if (selectedNodeIds.some((id) => released.has(id))) {
+      const next = releaseGroupSelection(selectedNodeIds, selectedNodeId, released);
+      setSelectedNodeIds(next.ids);
+      setSelectedNodeId(next.primary);
+      setAggregateState(null);
+    }
+    requestEdgeFocus((current) => releaseGroupFocus(current, released));
+  }, [graph, requestEdgeFocus, selectedNodeId, selectedNodeIds, workspaceRoot]);
   // P17-D.1: Inspector focus toggles change only the focus: not the selection, the Inspector or the camera.
   const toggleInspectorFocusNode = useCallback((nodeId: string) => {
     selectionFocusRef.current.delete(nodeId);
@@ -2695,6 +2711,7 @@ export default function App() {
           selectedNodeId={selectedNodeId}
           selectedNodeIds={selectedNodeIds}
           onSelectNode={handleCanvasSelectNode}
+          onReleaseGroupNodes={releaseGroupNodes}
           onClearSelection={handleCanvasClearSelection}
           onOpenNode={handleCanvasOpenNode}
           onGenerateFromActive={handleGenerateFromActive}
