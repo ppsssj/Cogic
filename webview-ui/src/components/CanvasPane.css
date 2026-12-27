@@ -399,6 +399,30 @@
   visibility: hidden;
 }
 
+/* D2 on React Flow: a Symbol that is shown is a Symbol at every layer (the rule of cardLevelOf in WebGL). Its secondary line is left out only by the zoom rule
+   (data-card-secondary-off) and its name is scaled by the Symbol step (--cg-card-label-scale), not by the layer of the group headers. */
+.canvasFlow--d2[data-semantic-lod="file"] .cgNodeSub,
+.canvasFlow--d2[data-semantic-lod="file"] .cgChildSub,
+.canvasFlow--d2[data-semantic-lod="folder"] .cgNodeSub,
+.canvasFlow--d2[data-semantic-lod="folder"] .cgChildSub {
+  visibility: visible;
+}
+.canvasFlow--d2[data-card-secondary-off="on"] .cgNodeSub,
+.canvasFlow--d2[data-card-secondary-off="on"] .cgChildSub,
+.canvasFlow--d2[data-card-label-scale="on"] .cgNodeSub,
+.canvasFlow--d2[data-card-label-scale="on"] .cgChildSub {
+  visibility: hidden;
+}
+.canvasFlow--d2 .cgNodeTitle,
+.canvasFlow--d2 .cgChildTitle {
+  max-width: calc(100% / var(--cg-card-label-scale, 1));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: scale(var(--cg-card-label-scale, 1));
+  transform-origin: left center;
+}
+
 .cgChildList {
   margin-top: 12px;
   display: flex;
@@ -959,7 +983,7 @@
 /* D2 on React Flow: a group whose content is hidden shows its name and counts in the middle of its box, as the WebGL card does. */
 .canvasFlow--d2 .cgGroup--collapsed > .cgGroupHeader {
   top: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(min(var(--cg-center-scale, 1), var(--cg-center-fit, 3)));
 }
 
 .cgGroup--collapsing {

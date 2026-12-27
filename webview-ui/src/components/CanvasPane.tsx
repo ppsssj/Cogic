@@ -78,7 +78,7 @@ import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityParams } from "../../../src/shared/semanticDensity";
 import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
-import { adaptiveLabelParams, adaptiveZoomOutLimit, focusDetailApplies, framingLevelAdaptive, labelStepOf, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { adaptiveLabelParams, adaptiveZoomOutLimit, cardLevelOf, focusDetailApplies, framingLevelAdaptive, labelStepOf, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -1367,12 +1367,15 @@ function SemanticZoomReporter({
   restoringRef,
   labelScaling,
   labelParams,
+  independentCards,
 }: {
   semanticZoom: SemanticZoom;
   restoringRef: MutableRefObject<Viewport | null>;
   /** Density policy: file/folder names are enlarged on screen (CSS variable on the canvas, no React state). */
   labelScaling: boolean;
   labelParams: DensityParams;
+  /** D2: a shown Symbol is drawn by what it is at every layer (cardLevelOf): its own name step and secondary-line rule, apart from the group headers'. */
+  independentCards?: boolean;
 }) {
   const store = useStoreApi();
   // A layout effect: its cleanup runs before React Flow's own passive cleanup resets the store transform to
@@ -1391,6 +1394,21 @@ function SemanticZoomReporter({
       // Symbol/Detail: the secondary line (caption, signature) is never scaled; it is left out when small.
       const symbolic = applied === "symbol" || applied === "detail";
       if (labelScaling && symbolic && !secondaryVisible(zoom, 1, labelParams)) el.dataset.secondaryOff = "on"; else delete el.dataset.secondaryOff;
+      if (independentCards) {
+        // the centred label of a hidden-content group grows as the view zooms out so its name stays about 12 px on screen (capped at 3x and, per group, by --cg-center-fit)
+        const centre = Math.min(3, Math.max(1, 12 / (14 * Math.max(zoom, 0.05))));
+        for (const t of [el, el.closest<HTMLElement>(".canvasFlow")]) t?.style.setProperty("--cg-center-scale", String(centre));
+        const cardLod = cardLevelOf(applied, true);
+        const cardStep = labelScaling ? labelStepOf(labelParams as LabelParams, cardLod, zoom) : 1;
+        const off = labelScaling && (cardLod === "symbol" || cardLod === "detail") && !secondaryVisible(zoom, 1, labelParams);
+        // the CSS rules sit on .canvasFlow, the React Flow element may be inside it: set both
+        for (const t of [el, el.closest<HTMLElement>(".canvasFlow")]) {
+          if (!t) continue;
+          t.style.setProperty("--cg-card-label-scale", String(cardStep));
+          if (cardStep > 1) t.dataset.cardLabelScale = "on"; else delete t.dataset.cardLabelScale;
+          if (off) t.dataset.cardSecondaryOff = "on"; else delete t.dataset.cardSecondaryOff;
+        }
+      }
     };
     applyLabelScale(last);
     const unsubscribeApplied = semanticZoom.subscribe(() => applyLabelScale(store.getState().transform[2]));
@@ -1408,9 +1426,9 @@ function SemanticZoomReporter({
       unsubscribe();
       unsubscribeApplied();
       const el = store.getState().domNode as HTMLElement | null;
-      if (el) { el.style.removeProperty("--cg-label-scale"); delete el.dataset.labelScale; delete el.dataset.secondaryOff; }
+      if (el) { el.style.removeProperty("--cg-label-scale"); delete el.dataset.labelScale; delete el.dataset.secondaryOff; for (const t of [el, el.closest<HTMLElement>(".canvasFlow")]) { if (!t) continue; t.style.removeProperty("--cg-card-label-scale"); delete t.dataset.cardLabelScale; delete t.dataset.cardSecondaryOff; } }
     };
-  }, [labelParams, labelScaling, restoringRef, semanticZoom, store]);
+  }, [independentCards, labelParams, labelScaling, restoringRef, semanticZoom, store]);
   return null;
 }
 
@@ -3149,7 +3167,7 @@ export const CanvasPane = memo(function CanvasPane({
   /** B7 experiment (D2): show or hide what a group holds, within the layer. No layout, camera or group state (collapsed paths) changes; Focus is untouched. */
   const visibilityOnRef = useRef(false);
   visibilityOnRef.current = visibilityOn;
-  const rfWipeShowRef = useRef<string | null>(null);
+  const rfWipeShowRef = useRef<{ id: string; oldLook: WipeCard | null } | null>(null);
   /** The group's box and the code cards inside it (layout boxes, world units): what a Wipe of this group changes. */
   const rfGroupCards = useCallback((groupNodeId: string) => {
     const gb = layoutBoxesRef.current.get(groupNodeId);
@@ -3170,20 +3188,31 @@ export const CanvasPane = memo(function CanvasPane({
     if (!activeWebglRef.current && visibilityOnRef.current) {
       const groupNodeId = kind === "file" ? (fileGroupIdByFile.get(path) ?? `file:${path}`) : `folder:${path}`;
       const geo = rfGroupCards(groupNodeId);
-      if (geo) {
-        if (drawnCollapsed) rfWipeShowRef.current = groupNodeId;
+      const holder = canvasFlowRef.current?.querySelector<HTMLElement>(".react-flow__nodes");
+      const groupEl = holder?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(groupNodeId)}"]`);
+      if (geo && holder) {
+        const gb = layoutBoxesRef.current.get(groupNodeId);
+        // the group's own old look is kept as a clone (the real element turns into the new look when the state commits)
+        let groupClone: WipeCard | null = null;
+        if (groupEl && gb) {
+          const clone = groupEl.cloneNode(true) as HTMLElement;
+          clone.removeAttribute("data-id"); clone.setAttribute("data-wipe-ghost", ""); clone.style.pointerEvents = "none";
+          holder.appendChild(clone);
+          groupClone = { el: clone, left: gb.x, width: gb.w };
+        }
+        const groupReal: WipeCard | null = groupEl && gb ? { el: groupEl, left: gb.x, width: gb.w } : null;
+        if (drawnCollapsed) rfWipeShowRef.current = { id: groupNodeId, oldLook: groupClone };
         else {
-          const holder = canvasFlowRef.current?.querySelector<HTMLElement>(".react-flow__nodes");
-          const ghosts: WipeCard[] = [];
+          const ghosts: WipeCard[] = groupClone ? [groupClone] : [];
           for (const c of geo.cards) {
-            const el = holder?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(c.id)}"]`);
-            if (!el || !holder) continue;
+            const el = holder.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(c.id)}"]`);
+            if (!el) continue;
             const clone = el.cloneNode(true) as HTMLElement;
             clone.removeAttribute("data-id"); clone.setAttribute("data-wipe-ghost", ""); clone.style.pointerEvents = "none";
             holder.appendChild(clone);
             ghosts.push({ el: clone, left: c.left, width: c.width });
           }
-          runGroupWipe(groupNodeId, geo.left, geo.right, ghosts, true, prefersReducedMotion(), () => ghosts.forEach((g) => g.el.remove()));
+          runGroupWipe(groupNodeId, geo.left, geo.right, ghosts, true, prefersReducedMotion(), () => ghosts.forEach((g) => g.el.remove()), groupReal ? [groupReal] : []);
         }
       }
     }
@@ -3743,8 +3772,9 @@ export const CanvasPane = memo(function CanvasPane({
   const nodes = focusDetailNodes ?? unexpandedNodes;
   // React Flow D2: a group that was just shown reveals its cards with the Wipe (the state is already committed; this is its picture).
   useEffect(() => {
-    const id = rfWipeShowRef.current;
-    if (!id || activeWebgl || !visibilityOn) return;
+    const pending = rfWipeShowRef.current;
+    if (!pending || activeWebgl || !visibilityOn) return;
+    const id = pending.id;
     const geo = rfGroupCards(id);
     const holder = canvasFlowRef.current?.querySelector<HTMLElement>(".react-flow__nodes");
     if (!geo || !holder) return;
@@ -3755,7 +3785,11 @@ export const CanvasPane = memo(function CanvasPane({
     }
     if (!cards.length) return;
     rfWipeShowRef.current = null;
-    runGroupWipe(id, geo.left, geo.right, cards, false, prefersReducedMotion());
+    const gb = layoutBoxesRef.current.get(id);
+    const groupEl = holder.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(id)}"]`);
+    if (groupEl && gb) cards.push({ el: groupEl, left: gb.x, width: gb.w });
+    const old = pending.oldLook;
+    runGroupWipe(id, geo.left, geo.right, cards, false, prefersReducedMotion(), () => old?.el.remove(), old ? [old] : []);
   }, [nodes, activeWebgl, visibilityOn, rfGroupCards]);
   // Sets a class on each drawn node. Collapsed groups and class cards stand for the members
   // they hide, and the groups around a kept node stay readable.
@@ -4600,16 +4634,20 @@ export const CanvasPane = memo(function CanvasPane({
     const timer = window.setTimeout(() => {
       const root = canvasFlowRef.current, inst = rfRef.current;
       if (!root || !inst) return;
-      const z = inst.getViewport().zoom || 1;
       const pad = CENTER_LABEL_PAD;
       const map = new Map<string, { x: number; y: number; w: number; h: number }>();
       for (const el of Array.from(root.querySelectorAll<HTMLElement>(".react-flow__node"))) {
-        const group = el.querySelector(":scope > .cgGroup--collapsed");
+        const group = el.querySelector<HTMLElement>(":scope > .cgGroup--collapsed");
         const header = group?.querySelector<HTMLElement>(":scope > .cgGroupHeader");
         const id = el.getAttribute("data-id");
-        if (!header || !id) continue;
-        const g = el.getBoundingClientRect(), h = header.getBoundingClientRect();
-        map.set(id, { x: (h.x - g.x) / z - pad, y: (h.y - g.y) / z - pad, w: h.width / z + 2 * pad, h: h.height / z + 2 * pad });
+        if (!group || !header || !id) continue;
+        // layout sizes (CSS px inside the viewport transform = world units; the header's own scale does not enter): the label is drawn up to 3x, never beyond its group
+        const gw = group.offsetWidth, gh = group.offsetHeight, hw = header.offsetWidth, hh = header.offsetHeight;
+        if (!gw || !gh || !hw || !hh) continue;
+        const fit = Math.max(1, Math.min(3, (gw * 0.92) / hw, (gh * 0.8) / hh));
+        group.style.setProperty("--cg-center-fit", String(fit));
+        const w = hw * fit, h = hh * fit;
+        map.set(id, { x: (gw - w) / 2 - pad, y: (gh - h) / 2 - pad, w: w + 2 * pad, h: h + 2 * pad });
       }
       setCenterLabels(map);
     }, 300);
@@ -6262,7 +6300,7 @@ export const CanvasPane = memo(function CanvasPane({
             >
               <LowDetailEdges containerRef={canvasFlowRef} suspended={false} />
               <KeepRestoredCamera armRef={restoredCameraArmRef} restoringRef={restoringCameraRef} />
-              <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} labelScaling={densityOn} labelParams={policyParams} />
+              <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} labelScaling={densityOn} labelParams={policyParams} independentCards={visibilityOn} />
               <AggregateBadgeScale containerRef={canvasFlowRef} suspended={false} />
               {canvasOverlays}
             </ReactFlow>
