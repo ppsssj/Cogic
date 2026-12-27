@@ -134,7 +134,7 @@ type LabelDisplay = {
   margin: number;
   texKey: string;
   paint: (ctx: CanvasRenderingContext2D, hover: boolean) => void;
-  badge?: { info: BadgeInfo; agg: AggregateData };
+  badge?: { info: BadgeInfo; agg: AggregateData; /** the text the badge is drawn with (diagnostics) */ shown?: string };
   alpha: number;
   covered?: boolean;
   /** P18-E follow-up: hidden by the overview rule (part of `covered`) */
@@ -1404,7 +1404,7 @@ export class GraphScene {
             ctx.translate(m, m);
             paintAggregateBadge(ctx, info, this.probe, low, hover);
           },
-          badge: { info, agg },
+          badge: { info, agg, shown: `${p.kindText}${p.countText}`.trim() },
           edgeId: e.id,
           alpha: (p.st.opacity < 1 ? p.st.opacity : info.muted && !info.selected ? 0.45 : 1) * fade,
         });
@@ -2176,7 +2176,7 @@ export class GraphScene {
 
   /** P18-D: each label / badge in world space (centre, size), its edge, whether it is a badge and whether declutter hid it. */
   debugLabels() {
-    return this.labels.map((l) => ({ edgeId: l.edgeId ?? null, x: l.x, y: l.y + l.offsetY, w: l.w, h: l.h, badge: Boolean(l.badge), count: l.badge?.info.count ?? null, covered: Boolean(l.covered), zoomHidden: Boolean(l.zoomHidden), alpha: l.sprite.alpha, muted: l.badge ? l.badge.info.muted : null, focusRelated: l.badge?.info.focusRelated ?? null, selected: l.badge ? Boolean(l.badge.info.selected) : null }));
+    return this.labels.map((l) => ({ edgeId: l.edgeId ?? null, x: l.x, y: l.y + l.offsetY, w: l.w, h: l.h, badge: Boolean(l.badge), count: l.badge?.info.count ?? null, shown: l.badge?.shown ?? null, kind: l.badge?.info.kind ?? null, kindLabel: l.badge?.info.kindLabel ?? null, memberIds: l.badge ? (l.badge.agg.members as Array<{ id: string }>).map((x) => x.id) : null, covered: Boolean(l.covered), zoomHidden: Boolean(l.zoomHidden), alpha: l.sprite.alpha, muted: l.badge ? l.badge.info.muted : null, focusRelated: l.badge?.info.focusRelated ?? null, selected: l.badge ? Boolean(l.badge.info.selected) : null }));
   }
 
   /** P18-C1: each drawn edge's canonical route (world-space M/L/Q/C commands) and label point, for parity checks. */
