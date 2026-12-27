@@ -31,3 +31,9 @@ Method: the D2 setting (`{"fixedGeometry":"d2"}`) with `cogic.experimental.rende
 4. Wipe (11) with the shared timing and direction functions; reduced motion off-switch.
 5. Label tiers (13) only if a measured overlap remains.
 Large optimisation of React Flow is out of scope.
+
+## Empty first frame: evidence so far (cause NOT established)
+Probe `reactflow-d2-probe.mjs`, WebGL absent, D2 setting, demo workspace:
+- Right after Generate the DOM holds 0 nodes while the viewport is already set (`translate(23px, 131px) scale(0.173)`, pane 1436x819); the layout rect that framing used is 2706 x 3210 (the whole D2 layout, from `layoutBoxesRef`). The same graph with the fixed policy renders its 23 nodes at once.
+- Pressing Fit Graph gives `translate(410px, 44px) scale(0.228)` and 23 nodes.
+- So the camera exists but React Flow draws nothing (`onlyRenderVisibleElements` with nodes that have no measured size, `width/height` null in the nodes handed to React Flow) until the next viewport change. Hypothesis: the initial framing under D2 runs while the pane is still small / before React Flow has measured anything, and the culling test then rejects every node. Not confirmed; a temporary diagnostic was removed again. Next step: log the React Flow store's pane size and `fitViewOnInitDone` at the first render, and try `onlyRenderVisibleElements` off for the first frame only.
