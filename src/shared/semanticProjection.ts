@@ -568,6 +568,11 @@ export function visibilityGroupState(
   return { files: new Set([...base.files, ...overrides.closeFiles]), folders: new Set([...base.folders, ...overrides.closeFolders]) };
 }
 
+/** True when every selected id is a file or folder group (D2: such a selection does not hold the Auto layer; a selected code node does). `kindOf`: the analysed kind of a graph node id. */
+export function isGroupOnlySelection(ids: readonly string[], kindOf: (id: string) => string | undefined): boolean {
+  return ids.length > 0 && ids.every((id) => id.startsWith("folder:") || id.startsWith("file:") || kindOf(id) === "file");
+}
+
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Counts of what a file of the current graph contains (its file node excluded). */

@@ -15,8 +15,11 @@ fixed, density, the adaptive layouts, Analyzer and GraphPayload are not changed.
 - It is projection state (`VisibilityOverrides`, `visibilityGroupState` in `semanticProjection.ts`), not the user's collapsed paths: no layout recomputation, no group move or resize, no camera move, no Fit.
 - The manual state belongs to the layer it was made in: a layer change (zoom or View) resets it; pan and zoom inside the layer keep it.
 - Focus is not touched. A Focus node inside a hidden group is represented by its visible group (`resolveVisibleNodeId`) as before.
-- A header click does not also select the group in this mode: a selection holds the Auto layer (existing contract), which would stop the zoom from changing layers after a toggle.
-  Selecting a group is still possible by clicking a collapsed group's body.
+- Click on a group (approved candidate 1): a hidden (collapsed) group is selected and shown by a click anywhere on its body or header; a shown group is selected and hidden by a click on its header.
+  An empty spot inside a shown group is not a toggle: it stays the pane click (clears the selection and Focus). Ctrl/Cmd+click on a hidden group only changes the selection.
+  A group click moves no camera (no zoom 1.2 move, no pulse).
+- A selection made only of groups does not hold the Auto layer (`isGroupOnlySelection`); a selected code node (Symbol Focus, Multi-Focus) holds it as before.
+- Root Node Select and the Inspector keep working: the root buttons act on the selected group itself; if a layer change hides the selected group, no root button is offered (it never switches to its folder).
 - Hidden nodes keep their analysis data (Inspector, relations).
 
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)

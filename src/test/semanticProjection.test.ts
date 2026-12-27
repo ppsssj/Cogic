@@ -3,6 +3,7 @@ import type { GraphEdge, GraphNode, GraphPayload } from "../shared/protocol";
 import {
   absolutePosition,
   anchorToLayout,
+  isGroupOnlySelection,
   NO_VISIBILITY_OVERRIDES,
   toggleGroupVisibility,
   visibilityGroupState,
@@ -352,6 +353,16 @@ suite("P17-B semantic projection: layout, summaries, signatures", () => {
     assert.deepStrictEqual([fileView[1].position, fileView[1].style], [{ x: 34, y: 122 }, { width: 700, height: 600 }]);
     const unchanged = anchorToLayout(projected, structure);
     assert.deepStrictEqual(unchanged[0].style, { width: 360, height: 210 }, "without the option the earlier behaviour stands");
+  });
+
+  test("a selection of groups only does not hold the Auto layer; any code node does (D2)", () => {
+    const kinds: Record<string, string> = { "file:/w/a.ts:0": "file", "function:/w/a.ts:1": "function" };
+    const kindOf = (id: string) => kinds[id];
+    assert.strictEqual(isGroupOnlySelection([], kindOf), false, "no selection holds nothing here");
+    assert.strictEqual(isGroupOnlySelection(["folder:/w/src"], kindOf), true);
+    assert.strictEqual(isGroupOnlySelection(["file:/w/a.ts:0", "folder:/w/src"], kindOf), true);
+    assert.strictEqual(isGroupOnlySelection(["function:/w/a.ts:1"], kindOf), false);
+    assert.strictEqual(isGroupOnlySelection(["folder:/w/src", "function:/w/a.ts:1"], kindOf), false, "a group with a code node: the code node holds");
   });
 
   test("group visibility within a layer (D2): show and hide one group at a time, nothing else changes", () => {

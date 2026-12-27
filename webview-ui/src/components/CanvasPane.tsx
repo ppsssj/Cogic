@@ -130,6 +130,7 @@ import {
   MODULE_DATAFLOW_HANDLE,
   normalizePath,
   anchorToLayout,
+  isGroupOnlySelection,
   levelGroupState,
   toggleGroupVisibility as toggleVisibilityOverrides,
   visibilityGroupState,
@@ -2506,7 +2507,12 @@ export const CanvasPane = memo(function CanvasPane({
     // The adaptive policy has no global Detail: a Detail view kept from another policy is Symbol here.
     semanticZoom.setMode(adaptiveOn && semanticViewMode === "detail" ? "symbol" : semanticViewMode);
   }, [adaptiveOn, semanticZoom, semanticZoomEnabled, semanticSuspension, semanticViewMode]);
-  const hasSelectedNodes = Boolean(selectedNodeId || selectedNodeIds?.length || (architectureMode && architectureExplorerSelection));
+  // D2: a selection made only of groups (file / folder) does not hold the Auto layer: a group stays reachable by its representative, and the click that
+  // shows or hides it must not stop the zoom from changing layers. A selected code node (Symbol Focus, Multi-Focus) holds the layer as before.
+  const groupOnlySelection = fixedGeometry === "d2" && !(architectureMode && architectureExplorerSelection) && (() => {
+    return isGroupOnlySelection([...(selectedNodeId ? [selectedNodeId] : []), ...(selectedNodeIds ?? [])], (id) => graph?.nodes.find((n) => n.id === id)?.kind);
+  })();
+  const hasSelectedNodes = Boolean(selectedNodeId || selectedNodeIds?.length || (architectureMode && architectureExplorerSelection)) && !groupOnlySelection;
   useLayoutEffect(() => {
     semanticZoom.setSelectionLocked(hasSelectedNodes);
   }, [hasSelectedNodes, semanticZoom]);
@@ -3460,8 +3466,7 @@ export const CanvasPane = memo(function CanvasPane({
           if (!target) return;
           onOpenNode?.(target);
         },
-        // D2: a click on a group header shows or hides what is inside it; it does not also select the group (a selection holds the Auto layer).
-        visibilityOn ? undefined : (nodeId) => {
+        (nodeId) => {
           const target = graph?.nodes.find((node) => node.id === nodeId);
           pushWebviewDebugEvent("canvas.file-group.select", {
             nodeId,
@@ -3471,7 +3476,7 @@ export const CanvasPane = memo(function CanvasPane({
           });
           onSelectNode(nodeId);
         },
-        visibilityOn ? undefined : (nodeId) => {
+        (nodeId) => {
           pushWebviewDebugEvent("canvas.folder-group.select", {
             nodeId,
             ...getGraphCounts(graph),
@@ -3501,7 +3506,6 @@ export const CanvasPane = memo(function CanvasPane({
       searchHitIds,
       focusPulseRequests,
       visibleHighlightedNodeIds,
-      visibilityOn,
       workspaceRoot,
       layoutProfile,
     ],
@@ -5137,6 +5141,13 @@ export const CanvasPane = memo(function CanvasPane({
       nodeId: node.id,
       visibleKind: node.data.kind,
     });
+    // D2: a click on a group node (the body of a hidden group) selects it and, without a modifier, shows what it holds. No camera move, no pulse.
+    if (visibilityOn && (node.data.kind === "file" || node.data.kind === "folder")) {
+      const group = node.data as FileGroupData | FolderGroupData;
+      if (!toggle && group.collapsed) toggleGroupVisibility(group.kind, group.kind === "file" ? normalizePath((group as FileGroupData).file) : (group as FolderGroupData).path);
+      onSelectNode(node.id, { toggle });
+      return;
+    }
     if (
       event.detail >= 2 &&
       node.data.kind !== "file" &&
