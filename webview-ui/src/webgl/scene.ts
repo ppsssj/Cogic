@@ -28,7 +28,7 @@ import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeomet
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
 import { measureGeometry, type MetricEdge, type Obstacle } from "../../../src/shared/geometryMetrics";
 import type { EdgePortData } from "../components/routedEdge";
-import { easeOutCubic, edgeFade, wipeBoundary, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
+import { easeInOutCubic, easeOutCubic, edgeFade, wipeLegDuration, wipeLegPosition, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
 import { Atlas, resolutionBucket } from "./atlas";
 import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
@@ -65,7 +65,7 @@ import { StyleProbe } from "./styleProbe";
 export type Viewport = { x: number; y: number; zoom: number };
 
 type WipeSnapshot = { id: string; kind: "file" | "folder"; states: string; collapsed: boolean; w: number; h: number; header: { x: number; y: number; w: number; h: number }; margin: number; tex: Texture };
-type WipeGroup = { oldHeader: Sprite; id: string; left: number; right: number; top: number; bottom: number; hide: boolean; oldLayer: Container; maskLeft: Graphics; maskRight: Graphics; masked: Container[]; display: Container; header: Sprite | undefined };
+type WipeGroup = { from: number; to: number; dur: number; start: number; tNow: number; xbNow: number; oldHeader: Sprite; id: string; left: number; right: number; top: number; bottom: number; hide: boolean; oldLayer: Container; maskLeft: Graphics; maskRight: Graphics; masked: Container[]; display: Container; header: Sprite | undefined };
 
 export type SceneCallbacks = {
   onNodeClick: (event: MouseEvent, node: FlowNode) => void;
@@ -494,7 +494,7 @@ export class GraphScene {
    * clipped to the new side (entering) or the old side (leaving ghosts); the old group look is drawn on the old side. Nothing here changes a position,
    * size, node or edge: the vnodes are already the target.
    */
-  private startWipe(old: WipeSnapshot[], plans: NodePlan[], ghosts: Map<string, { display: NodeDisplay; vnode: VNode }>) {
+  private startWipe(old: WipeSnapshot[], plans: NodePlan[], ghosts: Map<string, { display: NodeDisplay; vnode: VNode }>, running: ReadonlyMap<string, { xb: number; hide: boolean }>) {
     if (!this.trans) return;
     const fx: { groups: WipeGroup[]; ids: Set<string> } = { groups: [], ids: new Set() };
     // Groups whose open/closed look changed. When a group and one of its ancestors both change, the ancestor's wipe covers it (its content is clipped to
@@ -534,23 +534,49 @@ export class GraphScene {
           if (c) { c.mask = maskLeft; masked.push(c); fx.ids.add(p.id); }
         }
       }
-      fx.groups.push({ oldHeader: spr, id: o.id, left: v.x, right: v.x + v.w, top: v.y, bottom: v.y + v.h, hide: Boolean(v.collapsed), oldLayer, maskLeft, maskRight, masked, display: d.container, header: d.sprite });
+      // The boundary's path: a fresh wipe runs edge to edge (Hidden right to left, Show left to right, its exact reverse); a group that flips again while its wipe
+      // still runs goes on from where the boundary is, towards the edge it now heads for.
+      const hide = Boolean(v.collapsed);
+      const right = v.x + v.w, left = v.x;
+      const was = running.get(o.id);
+      const from = was && was.hide !== hide ? was.xb : hide ? right : left;
+      const to = hide ? left : right;
+      const full = transitionDuration("wipe", this.reducedMotion) * (Number((window as unknown as { __cogicMotionScale?: number }).__cogicMotionScale ?? 1) || 1);
+      // Show: everything drawn under the group is clipped to the new (left) side, also what stayed on screen from a wipe this one reverses.
+      if (!hide) {
+        for (const w of this.vnodes.values()) {
+          let inside = false;
+          for (let cur = w.flow.parentNode, g2 = 0; cur && g2 < 64; cur = this.vnodes.get(cur)?.flow.parentNode, g2++) if (cur === o.id) { inside = true; break; }
+          const c = inside ? this.displays.get(w.id)?.container : undefined;
+          if (c && !masked.includes(c)) { c.mask = maskRight; masked.push(c); fx.ids.add(w.id); }
+        }
+      }
+      fx.groups.push({ from, to, dur: wipeLegDuration(full, left, right, from, to), start: this.trans.start, tNow: 0, xbNow: from, oldHeader: spr, id: o.id, left: v.x, right: v.x + v.w, top: v.y, bottom: v.y + v.h, hide: Boolean(v.collapsed), oldLayer, maskLeft, maskRight, masked, display: d.container, header: d.sprite });
     }
     if (!fx.groups.length) return;
     this.wipeFx = fx;
     this.trans.kind = "wipe";
-    this.stepWipe(0);
+    this.trans.duration = Math.max(...fx.groups.map((g) => g.dur));
+    this.stepWipe(this.trans.start);
   }
 
-  private stepWipe(t: number) {
+  /** One frame of every running wipe leg, each on its own start and duration (the boundary, the masks, the header that appears at the end of a hide). */
+  private stepWipe(now: number) {
     if (!this.wipeFx) return;
     const OV = 120; // the header, handles and shadow sit slightly outside the group box
     for (const g of this.wipeFx.groups) {
-      const xb = wipeBoundary(g.left, g.right, t);
-      g.maskLeft.clear().rect(g.left - OV, g.top - OV, Math.max(0, xb - g.left + OV), g.bottom - g.top + 2 * OV).fill(0xffffff);
-      g.maskRight.clear().rect(xb, g.top - OV, Math.max(0, g.right + OV - xb), g.bottom - g.top + 2 * OV).fill(0xffffff);
+      const t = Math.min(1, Math.max(0, (now - g.start) / g.dur));
+      const xb = wipeLegPosition(g.from, g.to, t);
+      g.tNow = t;
+      g.xbNow = xb;
+      // maskLeft clips the OLD look, maskRight the NEW one (the names are historical). Hidden: old left of the boundary, new right of it (the boundary runs
+      // right to left). Show, the exact reverse: new left of the boundary, old right of it (the boundary runs left to right).
+      const leftRect = { x: g.left - OV, w: Math.max(0, xb - g.left + OV) }, rightRect = { x: xb, w: Math.max(0, g.right + OV - xb) };
+      const oldRect = g.hide ? leftRect : rightRect, newRect = g.hide ? rightRect : leftRect;
+      g.maskLeft.clear().rect(oldRect.x, g.top - OV, oldRect.w, g.bottom - g.top + 2 * OV).fill(0xffffff);
+      g.maskRight.clear().rect(newRect.x, g.top - OV, newRect.w, g.bottom - g.top + 2 * OV).fill(0xffffff);
       // The new centred name and summary of a group that closes appear at the end, after the colour has passed.
-      if (g.hide && g.header) g.header.alpha = Math.min(1, Math.max(0, (t - 0.55) / 0.45));
+      if (g.hide && g.header) g.header.alpha = easeInOutCubic(Math.min(1, Math.max(0, (t - 0.5) / 0.5)));
     }
   }
 
@@ -634,7 +660,8 @@ export class GraphScene {
     const tr = this.trans;
     if (!tr) return false;
     const t = this.exporting || tr.duration <= 0 ? 1 : Math.min(1, Math.max(0, (now - tr.start) / tr.duration));
-    tr.t = t;
+    // Wipe: the edges follow the same eased progress as the boundary, so the relations change on the wipe's own clock.
+    tr.t = tr.kind === "wipe" ? easeInOutCubic(t) : t;
     const k = easeOutCubic(t);
     for (const plan of tr.plans) {
       const box = t >= 1 ? plan.to : lerpBox(plan.from, plan.to, k);
@@ -662,7 +689,7 @@ export class GraphScene {
     this.edgeRebuildPending = true;
     this.keyboardDirty = true;
     this.stats.transitions.frames++;
-    this.stepWipe(t);
+    this.stepWipe(now);
     if (t < 1) return true;
     this.clearWipe();
     for (const g of tr.ghosts.values()) g.display.container.destroy({ children: true });
@@ -699,6 +726,9 @@ export class GraphScene {
     const displayed = this.displayedBoxes();
     this.displayedBefore = displayed;
     // Wipe Reveal: a running wipe ends at its target (its masks must not outlive the nodes they clip); the group looks are taken before the rebuild.
+    // Where each running wipe's boundary is now: a group that flips again goes on from there (no forced completion).
+    const runningWipe = new Map<string, { xb: number; hide: boolean }>();
+    for (const g of this.wipeFx?.groups ?? []) if (g.tNow < 1) runningWipe.set(g.id, { xb: g.xbNow, hide: g.hide });
     this.clearWipe();
     const wipeOld = this.visibilityWipe && (kind === "level" || kind === "group") && !this.exporting && this.vnodes.size ? this.snapshotGroups() : null;
     const previousEdges = [...this.edges, ...(this.trans?.ghostEdges ?? [])];
@@ -763,7 +793,7 @@ export class GraphScene {
         // Only a change of what is visible: no persisting box moves or resizes (an opacity change, such as Focus dimming, may go with it).
         if (wipeOld && plans.every((p) => p.role !== "persisting" || (Math.abs(p.from.x - p.to.x) <= 0.25 && Math.abs(p.from.y - p.to.y) <= 0.25 && Math.abs(p.from.w - p.to.w) <= 0.25 && Math.abs(p.from.h - p.to.h) <= 0.25))) {
           this.trans.duration = transitionDuration("wipe", this.reducedMotion) * motionScale;
-          this.startWipe(wipeOld, plans, ghosts);
+          this.startWipe(wipeOld, plans, ghosts, runningWipe);
         }
       } else {
         for (const g of ghosts.values()) g.display.container.destroy({ children: true });

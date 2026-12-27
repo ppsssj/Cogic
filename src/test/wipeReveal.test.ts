@@ -1,11 +1,26 @@
 import * as assert from "assert";
-import { easeInOutCubic, TRANSITION_MS, transitionDuration, wipeBoundary } from "../shared/transitionMath";
+import { easeInOutCubic, TRANSITION_MS, transitionDuration, wipeBoundary, wipeLegDuration, wipeLegPosition } from "../shared/transitionMath";
 
 suite("B7 D2 Wipe Reveal timing", () => {
-  test("the wipe lasts 190 ms (inside the 150-220 ms candidate range) and reduced motion turns it off", () => {
-    assert.strictEqual(TRANSITION_MS.wipe, 190);
-    assert.ok(TRANSITION_MS.wipe >= 150 && TRANSITION_MS.wipe <= 220);
-    assert.strictEqual(transitionDuration("wipe", false), 190);
+  test("a leg that goes on from the current boundary: same path shape, time by the distance left, never a jump", () => {
+    // fresh Hidden = the boundary from the right edge to the left edge
+    assert.strictEqual(wipeLegPosition(500, 100, 0), 500);
+    assert.strictEqual(wipeLegPosition(500, 100, 1), 100);
+    assert.ok(Math.abs(wipeLegPosition(500, 100, 0.3) - wipeBoundary(100, 500, 0.3, true)) < 1e-9);
+    assert.ok(Math.abs(wipeLegPosition(100, 500, 0.3) - wipeBoundary(100, 500, 0.3, false)) < 1e-9);
+    // a Show started when a Hidden has the boundary at x = 340: it starts exactly there and ends at the right edge
+    assert.strictEqual(wipeLegPosition(340, 500, 0), 340);
+    assert.strictEqual(wipeLegPosition(340, 500, 1), 500);
+    // the time follows the distance, within 40 % .. 100 % of the full duration
+    assert.strictEqual(wipeLegDuration(350, 100, 500, 100, 500), 350);
+    assert.strictEqual(wipeLegDuration(350, 100, 500, 340, 500), 350 * 0.4);
+    assert.strictEqual(wipeLegDuration(350, 100, 500, 450, 500), 350 * 0.4, "never below 40 %");
+    assert.ok(Math.abs(wipeLegDuration(350, 100, 500, 200, 500) - 350 * 0.75) < 1e-9);
+  });
+
+  test("the wipe lasts 350 ms and reduced motion turns it off", () => {
+    assert.strictEqual(TRANSITION_MS.wipe, 350);
+    assert.strictEqual(transitionDuration("wipe", false), 350);
     assert.strictEqual(transitionDuration("wipe", true), 0);
   });
 
@@ -22,6 +37,21 @@ suite("B7 D2 Wipe Reveal timing", () => {
     assert.ok(easeInOutCubic(0.1) < 0.1 && easeInOutCubic(0.9) > 0.9, "slow at the ends, quick in the middle");
     assert.strictEqual(easeInOutCubic(-1), 0);
     assert.strictEqual(easeInOutCubic(2), 1);
+  });
+
+  test("Show is Hidden run backwards: the boundary goes from the left edge to the right edge, along the same path", () => {
+    assert.strictEqual(wipeBoundary(100, 500, 0, false), 100);
+    assert.strictEqual(wipeBoundary(100, 500, 1, false), 500);
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40;
+      assert.ok(Math.abs(wipeBoundary(100, 500, t, false) - wipeBoundary(100, 500, 1 - t, true)) < 1e-9, "same path, reversed in time");
+    }
+    let last = -Infinity;
+    for (let i = 0; i <= 50; i++) {
+      const x = wipeBoundary(100, 500, i / 50, false);
+      assert.ok(x >= last && x >= 100 && x <= 500);
+      last = x;
+    }
   });
 
   test("the boundary runs from the right edge to the left edge of the group, never outside it", () => {

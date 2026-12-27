@@ -20,21 +20,39 @@ export type TransitionKind = "level" | "group" | "focus" | "wipe" | "none";
  * - level 240: the most structural change (groups open or close everywhere); slightly longer than a single group.
  * Distance does not lengthen a transition (no boost): far moves are fast, not slow.
  */
-export const TRANSITION_MS: Record<TransitionKind, number> = { focus: 160, group: 220, level: 240, wipe: 190, none: 0 };
+export const TRANSITION_MS: Record<TransitionKind, number> = { focus: 160, group: 220, level: 240, wipe: 350, none: 0 };
 
 /**
  * Wipe Reveal (D2, B7 experiment): a layer change or a group's Hidden/Show changes only what is visible, the geometry stays. The state is committed at
- * once; this is the picture of it. A boundary runs across each changing group from its right edge to its left edge: the old look (open or closed
- * group, its content) stays left of the boundary, the new look appears right of it. 190 ms with an in-out ease (no overshoot).
+ * once; this is the picture of it. A boundary runs across each changing group. Hidden: from its right edge to its left edge, the old look (the open group
+ * and its content) stays left of the boundary, the new (closed) look appears right of it. Show is that animation exactly reversed in time: the boundary runs
+ * from the left edge to the right edge, the new (open) look appears left of it, the old (closed) look stays right of it. 350 ms with an in-out ease (no overshoot).
  */
 export function easeInOutCubic(t: number): number {
   const c = Math.min(1, Math.max(0, t));
   return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2;
 }
 
-/** Where the wipe boundary is at progress `t` (0..1): x of the group's right edge at 0, of its left edge at 1. */
-export function wipeBoundary(left: number, right: number, t: number): number {
-  return right - (right - left) * easeInOutCubic(t);
+/**
+ * A wipe that is started while the same group's wipe is still running goes on from the boundary where it is (no jump, no forced completion): it runs from
+ * there to the edge it now heads for. Its time is the full duration scaled by the distance left (never below 40 % of it), so the speed stays natural.
+ */
+export function wipeLegDuration(full: number, left: number, right: number, from: number, to: number): number {
+  const w = Math.max(1e-6, right - left);
+  return full * Math.min(1, Math.max(0.4, Math.abs(to - from) / w));
+}
+
+/** The boundary of one wipe leg at progress `t`: `from` to `to` with the in-out ease (for a fresh wipe: the group's two edges, as `wipeBoundary`). */
+export function wipeLegPosition(from: number, to: number, t: number): number {
+  return from + (to - from) * easeInOutCubic(t);
+}
+
+/**
+ * Where the wipe boundary is at progress `t` (0..1). Hidden: x of the group's right edge at 0, of its left edge at 1. Show: the same path run backwards in time
+ * (left edge at 0, right edge at 1), so `wipeBoundary(l, r, t, false) === wipeBoundary(l, r, 1 - t, true)`.
+ */
+export function wipeBoundary(left: number, right: number, t: number, hide = true): number {
+  return hide ? right - (right - left) * easeInOutCubic(t) : right - (right - left) * easeInOutCubic(1 - t);
 }
 
 export function transitionDuration(kind: TransitionKind, reducedMotion: boolean): number {
