@@ -956,6 +956,12 @@
     color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
+/* D2 on React Flow: a group whose content is hidden shows its name and counts in the middle of its box, as the WebGL card does. */
+.canvasFlow--d2 .cgGroup--collapsed > .cgGroupHeader {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
 .cgGroup--collapsing {
   border-color: color-mix(in srgb, var(--accent) 30%, transparent);
   background:

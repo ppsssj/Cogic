@@ -48,3 +48,11 @@ Not fixed: the initial camera is the framing of a smaller pane (scale 0.173, con
 - The React Flow card draws the Detail lines (`data.detail`, CSS `.cgNodeDetail`, the metrics of `focusDetail.ts`).
 - Measured (probe, demo workspace): after a plain click on `checkout()` the card is **260 x 137**, the same as WebGL; the Focus bar reads "Focus 1 node checkout"; relations 47 -> 36 while focused. A click on a class member leaves the class card at 260 x 236 as before.
 - Still unverified on React Flow: Multi-Focus across groups, release/canonical restore, hide-releases-Focus (the header click of the probe missed), centred labels, Wipe, label tiers. The visual look of the Detail lines was not inspected on a screenshot.
+
+## Multi-Focus, Hidden release, canonical restore on React Flow (D2): measured, 4/4
+`e2e/b7-adaptive/reactflow-d2-focus-smoke.mjs`: two groups shown; Multi-Focus across them (Detail 260x137 and 260x120, the same as WebGL); hiding `checkout.ts` by its header releases the Focus inside it and keeps the other group's Focus and Detail; clearing the Focus returns the card to 190x64 and the group to its canonical 736x342.
+
+## Centred group label on React Flow (D2): implemented, not measured
+- `canvasFlow--d2` + CSS move the header (name and counts) of a group whose content is hidden to the middle of its box (as WebGL).
+- The block's rectangle (header box + the shared pad, world units, relative to the group) is reported to the same `setCenterLabels` store the WebGL scene uses, so the refiner `labels` mode and the label placement treat it as a protected region on React Flow too (effect in `CanvasPane`, 300 ms after a layout or node change; the store is emptied on unmount).
+- Differences, recorded not hidden: the label is not scaled up with zoom (WebGL scales it to stay readable, up to 3x); whether routes really keep clear of it on React Flow was NOT measured; screenshot at Fit zoom shows tiny labels in the low-detail style.

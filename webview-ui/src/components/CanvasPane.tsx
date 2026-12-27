@@ -108,7 +108,8 @@ import { ObstacleIndex } from "../../../src/shared/obstacleRoute";
 import { labelPairKey } from "../../../src/shared/edgeLabel";
 import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
-import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths, getCenterLabels, centerLabelsVersion, subscribeCenterLabels } from "../routeRefinerStore";
+import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths, getCenterLabels, centerLabelsVersion, subscribeCenterLabels, setCenterLabels } from "../routeRefinerStore";
+import { CENTER_LABEL_PAD } from "../../../src/shared/centerLabel";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
 import { groupMoveDuration, mapPointAcrossLayouts, symbolClickZoom, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
@@ -4539,6 +4540,29 @@ export const CanvasPane = memo(function CanvasPane({
   const centerLabelVersion = useSyncExternalStore(subscribeCenterLabels, centerLabelsVersion);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const centerLabelMap = useMemo(() => (visibilityOn && adaptiveResolved.labelAvoid ? new Map(getCenterLabels()) : undefined), [centerLabelVersion, visibilityOn, adaptiveResolved.labelAvoid]);
+  // D2 on React Flow: a group whose content is hidden shows its name and counts in the middle (CSS, canvasFlow--d2); that block is the protected region for routes, reported to the
+  // same store the WebGL scene reports to (world units, relative to the group), so the refiner's labels mode and the label placement keep clear of it.
+  useEffect(() => {
+    if (activeWebgl || !visibilityOn) return;
+    const timer = window.setTimeout(() => {
+      const root = canvasFlowRef.current, inst = rfRef.current;
+      if (!root || !inst) return;
+      const z = inst.getViewport().zoom || 1;
+      const pad = CENTER_LABEL_PAD;
+      const map = new Map<string, { x: number; y: number; w: number; h: number }>();
+      for (const el of Array.from(root.querySelectorAll<HTMLElement>(".react-flow__node"))) {
+        const group = el.querySelector(":scope > .cgGroup--collapsed");
+        const header = group?.querySelector<HTMLElement>(":scope > .cgGroupHeader");
+        const id = el.getAttribute("data-id");
+        if (!header || !id) continue;
+        const g = el.getBoundingClientRect(), h = header.getBoundingClientRect();
+        map.set(id, { x: (h.x - g.x) / z - pad, y: (h.y - g.y) / z - pad, w: h.width / z + 2 * pad, h: h.height / z + 2 * pad });
+      }
+      setCenterLabels(map);
+    }, 300);
+    return () => { window.clearTimeout(timer); };
+  }, [activeWebgl, visibilityOn, layoutBoxes, nodes]);
+  useEffect(() => () => { setCenterLabels(new Map()); }, []);
   const [headerWaitOver, setHeaderWaitOver] = useState(false);
   useEffect(() => {
     setHeaderWaitOver(false);
@@ -6021,7 +6045,7 @@ export const CanvasPane = memo(function CanvasPane({
       {!hasData ? (
         loadingState?.active ? renderLoadingState("overlay") : renderEmptyState("no-graph")
       ) : (
-        <div className={`canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}`} ref={canvasFlowRef} onPointerDownCapture={(event) => { dragStartRef.current = { x: event.clientX, y: event.clientY }; }} onPointerUpCapture={() => { dragStartRef.current = null; }} onPointerMoveCapture={(event) => {
+        <div className={`canvasFlow${architectureActive ? " canvasFlow--architecture" : ""}${visibilityOn && !activeWebgl ? " canvasFlow--d2" : ""}`} ref={canvasFlowRef} onPointerDownCapture={(event) => { dragStartRef.current = { x: event.clientX, y: event.clientY }; }} onPointerUpCapture={() => { dragStartRef.current = null; }} onPointerMoveCapture={(event) => {
           const start = dragStartRef.current;
           if (start && event.buttons && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) { userCameraRef.current = true; dragStartRef.current = null; }
         }} onPointerMove={handleGraphDebuggerPointerMove} onPointerLeave={handleGraphDebuggerPointerLeave} onWheelCapture={(event) => {
