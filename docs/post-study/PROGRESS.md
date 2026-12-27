@@ -7,7 +7,7 @@ Branch `feat/post-study-preparation`. Not done by design: main merge, Marketplac
 - AH-LABEL-01 verified in WebGL D2 + SVG export, no product change (`B7-AH-LABEL-01.md`, commit 04d7652).
 - COMP-S3 call-site preservation implemented and verified (`COMP-S3-POST-STUDY.md`).
 
-- Large-graph pilot (650 generator project, fixed vs D2, one run each): `LARGE-GRAPH-PILOT.md` (heap growth in D2 is an open question).
+- Large-graph pilot (650 generator project, fixed vs D2, one run each): `LARGE-GRAPH-PILOT.md` (D2 heap after forced GC: 74 -> 75 MiB over 120 show/hide clicks, no retained growth in one run).
 
 ## Current / next (in order)
 1. Commit COMP-S3 (analyzer sites, Inspector list, export, tests, docs).

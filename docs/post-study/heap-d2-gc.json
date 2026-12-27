@@ -1,0 +1,26 @@
+[
+ {
+  "round": 0,
+  "heapMiB": 74
+ },
+ {
+  "round": 1,
+  "heapMiB": 75,
+  "cards": 1
+ },
+ {
+  "round": 2,
+  "heapMiB": 75,
+  "cards": 1
+ },
+ {
+  "round": 3,
+  "heapMiB": 75,
+  "cards": 1
+ },
+ {
+  "round": 4,
+  "heapMiB": 75,
+  "cards": 1
+ }
+]
