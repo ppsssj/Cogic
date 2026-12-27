@@ -39,5 +39,12 @@ Not fixed: the initial camera is the framing of a smaller pane (scale 0.173, con
 
 ## Observed on React Flow after the fix (probe `reactflow-d2-probe.mjs`, demo workspace)
 - Show by clicking the `checkout.ts` group: 2 cards appear, relations 35 -> 47 (D2 projection and edges work).
-- Plain click on the `checkout()` card: the Inspector shows the node, but the Focus bar was not found and the card stayed 190x64: **no Focus Detail expansion on React Flow** (items 7/8 of the table are therefore NOT met, not just unverified). The class card `class CheckoutService` is drawn 260x236.
+- Plain click on the `checkout()` card (first run, before the change below): Inspector selected, but no Focus bar, the card stayed 190x64 and the relations were not narrowed: the Edge Focus scope was computed for WebGL only (`edgeFocusScope`), and the Focus Detail lines were not drawn by the React Flow card.
 - Hiding the group by its header was not exercised (the probe's click landed inside the group); item 9 stays unverified.
+
+## Focus bar, Focus scope and Focus Detail on React Flow (D2): implemented
+- `edgeFocusScope` is now computed on React Flow too when the D2 setting is on (`!activeWebgl && !visibilityOn` returns null as before for every other policy), so Focus, Multi-Focus, the relation narrowing and `focusDetailNodes` work on both renderers.
+- The Focus bar is shown on React Flow (it was `activeWebgl` only).
+- The React Flow card draws the Detail lines (`data.detail`, CSS `.cgNodeDetail`, the metrics of `focusDetail.ts`).
+- Measured (probe, demo workspace): after a plain click on `checkout()` the card is **260 x 137**, the same as WebGL; the Focus bar reads "Focus 1 node checkout"; relations 47 -> 36 while focused. A click on a class member leaves the class card at 260 x 236 as before.
+- Still unverified on React Flow: Multi-Focus across groups, release/canonical restore, hide-releases-Focus (the header click of the probe missed), centred labels, Wipe, label tiers. The visual look of the Detail lines was not inspected on a screenshot.

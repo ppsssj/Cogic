@@ -359,6 +359,26 @@
   border-color: color-mix(in srgb, var(--warning) 42%, transparent);
 }
 
+/* B7 Focus Detail on React Flow: the divider and lines of a focused card, at the metrics of src/shared/focusDetail.ts (header 68, gap 8, line 17, pad 14). */
+.cgNodeDetail {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 68px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(140, 140, 150, 0.35);
+  pointer-events: none;
+}
+.cgNodeDetailLine {
+  height: 17px;
+  line-height: 17px;
+  font-size: 11px;
+  color: var(--cg-node-subtext);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cgNodeSub {
   font-size: 11px;
   color: var(--cg-node-subtext);

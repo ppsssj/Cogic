@@ -242,6 +242,8 @@ type CodeNodeData = {
   architectureTitle?: string;
   architectureLabel?: string;
   onDoubleClick?: () => void;
+  /** B7 Focus Detail (set by expandFocusedNodes): the analysed lines drawn under the header, the same lines the WebGL card paints. */
+  detail?: { lines: Array<{ kind: string; text: string }> };
   childItems?: Array<{
     id: string;
     kind: string;
@@ -941,6 +943,11 @@ function CodeNode({
         </div>
       </div>
       <div className="cgNodeSub" title={data.subtitle}><Caption text={data.subtitle} prefix="cgNode" /></div>
+      {data.detail?.lines.length ? (
+        <div className="cgNodeDetail" data-detail-lines={data.detail.lines.length}>
+          {data.detail.lines.map((line, i) => <div key={i} className={`cgNodeDetailLine cgNodeDetailLine--${line.kind}`} title={line.text}>{line.text}</div>)}
+        </div>
+      ) : null}
       <div className="cgNodeIcon" ref={iconRef} aria-hidden="true">
         <SymbolIconSvg kind={symbolIconKind(getNodeToneClass(data), data.kind)} />
       </div>
@@ -3437,12 +3444,13 @@ export const CanvasPane = memo(function CanvasPane({
   // explicit flow highlight, export), so those keep their own emphasis; the set itself is kept and comes back.
   const edgeFocusTimes = useRef({ scopeMs: 0, computations: 0 });
   const edgeFocusScope = useMemo(() => {
-    if (!activeWebgl || focusPaused || isFocusEmpty(edgeFocus)) return null;
+    // The Edge Focus scope is a WebGL feature, except under D2, where Focus, Multi-Focus and Focus Detail are part of the contract on both renderers.
+    if ((!activeWebgl && !visibilityOn) || focusPaused || isFocusEmpty(edgeFocus)) return null;
     const t0 = performance.now();
     const scope = computeFocusScope(filteredGraph, edgeFocus, workspaceRoot);
     edgeFocusTimes.current = { scopeMs: performance.now() - t0, computations: edgeFocusTimes.current.computations + 1 };
     return scope;
-  }, [activeWebgl, edgeFocus, filteredGraph, focusPaused, workspaceRoot]);
+  }, [activeWebgl, edgeFocus, filteredGraph, focusPaused, visibilityOn, workspaceRoot]);
   // Edge Focus takes the place of Focus mode's neighbourhood while it has a scope (same display path: node classes,
   // aggregate "in focus" counts); Focus mode works as before otherwise.
   const activeFocus: FocusNeighborhood | null = useMemo(
@@ -5990,7 +5998,7 @@ export const CanvasPane = memo(function CanvasPane({
                 </div>
               ) : null}
 
-              {activeWebgl && focusTargets.length ? (
+              {focusTargets.length ? (
                 <FocusBar
                   targets={focusTargets}
                   paused={focusPaused}

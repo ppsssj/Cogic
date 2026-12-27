@@ -203,9 +203,10 @@ try {
   console.log("RF_CLICK_GROUP", JSON.stringify(await clickNode(/^checkout\.ts$/))); await sleep(1500);
   console.log("RF_SHOWN", JSON.stringify({ n: await rf(), dims: await dims(), bar: await bar() }));
   console.log("RF_CARD1", JSON.stringify(await clickNode(/^checkout\(\)/))); await sleep(1800);
-  console.log("RF_FOCUS1", JSON.stringify({ dims: await dims(), bar: await bar() }));
+  console.log("RF_FOCUS1", JSON.stringify({ dims: await dims(), bar: await bar(), detailEls: await frame.evaluate(() => document.querySelectorAll(".cgNodeDetail").length), styles: await frame.evaluate(() => [...document.querySelectorAll(".react-flow__node-code")].map((n) => n.getAttribute("style")?.slice(0, 160))) }));
   console.log("RF_CARD2", JSON.stringify(await clickNode(/^class CheckoutService/))); await sleep(1800);
   console.log("RF_FOCUS2", JSON.stringify({ dims: await dims(), bar: await bar() }));
+  await page.screenshot({ path: path.join(OUT, "shots", "rf-focus2.png") });
   const hdr = await frame.evaluate(() => { const n = [...document.querySelectorAll(".react-flow__node-fileGroup")].find((x) => /checkout\.ts/.test((x.innerText || "").split("\n")[0])); if (!n) return null; const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 12, nodeBox: [r.x, r.y, r.width, r.height] }; });
   console.log("RF_HEADER", JSON.stringify(hdr));
   if (hdr) { const fr = await frame.locator(".canvasFlow").first().boundingBox(); const pane = await frame.evaluate(() => { const r = document.querySelector(".canvasFlow").getBoundingClientRect(); return { x: r.x, y: r.y }; }); await page.mouse.click(fr.x + (hdr.x - pane.x), fr.y + (hdr.y - pane.y), { delay: 40 }); await sleep(1800); }
