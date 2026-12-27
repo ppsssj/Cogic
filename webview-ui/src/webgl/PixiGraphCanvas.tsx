@@ -1,6 +1,7 @@
 // React host for the P16 WebGL renderer. It takes the same node and edge arrays as <ReactFlow>, hands the
 // existing CanvasPane code an object with the React Flow instance methods it uses, and keeps React state out
 // of the render loop: data changes call scene.setData; zoom and pan never touch React.
+import { getRouteRefiner } from "../routeRefinerStore";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { DensityParams } from "../../../src/shared/semanticDensity";
 import type { SemanticZoom } from "../../../src/shared/semanticZoom";
@@ -63,6 +64,9 @@ declare global {
       edgePresentation?: () => ReturnType<GraphScene["debugEdgePresentation"]>;
       /** P18-D: labels and badges (world-space centre and size, declutter state). */
       labels?: () => ReturnType<GraphScene["debugLabels"]>;
+      /** B7 diagnostics: the route refiner's decision per edge (method, reason, obstacle hits before / after). */
+      refinerLabels?: () => Array<{ id: string; x: number; y: number; w: number; h: number }>;
+      refiner?: (ids: readonly string[]) => Array<{ id: string; method: string; reason: string | null; before: number; after: number; blockers: string[]; hits: Array<{ owner: string; kind: string; own: boolean; at: { x: number; y: number } }> }>;
       /** P18-C1: geometry metrics of the drawn routes (for P18-C2 / C3). */
       metrics?: () => ReturnType<GraphScene["debugMetrics"]>;
       /** P23-C.2: painted group bodies and card positions in world space; available only in an opted-in E2E session (COGIC_E2E_OBSERVABILITY=1). */
@@ -140,7 +144,7 @@ export function PixiGraphCanvas(props: Props) {
         propsRef.current.onProbeReady?.({ isSettled: () => s.isSettled(), presentation: () => s.presentation() });
         propsRef.current.onVectorReady?.((padding, background, idOf, title) => s.exportVector(padding, background, idOf, title));
         window.__cogicWebglStats = s.stats;
-        const debugBridge = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), headerAt: (x: number, y: number) => s.debugHeaderAt(x, y), hitAt: (x: number, y: number) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset?: boolean) => s.debugEdgeHits(reset) };
+        const debugBridge = { geometry: () => s.debugGeometry(), routes: () => s.debugRoutes(), metrics: () => s.debugMetrics(), labels: () => s.debugLabels(), refinerLabels: () => (getRouteRefiner()?.index.query({ x: -1e6, y: -1e6, w: 2e6, h: 2e6 }) ?? []).filter((o) => o.kind === "label").map((o) => ({ id: o.owner, ...o.box })), refiner: (ids: readonly string[]) => ids.map((id) => { const r = getRouteRefiner()?.result(id); return { id, method: r?.method ?? "none", reason: r?.reason ?? null, before: r?.before.length ?? 0, after: r?.after.length ?? 0, blockers: r?.blockers ?? [], hits: (r?.before ?? []).map((h) => ({ owner: h.owner, kind: h.kind, own: h.own, at: h.at })) }; }), headerAt: (x: number, y: number) => s.debugHeaderAt(x, y), hitAt: (x: number, y: number) => s.debugHitAt(x, y), requestRender: () => s.requestRender(), edgeHits: (reset?: boolean) => s.debugEdgeHits(reset) };
         if (document.querySelector('meta[name="cogic-e2e-observability"][content="on"]')) {
           window.__cogicWebglDebug = { ...debugBridge, edgePresentation: () => s.debugEdgePresentation(), bodies: () => s.debugBodies() };
         } else {

@@ -117,6 +117,14 @@ Smoke (`e2e/b7-adaptive/visibility-symbol-paths-smoke.mjs`), same zoom and Focus
 - card overlaps 0, cards outside their group 0, group overlaps 0, edge ends on the card border (3.6 px at most); Inspector shows the focused node; Root Select is offered for the group;
 - a group that holds a focused, expanded card, hidden and shown again: the card is gone while hidden, the group is back at its canonical size, no overlap or card outside a group after the Show (the hide releases that group's Focus, as specified).
 
+## Routes that pass several centred labels in a row (D2, labels mode)
+Defect (Stage 3): with a group shown at the File layer, a route (checkout.ts class -> tax.ts) crossed the protected region of two hidden groups' labels, with or without Focus on the other edges.
+Cause (the refiner's decision, read with the read-only `__cogicWebglDebug.refiner()` hook): `fallback / detour: no-route`. `localDetour` took the first obstacle the spatial index returned, not the one met first along the route, and required the whole way round it,
+including the leg back to the route, to be free. When a long stretch passes a second label, that leg meets it and no way round the first label was accepted; a route that leaves one group at its bottom and enters the group above at its top (both own labels on the way) failed the same way.
+Fix (labels mode only, `RoutePolicy.chainDetour`): the obstacle nearest to the start of the blocked segment is detoured first (`ObstacleIndex.segmentFirstHit`), and the leg back to the route may still meet the next obstacle of the stretch, which the next round detours.
+Ends, arrow direction and every unblocked route are unchanged; `extraBends` stays 16 and the other modes (hybrid, refined) do not set the flag. Where no safe way round exists the route stays canonical (`fallback`) and is reported, not forced.
+Measured on the demo workspace (File shown, 12 states = Auto / File / Folder layer x no Focus / Single / Multi / released): routes through a centred label 1 -> 0, `fallback` 1-2 -> 0.
+
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)
 - unit tests (`semanticProjection`, `semanticAdaptive`): group visibility toggle/state, `keepGroupSizes`, parameter resolution.
 - `e2e/b7-adaptive/visibility-toggle-smoke.mjs`: file show/hide (cards 0 -> 2 -> 0, other files unchanged), folder hide/show, group sizes and positions unchanged,

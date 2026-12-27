@@ -86,3 +86,46 @@ suite("B7 D2 centred group label: protected region for routes and labels", () =>
     assert.deepStrictEqual(open.route("e", "k", () => e, "A", "Z").cmds, e, "no label region: the canonical route comes back");
   });
 });
+
+suite("B7 D2 centred label: a stretch that passes several labels in a row (Show-n Symbol to a hidden group)", () => {
+  // The case measured in the demo workspace: one long vertical stretch of the route runs through the labels of two hidden groups one below the other.
+  const boxes = new Map([group("G1", 700, 1500, 500, 400), group("G2", 700, 2200, 500, 400), code("A", 400, 300), code("Z", 100, 2900)]);
+  const labels = new Map([["G1", centerLabelProtected(500, 400, M)], ["G2", centerLabelProtected(500, 400, M)]]);
+  const long: RouteEnds = { id: "c", source: "A", target: "Z", cmds: [{ c: "M", p: [604, 350] }, { c: "L", p: [900, 350] }, { c: "L", p: [900, 2950] }, { c: "L", p: [304, 2950] }] };
+  test("without the chain a detour must clear the whole way round one label, so a second label in the same stretch leaves the route as it is", () => {
+    const index = new ObstacleIndex(routeObstaclesOf(boxes, new Map(), undefined, labels, true));
+    assert.strictEqual(analyzeRoute(long, index).hits.filter((h) => !h.own && h.kind === "label").length >= 2, true, "both labels are crossed");
+    const r = refineRoute(long, index, { ...ROUTING_CONFIG.labels.policy, chainDetour: false });
+    assert.strictEqual(r.method, "fallback");
+  });
+
+  test("the labels mode detours the labels one after the other: no hit left, the same two ends, and a route that already clears them is not touched", () => {
+    const index = new ObstacleIndex(routeObstaclesOf(boxes, new Map(), undefined, labels, true));
+    const r = refineRoute(long, index, ROUTING_CONFIG.labels.policy);
+    assert.strictEqual(r.method, "detour");
+    assert.strictEqual(r.after.length, 0);
+    assert.deepStrictEqual([r.cmds[0].p.slice(0, 2), r.cmds[r.cmds.length - 1].p.slice(-2)], [[604, 350], [304, 2950]]);
+    const clear: RouteEnds = { ...long, cmds: [{ c: "M", p: [604, 350] }, { c: "L", p: [300, 350] }, { c: "L", p: [300, 2950] }, { c: "L", p: [304, 2950] }] };
+    const r2 = refineRoute(clear, index, ROUTING_CONFIG.labels.policy);
+    assert.strictEqual(r2.method, "reuse");
+  });
+
+  test("the extra-corner limit is not raised: the labels mode keeps 16 and the default chain flag stays off for every other mode", () => {
+    assert.strictEqual(ROUTING_CONFIG.labels.policy.extraBends, 16);
+    for (const m of ["hybrid", "refined"] as const) { assert.ok(!ROUTING_CONFIG[m].policy.chainDetour, m); }
+  });
+});
+
+suite("B7 D2 centred label: the label met first along the route is detoured first", () => {
+  test("a route that leaves a group at its bottom and enters the group above at its top runs through both own labels: it is led around the nearer one first, and still ends where it did", () => {
+    const boxes = new Map([group("M", 1268, 2278, 396, 342), group("R", 1268, 2800, 396, 342)]);
+    const labels = new Map([["M", { x: 52, y: 112, w: 292, h: 119 }], ["R", { x: 47, y: 112, w: 302, h: 119 }]]);
+    const index = new ObstacleIndex(routeObstaclesOf(boxes, new Map(), undefined, labels, true));
+    const e: RouteEnds = { id: "x", source: "R", target: "M", cmds: [{ c: "M", p: [1466, 3145] }, { c: "L", p: [1466, 3175] }, { c: "L", p: [1466, 3175] }, { c: "L", p: [1466, 2245] }, { c: "L", p: [1466, 2245] }, { c: "L", p: [1466, 2275] }] };
+    assert.strictEqual(analyzeRoute(e, index).hits.filter((h) => h.kind === "label").length, 2);
+    const r = refineRoute(e, index, ROUTING_CONFIG.labels.policy);
+    assert.strictEqual(r.method, "detour");
+    assert.strictEqual(r.after.length, 0);
+    assert.deepStrictEqual([r.cmds[0].p.slice(0, 2), r.cmds[r.cmds.length - 1].p.slice(-2)], [[1466, 3145], [1466, 2275]]);
+  });
+});

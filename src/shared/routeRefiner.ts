@@ -29,7 +29,7 @@ export type RefinerConfig = {
 export type RefinerMode = Exclude<EdgeRoutingMode, "canonical"> | "labels";
 /** hybrid = P18-C3A (no guard, no nudging); refined = P18-C3A2 (simplification + G2 crossing guard + validated nudging) + P18-C3C R4-A */
 export const ROUTING_CONFIG: Record<RefinerMode, RefinerConfig> = {
-  labels: { policy: { detour: true, search: false, simplify: true, extraBends: 16 }, guard: "G0", nudge: false, obstacles: "labels" },
+  labels: { policy: { detour: true, search: false, simplify: true, extraBends: 16, chainDetour: true }, guard: "G0", nudge: false, obstacles: "labels" },
   hybrid: { policy: HYBRID, guard: "G0", nudge: false },
   // P18-C3C: + R4-A detour ring spread (pre-registered selection, holdout datefns-format passed; docs/p18/p18c3c)
   refined: { policy: { ...HYBRID, simplify: true, spread: 4 }, guard: "G2", nudge: true },

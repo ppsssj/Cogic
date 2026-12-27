@@ -94,6 +94,18 @@ export class ObstacleIndex {
     }
     return null;
   }
+  /** The obstacle a segment meets first when walking from `a` (the nearest by box distance to `a`), or null. */
+  segmentFirstHit(a: Pt, b: Pt, skip: (o: RouteObstacle) => boolean): RouteObstacle | null {
+    let best: RouteObstacle | null = null, bestD = Infinity;
+    for (const i of this.candidates(a, b, 0)) {
+      const o = this.obstacles[i];
+      if (skip(o) || !segmentHitsBox(a, b, inset(o.box))) {continue;}
+      const dx = Math.max(o.box.x - a.x, 0, a.x - (o.box.x + o.box.w)), dy = Math.max(o.box.y - a.y, 0, a.y - (o.box.y + o.box.h));
+      const d = Math.hypot(dx, dy);
+      if (d < bestD) { bestD = d; best = o; }
+    }
+    return best;
+  }
   /** A signature of every obstacle in the cells of `b`: equal signatures mean no obstacle there moved, appeared or left. */
   signature(b: Box): number {
     let h = 2166136261;
@@ -228,13 +240,14 @@ const simplify = (pts: Pt[]) => {
 };
 
 /** R1: replace each blocked stretch of the interior by the shorter clear way around the blocking box. */
-export function localDetour(e: RouteEnds, index: ObstacleIndex, an: RouteAnalysis, maxRounds = 6, ring = ROUTE_CLEARANCE, clearance = 0): Pt[] | null {
+export function localDetour(e: RouteEnds, index: ObstacleIndex, an: RouteAnalysis, maxRounds = 6, ring = ROUTE_CLEARANCE, clearance = 0, chain = false): Pt[] | null {
   let pts = an.pts.slice();
   let { head, tail } = an;
   for (let round = 0; round < maxRounds; round++) {
     // first interior segment that passes an obstacle
     let k = -1, o: RouteObstacle | null = null;
-    for (let j = head + 1; j <= tail; j++) { o = index.segmentHit(pts[j - 1], pts[j], () => false); if (o) { k = j; break; } }
+    // chain: the obstacle met first along the segment is detoured first (the way round it starts from the route's own point, so it must not cross a nearer one)
+    for (let j = head + 1; j <= tail; j++) { o = chain ? index.segmentFirstHit(pts[j - 1], pts[j], () => false) : index.segmentHit(pts[j - 1], pts[j], () => false); if (o) { k = j; break; } }
     if (!o) {return pts;}
     const B = blockBox(o, index, ring);
     const inB = (p: Pt) => p.x > B.x && p.x < B.x + B.w && p.y > B.y && p.y < B.y + B.h;
@@ -246,7 +259,8 @@ export function localDetour(e: RouteEnds, index: ObstacleIndex, an: RouteAnalysi
     let best: Pt[] | null = null, bestLen = Infinity;
     for (const way of aroundBox(a, b, B)) {
       const cand = [a, ...way, b];
-      if (!polylineFree(cand, e, index, 0, cand.length - 1, clearance)) {continue;}
+      // chain: the last leg (back to the route) may still meet the next obstacle of the same stretch; the next round detours that one. Every other leg must be free.
+      if (!polylineFree(cand, e, index, 0, chain ? cand.length - 2 : cand.length - 1, clearance)) {continue;}
       const l = lengthOf(cand);
       if (l < bestLen) { bestLen = l; best = way; }
     }
@@ -395,6 +409,8 @@ export type RoutePolicy = {
   spread?: number;
   /** Corners a detour may add beyond the canonical route's (default ACCEPT.extraBends). A route that crosses several protected regions (a group's own label at each end and one between) needs more than a card-avoiding detour. */
   extraBends?: number;
+  /** A stretch that passes several obstacles in a row is detoured one obstacle after the other (the leg back to the route may meet the next one). Default: the whole way round one obstacle must be free. */
+  chainDetour?: boolean;
 };
 const idHash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) {h = Math.imul(h ^ s.charCodeAt(i), 16777619);} return h >>> 0; };
 export const HYBRID: RoutePolicy = { detour: true, search: true };
@@ -427,10 +443,10 @@ export function refineRoute(e: RouteEnds, index: ObstacleIndex, policy: RoutePol
   let why = "";
   if (policy.detour) {
     for (let k = policy.spread ? idHash(e.id) % policy.spread : 0; k > 0; k--) {
-      const r = tryPts(localDetour(e, index, an, 6, ROUTE_CLEARANCE + k * NUDGE.gap, NUDGE_CLEARANCE), "detour", 0);
+      const r = tryPts(localDetour(e, index, an, 6, ROUTE_CLEARANCE + k * NUDGE.gap, NUDGE_CLEARANCE, policy.chainDetour), "detour", 0);
       if (typeof r !== "string") {return r;}
     }
-    const r = tryPts(localDetour(e, index, an), "detour", 0);
+    const r = tryPts(localDetour(e, index, an, 6, ROUTE_CLEARANCE, 0, policy.chainDetour), "detour", 0);
     if (typeof r !== "string") {return r;}
     why = `detour: ${r}`;
   }
