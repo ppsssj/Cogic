@@ -25,6 +25,7 @@ import type {
   GraphEdge,
   GraphNode,
   GraphPayload,
+  EdgeSite,
   JsxSite,
   RuntimeDebugPayload,
   UINotice,
@@ -158,7 +159,7 @@ type Props = {
   onOpenAggregateMember: (member: EdgeMember, end: AggregateMemberEnd) => void;
   onCloseAggregate: () => void;
   /** P18-E: open a recorded use site of a relation; select another drawn edge from the relation detail */
-  onOpenRelationSite?: (site: JsxSite) => void;
+  onOpenRelationSite?: (site: JsxSite | EdgeSite) => void;
   onSelectRelation?: (id: string) => void;
   onRefreshActive: () => void;
   onResetGraph: () => void;

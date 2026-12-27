@@ -1,0 +1,79 @@
+[
+ {
+  "name": "demo-workspace/checkout",
+  "files": 16,
+  "edgesOld": 42,
+  "edgesNew": 42,
+  "onlyOld": 0,
+  "onlyNew": 0,
+  "fieldDiff": 0,
+  "edgeOrderSame": true,
+  "nodesSame": true,
+  "edgesWithSites": 35,
+  "edgesWithManySites": 0,
+  "siteKinds": {
+   "calls": 11,
+   "dataflow": 21,
+   "constructs": 3
+  },
+  "sitesOnRefsOrUpdates": 0,
+  "payloadBytes": {
+   "old": 21211,
+   "new": 24569,
+   "growthPct": 15.83
+  },
+  "msOld": 987,
+  "msNew": 918
+ },
+ {
+  "name": "hono/helper/cookie (index.ts)",
+  "files": 189,
+  "edgesOld": 64,
+  "edgesNew": 64,
+  "onlyOld": 0,
+  "onlyNew": 0,
+  "fieldDiff": 0,
+  "edgeOrderSame": true,
+  "nodesSame": true,
+  "edgesWithSites": 46,
+  "edgesWithManySites": 10,
+  "siteKinds": {
+   "calls": 9,
+   "dataflow": 37
+  },
+  "sitesOnRefsOrUpdates": 0,
+  "payloadBytes": {
+   "old": 29664,
+   "new": 35038,
+   "growthPct": 18.12
+  },
+  "msOld": 707,
+  "msNew": 675
+ },
+ {
+  "name": "hono/hono-base.ts",
+  "files": 189,
+  "edgesOld": 166,
+  "edgesNew": 166,
+  "onlyOld": 0,
+  "onlyNew": 0,
+  "fieldDiff": 0,
+  "edgeOrderSame": true,
+  "nodesSame": true,
+  "edgesWithSites": 105,
+  "edgesWithManySites": 14,
+  "siteKinds": {
+   "calls": 33,
+   "dataflow": 70,
+   "constructs": 2
+  },
+  "sitesOnRefsOrUpdates": 0,
+  "payloadBytes": {
+   "old": 69950,
+   "new": 80217,
+   "growthPct": 14.68
+  },
+  "msOld": 1066,
+  "msNew": 1004
+ }
+]

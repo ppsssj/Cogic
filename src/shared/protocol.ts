@@ -196,6 +196,9 @@ export type JsxSite = {
   propsParameter: string | null;
 };
 
+/** Where one occurrence of a relation is written (calls, constructs, dataflow): the 1-based position of the called name or the argument. */
+export type EdgeSite = { file: string; line: number; column: number };
+
 export type GraphEdge = {
   id: string;
   kind: GraphEdgeKind;
@@ -208,7 +211,16 @@ export type GraphEdge = {
   referenceContexts?: Array<"type" | "value" | "unknown">;
   /** JSX component use (calls with label "jsx"): the props passed at each use site. Analysis metadata only. */
   jsx?: { sites: JsxSite[] };
+  /**
+   * Call sites (COMP-S3): every distinct source position where this one relation occurs (calls, constructs, dataflow), sorted by file, line, column, without
+   * duplicates. The edge and its id are unchanged however many sites it has. At most EDGE_SITE_CAP are listed; `siteCount` is the real number when it is larger.
+   */
+  sites?: EdgeSite[];
+  siteCount?: number;
 };
+
+/** The most call sites one edge lists (the rest are only counted in `siteCount`). */
+export const EDGE_SITE_CAP = 50;
 
 export type GraphPayload = {
   nodes: GraphNode[];

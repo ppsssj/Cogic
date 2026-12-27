@@ -120,3 +120,20 @@ suite("P24-B2/B4/B6 snapshot, Graph Data and report", () => {
     assert.ok(s.graph.nodes.some((n) => n.id === picture));
   });
 });
+
+suite("COMP-S3 call sites in Graph Data", () => {
+  test("an edge's call sites are exported with portable files and the real count when capped; an edge without sites has neither field; no local path appears", () => {
+    const g = graph();
+    g.edges[0].sites = [{ file: A, line: 3, column: 7 }, { file: A, line: 9, column: 2 }];
+    g.edges[0].siteCount = 80;
+    const s = buildExportSnapshot(input({ graph: g } as Partial<ExportInput>));
+    const e0 = s.graph.edges.find((e) => e.kind === "calls" && e.sites)!;
+    assert.deepStrictEqual(e0.sites!.map((x) => [x.line, x.column]), [[3, 7], [9, 2]]);
+    assert.ok(e0.sites!.every((x) => !/^[A-Za-z]:|^\//.test(x.file) && /a\.ts$/.test(x.file)), "workspace-relative file");
+    assert.strictEqual(e0.siteCount, 80);
+    const other = s.graph.edges.find((e) => !e.sites)!;
+    assert.ok(!("sites" in other) && !("siteCount" in other));
+    assert.deepStrictEqual(findLocalPaths(graphDataJson(s), 3), [], "local path left in JSON");
+    assert.strictEqual(s.graph.edges.length, 2, "same relations");
+  });
+});

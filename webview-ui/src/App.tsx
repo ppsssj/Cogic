@@ -42,6 +42,7 @@ import {
   type GraphNode,
   type GraphPayload,
   type GraphTraceEvent,
+  type EdgeSite,
   type JsxSite,
   type RuntimeDebugPayload,
   type TraceScope,
@@ -2234,7 +2235,7 @@ export default function App() {
     });
   }, [activeChip, graph, rootTarget, traceMode]);
   // P18-E: open where a relation happens (a recorded use site, 1-based), not only its declarations
-  const openRelationSite = useCallback((site: JsxSite) => {
+  const openRelationSite = useCallback((site: JsxSite | EdgeSite) => {
     const at = { line: Math.max(0, site.line - 1), character: Math.max(0, site.column - 1) };
     postOpenLocation("inspector.relation.site", { filePath: site.file, range: { start: at, end: at }, preserveFocus: false }, { line: site.line, column: site.column });
   }, [postOpenLocation]);

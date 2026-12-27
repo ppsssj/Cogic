@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { Box, Braces, Code2, FileCode2, FolderTree, Link2 } from "lucide-react";
-import type { GraphEdge, GraphNode, GraphPayload, JsxSite } from "../lib/vscode";
+import type { GraphEdge, GraphNode, EdgeSite, GraphPayload, JsxSite } from "../lib/vscode";
 import { AggregatePanel, type AggregateMemberEnd } from "./AggregatePanel";
 import { ReferenceContext } from "./ReferenceContext";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
@@ -40,7 +40,7 @@ export function FlowGroups({ edges, graph, onFocus, onPreview }: FlowProps) {
 }
 
 export type RelationDirection = "internal" | "incoming" | "outgoing";
-type Props = Omit<FlowProps, "edges"> & { getInitialDirection?: () => RelationDirection | null; onDirectionChange?: (direction: RelationDirection) => void; selectedIds: string[]; onRemove: (id: string) => void; onClear: () => void; onLensSelectionChange?: (id: string | null) => void; onRegisterLensClose?: (close: (() => void) | null) => void; onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void; onOpenSite?: (site: JsxSite) => void; edgeFocus?: { nodes: readonly string[]; edges: readonly string[] }; edgeFocusAvailable?: boolean; onToggleFocusEdge?: (id: string) => void; };
+type Props = Omit<FlowProps, "edges"> & { getInitialDirection?: () => RelationDirection | null; onDirectionChange?: (direction: RelationDirection) => void; selectedIds: string[]; onRemove: (id: string) => void; onClear: () => void; onLensSelectionChange?: (id: string | null) => void; onRegisterLensClose?: (close: (() => void) | null) => void; onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void; onOpenSite?: (site: JsxSite | EdgeSite) => void; edgeFocus?: { nodes: readonly string[]; edges: readonly string[] }; edgeFocusAvailable?: boolean; onToggleFocusEdge?: (id: string) => void; };
 export function MultiSelectionInspector({ graph, getInitialDirection, onDirectionChange, selectedIds, onRemove, onClear, onLensSelectionChange, onRegisterLensClose, onOpenMember, onOpenSite, edgeFocus, edgeFocusAvailable, onToggleFocusEdge, onPreview, onFocus }: Props) {
   const [detail, setDetail] = useState<string | null>(null);
   const [query, setQuery] = useState("");

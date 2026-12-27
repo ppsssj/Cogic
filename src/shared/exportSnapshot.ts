@@ -47,7 +47,8 @@ export type ExportInput = {
   ids?: PortableIds;
 };
 export type PortableNode = { id: string; kind: string; name: string; subkind?: string; file: string; parent?: string; startLine?: number; endLine?: number; signature?: string };
-export type PortableEdge = { id: string; kind: string; source: string; target: string; label?: string };
+/** COMP-S3: an optional list; `sites` hold portable (workspace-relative) files, `siteCount` is set when the analysis listed fewer than it found. Older consumers ignore both. */
+export type PortableEdge = { id: string; kind: string; source: string; target: string; label?: string; sites?: Array<{ file: string; line: number; column: number }>; siteCount?: number };
 export type SourceRef = { file: string; state: SourceState; reason: string; commit?: string; repo?: string; repoPath?: string };
 export type ExportSnapshot = {
   schema: typeof EXPORT_SCHEMA; title: string; exportedAt: string; cogicVersion: string;
@@ -93,7 +94,8 @@ export function buildExportSnapshot(input: ExportInput): ExportSnapshot {
     id: P(n.id), kind: n.kind, name: clean(n.name) ?? "", ...(n.subkind ? { subkind: n.subkind } : {}), file: n.file ? ids.path(n.file) : "",
     ...(n.parentId ? { parent: P(n.parentId) } : {}), ...lines(n), ...(signatureText(n) ? { signature: clean(signatureText(n)) } : {}),
   }));
-  const edges: PortableEdge[] = input.graph.edges.map((e: GraphEdge) => ({ id: P(e.id), kind: e.kind, source: P(e.source), target: P(e.target), ...(e.label ? { label: clean(e.label) } : {}) }));
+  const edges: PortableEdge[] = input.graph.edges.map((e: GraphEdge) => ({ id: P(e.id), kind: e.kind, source: P(e.source), target: P(e.target), ...(e.label ? { label: clean(e.label) } : {}),
+    ...(e.sites?.length ? { sites: e.sites.map((x) => ({ file: ids.path(x.file), line: x.line, column: x.column })) } : {}), ...(e.siteCount ? { siteCount: e.siteCount } : {}) }));
   const mapPath = (p: { nodeIds: string[]; edgeIds: string[] }) => ({ nodeIds: p.nodeIds.map(P), edgeIds: p.edgeIds.map(P) });
   const st = input.staticAnalysis;
   const analysis: ExportSnapshot["analysis"] = {};

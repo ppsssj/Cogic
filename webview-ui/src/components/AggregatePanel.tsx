@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Spline } from "lucide-react";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
-import type { GraphEdge, GraphEdgeKind, GraphNode, GraphPayload, JsxSite } from "../../../src/shared/protocol";
+import type { EdgeSite, GraphEdge, GraphEdgeKind, GraphNode, GraphPayload, JsxSite } from "../../../src/shared/protocol";
 import type { AggregateSelection, RelationRef } from "./AggregateEdge";
 import { ReferenceContext } from "./ReferenceContext";
 
@@ -31,10 +31,11 @@ const KIND_MEANING: Record<GraphEdgeKind, string> = {
   dataflow: "passes a value to",
 };
 
-/** P18-E: where a relation happens, as far as the analysis recorded it (JSX use sites only, today). */
-function sitesOf(edge: GraphEdge | undefined): JsxSite[] {
-  return edge?.jsx?.sites ?? [];
+/** Where a relation happens, as far as the analysis recorded it: JSX use sites (P18-E) or, for calls / constructs / dataflow, the call sites (COMP-S3). */
+function sitesOf(edge: GraphEdge | undefined): Array<JsxSite | EdgeSite> {
+  return edge?.jsx?.sites ?? edge?.sites ?? [];
 }
+const siteCountOf = (edge: GraphEdge | undefined) => edge?.siteCount ?? sitesOf(edge).length;
 
 /** Remount with `key={selection.id}` to reset paging. */
 export function AggregatePanel({
@@ -56,7 +57,7 @@ export function AggregatePanel({
   onOpenMember: (member: EdgeMember, end: AggregateMemberEnd) => void;
   onClose: () => void;
   /** P18-E: open a recorded use site (1-based line / column) */
-  onOpenSite?: (site: JsxSite) => void;
+  onOpenSite?: (site: JsxSite | EdgeSite) => void;
   /** P18-E: select another drawn edge (a sibling between the same ends, or one under the pointer just as close) */
   onSelectRelation?: (id: string) => void;
   onPreview?: (id: string | null) => void;
@@ -83,7 +84,8 @@ export function AggregatePanel({
   const siblings = selection.siblings ?? [];
   const overlapping = selection.overlapping ?? [];
   const pairTotal = selection.members.length + siblings.reduce((n, r) => n + r.count, 0);
-  const sitesKnown = selection.members.some((m) => (edgeById.get(m.id)?.jsx?.sites.length ?? 0) > 0);
+  const sitesKnown = selection.members.some((m) => sitesOf(edgeById.get(m.id)).length > 0);
+  const jsxSites = selection.members.some((m) => (edgeById.get(m.id)?.jsx?.sites.length ?? 0) > 0);
 
   useEffect(() => () => onPreview?.(null), [onPreview, selection.id]);
 
@@ -120,7 +122,7 @@ export function AggregatePanel({
         ) : null}
         <div className="mutedText relationSiteNote" data-site-note>
           {sitesKnown
-            ? "Use sites are listed per relation."
+            ? (jsxSites ? "Use sites are listed per relation." : "Call sites are listed per relation: each place where it happens.")
             : "Where it happens: not recorded by the analysis for this kind. The buttons open the declarations."}
         </div>
         <ul className="aggregateList" aria-label="Original relations">
@@ -155,7 +157,7 @@ export function AggregatePanel({
               {selection.architecture ? <span className="inspectorRelationKind aggregateMemberKind">{edgeById.get(member.id)?.kind ?? "relation"}</span> : null}
               {showReferenceContext && !single ? <ReferenceContext contexts={edgeById.get(member.id)?.referenceContexts} /> : null}
               {member.label ? <div className="mono aggregateLabel" data-mapping={selection.kind === "dataflow" ? "" : undefined}>{selection.kind === "dataflow" ? `parameter ← argument: ${member.label}` : member.label}</div> : null}
-              <MemberSites sites={sitesOf(edgeById.get(member.id))} onOpenSite={onOpenSite} />
+              <MemberSites sites={sitesOf(edgeById.get(member.id))} total={siteCountOf(edgeById.get(member.id))} jsx={Boolean(edgeById.get(member.id)?.jsx)} onOpenSite={onOpenSite} />
               {edgeFocusAvailable && onToggleFocusEdge ? (
                 <button
                   className={["evidenceFocusBtn", edgeFocus?.edges.includes(member.id) ? "evidenceFocusBtn--on" : ""].join(" ").trim()}
@@ -224,17 +226,20 @@ function RelationButton({ rel, onSelect, onPreview, nodeById }: { rel: RelationR
   );
 }
 
-/** P18-E: the recorded use sites of one relation (JSX element starts), each opening the code there. */
-function MemberSites({ sites, onOpenSite }: { sites: JsxSite[]; onOpenSite?: (site: JsxSite) => void }) {
+/** The recorded sites of one relation: JSX element starts (P18-E) or call / argument positions (COMP-S3), each opening the code there. More than 8 open on demand; `total` counts sites beyond the analysis cap. */
+function MemberSites({ sites, total, jsx, onOpenSite }: { sites: Array<JsxSite | EdgeSite>; total: number; jsx: boolean; onOpenSite?: (site: JsxSite | EdgeSite) => void }) {
+  const [all, setAll] = useState(false);
   if (!sites.length) return null;
+  const shown = all ? sites : sites.slice(0, 8);
   return (
-    <div className="relationSites" data-sites={sites.length}>
-      {sites.slice(0, 8).map((site) => (
-        <button key={`${site.file}:${site.line}:${site.column}`} className="smallBtn mono" type="button" disabled={!onOpenSite} data-site={`${site.line}:${site.column}`} onClick={() => onOpenSite?.(site)} title={site.file}>
-          {`use at ${shortPath(site.file)}:${site.line}`}
+    <div className="relationSites" data-sites={total}>
+      {shown.map((site) => (
+        <button key={`${site.file}:${site.line}:${site.column}`} className="smallBtn mono" type="button" disabled={!onOpenSite} data-site={`${site.line}:${site.column}`} onClick={() => onOpenSite?.(site)} title={`${site.file}:${site.line}:${site.column}`}>
+          {`${jsx ? "use at" : "at"} ${shortPath(site.file)}:${site.line}:${site.column}`}
         </button>
       ))}
-      {sites.length > 8 ? <span className="mutedText">{`+${sites.length - 8} more`}</span> : null}
+      {sites.length > 8 && !all ? <button className="smallBtn" type="button" data-sites-more onClick={() => setAll(true)}>{`Show all ${sites.length} sites`}</button> : null}
+      {total > sites.length && (all || sites.length <= 8) ? <span className="mutedText" data-sites-capped>{`+${total - sites.length} more not listed (${total} in all)`}</span> : null}
     </div>
   );
 }

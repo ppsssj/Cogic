@@ -11,6 +11,7 @@ import type { FrameworkSemanticAdapter } from "./adapters";
 import type {
   AnalysisCallV2,
   CodeDiagnostic,
+  EdgeSite,
   GraphEdge,
   GraphEdgeKind,
   GraphNode,
@@ -22,6 +23,8 @@ import type {
   JsxSite,
   JsxSpreadProp,
 } from "../shared/protocol";
+import { EDGE_SITE_CAP } from "../shared/protocol";
+import { compareEdgeSites } from "../shared/graphMerge";
 
 import type { DependencyRecorder } from "./dependencyRecorder";
 
@@ -1985,29 +1988,54 @@ function buildActiveFileGraph(
 
   // edge helper
   const edgeByKey = new Map<string, GraphEdge>();
-  /** Adds a relation once (same kind, endpoints, label and hint) and returns the stored edge. */
+  /** COMP-S3: the distinct source positions of each relation, collected while walking and written to `edge.sites` once, sorted, before the graph is returned. */
+  const siteSets = new Map<GraphEdge, Map<string, EdgeSite>>();
+  const recordSite = (edge: GraphEdge, node: ts.Node) => {
+    const file = node.getSourceFile();
+    const at = file.getLineAndCharacterOfPosition(node.getStart(file));
+    const site: EdgeSite = { file: file.fileName, line: at.line + 1, column: at.character + 1 };
+    let set = siteSets.get(edge);
+    if (!set) { set = new Map(); siteSets.set(edge, set); }
+    set.set(`${site.file} ${site.line} ${site.column}`, site);
+  };
+  const finalizeSites = () => {
+    for (const [edge, set] of siteSets) {
+      const sorted = [...set.values()].sort(compareEdgeSites);
+      edge.sites = sorted.slice(0, EDGE_SITE_CAP);
+      if (sorted.length > EDGE_SITE_CAP) {edge.siteCount = sorted.length;}
+    }
+    siteSets.clear();
+  };
+  /** Adds a relation once (same kind, endpoints, label and hint) and returns the stored edge. `site`: where this occurrence is written (kept per edge, never creating an edge). */
   const addEdge = (
     edgeKind: GraphEdgeKind,
     srcId: string,
     tgtId: string,
     label?: string,
     dedupeHint?: string,
+    site?: ts.Node,
   ): GraphEdge => {
     const key = `${edgeKind}:${srcId}->${tgtId}@@${label ?? ""}@@${dedupeHint ?? ""}`;
-    const existing = edgeByKey.get(key);
-    if (existing) {return existing;}
-    const edge: GraphEdge = {
-      id: key,
-      kind: edgeKind,
-      source: srcId,
-      target: tgtId,
-      label,
-    };
-    edgeByKey.set(key, edge);
-    edges.push(edge);
-    trace.push({ type: "edge", edge });
+    let edge = edgeByKey.get(key);
+    if (!edge) {
+      edge = {
+        id: key,
+        kind: edgeKind,
+        source: srcId,
+        target: tgtId,
+        label,
+      };
+      edgeByKey.set(key, edge);
+      edges.push(edge);
+      trace.push({ type: "edge", edge });
+    }
+    if (site) {
+      try { recordSite(edge, site); } catch { /* the position is optional metadata; the relation stays */ }
+    }
     return edge;
   };
+  /** The name a call is written with: `serialize` in `serialize(...)`, `m` in `a.b.m(...)`; what an IDE's call hierarchy points at. */
+  const calleeNode = (expr: ts.Expression): ts.Node => (ts.isPropertyAccessExpression(expr) ? expr.name : ts.isElementAccessExpression(expr) ? expr.argumentExpression : expr);
 
   const addReference = (source: string, target: string, context: "type" | "value" | "unknown", label?: string) => {
     const edge = addEdge("references", source, target, label);
@@ -2233,7 +2261,7 @@ function buildActiveFileGraph(
       const localId = resolveLocalNodeIdForDeclaration(decl);
       if (localId) {
         if (localId !== ownerId) {
-          addEdge("calls", ownerId, localId);
+          addEdge("calls", ownerId, localId, undefined, undefined, calleeNode(expr));
         }
         return;
       }
@@ -2261,7 +2289,7 @@ function buildActiveFileGraph(
         signature,
       );
       if (targetId !== ownerId) {
-        addEdge("calls", ownerId, targetId);
+        addEdge("calls", ownerId, targetId, undefined, undefined, calleeNode(expr));
       }
     } catch {
       // ignore handler lookup failures
@@ -2439,7 +2467,7 @@ function buildActiveFileGraph(
       if (ts.isSpreadElement(a)) {
         // A final spread directly into a rest parameter is an array-to-rest flow.
         if (p.dotDotDotToken && i === args.length - 1) {
-          addEdge("dataflow", ownerId, targetId, formatSafeDataflowLabel(sf, p, a), `arg#${parameterIndex}`);
+          addEdge("dataflow", ownerId, targetId, formatSafeDataflowLabel(sf, p, a), `arg#${parameterIndex}`, a);
           break;
         }
         // Only fixed tuples with required elements have unambiguous positions.
@@ -2450,13 +2478,13 @@ function buildActiveFileGraph(
             flags.some((_, j) => !params[parameterIndex + j] || params[parameterIndex + j].dotDotDotToken)) {break;}
         for (let j = 0; j < flags.length; j++) {
           const label = formatSafeDataflowLabel(sf, params[parameterIndex + j], a, j);
-          addEdge("dataflow", ownerId, targetId, label, `arg#${parameterIndex + j}`);
+          addEdge("dataflow", ownerId, targetId, label, `arg#${parameterIndex + j}`, a);
         }
         parameterIndex += flags.length;
         continue;
       }
       const label = formatSafeDataflowLabel(sf, p, a);
-      addEdge("dataflow", ownerId, targetId, label, `arg#${parameterIndex}`);
+      addEdge("dataflow", ownerId, targetId, label, `arg#${parameterIndex}`, a);
       if (p.dotDotDotToken) {break;}
       parameterIndex++;
     }
@@ -2473,7 +2501,7 @@ function buildActiveFileGraph(
     for (let j = 0; j < flags.length; j++) {
       const p = params[j];
       const pName = p.name.getText(p.getSourceFile()).replace(/\s+/g, " ").trim();
-      addEdge("dataflow", ownerId, targetId, `${pName} <- ${text}[${j}]`, `arg#${j}`);
+      addEdge("dataflow", ownerId, targetId, `${pName} <- ${text}[${j}]`, `arg#${j}`, tuple);
     }
   };
 
@@ -3027,7 +3055,7 @@ function buildActiveFileGraph(
     if (ts.isCallExpression(node)) {
       const r = resolveCallTarget(node);
       if (r) {
-        addEdge(r.edgeKind ?? "calls", ownerId, r.tgtId, r.label);
+        addEdge(r.edgeKind ?? "calls", ownerId, r.tgtId, r.label, undefined, calleeNode(node.expression));
         if ((r.edgeKind ?? "calls") === "calls") {
           addDataflowEdgesFromSignature(
             ownerId,
@@ -3057,7 +3085,7 @@ function buildActiveFileGraph(
     if (ts.isNewExpression(node)) {
       const r = resolveNewTarget(node);
       if (r) {
-        addEdge("constructs", ownerId, r.tgtId);
+        addEdge("constructs", ownerId, r.tgtId, undefined, undefined, calleeNode(node.expression));
         addDataflowEdgesFromSignature(
           ownerId,
           r.tgtId,
@@ -3142,6 +3170,7 @@ function buildActiveFileGraph(
     }
   }
 
+  finalizeSites();
   return { graph: { nodes, edges, ...(fileValueUses.size ? { fileValueUses: [...fileValueUses.values()] } : {}) }, trace };
 }
 
