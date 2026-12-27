@@ -6137,7 +6137,9 @@ export const CanvasPane = memo(function CanvasPane({
                 }
               }}
               fitView
-              onlyRenderVisibleElements
+              // D2 on React Flow: React Flow's own culling rejected every node of the D2 layout at the first frame (0 nodes until Fit Graph, observed; a later switch-on
+              // rejected them again), so every node the projection passes on is rendered. The hidden ones are not passed on, so this is only what the layer shows.
+              onlyRenderVisibleElements={!visibilityOn}
               minZoom={zoomOutFloor === null ? 0.1 : Math.min(zoomOutFloor, rfRef.current?.getViewport().zoom ?? zoomOutFloor)}
               maxZoom={2.2}
               proOptions={{ hideAttribution: true }}

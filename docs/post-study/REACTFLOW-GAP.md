@@ -10,7 +10,7 @@ Method: the D2 setting (`{"fixedGeometry":"d2"}`) with `cogic.experimental.rende
 | 4 | Group click, Focus, Root Select | shared | **observed**: a card click selects it, the Inspector shows `checkout` (38:1 -> 41:2); Root Select by code shared |
 | 5 | A shown Symbol is drawn by what it is (no compact card by layer) | `cardLevelOf` in the scene | by code: React Flow chooses card form in its own node components; **unverified** |
 | 6 | Adaptive label readability | scene label scale | by code: CSS scale from the same parameters; **unverified** under D2 |
-| 7 | Single/Multi-Focus Detail | derived nodes in `CanvasPane` (shared) | by code shared; the card form itself **unverified** (the probe did not measure the card height after Focus) |
+| 7 | Single/Multi-Focus Detail | derived nodes in `CanvasPane` (shared) | **observed not working**: after a plain card click the Inspector selects but the card stays 190x64 and no Focus bar was found (cause not investigated) |
 | 8 | Collision-free layout, group bounds, canonical restore | shared (`expansionLayout`) | by code shared; **unverified** |
 | 9 | Manual Hidden releases the Focus inside | App-level callback (shared) | by code shared (`onReleaseGroupNodes` is called from the shared header handler); **unverified** |
 | 10 | Camera moves and target zoom | `canvasFocusRequest` effect in `CanvasPane` (shared) | by code shared; **unverified** |
@@ -32,8 +32,12 @@ Method: the D2 setting (`{"fixedGeometry":"d2"}`) with `cogic.experimental.rende
 5. Label tiers (13) only if a measured overlap remains.
 Large optimisation of React Flow is out of scope.
 
-## Empty first frame: evidence so far (cause NOT established)
-Probe `reactflow-d2-probe.mjs`, WebGL absent, D2 setting, demo workspace:
-- Right after Generate the DOM holds 0 nodes while the viewport is already set (`translate(23px, 131px) scale(0.173)`, pane 1436x819); the layout rect that framing used is 2706 x 3210 (the whole D2 layout, from `layoutBoxesRef`). The same graph with the fixed policy renders its 23 nodes at once.
-- Pressing Fit Graph gives `translate(410px, 44px) scale(0.228)` and 23 nodes.
-- So the camera exists but React Flow draws nothing (`onlyRenderVisibleElements` with nodes that have no measured size, `width/height` null in the nodes handed to React Flow) until the next viewport change. Hypothesis: the initial framing under D2 runs while the pane is still small / before React Flow has measured anything, and the culling test then rejects every node. Not confirmed; a temporary diagnostic was removed again. Next step: log the React Flow store's pane size and `fitViewOnInitDone` at the first render, and try `onlyRenderVisibleElements` off for the first frame only.
+## Empty first frame: cause found and fixed (React Flow + D2)
+Cause: React Flow's own culling (`onlyRenderVisibleElements`) rejected every node of the D2 layout at the first frame (0 nodes in the DOM although the camera was set; a delayed switch-on of the culling rejected them again). With the culling off, the first frame has its 23 nodes (probe `RF0`).
+Fix (D2 only): `onlyRenderVisibleElements={!visibilityOn}` in `CanvasPane.tsx`; the projection already passes only what the layer shows, so React Flow renders those nodes; other policies keep the culling. Cost: a D2 graph shown at the Symbol layer renders all its nodes in the DOM (compatibility renderer; no optimisation done).
+Not fixed: the initial camera is the framing of a smaller pane (scale 0.173, content at the left) and Fit Graph gives 0.228 centred: the known initial-framing item (D-FRAME-01 family), not changed here.
+
+## Observed on React Flow after the fix (probe `reactflow-d2-probe.mjs`, demo workspace)
+- Show by clicking the `checkout.ts` group: 2 cards appear, relations 35 -> 47 (D2 projection and edges work).
+- Plain click on the `checkout()` card: the Inspector shows the node, but the Focus bar was not found and the card stayed 190x64: **no Focus Detail expansion on React Flow** (items 7/8 of the table are therefore NOT met, not just unverified). The class card `class CheckoutService` is drawn 260x236.
+- Hiding the group by its header was not exercised (the probe's click landed inside the group); item 9 stays unverified.

@@ -198,13 +198,18 @@ try {
   console.log("RF_GROUPS", JSON.stringify(groups));
   await page.screenshot({ path: path.join(OUT, "shots", "rf-fit.png") });
   const clickNode = async (textRe, where = "body") => { const b = await frame.evaluate((src) => { const n = [...document.querySelectorAll(".react-flow__node")].find((x) => new RegExp(src).test((x.innerText || "").split("\n")[0])); if (!n) return null; const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, textRe.source); if (!b) return null; const pane = await frame.evaluate(() => { const r = document.querySelector(".canvasFlow").getBoundingClientRect(); return { x: r.x, y: r.y }; }); const fr = await frame.locator(".canvasFlow").first().boundingBox(); const px = fr.x + (b.x - pane.x) + b.w * 0.5, py = fr.y + (b.y - pane.y) + (where === "body" ? b.h * 0.85 : b.h * 0.12); await page.mouse.click(px, py, { delay: 40 }); await sleep(1800); return b; };
-  console.log("RF_CLICK_GROUP", JSON.stringify(await clickNode(/^checkout\.ts$/)));
-  console.log("RF_AFTER_SHOW", JSON.stringify(await rf()));
-  const cardBox = await clickNode(/^checkout\(\)/); console.log("RF_CLICK_CARD", JSON.stringify(cardBox));
-  console.log("RF_AFTER_FOCUS", JSON.stringify(await rf()), JSON.stringify(await frame.evaluate(() => document.body.innerText.replace(/\s+/g, " ").match(/Focus[^A-Z]{0,40}/)?.[0] ?? null)));
-  const inspectorSel = await frame.evaluate(() => (/SELECTED NODE[\s\S]{0,80}/.exec(document.body.innerText) ?? [""])[0].replace(/\s+/g, " "));
-  console.log("RF_INSPECTOR", inspectorSel);
-  await page.screenshot({ path: path.join(OUT, "shots", "rf-after-focus.png") });
+  const dims = () => frame.evaluate(() => Object.fromEntries([...document.querySelectorAll(".react-flow__node-code")].map((n) => { const r = n.getBoundingClientRect(); const z = Number(/scale\(([0-9.]+)\)/.exec(document.querySelector(".react-flow__viewport").style.transform)?.[1] ?? 1); return [(n.innerText || "").split("\n")[0], [Math.round(r.width / z), Math.round(r.height / z)]]; })));
+  const bar = () => frame.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /Clear focus/i.test((x.title || x.getAttribute("aria-label") || x.textContent || "").trim())); return b ? b.parentElement.textContent.replace(/\s+/g, " ").trim().slice(0, 60) : null; });
+  console.log("RF_CLICK_GROUP", JSON.stringify(await clickNode(/^checkout\.ts$/))); await sleep(1500);
+  console.log("RF_SHOWN", JSON.stringify({ n: await rf(), dims: await dims(), bar: await bar() }));
+  console.log("RF_CARD1", JSON.stringify(await clickNode(/^checkout\(\)/))); await sleep(1800);
+  console.log("RF_FOCUS1", JSON.stringify({ dims: await dims(), bar: await bar() }));
+  console.log("RF_CARD2", JSON.stringify(await clickNode(/^class CheckoutService/))); await sleep(1800);
+  console.log("RF_FOCUS2", JSON.stringify({ dims: await dims(), bar: await bar() }));
+  const hdr = await frame.evaluate(() => { const n = [...document.querySelectorAll(".react-flow__node-fileGroup")].find((x) => /checkout\.ts/.test((x.innerText || "").split("\n")[0])); if (!n) return null; const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 12, nodeBox: [r.x, r.y, r.width, r.height] }; });
+  console.log("RF_HEADER", JSON.stringify(hdr));
+  if (hdr) { const fr = await frame.locator(".canvasFlow").first().boundingBox(); const pane = await frame.evaluate(() => { const r = document.querySelector(".canvasFlow").getBoundingClientRect(); return { x: r.x, y: r.y }; }); await page.mouse.click(fr.x + (hdr.x - pane.x), fr.y + (hdr.y - pane.y), { delay: 40 }); await sleep(1800); }
+  console.log("RF_HIDDEN", JSON.stringify({ n: await rf(), dims: await dims(), bar: await bar(), insp: await frame.evaluate(() => (/SELECTED NODES?[\s\S]{0,60}/.exec(document.body.innerText) ?? [""])[0].replace(/\s+/g, " ")) }));
   const failed = checks.filter((c) => !c.ok); console.log("SUMMARY", checks.length - failed.length, "pass", failed.length, "fail");
     fs.writeFileSync(path.join(OUT, "smoke17.json"), JSON.stringify({ params: paramsArg ?? null, checks }, null, 1));
   fs.writeFileSync(path.join(OUT, "steps.json"), JSON.stringify({ policy, params: paramsArg ?? null, steps }, null, 1));
