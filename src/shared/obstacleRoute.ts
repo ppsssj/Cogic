@@ -21,7 +21,7 @@ import type { Box } from "./geometryMetrics";
 import { segmentHitsBox, segmentsCross } from "./geometryMetrics";
 import { flatten, type Cmd, type Pt } from "./pathGeometry";
 
-export type ObstacleKind = "card" | "row" | "header" | "group";
+export type ObstacleKind = "card" | "row" | "header" | "group" | "label";
 export type RouteObstacle = { id: string; owner: string; kind: ObstacleKind; box: Box };
 
 export const ROUTE_CLEARANCE = 12;
@@ -393,6 +393,8 @@ export type RoutePolicy = {
   detour: boolean; search: boolean; /** P18-C3A2: limited route simplification of results */ simplify?: boolean;
   /** P18-C3C R4-A (lab): per-edge detour ring spread, 0..spread-1 steps of NUDGE.gap beyond the clearance, chosen by a hash of the edge id (independent of other routes); a wider ring must keep NUDGE_CLEARANCE from every obstacle, else the next narrower ring is tried */
   spread?: number;
+  /** Corners a detour may add beyond the canonical route's (default ACCEPT.extraBends). A route that crosses several protected regions (a group's own label at each end and one between) needs more than a card-avoiding detour. */
+  extraBends?: number;
 };
 const idHash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) {h = Math.imul(h ^ s.charCodeAt(i), 16777619);} return h >>> 0; };
 export const HYBRID: RoutePolicy = { detour: true, search: true };
@@ -416,7 +418,7 @@ export function refineRoute(e: RouteEnds, index: ObstacleIndex, policy: RoutePol
       const a2 = analyzeRoute({ ...e, cmds }, index);
       if (badness(a2.hits) >= badness(an.hits)) {continue;}
       if (a2.length > ACCEPT.lengthFactor * an.length + ACCEPT.lengthSlack) {return "too-long";}
-      if (a2.bends > an.bends + ACCEPT.extraBends) {return "too-many-bends";}
+      if (a2.bends > an.bends + (policy.extraBends ?? ACCEPT.extraBends)) {return "too-many-bends";}
       if (use && method === "search") {use.add(full);}
       return { ...finish(cmds, method, null, a2.hits, a2.pts, visited), pts: full };
     }
@@ -465,7 +467,7 @@ export type RouteQuality = {
 
 /** Quality of a set of routes on one index: obstacle hits by kind (own re-entry apart), crossings with positions. */
 export function evaluateRoutes(routes: readonly RouteEnds[], index: ObstacleIndex): RouteQuality {
-  const hits: RouteQuality["hits"] = { card: 0, row: 0, header: 0, group: 0, own: 0 };
+  const hits: RouteQuality["hits"] = { card: 0, row: 0, header: 0, group: 0, label: 0, own: 0 };
   let hitEdges = 0, bends = 0;
   const lens: number[] = [];
   const lines = routes.map((r) => flatten(r.cmds as Cmd[], FLAT));

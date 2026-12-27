@@ -34,7 +34,7 @@ import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
 import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow, type EdgeMeshEntry } from "./edgeMeshes";
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
-import { getRouteRefiner, reportHeaderWidth, scheduleRouteDrain, subscribeRouteRefiner } from "../routeRefinerStore";
+import { getRouteRefiner, reportHeaderWidth, scheduleRouteDrain, setCenterLabels, subscribeRouteRefiner } from "../routeRefinerStore";
 import { getLabelBlocked, labelObstaclesVersion, subscribeLabelPlacement } from "../labelPlacementStore";
 import { badgeKindText, badgeSize, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
 import { ROUTE_HEADER_LEFT } from "../../../src/shared/routeRefiner";
@@ -976,6 +976,10 @@ export class GraphScene {
     this.stats.buildMs.nodes = performance.now() - t1;
     // P18-C3C: the drawn header extents for the routing obstacle model (shared refiner, routeRefinerStore)
     for (const v of this.vnodes.values()) {if (v.header) {reportHeaderWidth(v.id, v.header.x + v.header.w - ROUTE_HEADER_LEFT);}}
+    // D2: the centred labels' protected regions, for edge routing and edge label placement (replaced as a whole, so a group that is open again drops out)
+    const labels = new Map<string, { x: number; y: number; w: number; h: number }>();
+    for (const v of this.vnodes.values()) {if (v.labelBlock) {labels.set(v.id, v.labelBlock);}}
+    setCenterLabels(labels);
   }
 
   private gradient(g: LinearGradient): FillGradient {
@@ -2213,6 +2217,8 @@ export class GraphScene {
         selected: Boolean(v.flow.selected || (v.flow.data as { selected?: boolean }).selected),
         rect: toScreen(v.x, v.y, v.w, v.h),
         header: v.header ? toScreen(v.x + v.header.x, v.y + v.header.y, v.header.w, v.header.h) : null,
+        // D2: the protected region of the centred label (routes and edge labels keep clear of it)
+        labelBlock: v.labelBlock ? toScreen(v.x + v.labelBlock.x, v.y + v.labelBlock.y, v.labelBlock.w, v.labelBlock.h) : null,
         children: (v.children ?? []).map((c) => ({ id: c.item.id, title: c.item.title, rect: toScreen(v.x + c.box.x, v.y + c.box.y, c.box.w, c.box.h) })),
         // P17-C: the drawn card box (class cards: from the measured member rows), to compare with the layout box.
         drawn: v.card ? toScreen(v.x, v.y, v.card.w, v.card.h) : null,

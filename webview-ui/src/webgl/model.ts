@@ -5,6 +5,7 @@ import { controlSpan, groupAnchor } from "../../../src/shared/edgeAnchors";
 import { CLASS_HEADER_ANCHOR_Y } from "../../../src/shared/graphSizeSpec";
 import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
 import { fitLabelText } from "../../../src/shared/semanticDensity";
+import { CENTER_LABEL_GAP, centerLabelBox, centerLabelProtected, centerLabelScale } from "../../../src/shared/centerLabel";
 import { cardSizingCaption, paintedCardSize, plainCardWidth } from "../../../src/shared/cardGeometry";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
@@ -84,6 +85,8 @@ export type VNode = {
   children?: Array<{ item: ChildItem; box: Box }>;
   // groups
   header?: Box;
+  /** D2: the protected region of the centred label, relative to the group (see centerLabelProtected). */
+  labelBlock?: Box;
   collapsed?: boolean;
   groupStates?: string;
 };
@@ -184,11 +187,17 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
       const groupStates = [n.selected ? `${p}--selected` : "", d.collapsed ? `${p}--collapsed` : "", d.transitionState ? `${p}--${d.transitionState}` : "", d.architectureClass ?? ""].filter(Boolean).join(" ");
       const gs = probe.groupStyle(kind, groupStates);
       const header = d.centerLabel ? centerLabelBox(w, h) : headerBox(gs, w, d.title ?? "", d.subtitle ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary));
+      // D2: the region of the centred text that routes and edge labels keep clear of (at the largest scale, so it does not change with the zoom)
+      let labelBlock: Box | undefined;
+      if (d.centerLabel) {
+        const countStr = countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary) + (d.architectureLabel ? ` · ${d.architectureLabel}` : "");
+        labelBlock = centerLabelProtected(w, h, { titleW: measureText(d.title ?? "", gs.header.title.style), countW: measureText(countStr, gs.header.count), lineT: gs.header.title.height, lineC: gs.header.meta.height });
+      }
       out.set(n.id, {
         id: n.id, kind, flow: n, order, z, x, y, w, h, tw: w, th: h, alpha: focusAlpha,
         key: `${kind}|${groupStates}|${w}|${d.title}|${d.subtitle}|${d.count}|${d.summary ?? ""}|${d.architectureLabel ?? ""}${d.centerLabel ? `|c${h}` : ""}`,
         margin: Math.max(16, boxOverflow(gs.header.box)),
-        header, collapsed: Boolean(d.collapsed), groupStates,
+        header, collapsed: Boolean(d.collapsed), groupStates, labelBlock,
       });
       return;
     }
@@ -270,20 +279,12 @@ function headerBox(gs: GroupStyle, W: number, title: string, path: string, count
   return { x: h.leftFrac * W + h.leftPx - h.widthFrac * w, y: -h.topFrac * h.height, w, h: h.height };
 }
 
-/**
- * B7 experiment (fixedGeometry "d2"): the label block of a group drawn in the middle of its box instead of a header at its top. Capped
- * so the texture stays small; the group keeps its size and position. The side-border end points (header row) then meet the middle.
- */
-function centerLabelBox(W: number, H: number): Box {
-  const w = Math.min(0.92 * W, 900), h = Math.min(0.8 * H, 220);
-  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
-}
-
 /** The group's name and its analysed counts (what the projection summarises) in the middle block, as large as the label policy asks and the block holds. */
 function paintCenterLabel(ctx: CanvasRenderingContext2D, box: Box, h: GroupStyle["header"], title: string, count: string, wantScale: number) {
-  const lineT = h.title.height, lineC = h.meta.height, gap = 4;
+  const lineT = h.title.height, lineC = h.meta.height, gap = CENTER_LABEL_GAP;
   const natural = lineT + gap + lineC;
-  const s = Math.max(1, Math.min(wantScale, (box.h * 0.95) / natural, (box.w * 0.96) / Math.max(1, measureText(title, h.title.style))));
+  // the layout rules are shared (src/shared/centerLabel.ts): routing and label placement keep clear of the same block
+  const s = centerLabelScale(box, { titleW: measureText(title, h.title.style), countW: measureText(count, h.count), lineT, lineC }, wantScale);
   ctx.save();
   ctx.translate(box.w / 2, (box.h - natural * s) / 2);
   ctx.scale(s, s);

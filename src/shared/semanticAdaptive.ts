@@ -52,6 +52,8 @@ export type AdaptiveParams = DensityParams & {
    * the name and the analysed counts in the middle of the group box, sized for reading.
    */
   fixedGeometry: "off" | "d1" | "d2";
+  /** D2: edges keep clear of the centred File / Folder labels (the labels' protected regions are routing obstacles). Off only to compare. */
+  labelAvoid: boolean;
 };
 
 export const ADAPTIVE_PARAMS: AdaptiveParams = {
@@ -83,6 +85,7 @@ export const ADAPTIVE_PARAMS: AdaptiveParams = {
   roomQuantile: 0.25,
   globalDetail: false,
   fixedGeometry: "off",
+  labelAvoid: true,
 };
 
 /** What the renderer needs for the adaptive policy: the label parameters, with the cap the cards can hold when plain
@@ -190,6 +193,7 @@ export function resolveAdaptiveParams(overrides: unknown): AdaptiveParams {
     minLayerSpan: Math.max(1, num(o.minLayerSpan, ADAPTIVE_PARAMS.minLayerSpan)),
     earlyShare: Math.min(1, num(o.earlyShare, ADAPTIVE_PARAMS.earlyShare)),
     fixedGeometry,
+    labelAvoid: o.labelAvoid === false ? false : ADAPTIVE_PARAMS.labelAvoid,
     // One geometry for every layer: the layers' fit zooms are one value, and occupancy is not a timing rule (readability and aggregation are).
     fitAware: fixedGeometry !== "off" || o.fitAware === false ? false : ADAPTIVE_PARAMS.fitAware,
     aggregationTiming: typeof o.aggregationTiming === "number" && Number.isFinite(o.aggregationTiming) && o.aggregationTiming >= 0 ? o.aggregationTiming : ADAPTIVE_PARAMS.aggregationTiming,

@@ -45,6 +45,17 @@ A visibility change on a fixed geometry (a group click, and the Auto layer chang
 - Edges use the existing transition's edge phases on the wipe's eased progress (leaving relations fade out, arriving ones fade in); they are not clipped by the boundary. Reduced motion turns the animation off.
 - Old headers sit on atlas textures; a retired atlas drops them (the old side keeps its body), as the transition ghosts do, so a destroyed texture is never drawn.
 
+## Edges keep clear of the centred group labels (D2)
+Cause: the default (canonical) edge routes ignore obstacles; with the whole box of a hidden group as an obstacle (hybrid / refined) every edge would avoid big empty groups. Neither suits a centred label.
+- `src/shared/centerLabel.ts` (renderer-free): the label's layout rules shared by the painter and by routing. The protected region is the text block (name line + summary line) at the LARGEST scale the box holds
+  (the label is drawn up to 3x by the zoom-following label policy), plus a 10 px pad, so it does not change with every wheel step. The scene reports each group's region (`setCenterLabels`); the canvas builds the obstacles from it.
+- `routeObstaclesOf(..., labels, onlyLabels)`: a group with a centred label has ONE obstacle, kind `label` (no top-left header, no whole-box group obstacle). New refiner mode `labels` (`ROUTING_CONFIG.labels`): the only obstacles are these regions,
+  detour only (no search, no guard, no nudge), simplification on, up to 16 extra corners. D2 uses it when the host's `edgeRouting` is canonical; hybrid / refined keep their models with the label regions in place of the hidden groups' boxes.
+- A route changes only where it crosses a region (a route that does not touch one is returned as it is). Both ends and the direction are kept. A relation that leaves one group and enters another crosses its own labels at both ends: those are detoured too (the ends are not inside the regions).
+- The refiner works as before: canonical routes first, one swap after an idle batch, never during a transition, over every edge of the state (so Focus / Multi-Focus change no route), carried across states while the corridor is unchanged (so Hidden/Show and the wipe only recompute what they touch).
+- Edge labels and badges avoid the same regions (the label obstacle index is built from the same map). `adaptiveParams.labelAvoid: false` turns the avoidance off (comparison only).
+- Measured on the multi-folder demo (Depth 2, fit): drawn edges crossing a protected region: File layer 8 -> 0, Folder layer 6 -> 0 (`e2e/b7-adaptive/visibility-label-edges-smoke.mjs`).
+
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)
 - unit tests (`semanticProjection`, `semanticAdaptive`): group visibility toggle/state, `keepGroupSizes`, parameter resolution.
 - `e2e/b7-adaptive/visibility-toggle-smoke.mjs`: file show/hide (cards 0 -> 2 -> 0, other files unchanged), folder hide/show, group sizes and positions unchanged,

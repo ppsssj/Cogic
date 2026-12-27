@@ -103,12 +103,12 @@ import { splitSymbolCaption, CAPTION_SEPARATOR } from "../../../src/shared/symbo
 import { ICON_STROKE_PX, symbolIconKind } from "../webgl/symbolIcons";
 import { SYMBOL_ICONS, type SymbolIconKind } from "../webgl/symbolIconSets";
 import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons";
-import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, routeObstaclesOf, type EdgeRoutingMode } from "../../../src/shared/routeRefiner";
+import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, routeObstaclesOf, type EdgeRoutingMode, type RefinerMode } from "../../../src/shared/routeRefiner";
 import { ObstacleIndex } from "../../../src/shared/obstacleRoute";
 import { labelPairKey } from "../../../src/shared/edgeLabel";
 import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
-import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths } from "../routeRefinerStore";
+import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths, getCenterLabels, centerLabelsVersion, subscribeCenterLabels } from "../routeRefinerStore";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
 import { groupMoveDuration, mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
@@ -4515,13 +4515,19 @@ export const CanvasPane = memo(function CanvasPane({
   // every displayed group (canonical routes stay drawn meanwhile, so there is still one swap); after 1 s without them
   // it starts with the width's upper bound for the missing ones.
   const headerVersion = useSyncExternalStore(subscribeHeaderWidths, headerWidthsVersion);
+  // D2: routes and edge labels keep clear of the centred File / Folder labels. In the canonical mode that is the only thing refined (the "labels" mode: a canonical
+  // route changes only where it crosses a label's protected region); the host's hybrid / refined settings keep their own models, with the label regions in place of the hidden groups' boxes.
+  const routingMode: RefinerMode | "canonical" = edgeRoutingMode !== "canonical" ? edgeRoutingMode : visibilityOn && adaptiveResolved.labelAvoid ? "labels" : "canonical";
+  const centerLabelVersion = useSyncExternalStore(subscribeCenterLabels, centerLabelsVersion);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const centerLabelMap = useMemo(() => (visibilityOn && adaptiveResolved.labelAvoid ? new Map(getCenterLabels()) : undefined), [centerLabelVersion, visibilityOn, adaptiveResolved.labelAvoid]);
   const [headerWaitOver, setHeaderWaitOver] = useState(false);
   useEffect(() => {
     setHeaderWaitOver(false);
-    if (edgeRoutingMode === "canonical") return;
+    if (routingMode === "canonical") return;
     const t = window.setTimeout(() => setHeaderWaitOver(true), 1000);
     return () => window.clearTimeout(t);
-  }, [edgeRoutingMode, layoutBoxes]);
+  }, [routingMode, layoutBoxes]);
   const headerSnapshot = useMemo(() => {
     const all = getHeaderWidths();
     const m = new Map<string, number>();
@@ -4542,25 +4548,25 @@ export const CanvasPane = memo(function CanvasPane({
   // P18-D: what labels and badges avoid (cards, member rows, group headers at their drawn width, collapsed groups), for
   // both renderers; one index per layout state (src/shared/edgeLabel.ts, labelPlacementStore).
   const labelObstacleIndex = useMemo(
-    () => (layoutBoxes.size ? new ObstacleIndex(routeObstaclesOf(layoutBoxes, memberRows, (id) => headerWidthsForRouting.get(id))) : null),
-    [layoutBoxes, memberRows, headerWidthsForRouting],
+    () => (layoutBoxes.size ? new ObstacleIndex(routeObstaclesOf(layoutBoxes, memberRows, (id) => headerWidthsForRouting.get(id), centerLabelMap)) : null),
+    [layoutBoxes, memberRows, headerWidthsForRouting, centerLabelMap],
   );
   useEffect(() => { setLabelObstacles(labelObstacleIndex); }, [labelObstacleIndex]);
   // React Flow renders every element only for an export: then it places the labels in one pass like WebGL.
   // P24-B1: only the hidden export tree (WebGL SVG) uses the one-pass placement; the live canvas never changes mode.
   useEffect(() => { setLabelPlacementMode(exportFlow !== null ? "global" : "edge"); }, [exportFlow]);
   const routeRefiner = useMemo(() => {
-    if (edgeRoutingMode === "canonical" || !layoutBoxes.size || !headersReady) return null;
-    const config = ROUTING_CONFIG[edgeRoutingMode];
+    if (routingMode === "canonical" || !layoutBoxes.size || !headersReady) return null;
+    const config = ROUTING_CONFIG[routingMode];
     const prev = routeRefinerRef.current;
-    return prev && prev.config === config ? prev.next(layoutBoxes, memberRows, config, headerWidthsForRouting) : new RouteRefiner(layoutBoxes, memberRows, config, () => performance.now(), undefined, headerWidthsForRouting);
-  }, [edgeRoutingMode, layoutBoxes, memberRows, headersReady, headerWidthsForRouting]);
+    return prev && prev.config === config ? prev.next(layoutBoxes, memberRows, config, headerWidthsForRouting, centerLabelMap) : new RouteRefiner(layoutBoxes, memberRows, config, () => performance.now(), undefined, headerWidthsForRouting, centerLabelMap);
+  }, [routingMode, layoutBoxes, memberRows, headersReady, headerWidthsForRouting, centerLabelMap]);
   useEffect(() => {
     // P18-C3C: while a state waits for its header widths the drawn routes are canonical, but the last refiner is kept
     // so the next one still carries its unchanged candidates
-    if (routeRefiner || edgeRoutingMode === "canonical") routeRefinerRef.current = routeRefiner;
+    if (routeRefiner || routingMode === "canonical") routeRefinerRef.current = routeRefiner;
     setRouteRefiner(routeRefiner);
-  }, [routeRefiner, edgeRoutingMode]);
+  }, [routeRefiner, routingMode]);
   useEffect(() => () => setRouteRefiner(null), []);
   const fixedGeometryRef = useRef(fixedGeometry);
   fixedGeometryRef.current = fixedGeometry;

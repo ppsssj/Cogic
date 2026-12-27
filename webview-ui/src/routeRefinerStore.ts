@@ -53,3 +53,22 @@ export function reportHeaderWidth(id: string, width: number) {
   if (headerNotify) return;
   headerNotify = window.setTimeout(() => { headerNotify = 0; headerVersion++; for (const f of [...headerSubs]) f(); }, 0);
 }
+
+/**
+ * D2 (B7): the protected region of each centred group label (relative to its group), reported by the renderer that draws them (the scene's vnodes) and
+ * read by whoever builds routing and label obstacles. The map is replaced as a whole on each node rebuild; subscribers hear only about real changes.
+ */
+let centerLabels: ReadonlyMap<string, { x: number; y: number; w: number; h: number }> = new Map();
+let centerLabelVersion = 0;
+let centerLabelNotify = 0;
+const centerLabelSubs = new Set<() => void>();
+export const getCenterLabels = () => centerLabels;
+export const centerLabelsVersion = () => centerLabelVersion;
+export function subscribeCenterLabels(f: () => void) { centerLabelSubs.add(f); return () => { centerLabelSubs.delete(f); }; }
+export function setCenterLabels(next: ReadonlyMap<string, { x: number; y: number; w: number; h: number }>) {
+  const same = next.size === centerLabels.size && [...next].every(([id, b]) => { const o = centerLabels.get(id); return o && Math.abs(o.x - b.x) < 0.5 && Math.abs(o.y - b.y) < 0.5 && Math.abs(o.w - b.w) < 0.5 && Math.abs(o.h - b.h) < 0.5; });
+  if (same) return;
+  centerLabels = new Map(next);
+  if (centerLabelNotify) return;
+  centerLabelNotify = window.setTimeout(() => { centerLabelNotify = 0; centerLabelVersion++; for (const f of [...centerLabelSubs]) f(); }, 0);
+}
