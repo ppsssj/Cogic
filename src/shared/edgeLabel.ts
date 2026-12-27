@@ -19,6 +19,12 @@
 import type { Cmd, Pt } from "./pathGeometry";
 
 export const ENDPOINT_CLEAR = 44;
+/**
+ * Second tier: when no position keeps ENDPOINT_CLEAR from both ends (a short route, or several labels sharing one corner), a label may come this close to an end
+ * of the route (centre to end, px). The ends are cards and ports: a position that touches one is still refused by `blocked`; this only stops the 44 px + half-size rule
+ * from taking the whole route away from a label that is wider than the route is long.
+ */
+export const ENDPOINT_CLEAR_RELAXED = 18;
 export const LABEL_PAD = 3;
 const SLOT_SHIFT = [0, -0.14, 0.14, -0.28, 0.28];
 const STEPS = [0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3];
@@ -129,10 +135,35 @@ export function labelPointOnPath(
     if (hits === 0) { const q = exact(t); return { x: q.x, y: q.y, t, clear: true, hits: 0 }; }
     if (!best || hits < best.hits) {best = { x: p.x, y: p.y, t, clear: false, hits };}
   }
-  if (best && search === "fine") { const found = scan(centre * total, lo, hi); if (found) {return found;} }
+  if (best && search === "fine") {
+    const found = scan(centre * total, lo, hi);
+    if (found) {return found;}
+    // nothing is clear with the full end distance: the same scan with the relaxed one (still on the route, still clear of every obstacle and earlier label)
+    const lo2 = Math.min(total / 2, ENDPOINT_CLEAR_RELAXED), hi2 = Math.max(total / 2, total - ENDPOINT_CLEAR_RELAXED);
+    if (lo2 < lo || hi2 > hi) {
+      const relaxed = scan(centre * total, lo2, hi2);
+      if (relaxed) {return relaxed;}
+    }
+  }
   if (best) { const q = exact(best.t); return { ...best, x: q.x, y: q.y }; }
   const q = exact(centre);
   return { x: q.x, y: q.y, t: centre, clear: !opts.blocked, hits: 0 };
+}
+
+/**
+ * The positions a label of `size` could take on a route, nearest the middle first: every `step` px of arc length from the relaxed end distance to the other end
+ * (centre, with the box a placement test needs). Used by the repair pass of placeLabels.
+ */
+export function labelCandidates(cmds: readonly Cmd[], size: { w: number; h: number }, step = SCAN_STEP): Array<{ x: number; y: number; t: number; box: LabelBox }> {
+  const { total, at } = sampler(cmds);
+  const out: Array<{ x: number; y: number; t: number; box: LabelBox }> = [];
+  if (!(total > 0)) {return out;}
+  const lo = Math.min(total / 2, ENDPOINT_CLEAR_RELAXED), hi = Math.max(total / 2, total - ENDPOINT_CLEAR_RELAXED);
+  for (let d = lo; d <= hi + 1e-6; d += step) {
+    const p = at(d);
+    out.push({ x: p.x, y: p.y, t: d / total, box: { x: p.x - size.w / 2 - LABEL_PAD, y: p.y - size.h / 2 - LABEL_PAD, w: size.w + 2 * LABEL_PAD, h: size.h + 2 * LABEL_PAD } });
+  }
+  return out.sort((a, b) => Math.abs(a.t - 0.5) - Math.abs(b.t - 0.5) || a.t - b.t);
 }
 
 /** The `blocked` test over a set of obstacle boxes queried by area (e.g. ObstacleIndex.query). */
@@ -159,23 +190,67 @@ export type LabelItem = { id: string; cmds: readonly Cmd[]; size: { w: number; h
  */
 export function placeLabels(items: readonly LabelItem[], blocked?: (box: LabelBox) => number, search?: LabelSearch): Map<string, LabelPlacement> {
   const CELL = 128;
-  const grid = new Map<number, LabelBox[]>();
+  const grid = new Map<number, Set<string>>();
+  const placed = new Map<string, LabelBox>();
   const key = (cx: number, cy: number) => (cx + 32768) * 65536 + (cy + 32768);
   const cells = (b: LabelBox, f: (k: number) => void) => {
     for (let cx = Math.floor(b.x / CELL); cx <= Math.floor((b.x + b.w) / CELL); cx++) {for (let cy = Math.floor(b.y / CELL); cy <= Math.floor((b.y + b.h) / CELL); cy++) {f(key(cx, cy));}}
   };
-  const placedHits = (b: LabelBox) => {
-    const seen = new Set<LabelBox>(); let n = 0;
-    cells(b, (k) => { for (const o of grid.get(k) ?? []) { if (seen.has(o)) {continue;} seen.add(o); if (b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h) {n++;} } });
-    return n;
+  const add = (id: string, box: LabelBox) => { placed.set(id, box); cells(box, (k) => { const l = grid.get(k); if (l) {l.add(id);} else {grid.set(k, new Set([id]));} }); };
+  const remove = (id: string) => { const box = placed.get(id); if (!box) {return;} placed.delete(id); cells(box, (k) => { grid.get(k)?.delete(id); }); };
+  /** the placed labels whose box overlaps `b` (`except`: ids that do not count) */
+  const placedOver = (b: LabelBox, except?: ReadonlySet<string>): string[] => {
+    const seen = new Set<string>(); const hit: string[] = [];
+    cells(b, (k) => { for (const id of grid.get(k) ?? []) { if (seen.has(id) || except?.has(id)) {continue;} seen.add(id); const o = placed.get(id)!; if (b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h) {hit.push(id);} } });
+    return hit.sort();
   };
+  const staticHits = (b: LabelBox) => (blocked ? blocked(b) : 0);
   const out = new Map<string, LabelPlacement>();
   const order = [...items].sort((a, b) => b.priority - a.priority || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const byId = new Map(items.map((it) => [it.id, it]));
+  const boxOf = (it: LabelItem, p: { x: number; y: number }): LabelBox => ({ x: p.x - it.size.w / 2, y: p.y - it.size.h / 2, w: it.size.w, h: it.size.h });
   for (const it of order) {
-    const p = labelPointOnPath(it.cmds, it.size, { slot: it.slot, blocked: (b) => (blocked ? blocked(b) : 0) + placedHits(b), search });
+    const p = labelPointOnPath(it.cmds, it.size, { slot: it.slot, blocked: (b) => staticHits(b) + placedOver(b).length, search });
     out.set(it.id, p);
-    const box = { x: p.x - it.size.w / 2, y: p.y - it.size.h / 2, w: it.size.w, h: it.size.h };
-    cells(box, (k) => { const l = grid.get(k); if (l) {l.push(box);} else {grid.set(k, [box]);} });
+    add(it.id, boxOf(it, p));
+  }
+  // Repair: a label that found no clear place may take one that a placed label can give up. Each candidate position on its route that touches no obstacle is
+  // tried; the (at most two) labels in the way each move to another clear position of their own route. Nothing is dropped; if no such exchange exists the
+  // label stays where the greedy pass put it (reported as not clear). Same order every time.
+  for (const it of order) {
+    const first = out.get(it.id)!;
+    if (first.clear) {continue;}
+    for (const c of labelCandidates(it.cmds, it.size)) {
+      if (staticHits(c.box) > 0) {continue;}
+      const mine = new Set([it.id]);
+      const inWay = placedOver(c.box, mine);
+      if (!inWay.length || inWay.length > 2) {continue;}
+      // tentatively: this label at c, the ones in the way removed
+      const oldBoxes = new Map(inWay.map((id) => [id, placed.get(id)!]));
+      remove(it.id);
+      for (const id of inWay) {remove(id);}
+      const here = boxOf(it, c);
+      add(it.id, here);
+      const moved = new Map<string, LabelPlacement>();
+      let ok = true;
+      for (const id of inWay) {
+        const o = byId.get(id)!;
+        const q = labelPointOnPath(o.cmds, o.size, { slot: o.slot, blocked: (b) => staticHits(b) + placedOver(b).length, search });
+        if (!q.clear) { ok = false; break; }
+        moved.set(id, q);
+        add(id, boxOf(o, q));
+      }
+      if (ok) {
+        out.set(it.id, { x: c.x, y: c.y, t: c.t, clear: true, hits: 0 });
+        for (const [id, q] of moved) {out.set(id, q);}
+        break;
+      }
+      // rollback
+      remove(it.id);
+      for (const id of moved.keys()) {remove(id);}
+      add(it.id, boxOf(it, first));
+      for (const [id, b] of oldBoxes) {add(id, b);}
+    }
   }
   return out;
 }

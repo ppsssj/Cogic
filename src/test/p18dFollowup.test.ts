@@ -64,3 +64,69 @@ suite("P18-D follow-up (P18-E)", () => {
     assert.strictEqual(badgeShownInOverview({ selected: true }), true);
   });
 });
+
+suite("B7 edge labels: second tier on short routes, focus first", () => {
+  const route = (len: number) => [{ c: "M" as const, p: [0, 0] }, { c: "L" as const, p: [len, 0] }];
+  const size = { w: 100, h: 20 };
+  const overlap = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.x - b.x) < size.w && Math.abs(a.y - b.y) < size.h;
+
+  test("two labels on one short route: the strict end distance leaves room for one, the relaxed tier finds the second a clear place on the route", () => {
+    // 260 px route: 44 px + half the label (50) from each end leaves a 72 px window, narrower than one label
+    const items = [
+      { id: "a", cmds: route(260), size, priority: 2 },
+      { id: "b", cmds: route(260), size, priority: 1 },
+    ];
+    const out = placeLabels(items, () => 0);
+    const a = out.get("a")!, b = out.get("b")!;
+    assert.ok(a.clear && b.clear, "both are placed clear of each other");
+    assert.ok(!overlap(a, b), "no overlap");
+    for (const p of [a, b]) { assert.ok(p.x >= 18 - 1e-6 && p.x <= 260 - 18 + 1e-6, "never closer to an end than the relaxed distance"); assert.strictEqual(p.y, 0, "on the route"); }
+    assert.deepStrictEqual([...placeLabels(items, () => 0)].map(([k, v]) => [k, v.x, v.y]), [...out].map(([k, v]) => [k, v.x, v.y]), "deterministic");
+  });
+
+  test("a route that fits the strict distance keeps its place (no change for the ordinary case)", () => {
+    const p = labelPointOnPath(route(600), size, {});
+    assert.strictEqual(p.t, 0.5);
+    assert.ok(p.clear);
+  });
+
+  test("a label of the Focus is placed first and keeps the best position; the others give way", () => {
+    const items = [
+      { id: "plain", cmds: route(260), size, priority: 1 },
+      { id: "focus", cmds: route(260), size, priority: 1 + 1000 },
+    ];
+    const out = placeLabels(items, () => 0);
+    assert.strictEqual(out.get("focus")!.t, 0.5, "the Focus label sits at the preferred point");
+    assert.notStrictEqual(out.get("plain")!.t, 0.5);
+  });
+
+  test("when nothing is clear anywhere the label is still placed (never dropped), reported as not clear", () => {
+    const p = labelPointOnPath(route(260), size, { blocked: () => 1 });
+    assert.strictEqual(p.clear, false);
+    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+  });
+});
+
+suite("B7 edge labels: repair pass", () => {
+  const size = { w: 100, h: 20 };
+  test("a label with a short route takes the place a label with a long route can give up: both clear, nothing dropped", () => {
+    const long = [{ c: "M" as const, p: [0, 0] }, { c: "L" as const, p: [1000, 0] }];
+    const short = [{ c: "M" as const, p: [440, 0] }, { c: "L" as const, p: [560, 0] }];
+    const items = [{ id: "A", cmds: long, size, priority: 2 }, { id: "B", cmds: short, size, priority: 1 }];
+    const out = placeLabels(items, () => 0);
+    const a = out.get("A")!, b = out.get("B")!;
+    assert.ok(a.clear && b.clear, "both clear");
+    assert.ok(Math.abs(a.x - b.x) >= size.w, "not overlapping");
+    assert.ok(a.t !== 0.5, "the long route's label gave way");
+    assert.strictEqual(out.size, 2);
+    assert.deepStrictEqual([...placeLabels(items, () => 0)].map(([k, v]) => [k, v.x]), [...out].map(([k, v]) => [k, v.x]), "deterministic");
+  });
+
+  test("when no exchange exists the label stays where it was put, reported as not clear (never removed)", () => {
+    const s1 = [{ c: "M" as const, p: [440, 0] }, { c: "L" as const, p: [560, 0] }];
+    const items = [{ id: "A", cmds: s1, size, priority: 2 }, { id: "B", cmds: s1, size, priority: 1 }, { id: "C", cmds: s1, size, priority: 0 }];
+    const out = placeLabels(items, () => 0);
+    assert.strictEqual(out.size, 3, "all three are placed");
+    assert.ok([...out.values()].some((p) => !p.clear), "the route has room for two of the three only");
+  });
+});

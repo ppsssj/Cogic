@@ -56,6 +56,28 @@ Cause: the default (canonical) edge routes ignore obstacles; with the whole box 
 - Edge labels and badges avoid the same regions (the label obstacle index is built from the same map). `adaptiveParams.labelAvoid: false` turns the avoidance off (comparison only).
 - Measured on the multi-folder demo (Depth 2, fit): drawn edges crossing a protected region: File layer 8 -> 0, Folder layer 6 -> 0 (`e2e/b7-adaptive/visibility-label-edges-smoke.mjs`).
 
+## Edge labels that overlap (parameter data-flow labels and relation badges)
+Reproduction: demo workspace, Depth 3, Symbol layer, Focus on `checkout()` (`couponCode <- couponCode`, `cart <- cart`, `payments <- new PaymentGateway()`, `orders <- new OrderRepository()`).
+Causes found:
+1. Placement used an estimate of the label size (`badgeSize(text)`) for plain data-flow labels and badges, not the drawn size.
+2. The end distance (44 px + half the label) leaves a window narrower than one label on a short route (the U-shaped data-flow edges under a card), so the search found nothing clear and took the position with the fewest hits.
+3. Greedy placement in a fixed order: a label placed first could take the only place a later label with a short route had.
+4. No priority for the labels of the Focus; the labels were also not told about the centred group labels.
+Changes (`src/shared/edgeLabel.ts`, shared by both renderers; the scene only supplies sizes and priorities):
+- the drawn size (w, h as the renderer measured them) is the placement size;
+- a second tier: when nothing is clear with the full end distance, the same scan runs with a relaxed one (`ENDPOINT_CLEAR_RELAXED` = 18 px); obstacles (cards, rows, headers, centred labels) still block;
+- a repair pass: a label left without a clear place tries each candidate position on its own route that touches no obstacle; the (at most two) labels in the way each move to another clear position of their own route;
+  nothing is dropped, and with no such exchange the label stays where the greedy pass put it, reported as not clear (`stats.labelPlacement.unclear`);
+- a label or badge of the Focus (or a selected relation) is placed first (`FOCUS_LABEL_PRIORITY`), so it gets the preferred point on its route;
+- placement is in world space and recomputed only when the routes, sizes, obstacles or priorities change (the key), never per frame, never by pairs of all labels (a 128 px grid); a pan or zoom moves no label (checked: max move 0.00).
+Result on the reproduction: overlapping pairs 2 -> 1, a label on a card 1 -> 0; the same in the File and Folder layers (the Focus stays). One pair is left: the `orders` and `couponCode` routes share one short horizontal run (about 200 px) and each label is about 190 px wide.
+Not decided (alternatives for the author, only when a label cannot be placed clear):
+- offset the label sideways of its route with a short leader line (keeps the correspondence, costs a little clutter);
+- wrap long labels onto two lines (`orders <- new` / `OrderRepository()`): narrower, taller, nothing removed;
+- spread the shared run into parallel lanes (a routing change: it moves the edge, not the label);
+- keep the overlap but raise the hovered / selected label to the front (the content is all there);
+- show the labels of a crowded corner one by one on hover (content kept, not always visible).
+
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)
 - unit tests (`semanticProjection`, `semanticAdaptive`): group visibility toggle/state, `keepGroupSizes`, parameter resolution.
 - `e2e/b7-adaptive/visibility-toggle-smoke.mjs`: file show/hide (cards 0 -> 2 -> 0, other files unchanged), folder hide/show, group sizes and positions unchanged,

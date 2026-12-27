@@ -36,7 +36,7 @@ import { EdgeMeshes, intersectsEdge, sampleEdge, tessellateEdge, tessellateArrow
 import { boxOverflow, paintBox, parseColor, rgbaString, toPixi, type BoxStyle, type LinearGradient } from "./css";
 import { getRouteRefiner, reportHeaderWidth, scheduleRouteDrain, setCenterLabels, subscribeRouteRefiner } from "../routeRefinerStore";
 import { getLabelBlocked, labelObstaclesVersion, subscribeLabelPlacement } from "../labelPlacementStore";
-import { badgeKindText, badgeSize, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
+import { badgeKindText, placeLabels, type LabelItem, type LabelPlacement } from "../../../src/shared/edgeLabel";
 import { ROUTE_HEADER_LEFT } from "../../../src/shared/routeRefiner";
 import type { Cmd } from "../../../src/shared/pathGeometry";
 import { commandsToPath } from "../../../src/shared/edgeRoute";
@@ -196,7 +196,7 @@ export type SceneStats = {
   /** P18-E: the edge hit index (syncs, cost) and queries; `recent`: the last query times (ms) and candidate counts */
   edgeHit: { syncs: number; setCalls: number; lastSyncMs: number; maxSyncMs: number; totalSyncMs: number; edges: number; segments: number; queries: number; maxSliceMs?: number; lastSlices?: number; recent?: { ms: number[]; candidates: number[] } };
   /** P18-D: the last label placement pass (labelled edges, ms) and how many passes ran */
-  labelPlacement?: { count: number; ms: number; passes: number };
+  labelPlacement?: { count: number; ms: number; passes: number; /** labels that found no clear position on their route (overlap something) */ unclear?: number };
 };
 
 /**
@@ -212,6 +212,8 @@ export type EdgeBreakdown = {
 const emptyBreakdown = (): EdgeBreakdown => ({ rebuilds: 0, edges: 0, routesBuilt: 0, routesReused: 0, anchorMs: 0, routeMs: 0, tessellateMs: 0, meshMs: 0, otherMs: 0, chunkInPlace: 0, chunkRebuilt: 0 });
 
 /** P18-C1: the few edge colours and dash patterns parsed once, not per edge and frame (read-only results). */
+/** Added to the placement priority of a label or badge that belongs to the Focus (or a selected relation): placed first, it gets the best position on its route. */
+const FOCUS_LABEL_PRIORITY = 1000;
 const pixiColors = new Map<string, ReturnType<typeof toPixi>>();
 function edgeColor(css: string) {
   let v = pixiColors.get(css);
@@ -1386,7 +1388,8 @@ export class GraphScene {
           edgeId: e.id,
           alpha: (p.st.opacity < 1 ? p.st.opacity : info.muted && !info.selected ? 0.45 : 1) * fade,
         });
-        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: badgeSize(`${badgeKindText(agg.kind, agg.kindLabel)} ×${agg.members.length}`), slot: data.labelSlot, priority: agg.members.length } });
+        // the size is the drawn one (what the renderer measured), not the estimate; a relation in the Focus (or selected) is placed first, so it gets the best position
+        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: { w: p.w, h: p.h }, slot: data.labelSlot, priority: agg.members.length + (agg.selected || (agg.focusRelatedIds?.length ?? 0) > 0 ? FOCUS_LABEL_PRIORITY : 0) } });
       } else if (data.label) {
         const slot = this.probe.edgeLabelStyle();
         const text = data.label;
@@ -1409,7 +1412,7 @@ export class GraphScene {
           },
           alpha: (data.muted ? 0.28 : data.collapsedBridge ? 0.55 : 1) * fade,
         });
-        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: badgeSize(text), slot: data.labelSlot, priority: 1 } });
+        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: { w, h: slot.height }, slot: data.labelSlot, priority: 1 + (data.highlighted ? FOCUS_LABEL_PRIORITY : 0) } });
       }
     }
     for (const l of layers.values()) {
@@ -1440,11 +1443,11 @@ export class GraphScene {
     // In a transition the route function's point is kept (no per-frame placement cost); the pass runs on the last frame.
     if (!tr && placeReq.length) {
       const tP = performance.now();
-      const key = `${labelObstaclesVersion()}#` + placeReq.map((r) => `${r.item.id}|${r.key}|${r.item.size.w}|${r.item.slot ?? 0}|${r.item.priority}`).join(";");
+      const key = `${labelObstaclesVersion()}#` + placeReq.map((r) => `${r.item.id}|${r.key}|${r.item.size.w}|${r.item.size.h}|${r.item.slot ?? 0}|${r.item.priority}`).join(";");
       if (key !== this.labelPlaceKey) {
         this.labelPlacements = placeLabels(placeReq.map((r) => r.item), getLabelBlocked());
         this.labelPlaceKey = key;
-        this.stats.labelPlacement = { count: placeReq.length, ms: performance.now() - tP, passes: (this.stats.labelPlacement?.passes ?? 0) + 1 };
+        this.stats.labelPlacement = { count: placeReq.length, ms: performance.now() - tP, passes: (this.stats.labelPlacement?.passes ?? 0) + 1, unclear: [...this.labelPlacements.values()].filter((q) => !q.clear).length };
       }
       for (const r of placeReq) { const p = this.labelPlacements.get(r.item.id); if (p) { labelSpecs[r.idx].x = p.x; labelSpecs[r.idx].y = p.y; } }
     }
