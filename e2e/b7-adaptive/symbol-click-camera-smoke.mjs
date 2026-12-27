@@ -144,13 +144,10 @@ try {
   const shot = async (name) => { const box = await canvas.boundingBox(); await page.screenshot({ path: path.join(OUT, "shots", name + ".png"), clip: { x: box.x, y: box.y, width: box.width, height: box.height } }); };
   const policyName = policy + (paramsArg ? " " + paramsArg : "");
   await record("fit");
-  const scen = async (ZT, PICK, MULTI) => {
+  const scen = async (ZT, PICK, MODE) => { const MULTI = MODE === "multi";
   // get to the Symbol layer, then to about ZT by wheel steps at the pane centre
   const wheelAt = async (dy) => { const b = await canvas.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.wheel(0, dy); await sleep(260); };
   const zoomNow = async () => frame.evaluate(() => window.__cogicWebglDebug.geometry().viewport.zoom);
-  for (let k = 0; k < 60 && ((await lodNow()) !== "symbol" || (await zoomNow()) < ZT * 0.97); k++) await wheelAt(-DY);
-  for (let k = 0; k < 30 && (await zoomNow()) > ZT * 1.12 && (await lodNow()) === "symbol"; k++) await wheelAt(DY);
-  await sleep(1500);
   const pick = (skip = []) => frame.evaluate(({ how, skip }) => {
     const g = window.__cogicWebglDebug.geometry(); const p = document.querySelector(".canvasFlow").getBoundingClientRect();
     const cx = p.left + p.width / 2, cy = p.top + p.height / 2;
@@ -164,7 +161,18 @@ try {
   const stopRec = () => frame.evaluate(() => { window.__recOn = false; return window.__rec; });
   const cardState = (id) => frame.evaluate((id) => { const g = window.__cogicWebglDebug.geometry(); const p = document.querySelector(".canvasFlow").getBoundingClientRect(); const n = g.nodes.find((q) => q.id === id); if (!n) return null; const d = n.drawn ?? n.rect; return { cx: d.x + d.w / 2 - (p.left + p.width / 2), cy: d.y + d.h / 2 - (p.top + p.height / 2), w: Math.round(d.w / g.viewport.zoom), h: Math.round(d.h / g.viewport.zoom), z: +g.viewport.zoom.toFixed(3), onScreen: d.x > p.left && d.x + d.w < p.right && d.y > p.top && d.y + d.h < p.bottom }; }, id);
   const worldBoxes = () => frame.evaluate(() => { const g = window.__cogicWebglDebug.geometry(); const p = document.querySelector(".canvasFlow").getBoundingClientRect(); const z = g.viewport.zoom; return Object.fromEntries(g.nodes.filter((n) => n.alpha !== 0).map((n) => [n.id.slice(-28), [Math.round((n.rect.x - p.left - g.viewport.x) / z), Math.round((n.rect.y - p.top - g.viewport.y) / z), Math.round(n.rect.w / z), Math.round(n.rect.h / z)]])); });
-  const c1 = await pick();
+  let anchored = null;
+  if (ZT > 1.0) {
+    for (let k = 0; k < 60 && ((await lodNow()) !== "symbol" || (await zoomNow()) < 0.55); k++) await wheelAt(-DY);
+    await sleep(1200);
+    anchored = await pick();
+    if (anchored) { const ap = await toPage(anchored.x, anchored.y); await page.mouse.move(ap.x, ap.y); for (let k = 0; k < 40 && (await zoomNow()) < ZT * 0.97; k++) { await page.mouse.wheel(0, -DY); await sleep(260); } }
+  }
+  for (let k = 0; k < 60 && ZT <= 1.0 && ((await lodNow()) !== "symbol" || (await zoomNow()) < ZT * 0.97); k++) await wheelAt(-DY);
+  for (let k = 0; k < 30 && (await zoomNow()) > ZT * 1.12 && (await lodNow()) === "symbol"; k++) await wheelAt(DY);
+  await sleep(1500);
+  const pickId = (id) => frame.evaluate((id) => { const g = window.__cogicWebglDebug.geometry(); const p = document.querySelector(".canvasFlow").getBoundingClientRect(); const n = g.nodes.find((q) => q.id === id && q.kind === "code" && q.alpha !== 0); if (!n) return null; const x = n.rect.x + n.rect.w / 2, y = n.rect.y + Math.min(n.rect.h / 2, 22); if (x < p.left + 40 || x > p.right - 90 || y < p.top + 30 || y > p.bottom - 30) return null; return { id: n.id, title: n.title, x, y, hasKids: Boolean(n.children && n.children.length) }; }, id);
+  const c1 = (anchored ? await pickId(anchored.id) : null) ?? await pick();
   const wb0 = c1 ? await worldBoxes() : null;
   if (!c1) { note("a card to click", false); } else {
     const before = await cardState(c1.id), z0 = await zoomNow(), st0 = await frame.evaluate(() => window.__cogicWebglStats.transitions.started);
@@ -201,10 +209,28 @@ try {
         let moved = 0; let pv = rec2[0]; for (const f of rec2.slice(1)) { if (Math.abs(f.x - pv.x) > 0.05 || Math.abs(f.y - pv.y) > 0.05 || Math.abs(f.z - pv.z) > 1e-5) moved++; pv = f; }
         console.log("MULTI", JSON.stringify({ policy: policyName, second: c2.title, zoomAfter: a2?.z, cameraMovedFrames: moved, second_center_px: a2 && [Math.round(a2.cx), Math.round(a2.cy)], first_center_px: a1 && [Math.round(a1.cx), Math.round(a1.cy)], secondSize: a2 && [a2.w, a2.h] })); }
     }
+    if (MODE === "seq") {
+      const c2 = await pick([c1.id]);
+      if (c2) { const z1 = await zoomNow(); await startRec(c2.id); const p2 = await toPage(c2.x, c2.y); await page.mouse.click(p2.x, p2.y, { delay: 30 }); await sleep(1600); const rec2 = await stopRec(); const a2 = await cardState(c2.id);
+        const segs2 = []; let cur2 = null, pv = rec2[0]; for (const f of rec2.slice(1)) { const mv = Math.abs(f.x - pv.x) > 0.05 || Math.abs(f.y - pv.y) > 0.05 || Math.abs(f.z - pv.z) > 1e-5; if (mv) { if (!cur2 || f.t - cur2.last > 70) { cur2 = { s: pv.t, last: f.t }; segs2.push(cur2); } else cur2.last = f.t; } pv = f; }
+        console.log("SEQ", JSON.stringify({ policy: policyName, ZT, second: c2.title, zoomBefore: +z1.toFixed(3), zoomAfter: a2?.z, segments: segs2.map((q) => [q.s, q.last]), center_px: a2 && [Math.round(a2.cx), Math.round(a2.cy)], size: a2 && [a2.w, a2.h], zoomMin: +Math.min(...rec2.map((f) => f.z)).toFixed(3) })); }
+    }
+    if (MODE === "wheel") {
+      const c2 = await pick([c1.id]);
+      if (c2) {
+        const z1 = await zoomNow(); const p2 = await toPage(c2.x, c2.y);
+        await page.mouse.click(p2.x, p2.y, { delay: 30 });
+        await sleep(150);
+        const zMid = await zoomNow(); await wheelAt(DY); // zoom out one step while the move runs
+        const zA = await zoomNow(); await sleep(800); const zB = await zoomNow();
+        await wheelAt(-DY); const zC = await zoomNow();
+        console.log("WHEELDURING", JSON.stringify({ policy: policyName, ZT, zoomBeforeClick: +z1.toFixed(3), zoomAtWheel: +zMid.toFixed(3), zoomRightAfterWheel: +zA.toFixed(3), zoomLater: +zB.toFixed(3), zoomAfterNextWheel: +zC.toFixed(3), stoppedAtWheel: Math.abs(zB - zA) < 0.03, wheelStillWorks: Math.abs(zC - zB) > 0.01 }));
+      }
+    }
   }
   };
   const clearAndFit = async () => { const clr = frame.getByRole("button", { name: "Clear", exact: true }); if (await clr.count()) { await clr.first().click({ delay: 40 }); await sleep(800); } await frame.locator('button[title="Fit Graph"]').click({ delay: 40 }); await sleep(2200); };
-  for (const spec of (process.env.SCEN ?? "0.6:near").split(";")) { const [z, how, multi] = spec.split(":"); await clearAndFit(); await scen(Number(z), how, multi === "multi"); }
+  for (const spec of (process.env.SCEN ?? "0.6:near").split(";")) { const [z, how, multi] = spec.split(":"); await clearAndFit(); await scen(Number(z), how, multi ?? ""); }
   fs.writeFileSync(path.join(OUT, "symclick.json"), JSON.stringify({ params: paramsArg ?? null, checks }, null, 1));
   fs.writeFileSync(path.join(OUT, "steps.json"), JSON.stringify({ policy, params: paramsArg ?? null, steps }, null, 1));
   console.log("done", steps.length);

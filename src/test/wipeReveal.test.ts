@@ -1,5 +1,16 @@
 import * as assert from "assert";
-import { groupMoveDuration, easeInOutCubic, TRANSITION_MS, transitionDuration, wipeBoundary, wipeLegDuration, wipeLegPosition } from "../shared/transitionMath";
+import { SYMBOL_CLICK_ZOOM, symbolClickZoom, groupMoveDuration, easeInOutCubic, TRANSITION_MS, transitionDuration, wipeBoundary, wipeLegDuration, wipeLegPosition } from "../shared/transitionMath";
+
+suite("B7 Symbol click zoom (adaptive)", () => {
+  test("below 1.2 the click zooms in to 1.2; at or above it the zoom is kept (never zoomed out)", () => {
+    assert.strictEqual(SYMBOL_CLICK_ZOOM, 1.2);
+    for (const z of [0.05, 0.3, 0.8, 1.19]) { assert.strictEqual(symbolClickZoom(z), 1.2); }
+    for (const z of [1.2, 1.2000001, 1.8, 2.2]) { assert.ok(symbolClickZoom(z) >= 1.2 && symbolClickZoom(z) === Math.max(z, 1.2)); }
+    assert.strictEqual(symbolClickZoom(1.8), 1.8);
+    assert.strictEqual(symbolClickZoom(2.2), 2.2);
+    assert.strictEqual(symbolClickZoom(Number.NaN), 1.2, "a bad zoom falls back to 1.2");
+  });
+});
 
 suite("B7 D2 Wipe Reveal timing", () => {
   test("the camera move of a group click: 180-450 ms by its distance, none when already in place, and 450 ms is the long-move candidate beside the 350 ms wipe", () => {

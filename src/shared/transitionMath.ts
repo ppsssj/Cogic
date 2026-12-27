@@ -33,6 +33,12 @@ export function easeInOutCubic(t: number): number {
   return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2;
 }
 
+/** The zoom a Symbol click brings the card to (adaptive): up to this, a lower zoom is raised to it; a zoom at or above it is kept (the click only centres the card, it never zooms out). */
+export const SYMBOL_CLICK_ZOOM = 1.2;
+export function symbolClickZoom(current: number): number {
+  return Number.isFinite(current) && current > SYMBOL_CLICK_ZOOM ? current : SYMBOL_CLICK_ZOOM;
+}
+
 /**
  * D2 group click: how long the camera takes to bring the clicked group into view. `motion` = the pan (as a share of the view's diagonal) plus half the zoom change
  * (natural log): 180 ms for a nudge, up to 450 ms for a long move, and 0 (no animation) when the group is already in place. It starts with the wipe (350 ms).

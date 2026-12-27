@@ -110,7 +110,7 @@ import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
 import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths, getCenterLabels, centerLabelsVersion, subscribeCenterLabels } from "../routeRefinerStore";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
-import { groupMoveDuration, mapPointAcrossLayouts, type TransitionKind } from "../../../src/shared/transitionMath";
+import { groupMoveDuration, mapPointAcrossLayouts, symbolClickZoom, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
 import type { DrawnEdge, VisualEdge } from "../../../src/shared/edgeAggregation";
@@ -5755,7 +5755,9 @@ export const CanvasPane = memo(function CanvasPane({
       if (!currentInst) return;
       const node = currentInst.getNode(canvasFocusRequest.visibleNodeId);
       if (!node) return;
-      focusCanvasNode(currentInst, node, 1.2, 260, {
+      // Adaptive, plain click: a zoom below 1.2 is raised to it, a zoom at or above it is kept (the click centres the card, it never zooms out). Everything else: 1.2 as before.
+      const zoom = adaptiveOnRef.current && activeWebglRef.current && !canvasFocusRequest.toggle ? symbolClickZoom(currentInst.getViewport().zoom) : 1.2;
+      focusCanvasNode(currentInst, node, zoom, 260, {
         y: canvasFocusRequest.focusOffsetY ?? 0,
       });
     };

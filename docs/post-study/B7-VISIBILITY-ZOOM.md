@@ -99,7 +99,10 @@ Measured per frame (x, y, zoom of the viewport) on the demo, Symbol layer, same 
   Duration (260 ms) and easing are unchanged.
 - Result on the same clicks (adaptive / D2): one motion segment, x, y and zoom move together from the first frame; click to rest 372-398 ms (was 510-545 ms); final card centre at the pane centre (0, 0 px);
   Multi-Focus: camera frames 16 as in fixed (was 24), the second card centred. Frames in the move: mean 16.7 ms, no frame over 25 ms in the move; layout, edge and label recalculation is under 1 ms per rebuild (not a cause).
-- Not changed (open): the constant target zoom 1.2 (zooms out from a higher zoom; a size-aware target as the D2 group click uses is a candidate); the interpolation is linear in x, y and zoom (not in log zoom or along a world-space path).
+- Target zoom (adaptive, plain click; `symbolClickZoom`): below 1.2 the click zooms in to 1.2 as before; at or above 1.2 the zoom is kept and only the centre moves, so a click never zooms out. One animation, 260 ms, in-out cubic.
+  A Ctrl/Cmd click (Multi-Focus) keeps its camera behaviour (1.2). fixed and density keep the constant 1.2 (fixed measured: 2.15 -> 1.2). Smoke (D2 and adaptive): 0.3 / 0.8 -> 1.2, 1.2 -> 1.2, 1.8 -> 1.8, 2.2 -> 2.15 kept; the card centre ends at the pane centre (0, 0 px) every time;
+  a second, different card clicked after the first: zoom kept, centred; a wheel step during the move stops it where it is and the wheel keeps working.
+- Not changed (open): the interpolation is linear in x, y and zoom (not in log zoom or along a world-space path).
 
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)
 - unit tests (`semanticProjection`, `semanticAdaptive`): group visibility toggle/state, `keepGroupSizes`, parameter resolution.
