@@ -28,7 +28,7 @@ import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeomet
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
 import { measureGeometry, type MetricEdge, type Obstacle } from "../../../src/shared/geometryMetrics";
 import type { EdgePortData } from "../components/routedEdge";
-import { easeOutCubic, edgeFade, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
+import { easeOutCubic, edgeFade, wipeBoundary, edgeRoles, frameAlpha, lerpBox, planNodes, prefersReducedMotion, transitionDuration, type ElementRole, type NodePlan, type TransitionKind, type TreeBox } from "../../../src/shared/transitionMath";
 import { Atlas, resolutionBucket } from "./atlas";
 import { acquireRenderer, destroyRenderer } from "./warmRenderer";
 import { injectFault } from "./fault";
@@ -63,6 +63,9 @@ import { GraphKeyboard, type KeyboardControl } from "./keyboard";
 import { StyleProbe } from "./styleProbe";
 
 export type Viewport = { x: number; y: number; zoom: number };
+
+type WipeSnapshot = { id: string; kind: "file" | "folder"; states: string; collapsed: boolean; w: number; h: number; header: { x: number; y: number; w: number; h: number }; margin: number; tex: Texture };
+type WipeGroup = { oldHeader: Sprite; id: string; left: number; right: number; top: number; bottom: number; hide: boolean; oldLayer: Container; maskLeft: Graphics; maskRight: Graphics; masked: Container[]; display: Container; header: Sprite | undefined };
 
 export type SceneCallbacks = {
   onNodeClick: (event: MouseEvent, node: FlowNode) => void;
@@ -468,6 +471,108 @@ export class GraphScene {
   } | null = null;
   /** The displayed boxes (world, with parents) just before the last setData: where a transition starts. */
   private displayedBefore = new Map<string, TreeBox>();
+  // ---------- B7 D2: Wipe Reveal (a picture of a visibility change; the state is committed before it starts) ----------
+  private visibilityWipe = false;
+  private wipeFx: { groups: WipeGroup[]; ids: Set<string> } | null = null;
+  setVisibilityWipe(on: boolean) { this.visibilityWipe = on; }
+
+  /** The look of every group just before a data change: what stays on the left of the boundary. */
+  private snapshotGroups(): WipeSnapshot[] {
+    const out: WipeSnapshot[] = [];
+    for (const v of this.vnodes.values()) {
+      if (v.kind === "code" || !v.header) continue;
+      // A header that was never painted, or that sits on a retired atlas (it is not repainted while culled), is not drawn on the old side: only the body is.
+      const t = this.displays.get(v.id)?.sprite?.texture as (Texture & { source?: { destroyed?: boolean; style?: unknown } }) | undefined;
+      const tex = t && t !== Texture.EMPTY && !t.destroyed && t.source && !t.source.destroyed && t.source.style ? t : Texture.EMPTY;
+      out.push({ id: v.id, kind: v.kind as "file" | "folder", states: v.groupStates ?? "", collapsed: Boolean(v.collapsed), w: v.w, h: v.h, header: { ...v.header }, margin: v.margin, tex });
+    }
+    return out;
+  }
+
+  /**
+   * Starts the wipe for the groups whose open/closed look changed, when nothing else moves. Their content (the nodes entering or leaving under them) is
+   * clipped to the new side (entering) or the old side (leaving ghosts); the old group look is drawn on the old side. Nothing here changes a position,
+   * size, node or edge: the vnodes are already the target.
+   */
+  private startWipe(old: WipeSnapshot[], plans: NodePlan[], ghosts: Map<string, { display: NodeDisplay; vnode: VNode }>) {
+    if (!this.trans) return;
+    const fx: { groups: WipeGroup[]; ids: Set<string> } = { groups: [], ids: new Set() };
+    // Groups whose open/closed look changed. When a group and one of its ancestors both change, the ancestor's wipe covers it (its content is clipped to
+    // the ancestor's sides), so the inner group gets none of its own.
+    const changed = new Set(old.filter((o) => { const v = this.vnodes.get(o.id); return v && v.kind !== "code" && v.header && Boolean(v.collapsed) !== o.collapsed; }).map((o) => o.id));
+    const outermost = (id: string): string | null => {
+      let found: string | null = null;
+      for (let cur: string | undefined = id, g = 0; cur && g < 64; cur = this.vnodes.get(cur)?.flow.parentNode ?? undefined, g++) if (changed.has(cur)) found = cur;
+      return found;
+    };
+    for (const o of old) {
+      const v = this.vnodes.get(o.id);
+      const d = this.displays.get(o.id);
+      if (!v || !d || v.kind === "code" || !v.header || !changed.has(o.id) || outermost(o.id) !== o.id) continue;
+      const oldLayer = new Container();
+      oldLayer.position.set(v.x, v.y);
+      const gs = this.probe.groupStyle(o.kind, o.states);
+      const body = new Graphics();
+      this.drawBox(body, o.w, o.h, gs.body, gs.dashed);
+      oldLayer.addChild(body);
+      const spr = new Sprite(o.tex);
+      spr.position.set(o.header.x - o.margin, o.header.y - o.margin);
+      oldLayer.addChild(spr);
+      oldLayer.zIndex = d.container.zIndex + 0.5; // above the group's new look, below everything drawn inside it
+      const maskLeft = new Graphics(), maskRight = new Graphics();
+      this.nodeLayer.addChild(oldLayer, maskLeft, maskRight);
+      oldLayer.mask = maskLeft;
+      d.container.mask = maskRight;
+      const masked: Container[] = [];
+      for (const p of plans) {
+        if (!p.via || outermost(p.via) !== o.id) continue;
+        if (p.role === "entering") {
+          const c = this.displays.get(p.id)?.container;
+          if (c) { c.mask = maskRight; c.alpha = p.to.alpha; masked.push(c); fx.ids.add(p.id); }
+        } else if (p.role === "exiting") {
+          const c = ghosts.get(p.id)?.display.container;
+          if (c) { c.mask = maskLeft; masked.push(c); fx.ids.add(p.id); }
+        }
+      }
+      fx.groups.push({ oldHeader: spr, id: o.id, left: v.x, right: v.x + v.w, top: v.y, bottom: v.y + v.h, hide: Boolean(v.collapsed), oldLayer, maskLeft, maskRight, masked, display: d.container, header: d.sprite });
+    }
+    if (!fx.groups.length) return;
+    this.wipeFx = fx;
+    this.trans.kind = "wipe";
+    this.stepWipe(0);
+  }
+
+  private stepWipe(t: number) {
+    if (!this.wipeFx) return;
+    const OV = 120; // the header, handles and shadow sit slightly outside the group box
+    for (const g of this.wipeFx.groups) {
+      const xb = wipeBoundary(g.left, g.right, t);
+      g.maskLeft.clear().rect(g.left - OV, g.top - OV, Math.max(0, xb - g.left + OV), g.bottom - g.top + 2 * OV).fill(0xffffff);
+      g.maskRight.clear().rect(xb, g.top - OV, Math.max(0, g.right + OV - xb), g.bottom - g.top + 2 * OV).fill(0xffffff);
+      // The new centred name and summary of a group that closes appear at the end, after the colour has passed.
+      if (g.hide && g.header) g.header.alpha = Math.min(1, Math.max(0, (t - 0.55) / 0.45));
+    }
+  }
+
+  /** The old group headers of a running wipe draw atlas textures that a retired atlas destroys (as the ghosts' do); they are dropped, the old side keeps its body. */
+  private retireWipeTextures() {
+    for (const g of this.wipeFx?.groups ?? []) if (!g.oldHeader.destroyed) g.oldHeader.texture = Texture.EMPTY;
+  }
+
+  private clearWipe() {
+    const fx = this.wipeFx;
+    if (!fx) return;
+    this.wipeFx = null;
+    for (const g of fx.groups) {
+      if (!g.display.destroyed) g.display.mask = null;
+      for (const c of g.masked) if (!c.destroyed) c.mask = null;
+      if (g.header && !g.header.destroyed) g.header.alpha = 1;
+      g.oldLayer.mask = null;
+      g.oldLayer.destroy({ children: true });
+      g.maskLeft.destroy();
+      g.maskRight.destroy();
+    }
+  }
   private reducedMotion = prefersReducedMotion();
   /** Last pointer position over the canvas (canvas pixels), for cursor-anchored level changes. */
   private pointer: { x: number; y: number } | null = null;
@@ -536,7 +641,8 @@ export class GraphScene {
       // P17-F.1: entering and leaving elements fade on the edge phases and never show outside their group's
       // displayed box (parents are planned before children, so the group's box is already this frame's).
       const via = plan.via ? this.vnodes.get(plan.via) : null;
-      box.alpha = t >= 1 ? plan.to.alpha : frameAlpha(plan, t, k, box, via ? { x: via.x, y: via.y, w: via.w, h: via.h, alpha: 1 } : null);
+      // Wipe Reveal: content under a wiping group keeps its full opacity (the boundary shows or hides it), it does not fade.
+      box.alpha = t >= 1 ? plan.to.alpha : this.wipeFx?.ids.has(plan.id) ? (plan.role === "exiting" ? plan.from.alpha : plan.to.alpha) : frameAlpha(plan, t, k, box, via ? { x: via.x, y: via.y, w: via.w, h: via.h, alpha: 1 } : null);
       if (plan.role === "exiting") {
         const g = tr.ghosts.get(plan.id);
         if (!g) continue;
@@ -556,7 +662,9 @@ export class GraphScene {
     this.edgeRebuildPending = true;
     this.keyboardDirty = true;
     this.stats.transitions.frames++;
+    this.stepWipe(t);
     if (t < 1) return true;
+    this.clearWipe();
     for (const g of tr.ghosts.values()) g.display.container.destroy({ children: true });
     tr.ghosts.clear();
     this.trans = null;
@@ -568,6 +676,21 @@ export class GraphScene {
 
   setData(nodes: FlowNode[], edges: FlowEdge[], kind: TransitionKind = "none") {
     if (this.destroyed || (nodes === this.nodes && edges === this.edges)) return;
+    // A running wipe is not ended by an update that only restyles what is drawn (selection or focus highlight, label scale): same nodes and edges,
+    // so the transition (its ghosts, masks and plans) goes on and the new data is applied under it.
+    if (this.wipeFx && this.trans && !this.exporting && this.nodes.length === nodes.length && this.edges.length === edges.length
+      && nodes.every((n, i) => this.nodes[i].id === n.id) && edges.every((e, i) => this.edges[i].id === e.id)) {
+      this.nodes = nodes;
+      this.edges = edges;
+      this.edgeById = new Map(edges.map((edge) => [edge.id, edge]));
+      this.rebuildNodes();
+      this.stepTransition(performance.now());
+      this.rebuildEdges();
+      this.stats.nodes = nodes.length;
+      this.stats.edges = edges.length;
+      this.requestRender();
+      return;
+    }
     this.nodesRebuildPending = this.edgeRebuildPending = this.labelsRefreshPending = false;
     const t0 = performance.now();
     this.stats.setDataAt = t0;
@@ -575,6 +698,9 @@ export class GraphScene {
     // P17-F: what is on screen now (mid-transition included) is where the next transition starts.
     const displayed = this.displayedBoxes();
     this.displayedBefore = displayed;
+    // Wipe Reveal: a running wipe ends at its target (its masks must not outlive the nodes they clip); the group looks are taken before the rebuild.
+    this.clearWipe();
+    const wipeOld = this.visibilityWipe && (kind === "level" || kind === "group") && !this.exporting && this.vnodes.size ? this.snapshotGroups() : null;
     const previousEdges = [...this.edges, ...(this.trans?.ghostEdges ?? [])];
     const previousEdgeIds = new Set(this.edges.map((e) => e.id));
     for (const e of this.trans?.ghostEdges ?? []) if ((this.trans!.edgeRoles.get(e.id) ?? "exiting") !== "exiting" || edgeFade("exiting", this.trans!.t) > 0.02) previousEdgeIds.add(e.id);
@@ -585,7 +711,8 @@ export class GraphScene {
     const motionScale = Number((window as unknown as { __cogicMotionScale?: number }).__cogicMotionScale ?? 1) || 1;
     // The OS setting is read at each change, so turning Reduce Motion on or off applies at once.
     this.reducedMotion = prefersReducedMotion();
-    const duration = this.vnodes.size && !this.exporting ? transitionDuration(kind, this.reducedMotion) * motionScale : 0;
+    // A visibility change on a fixed geometry is a wipe: decided after the plans (nothing may move), its duration is set then.
+    const duration = this.vnodes.size && !this.exporting ? transitionDuration(wipeOld ? (kind === "level" ? "level" : "group") : kind, this.reducedMotion) * motionScale : 0;
     const topo = nodes.map((n) => `${n.id}:${n.parentNode ?? ""}:${n.position.x},${n.position.y}`).join("|");
     if (topo !== this.topologyKey) {
       this.overrides.clear();
@@ -632,6 +759,11 @@ export class GraphScene {
           d.container.position.set(v.x, v.y + (d.transition?.offset ?? 0));
           if (!d.transition) d.container.alpha = plan.from.alpha;
           if (v.kind !== "code" && d.body) this.drawGroupBody(v, d);
+        }
+        // Only a change of what is visible: no persisting box moves or resizes (an opacity change, such as Focus dimming, may go with it).
+        if (wipeOld && plans.every((p) => p.role !== "persisting" || (Math.abs(p.from.x - p.to.x) <= 0.25 && Math.abs(p.from.y - p.to.y) <= 0.25 && Math.abs(p.from.w - p.to.w) <= 0.25 && Math.abs(p.from.h - p.to.h) <= 0.25))) {
+          this.trans.duration = transitionDuration("wipe", this.reducedMotion) * motionScale;
+          this.startWipe(wipeOld, plans, ghosts);
         }
       } else {
         for (const g of ghosts.values()) g.display.container.destroy({ children: true });
@@ -1720,6 +1852,7 @@ export class GraphScene {
       // this they kept pointing at the retired atlas, which is destroyed one frame later, and drawing a destroyed
       // texture threw inside the frame (WebGL then fell back to React Flow).
       for (const g of this.trans?.ghosts.values() ?? []) g.display.texKey = undefined;
+      this.retireWipeTextures();
       // Visible items repaint in the next frame; the old pages stay valid until then.
       this.retireAtlas(old);
     }
@@ -2501,6 +2634,7 @@ export class GraphScene {
     // destroyed texture after a theme or media change: 'addressModeU' of null, WebGL fell back).
     for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
     for (const g of this.trans?.ghosts.values() ?? []) g.display.texKey = undefined;
+    this.retireWipeTextures();
     this.nodesRebuildPending = this.edgeRebuildPending = true;
     this.requestRender();
   }
@@ -2528,6 +2662,7 @@ export class GraphScene {
       // P17-G.1a: every texture holder leaves the destroyed atlases: live displays (above), labels and badges, and
       // the ghosts of a running transition.
       for (const g of this.trans?.ghosts.values() ?? []) g.display.texKey = undefined;
+      this.retireWipeTextures();
       oldA.destroy();
       oldU.destroy();
       for (const l of this.labels) (l.sprite as Sprite & { _k?: string })._k = undefined;
@@ -2554,6 +2689,7 @@ export class GraphScene {
     this.themeObserver.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.anim = null;
+    this.clearWipe();
     if (this.trans) { for (const g of this.trans.ghosts.values()) g.display.container.destroy({ children: true }); this.trans = null; }
     if (this.canvas) {
       const c = this.canvas;

@@ -28,6 +28,18 @@ fixed, density, the adaptive layouts, Analyzer and GraphPayload are not changed.
 - Root Node Select and the Inspector keep working: the root buttons act on the selected group itself; if a layer change hides the selected group, no root button is offered (it never switches to its folder).
 - Hidden nodes keep their analysis data (Inspector, relations).
 
+## Wipe Reveal (D2)
+A visibility change on a fixed geometry (a group click, and the Auto layer changes Symbol <-> File <-> Folder) is drawn as a wipe. The state is committed first; the picture follows it.
+- A boundary runs across each changing group from its right edge to its left edge in 190 ms (inside the 150-220 ms candidates) with an in-out cubic ease (`wipeBoundary`, `easeInOutCubic`, `TRANSITION_MS.wipe`).
+  Left of the boundary the old look stays (the group's old open or closed body from its own theme style, its old header, and the content that is leaving); right of it the new look appears
+  (the new body, the entering content, the new header). The closed group's centred name and summary appear at the end of a hide; the open header appears when the boundary reaches it on a show.
+- Implemented in the scene as masks over what already exists: no position, size or layout changes, no camera change, no per-frame layout. Leaving nodes are ghosts (never hit-tested, not in the keyboard list); entering nodes are live.
+- Several groups changing at once (a layer change) wipe together on one clock. When a group and one of its ancestors both change, the ancestor's wipe covers it.
+- Rapid repeated clicks: a new data change ends the running wipe at its target and starts from the committed state, so the state never differs from what is drawn at rest.
+  An update that only restyles (same nodes and edges: a selection or Focus highlight) goes on under the running wipe instead of ending it.
+- Edges use the existing transition's edge phases on the same clock (leaving relations fade out, arriving ones fade in); they are not clipped by the boundary. Reduced motion turns the animation off.
+- Old headers sit on atlas textures; a retired atlas drops them (the old side keeps its body), as the transition ghosts do, so a destroyed texture is never drawn.
+
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)
 - unit tests (`semanticProjection`, `semanticAdaptive`): group visibility toggle/state, `keepGroupSizes`, parameter resolution.
 - `e2e/b7-adaptive/visibility-toggle-smoke.mjs`: file show/hide (cards 0 -> 2 -> 0, other files unchanged), folder hide/show, group sizes and positions unchanged,

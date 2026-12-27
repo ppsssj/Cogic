@@ -46,6 +46,8 @@ type Props = {
   zoomOutFloor?: number | null;
   /** P17-F: how the change from the previous nodes/edges is shown (level, group, focus: animated; none: at once). */
   transitionKind?: TransitionKind;
+  /** B7 experiment (D2): a visibility change on a fixed geometry is drawn as a Wipe Reveal. */
+  visibilityWipe?: boolean;
 };
 
 declare global {
@@ -173,6 +175,9 @@ export function PixiGraphCanvas(props: Props) {
     sceneRef.current?.setDensityLabels(Boolean(props.densityPolicy), props.labelParams);
     sceneRef.current?.setZoomOutFloor(props.zoomOutFloor ?? null);
   }, [ready, props.densityPolicy, props.labelParams, props.zoomOutFloor]);
+  useEffect(() => {
+    if (ready) sceneRef.current?.setVisibilityWipe(Boolean(props.visibilityWipe));
+  }, [ready, props.visibilityWipe]);
 
   // Data changes go straight to the scene; the first data also frames the graph (React Flow's `fitView`).
   const fittedRef = useRef(false);

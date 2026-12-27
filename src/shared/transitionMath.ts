@@ -10,7 +10,7 @@
  */
 import type { LayoutBox } from "./layoutTransition";
 
-export type TransitionKind = "level" | "group" | "focus" | "none";
+export type TransitionKind = "level" | "group" | "focus" | "wipe" | "none";
 
 /**
  * Initial durations (ms), chosen within the proposed ranges and kept short so input never waits:
@@ -20,7 +20,22 @@ export type TransitionKind = "level" | "group" | "focus" | "none";
  * - level 240: the most structural change (groups open or close everywhere); slightly longer than a single group.
  * Distance does not lengthen a transition (no boost): far moves are fast, not slow.
  */
-export const TRANSITION_MS: Record<TransitionKind, number> = { focus: 160, group: 220, level: 240, none: 0 };
+export const TRANSITION_MS: Record<TransitionKind, number> = { focus: 160, group: 220, level: 240, wipe: 190, none: 0 };
+
+/**
+ * Wipe Reveal (D2, B7 experiment): a layer change or a group's Hidden/Show changes only what is visible, the geometry stays. The state is committed at
+ * once; this is the picture of it. A boundary runs across each changing group from its right edge to its left edge: the old look (open or closed
+ * group, its content) stays left of the boundary, the new look appears right of it. 190 ms with an in-out ease (no overshoot).
+ */
+export function easeInOutCubic(t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2;
+}
+
+/** Where the wipe boundary is at progress `t` (0..1): x of the group's right edge at 0, of its left edge at 1. */
+export function wipeBoundary(left: number, right: number, t: number): number {
+  return right - (right - left) * easeInOutCubic(t);
+}
 
 export function transitionDuration(kind: TransitionKind, reducedMotion: boolean): number {
   return reducedMotion ? 0 : TRANSITION_MS[kind];

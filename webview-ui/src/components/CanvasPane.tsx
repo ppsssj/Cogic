@@ -5993,6 +5993,7 @@ export const CanvasPane = memo(function CanvasPane({
           ) : activeWebgl && PixiGraphCanvas ? (
             <PixiGraphCanvas
               transitionKind={transitionKind}
+              visibilityWipe={visibilityOn}
               onSnapshotReady={(snapshot) => { webglSnapshotRef.current = snapshot; }}
               onVectorReady={(vector) => { webglVectorRef.current = vector; }}
               onProbeReady={(probe) => { webglProbeRef.current = probe; }}
