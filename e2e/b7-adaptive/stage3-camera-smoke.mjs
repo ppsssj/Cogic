@@ -45,7 +45,7 @@ try {
     await page.locator(".quick-input-widget .quick-input-list-row", { hasText: row }).first().waitFor({ timeout: 15000 });
     await page.keyboard.press("Enter"); await sleep(1500);
   };
-  await quick("Control+P", process.env.ROOT_FILE ?? "checkout.ts", process.env.ROOT_FILE ?? "checkout.ts");
+  await quick("Control+P", process.env.ROOT_FILE ?? "checkout.ts", process.env.ROOT_ROW ?? process.env.ROOT_FILE ?? "checkout.ts");
   await page.keyboard.press("Control+B");
   await quick("Control+Shift+P", ">Cogic: Open Editor Panel", "Cogic: Open Editor Panel");
   let frame;
