@@ -78,7 +78,7 @@ import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityParams } from "../../../src/shared/semanticDensity";
 import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
-import { adaptiveLabelParams, adaptiveZoomOutLimit, framingLevelAdaptive, labelStepOf, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { adaptiveLabelParams, adaptiveZoomOutLimit, focusDetailApplies, framingLevelAdaptive, labelStepOf, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -3661,7 +3661,9 @@ export const CanvasPane = memo(function CanvasPane({
   // parameters and return type; a class card shows each member's signature in its rows (a focused method stands for its class).
   // Connected neighbours are not focused and do not expand. No focus: the canonical layout, as it was.
   const focusDetailNodes = useMemo(() => {
-    if (!adaptiveOn || semanticLod !== "symbol" || !edgeFocusScope || edgeFocusScope.focusedNodeIds.size === 0) return null;
+    // Focus Detail follows the Focus of a card that is shown. Adaptive: at the Symbol layer; D2: at every layer (a Symbol shown by Show at the File or Folder layer is a Symbol too;
+    // a focused node whose card is hidden resolves to its group, which is no card, and is skipped below).
+    if (!focusDetailApplies(adaptiveOn, semanticLod, visibilityOn) || !edgeFocusScope || edgeFocusScope.focusedNodeIds.size === 0) return null;
     return measureProfile(() => {
       const cardIds = focusDetailTargets(edgeFocusScope.focusedNodeIds, (id) => resolveVisibleNodeId(id));
       const byId = new Map(unexpandedNodes.map((node) => [node.id, node]));
@@ -3690,7 +3692,7 @@ export const CanvasPane = memo(function CanvasPane({
         : unexpandedNodes;
       return content.size ? expandFocusedNodes(base, content).nodes : base;
     }, (duration) => { projectionTimes.current.detailMs = duration; });
-  }, [adaptiveOn, edgeFocusScope, graphNodeById, resolveVisibleNodeId, semanticLod, unexpandedNodes]);
+  }, [adaptiveOn, edgeFocusScope, graphNodeById, resolveVisibleNodeId, semanticLod, unexpandedNodes, visibilityOn]);
   const nodes = focusDetailNodes ?? unexpandedNodes;
   // Sets a class on each drawn node. Collapsed groups and class cards stand for the members
   // they hide, and the groups around a kept node stay readable.

@@ -104,6 +104,19 @@ Measured per frame (x, y, zoom of the viewport) on the demo, Symbol layer, same 
   a second, different card clicked after the first: zoom kept, centred; a wheel step during the move stops it where it is and the wheel keeps working.
 - Not changed (open): the interpolation is linear in x, y and zoom (not in log zoom or along a world-space path).
 
+## A shown Symbol is drawn by what it is, not by the global layer (D2)
+Defect: a Symbol shown by Hidden/Show at the File or Folder layer was drawn as a compact card (icon and name only, no type / file / line) and was not expanded to its Focus Detail.
+Cause (measured at zoom 1.2, same card, same Focus, five entry paths): the renderer's `hideSecondaryText()` is true for every code card whenever the GLOBAL level is file or folder (the P17-A Overview rule: the summary levels draw their cards compact),
+`codeLabelState()` gives a card no name scale / zoom-based secondary rule unless the global level is symbol or detail, and `focusDetailNodes` returned null unless the global level was symbol. The zoom-based readability rule (a secondary line too small to draw) is a separate,
+correct rule and stays.
+Fix (D2 only; every other policy keeps the global rules): `cardLevelOf(lod, independent)` - at the File and Folder layers a card follows the Symbol rules (full card with type, file and line, the 11 px name scale, the zoom-based secondary line);
+`focusDetailApplies(adaptiveOn, lod, independent)` - Focus Detail expands the focused cards that are shown, at any layer (a focused node whose card is hidden resolves to its group, which is no card, and is skipped). The global layer is not changed by a partial Show.
+Smoke (`e2e/b7-adaptive/visibility-symbol-paths-smoke.mjs`), same zoom and Focus on all five paths (Auto zoom to Symbol, manual Symbol View, manual Folder View opened by clicks, manual File View opened by a click, Auto File layer opened by a click):
+- the card expression is identical at 1.2 / 0.8 / 0.3 (full card, name scale 1 / 1.1 / 1.64, step 1 / 1.1 / 2, the secondary line hidden by the zoom rule at 0.3) on the manual paths, and at 1.2 on the Auto paths;
+- Single Focus: 190x64 -> 260x120; Multi-Focus: 260x120 and 260x137; on every path; Detail released with the Focus: back to 190x64 and the group boxes back to the canonical ones;
+- card overlaps 0, cards outside their group 0, group overlaps 0, edge ends on the card border (3.6 px at most); Inspector shows the focused node; Root Select is offered for the group;
+- a group that holds a focused, expanded card, hidden and shown again: the card is gone while hidden, the group is back at its canonical size, no overlap or card outside a group after the Show (the hide releases that group's Focus, as specified).
+
 ## Checks (smoke, multi-folder demo Depth 2; no repeated measurement)
 - unit tests (`semanticProjection`, `semanticAdaptive`): group visibility toggle/state, `keepGroupSizes`, parameter resolution.
 - `e2e/b7-adaptive/visibility-toggle-smoke.mjs`: file show/hide (cards 0 -> 2 -> 0, other files unchanged), folder hide/show, group sizes and positions unchanged,

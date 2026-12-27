@@ -22,7 +22,7 @@ import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { DENSITY_PARAMS, secondaryVisible, type DensityParams } from "../../../src/shared/semanticDensity";
-import { cardGrowthOf, labelStepOf, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { cardGrowthOf, cardLevelOf, labelStepOf, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeometry";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
@@ -480,7 +480,14 @@ export class GraphScene {
   // ---------- B7 D2: Wipe Reveal (a picture of a visibility change; the state is committed before it starts) ----------
   private visibilityWipe = false;
   private wipeFx: { groups: WipeGroup[]; ids: Set<string> } | null = null;
-  setVisibilityWipe(on: boolean) { this.visibilityWipe = on; }
+  setVisibilityWipe(on: boolean) {
+    if (on === this.visibilityWipe) return;
+    this.visibilityWipe = on;
+    // D2 draws a shown Symbol by what it is (see cardLevel): the cards are drawn again with the rule that now applies
+    this.syncGrowth();
+    for (const d of this.displays.values()) d.texKey = undefined;
+    this.requestRender();
+  }
 
   /** The look of every group just before a data change: what stays on the left of the boundary. */
   private snapshotGroups(): WipeSnapshot[] {
@@ -855,7 +862,7 @@ export class GraphScene {
   /** B7 option A: how much plain function cards are drawn larger now (1 = layout size). */
   private cardGrowth = 1;
   private syncGrowth() {
-    const g = this.densityLabels && !this.exporting ? cardGrowthOf(this.labelParams as LabelParams, this.semanticLod, this.vp.zoom) : 1;
+    const g = this.densityLabels && !this.exporting ? cardGrowthOf(this.labelParams as LabelParams, this.cardLevel(), this.vp.zoom) : 1;
     if (g === this.cardGrowth) return;
     this.cardGrowth = g;
     this.nodesRebuildPending = this.edgeRebuildPending = true;
@@ -884,9 +891,17 @@ export class GraphScene {
     return this.densityLabels && !this.exporting ? labelStepOf(this.labelParams as LabelParams, this.semanticLod, this.vp.zoom) : 1;
   }
 
+  /**
+   * The level a code card is drawn by. D2 (visibility mode): a Symbol the user has shown is a Symbol at every global layer, so at the File and Folder layers its card follows the
+   * Symbol rules (full card, name scale, zoom-based secondary line); the global layer only chooses what is shown. Otherwise the global level, as before.
+   */
+  private cardLevel(): SemanticLod | null {
+    return cardLevelOf(this.semanticLod, this.visibilityWipe);
+  }
+
   /** Symbol/Detail card names: the scale step, and whether the secondary line (caption, signature) is too small to draw. */
   private codeLabelState(): { step: number; secondaryOff: boolean } {
-    const lod = this.semanticLod;
+    const lod = this.cardLevel();
     if (!this.densityLabels || this.exporting || (lod !== "symbol" && lod !== "detail")) return { step: 1, secondaryOff: false };
     return { step: labelStepOf(this.labelParams as LabelParams, lod, this.vp.zoom), secondaryOff: !secondaryVisible(this.vp.zoom, 1, this.labelParams) };
   }
@@ -894,7 +909,8 @@ export class GraphScene {
   /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */
   private hideSecondaryText() {
     // P24-B1: an export keeps the level's compact cards, like the screen (it used to show the secondary line).
-    return this.semanticLod === "file" || this.semanticLod === "folder";
+    // D2: no compact cards by layer; the card shows what a Symbol shows (the zoom-based rule, codeLabelState, still hides a line that is too small).
+    return !this.visibilityWipe && (this.semanticLod === "file" || this.semanticLod === "folder");
   }
 
   private lastRoom = "";

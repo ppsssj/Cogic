@@ -365,3 +365,16 @@ export function readableFromZoom(level: SemanticLod, p: AdaptiveParams = ADAPTIV
   }
   return null;
 }
+
+/**
+ * The level a code card is drawn by. D2 (visibility mode, `independent`): a Symbol that is shown is a Symbol at every global layer: at File and Folder it follows the Symbol
+ * rules (full card, name scale, zoom-based secondary line). Otherwise the global level.
+ */
+export function cardLevelOf(lod: SemanticLod | null, independent: boolean): SemanticLod | null {
+  return independent && (lod === "file" || lod === "folder") ? "symbol" : lod;
+}
+
+/** Whether Focus Detail may expand the focused cards: adaptive, at the Symbol layer, or in D2 at any layer (only a shown card has a Detail form). */
+export function focusDetailApplies(adaptiveOn: boolean, lod: SemanticLod | null, independent: boolean): boolean {
+  return adaptiveOn && (lod === "symbol" || independent);
+}

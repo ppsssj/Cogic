@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { createSemanticZoom, SEMANTIC_LODS, parseSemanticZoomPolicy, type SemanticLod } from "../shared/semanticZoom";
 import { achievedLabelPx, DENSITY_PARAMS, nextDensityLod, wantedLabelScale, type DensityInputs } from "../shared/semanticDensity";
-import { ADAPTIVE_PARAMS as AD, ADAPTIVE_PARAMS as A, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, exitZoom, labelStepOf, leaveZoom, switchZoom, timingFactor, withMeasuredRoom, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
+import { ADAPTIVE_PARAMS as AD, ADAPTIVE_PARAMS as A, cardLevelOf, focusDetailApplies, adaptiveLabelParams, adaptiveZoomOutLimit, cardGrowthOf, exitZoom, labelStepOf, leaveZoom, switchZoom, timingFactor, withMeasuredRoom, framingLevelAdaptive, nextAdaptiveLod, readableFromZoom, resolveAdaptiveParams, validAdaptiveParams } from "../shared/semanticAdaptive";
 
 const inputs = (folders: number, files: number, symbols: number): DensityInputs => ({ visible: { folder: folders, file: files, symbol: symbols, detail: symbols } });
 const ZOOMS = Array.from({ length: 60 }, (_, i) => +(0.05 + i * 0.04).toFixed(3));
@@ -338,5 +338,26 @@ suite("B7 adaptive readability", () => {
     }
     // without an entry zoom it is the share of the fit zoom, as before
     assert.ok(Math.abs(adaptiveZoomOutLimit("folder", 0.4, { levelFollowsZoom: true }, A)! - 0.4 * A.topFloorShare) < 1e-9);
+  });
+});
+
+suite("B7 D2: a shown Symbol is drawn by what it is, not by the global layer", () => {
+  test("cardLevelOf: only in D2 do the File and Folder layers draw their cards by the Symbol rules; every other case keeps the global level", () => {
+    for (const lod of ["file", "folder"] as const) {
+      assert.strictEqual(cardLevelOf(lod, true), "symbol");
+      assert.strictEqual(cardLevelOf(lod, false), lod, "not D2: as before");
+    }
+    for (const lod of ["symbol", "detail", null] as const) {
+      assert.strictEqual(cardLevelOf(lod, true), lod);
+      assert.strictEqual(cardLevelOf(lod, false), lod);
+    }
+  });
+
+  test("focusDetailApplies: adaptive at the Symbol layer as before; in D2 at every layer; never without the adaptive policy", () => {
+    assert.strictEqual(focusDetailApplies(true, "symbol", false), true);
+    assert.strictEqual(focusDetailApplies(true, "file", false), false);
+    assert.strictEqual(focusDetailApplies(true, "folder", false), false);
+    for (const lod of ["folder", "file", "symbol", "detail", null] as const) { assert.strictEqual(focusDetailApplies(true, lod, true), true); }
+    for (const lod of ["folder", "file", "symbol"] as const) { assert.strictEqual(focusDetailApplies(false, lod, true), false); assert.strictEqual(focusDetailApplies(false, lod, false), false); }
   });
 });
