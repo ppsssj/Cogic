@@ -110,8 +110,9 @@ import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
 import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths, getCenterLabels, centerLabelsVersion, subscribeCenterLabels, setCenterLabels } from "../routeRefinerStore";
 import { CENTER_LABEL_PAD } from "../../../src/shared/centerLabel";
+import { runGroupWipe, type WipeCard } from "../rfWipe";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
-import { groupMoveDuration, mapPointAcrossLayouts, symbolClickZoom, type TransitionKind } from "../../../src/shared/transitionMath";
+import { groupMoveDuration, mapPointAcrossLayouts, prefersReducedMotion, symbolClickZoom, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
 import type { DrawnEdge, VisualEdge } from "../../../src/shared/edgeAggregation";
@@ -3146,10 +3147,46 @@ export const CanvasPane = memo(function CanvasPane({
   }, []);
 
   /** B7 experiment (D2): show or hide what a group holds, within the layer. No layout, camera or group state (collapsed paths) changes; Focus is untouched. */
+  const visibilityOnRef = useRef(false);
+  visibilityOnRef.current = visibilityOn;
+  const rfWipeShowRef = useRef<string | null>(null);
+  /** The group's box and the code cards inside it (layout boxes, world units): what a Wipe of this group changes. */
+  const rfGroupCards = useCallback((groupNodeId: string) => {
+    const gb = layoutBoxesRef.current.get(groupNodeId);
+    if (!gb) return null;
+    const cards: Array<{ id: string; left: number; width: number }> = [];
+    for (const [id, b] of layoutBoxesRef.current) {
+      if (b.kind !== "code") continue;
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      if (cx > gb.x && cx < gb.x + gb.w && cy > gb.y && cy < gb.y + gb.h) cards.push({ id, left: b.x, width: b.w });
+    }
+    return { left: gb.x, right: gb.x + gb.w, cards };
+  }, []);
   const toggleGroupVisibility = useCallback((kind: "file" | "folder", path: string, direct = false) => {
     semanticZoom.releaseFraming();
     const lod = semanticLodRef.current;
     const drawnCollapsed = (kind === "file" ? displayGroupsRef.current.files : displayGroupsRef.current.folders).has(path);
+    // React Flow: the Wipe Reveal of this group (WebGL animates inside its scene). Hide: the cards that are about to leave are cloned and wiped away; Show: the cards that arrive are wiped in (effect below).
+    if (!activeWebglRef.current && visibilityOnRef.current) {
+      const groupNodeId = kind === "file" ? (fileGroupIdByFile.get(path) ?? `file:${path}`) : `folder:${path}`;
+      const geo = rfGroupCards(groupNodeId);
+      if (geo) {
+        if (drawnCollapsed) rfWipeShowRef.current = groupNodeId;
+        else {
+          const holder = canvasFlowRef.current?.querySelector<HTMLElement>(".react-flow__nodes");
+          const ghosts: WipeCard[] = [];
+          for (const c of geo.cards) {
+            const el = holder?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(c.id)}"]`);
+            if (!el || !holder) continue;
+            const clone = el.cloneNode(true) as HTMLElement;
+            clone.removeAttribute("data-id"); clone.setAttribute("data-wipe-ghost", ""); clone.style.pointerEvents = "none";
+            holder.appendChild(clone);
+            ghosts.push({ el: clone, left: c.left, width: c.width });
+          }
+          runGroupWipe(groupNodeId, geo.left, geo.right, ghosts, true, prefersReducedMotion(), () => ghosts.forEach((g) => g.el.remove()));
+        }
+      }
+    }
     setVisibilityOverride((current) => ({ level: lod, ...toggleVisibilityOverrides(current.level === lod ? current : EMPTY_VISIBILITY, kind, path, drawnCollapsed) }));
     suppressTopologyFit();
     // A direct click that shows a group brings it into view, big enough to read. The layer is held (no Auto change from this move, so no other
@@ -3177,7 +3214,7 @@ export const CanvasPane = memo(function CanvasPane({
         if (duration > 0) void inst.setCenter(cx, cy, { zoom, duration });
       }
     }
-  }, [fileGroupIdByFile, semanticZoom, suppressTopologyFit]);
+  }, [fileGroupIdByFile, rfGroupCards, semanticZoom, suppressTopologyFit]);
 
   const handleToggleFileGroup = useCallback(
     (filePath: string, event?: GroupClickEvent) => {
@@ -3704,6 +3741,22 @@ export const CanvasPane = memo(function CanvasPane({
     }, (duration) => { projectionTimes.current.detailMs = duration; });
   }, [adaptiveOn, edgeFocusScope, graphNodeById, resolveVisibleNodeId, semanticLod, unexpandedNodes, visibilityOn]);
   const nodes = focusDetailNodes ?? unexpandedNodes;
+  // React Flow D2: a group that was just shown reveals its cards with the Wipe (the state is already committed; this is its picture).
+  useEffect(() => {
+    const id = rfWipeShowRef.current;
+    if (!id || activeWebgl || !visibilityOn) return;
+    const geo = rfGroupCards(id);
+    const holder = canvasFlowRef.current?.querySelector<HTMLElement>(".react-flow__nodes");
+    if (!geo || !holder) return;
+    const cards: WipeCard[] = [];
+    for (const c of geo.cards) {
+      const el = holder.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(c.id)}"]`);
+      if (el) cards.push({ el, left: c.left, width: c.width });
+    }
+    if (!cards.length) return;
+    rfWipeShowRef.current = null;
+    runGroupWipe(id, geo.left, geo.right, cards, false, prefersReducedMotion());
+  }, [nodes, activeWebgl, visibilityOn, rfGroupCards]);
   // Sets a class on each drawn node. Collapsed groups and class cards stand for the members
   // they hide, and the groups around a kept node stay readable.
   const focusedDisplayNodes = useMemo(() => {
