@@ -2442,9 +2442,9 @@ export class GraphScene {
       return;
     }
     if (hit.type === "header") {
-      const data = hit.node.flow.data as { onSelect?: () => void; onToggleCollapsed?: () => void };
-      data.onSelect?.();
-      data.onToggleCollapsed?.();
+      const data = hit.node.flow.data as { onSelect?: (e: MouseEvent) => void; onToggleCollapsed?: (e: MouseEvent) => void };
+      data.onSelect?.(e);
+      data.onToggleCollapsed?.(e);
       return;
     }
     if (hit.type === "child") {

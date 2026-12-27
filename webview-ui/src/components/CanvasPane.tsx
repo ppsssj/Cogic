@@ -168,6 +168,9 @@ const SNAPSHOT_CANVAS_SETTINGS: CanvasRenderingContext2DSettings = { willReadFre
 
 /** Never mutated: the empty file transition sets of a projected pass. */
 const EMPTY_PATHS = new Set<string>();
+/** What a group click handler needs from the pointer event: the modifier that means Multi-Focus. */
+type GroupClickEvent = { ctrlKey?: boolean; metaKey?: boolean };
+const isMultiClick = (event?: GroupClickEvent) => Boolean(event && (event.ctrlKey || event.metaKey));
 /** B7 experiment (fixedGeometry "d2"): groups shown or hidden by a click within the current layer; reset when the layer changes. */
 type VisibilityOverride = VisibilitySets & { level: SemanticLod | null };
 const EMPTY_VISIBILITY: VisibilityOverride = { level: null, openFiles: EMPTY_PATHS, closeFiles: EMPTY_PATHS, openFolders: EMPTY_PATHS, closeFolders: EMPTY_PATHS };
@@ -280,8 +283,8 @@ type FileGroupData = {
   /** B7 experiment (fixedGeometry "d2"): the group's name and counts are drawn in the middle of its box. */
   centerLabel?: boolean;
   transitionState?: "collapsing" | "expanding";
-  onSelect?: () => void;
-  onToggleCollapsed?: () => void;
+  onSelect?: (event?: GroupClickEvent) => void;
+  onToggleCollapsed?: (event?: GroupClickEvent) => void;
   architectureClass?: string;
   architectureTitle?: string;
   architectureLabel?: string;
@@ -299,8 +302,8 @@ type FolderGroupData = {
   collapsed?: boolean;
   centerLabel?: boolean;
   transitionState?: "collapsing" | "expanding";
-  onSelect?: () => void;
-  onToggleCollapsed?: () => void;
+  onSelect?: (event?: GroupClickEvent) => void;
+  onToggleCollapsed?: (event?: GroupClickEvent) => void;
   architectureClass?: string;
   architectureTitle?: string;
   architectureLabel?: string;
@@ -1828,10 +1831,10 @@ function toReactFlowNodes(
     options?: { toggle?: boolean; focusOffsetY?: number },
   ) => void,
   onOpenChildNode?: (nodeId: string) => void,
-  onSelectFileGroup?: (nodeId: string) => void,
-  onSelectFolderGroup?: (nodeId: string) => void,
-  onToggleFileGroup?: (filePath: string) => void,
-  onToggleFolderGroup?: (folderPath: string) => void,
+  onSelectFileGroup?: (nodeId: string, event?: GroupClickEvent) => void,
+  onSelectFolderGroup?: (nodeId: string, event?: GroupClickEvent) => void,
+  onToggleFileGroup?: (filePath: string, event?: GroupClickEvent) => void,
+  onToggleFolderGroup?: (folderPath: string, event?: GroupClickEvent) => void,
   /** P17-G.1b: the session's layout profile (null: the earlier fixed-width layout). */
   layoutProfile?: LayoutProfile | null,
 ): Array<Node<CanvasNodeData>> {
@@ -2088,9 +2091,9 @@ function toReactFlowNodes(
         count: group.children.length,
         collapsed: group.collapsed,
         transitionState: group.transitionState,
-        onSelect: onSelectFileGroup ? () => onSelectFileGroup(parentId) : undefined,
+        onSelect: onSelectFileGroup ? (event?: GroupClickEvent) => onSelectFileGroup(parentId, event) : undefined,
         onToggleCollapsed: onToggleFileGroup
-          ? () => onToggleFileGroup(group.file)
+          ? (event?: GroupClickEvent) => onToggleFileGroup(group.file, event)
           : undefined,
       },
       style: {
@@ -2136,9 +2139,9 @@ function toReactFlowNodes(
         count: folderState.fileCount,
         collapsed: folderState.collapsed,
         transitionState: folderState.transitionState,
-        onSelect: onSelectFolderGroup ? () => onSelectFolderGroup(folderId) : undefined,
+        onSelect: onSelectFolderGroup ? (event?: GroupClickEvent) => onSelectFolderGroup(folderId, event) : undefined,
         onToggleCollapsed: onToggleFolderGroup
-          ? () => onToggleFolderGroup(folderPath)
+          ? (event?: GroupClickEvent) => onToggleFolderGroup(folderPath, event)
           : undefined,
       },
       style: {
@@ -2877,6 +2880,20 @@ export const CanvasPane = memo(function CanvasPane({
   const displayCollapsedFilePathSet = displayGroups.files as Set<string>;
   const displayCollapsedFolderPathSet = displayGroups.folders as Set<string>;
   const displayGroupsRef = useRef(displayGroups);
+  // D2: what a click on a group header does to the selection / Focus (read when the click happens: the state before the click).
+  const selectedIdsRef = useRef<ReadonlySet<string>>(new Set());
+  selectedIdsRef.current = new Set([...(selectedNodeId ? [selectedNodeId] : []), ...(selectedNodeIds ?? [])]);
+  const groupHiddenNow = useCallback((nodeId: string): boolean => {
+    if (nodeId.startsWith("folder:")) return displayGroupsRef.current.folders.has(nodeId.slice("folder:".length));
+    const file = graph?.nodes.find((n) => n.id === nodeId)?.file ?? (nodeId.startsWith("file:") ? nodeId.slice("file:".length) : null);
+    return file ? displayGroupsRef.current.files.has(normalizePath(file)) : false;
+  }, [graph]);
+  /** A direct click on a group header (D2): a hidden group is shown and focused; a shown group is hidden and only its own Focus is released (the other selected / focused nodes stay). */
+  const selectOnGroupClick = useCallback((nodeId: string, event?: GroupClickEvent) => {
+    if (isMultiClick(event)) onSelectNode(nodeId, { toggle: true }); // Ctrl/Cmd: the existing Multi-Focus, no Show/Hide tied to it
+    else if (groupHiddenNow(nodeId)) onSelectNode(nodeId);
+    else if (selectedIdsRef.current.has(nodeId)) onSelectNode(nodeId, { toggle: true });
+  }, [groupHiddenNow, onSelectNode]);
   const openedInLevelRef = useRef(openedInLevel);
   useLayoutEffect(() => {
     displayGroupsRef.current = displayGroups;
@@ -3081,11 +3098,14 @@ export const CanvasPane = memo(function CanvasPane({
     if (!pane?.width || !pane.height || !vp || !(vp.zoom > 0)) return { visible: index.totals, totals: index.totals };
     return { ...estimateVisible(layoutBoxesRef.current.values(), vp, pane, index), totals: index.totals, fits: adaptiveOn ? levelFits() : undefined };
   }, [adaptiveOn, densityIndexOf, levelFits]);
+  // D2: the card room measured once cards are drawn (after a Show) is not a policy change: it must not end a level hold (a group click's camera move
+  // holds the layer), so the effect depends on the parameters without it and the decision reads the latest through the ref.
+  const decisionParams = fixedGeometry === "d2" ? adaptiveBase : adaptiveResolved;
   useLayoutEffect(() => {
-    semanticZoom.setDecision(adaptiveOn ? (current, zoom) => nextAdaptiveLod(current, zoom, densityInputs(), adaptiveResolved) : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
+    semanticZoom.setDecision(adaptiveOn ? (current, zoom) => nextAdaptiveLod(current, zoom, densityInputs(), fixedGeometry === "d2" ? adaptiveRef.current : decisionParams) : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
     // A policy change decides again from the camera we have; the level does not change by itself otherwise.
     semanticZoom.resetLodHolds();
-  }, [adaptiveOn, adaptiveResolved, densityInputs, densityOn, semanticZoom]);
+  }, [adaptiveOn, decisionParams, densityInputs, densityOn, fixedGeometry, semanticZoom]);
   const [framingTick, setFramingTick] = useState(0);
   const beginFraming = useCallback((inst: ReactFlowInstance, duration: number, refits: number) => {
     countProfile("framingRequests");
@@ -3113,17 +3133,34 @@ export const CanvasPane = memo(function CanvasPane({
   }, []);
 
   /** B7 experiment (D2): show or hide what a group holds, within the layer. No layout, camera or group state (collapsed paths) changes; Focus is untouched. */
-  const toggleGroupVisibility = useCallback((kind: "file" | "folder", path: string) => {
+  const toggleGroupVisibility = useCallback((kind: "file" | "folder", path: string, direct = false) => {
     semanticZoom.releaseFraming();
     const lod = semanticLodRef.current;
     const drawnCollapsed = (kind === "file" ? displayGroupsRef.current.files : displayGroupsRef.current.folders).has(path);
     setVisibilityOverride((current) => ({ level: lod, ...toggleVisibilityOverrides(current.level === lod ? current : EMPTY_VISIBILITY, kind, path, drawnCollapsed) }));
     suppressTopologyFit();
-  }, [semanticZoom, suppressTopologyFit]);
+    // A direct click that shows a group brings it into view, big enough to read. The layer is held (no Auto change from this move, so no other
+    // group opens); the next wheel input by the user releases the hold and Auto decides again. Hiding a group never moves the camera.
+    if (direct && drawnCollapsed && lod) {
+      const nodeId = kind === "file" ? (fileGroupIdByFile.get(path) ?? `file:${path}`) : `folder:${path}`;
+      const inst = rfRef.current;
+      const box = layoutBoxesRef.current.get(nodeId);
+      const pane = canvasFlowRef.current?.getBoundingClientRect();
+      if (inst && box && pane?.width && pane.height) {
+        // Size-aware: the zoom that shows the whole group, never below the current zoom and never above the 1.2 a node click uses.
+        const fit = getViewportForBounds({ x: box.x, y: box.y, width: box.w, height: box.h }, pane.width, pane.height, 0.05, 2.2, 0.18).zoom;
+        const zoom = Math.max(inst.getViewport().zoom, Math.min(fit, 1.2));
+        semanticZoom.holdFraming(lod);
+        cameraIntentUntilRef.current = Date.now() + 900;
+        userCameraRef.current = true;
+        void inst.setCenter(box.x + box.w / 2, box.y + box.h / 2, { zoom, duration: 320 });
+      }
+    }
+  }, [fileGroupIdByFile, semanticZoom, suppressTopologyFit]);
 
   const handleToggleFileGroup = useCallback(
-    (filePath: string) => {
-      if (visibilityOn) { toggleGroupVisibility("file", normalizePath(filePath)); return; }
+    (filePath: string, event?: GroupClickEvent) => {
+      if (visibilityOn) { if (!isMultiClick(event)) toggleGroupVisibility("file", normalizePath(filePath), true); return; }
       semanticZoom.releaseFraming();
       const normalized = normalizePath(filePath);
       const groupNodeId = fileGroupIdByFile.get(normalized) ?? `file:${filePath}`;
@@ -3197,8 +3234,8 @@ export const CanvasPane = memo(function CanvasPane({
   );
 
   const handleToggleFolderGroup = useCallback(
-    (folderPath: string) => {
-      if (visibilityOn) { toggleGroupVisibility("folder", folderPath); return; }
+    (folderPath: string, event?: GroupClickEvent) => {
+      if (visibilityOn) { if (!isMultiClick(event)) toggleGroupVisibility("folder", folderPath, true); return; }
       semanticZoom.releaseFraming();
       const view = groupToggleViewRef.current.folder;
       const lod = semanticLodRef.current;
@@ -3466,7 +3503,7 @@ export const CanvasPane = memo(function CanvasPane({
           if (!target) return;
           onOpenNode?.(target);
         },
-        (nodeId) => {
+        (nodeId, event) => {
           const target = graph?.nodes.find((node) => node.id === nodeId);
           pushWebviewDebugEvent("canvas.file-group.select", {
             nodeId,
@@ -3474,13 +3511,15 @@ export const CanvasPane = memo(function CanvasPane({
             filePath: target?.file ?? null,
             ...getGraphCounts(graph),
           });
+          if (visibilityOn) { selectOnGroupClick(nodeId, event); return; }
           onSelectNode(nodeId);
         },
-        (nodeId) => {
+        (nodeId, event) => {
           pushWebviewDebugEvent("canvas.folder-group.select", {
             nodeId,
             ...getGraphCounts(graph),
           });
+          if (visibilityOn) { selectOnGroupClick(nodeId, event); return; }
           onSelectNode(nodeId);
         },
         handleToggleFileGroup,
@@ -3506,6 +3545,8 @@ export const CanvasPane = memo(function CanvasPane({
       searchHitIds,
       focusPulseRequests,
       visibleHighlightedNodeIds,
+      selectOnGroupClick,
+      visibilityOn,
       workspaceRoot,
       layoutProfile,
     ],
@@ -5144,7 +5185,7 @@ export const CanvasPane = memo(function CanvasPane({
     // D2: a click on a group node (the body of a hidden group) selects it and, without a modifier, shows what it holds. No camera move, no pulse.
     if (visibilityOn && (node.data.kind === "file" || node.data.kind === "folder")) {
       const group = node.data as FileGroupData | FolderGroupData;
-      if (!toggle && group.collapsed) toggleGroupVisibility(group.kind, group.kind === "file" ? normalizePath((group as FileGroupData).file) : (group as FolderGroupData).path);
+      if (!toggle && group.collapsed) toggleGroupVisibility(group.kind, group.kind === "file" ? normalizePath((group as FileGroupData).file) : (group as FolderGroupData).path, true);
       onSelectNode(node.id, { toggle });
       return;
     }

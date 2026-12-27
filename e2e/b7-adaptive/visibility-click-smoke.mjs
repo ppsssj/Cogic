@@ -141,47 +141,60 @@ try {
   const sameGroups = (a, b) => Object.keys(a).filter((k) => b[k]).every((k) => a[k] === b[k]) && Object.keys(a).filter((k) => b[k]).length > 0;
   const banner = () => frame.evaluate(() => [...document.querySelectorAll(".selectionBanner button")].map((b) => b.textContent.trim()));
   const clickBody = async (kind, pick) => { const sn = await snap(); const list = (kind === "file" ? sn.files : sn.folders).filter((x) => x.rect); const t = pick(list); if (!t) return null; const pt = await toPage(t.rect.x + t.rect.w * 0.5, t.rect.y + t.rect.h * 0.85); await page.mouse.click(pt.x, pt.y, { delay: 60 }); await sleep(1500); return t; };
-  const sFit = await record("fit");
-  let base = await snap();
-  note("starts at the File layer", base.lod === "file", base.lod);
-  // 1. body of a hidden file group: select + show, no camera move, no layer lock
-  const f1 = await clickBody("file", (l) => l.find((x) => x.collapsed));
-  let a = await snap(); await record("body-click-show");
-  note("hidden file: a body click shows its symbols", f1 && a.cards > base.cards, base.cards + " -> " + a.cards);
-  note("  and selects it (Use selected file as root is offered)", (await banner()).some((t) => /file as root/.test(t)), JSON.stringify(await banner()));
-  note("  camera unchanged (no 1.2 zoom move)", JSON.stringify(a.vp) === JSON.stringify(base.vp), JSON.stringify(base.vp) + " -> " + JSON.stringify(a.vp));
-  note("  group sizes and positions unchanged", sameGroups(base.groups, a.groups));
-  // 2. the selected group does not hold the Auto layer: zoom out reaches Folder; the selection is hidden with its file; no other group is offered as root
-  for (let i = 0; i < 70 && (await lodNow()) !== "folder"; i++) await wheel(DY);
-  const top = await snap(); await record("top");
-  note("a selected group does not lock the layer (Folder layer reached by zoom)", top.lod === "folder", top.lod);
-  const ban = await banner();
-  note("the selected file is hidden at Folder layer: no root button for another group", !ban.some((t) => /root/.test(t)), JSON.stringify(ban));
-  for (let i = 0; i < 70 && (await lodNow()) !== "file"; i++) await wheel(-DY);
-  note("back at File layer: the manual state was reset, the selection is still the file", (await snap()).cards === base.cards && (await banner()).some((t) => /file as root/.test(t)), JSON.stringify(await banner()));
-  // 3. expanded group: header hides it (and selects); body empty space clears the selection
-  const f2 = await clickHeader("file", (l) => l.find((x) => x.collapsed));
-  const shown = await snap();
-  note("hidden file: a header click shows it as well", shown.cards > base.cards, String(shown.cards));
-  const f2b = await clickHeader("file", (l) => l.find((x) => x.id === f2?.id && !x.collapsed));
+  const chips = () => frame.evaluate(() => [...document.querySelectorAll(".cgFocusBar input, .cgFocusChip, [class*=ocusChip]")].map((e) => e.value ?? e.textContent).filter(Boolean));
+  const focusText = () => frame.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Clear"); return b ? "Focus: " + b.parentElement.textContent.replace(/s+/g, " ").trim() : null; });
+  const zoomNow = async () => (await snap()).vp[2];
+  await record("fit");
+  const base = await snap();
+  note("starts at the File layer, nothing shown", base.lod === "file" && base.cards === 0, base.lod + " cards " + base.cards);
+  // 1. a click on a hidden group: select + show + Focus + camera to the group, the layer is held, only that group opens
+  const big = base.files.filter((x) => x.collapsed && x.rect.w > 80).sort((a, b) => b.rect.w - a.rect.w)[0];
+  await frame.evaluate(() => { window.__cogicMotionScale = 1; });
+  const z0 = base.vp[2];
+  const f1 = await clickBody("file", (l) => l.find((x) => x.id === big.id));
+  await sleep(900);
+  const a = await snap(); await record("group-click-show");
+  note("hidden group click: that group's symbols are shown", a.cards > 0, "cards " + a.cards);
+  note("  only that group opened (others still hidden)", a.files.filter((x) => x.collapsed).length === base.files.length - 1, "collapsed " + a.files.filter((x) => x.collapsed).length + "/" + base.files.length);
+  note("  the camera went to the group and zoomed in", a.vp[2] > z0 && a.vp[2] <= 1.2001, z0 + " -> " + a.vp[2]);
+  note("  the Auto layer is held (File layer kept, no other group opened)", a.lod === "file", a.lod);
+  note("  Focus is active (Focus bar) and root select is offered", /Focus/i.test((await focusText()) ?? "") && (await banner()).some((t) => /file as root/.test(t)), String(await focusText()));
+  // 2. a user wheel input afterwards works normally
+  const zBefore = await zoomNow(); await wheel(-DY); await wheel(-DY); const zAfter = await zoomNow();
+  note("a user wheel after the move zooms normally", zAfter > zBefore, zBefore + " -> " + zAfter);
+  // 3. Back to the File layer (Fit Graph; the manual state is reset), show a group, then hide it by its header: camera unchanged, only its Focus released
+  await frame.locator('button[title="Fit Graph"]').click({ delay: 60 }); await sleep(2200);
+  const afterFit = await snap();
+  note("Fit Graph is back at the File layer with every group hidden", afterFit.lod === "file" && afterFit.cards === 0, afterFit.lod + " cards " + afterFit.cards);
+  const second = afterFit.files.filter((x) => x.collapsed && x.rect.w > 80)[1];
+  await clickBody("file", (l) => l.find((x) => x.id === second.id)); await sleep(900);
+  const shown2 = await snap();
+  note("another hidden group, shown by a click", shown2.cards > 0 && /Focus/i.test((await focusText()) ?? ""), "cards " + shown2.cards + " " + (await focusText()));
+  const vpShown = JSON.stringify(shown2.vp);
+  await clickHeader("file", (l) => l.find((x) => x.id === second.id && !x.collapsed));
+  await sleep(600);
   const hid = await snap();
-  note("shown file: a header click hides it", hid.cards === base.cards && sameGroups(base.groups, hid.groups) && JSON.stringify(hid.vp) === JSON.stringify(base.vp), "cards " + hid.cards);
-  // 4. rapid repeated clicks: an even number leaves the state it started from, an odd number toggles once
-  const hdr = async () => { const sn = await snap(); const t = sn.files.find((x) => x.id === f2.id); const pt = await toPage(t.header.x + t.header.w / 2, t.header.y + t.header.h / 2); return pt; };
-  for (let k = 0; k < 6; k++) { const pt = await hdr(); await page.mouse.click(pt.x, pt.y, { delay: 5 }); await sleep(60); }
-  await sleep(1500);
-  const even = await snap();
-  note("6 quick clicks leave the original state", even.cards === base.cards && JSON.stringify(even.vp) === JSON.stringify(base.vp), "cards " + even.cards);
-  { const pt = await hdr(); await page.mouse.click(pt.x, pt.y, { delay: 5 }); await sleep(1500); }
-  note("one more click toggles once", (await snap()).cards > base.cards);
-  // 5. empty canvas click clears the selection (existing behaviour), a body of an expanded group's empty space is not a toggle
-  const sn5 = await snap(); const shownFile = sn5.files.find((x) => x.id === f2.id);
-  const pt5 = await toPage(shownFile.rect.x + 6, shownFile.rect.y + shownFile.rect.h - 6);
-  await page.mouse.click(pt5.x, pt5.y, { delay: 60 }); await sleep(1200);
-  const after5 = await snap();
-  note("an empty spot inside an expanded group does not toggle it", after5.cards === sn5.cards, sn5.cards + " -> " + after5.cards);
-  note("  and clears the selection (existing behaviour)", (await banner()).length === 0, JSON.stringify(await banner()));
-  fs.writeFileSync(path.join(OUT, "smoke4.json"), JSON.stringify({ params: paramsArg ?? null, checks }, null, 1));
+  note("open group header click: its symbols are hidden, the camera is unchanged", hid.cards === 0 && JSON.stringify(hid.vp) === vpShown, "cards " + hid.cards);
+  note("  and its Focus is released (no Focus bar, no root offer)", !/Focus/i.test((await focusText()) ?? "") && (await banner()).length === 0, String(await focusText()));
+  await frame.locator('button[title="Fit Graph"]').click({ delay: 60 }); await sleep(2200);
+  // 4. Ctrl+click on a group header: Multi-Focus only, no Show/Hide tied to it
+  const s4 = await snap();
+  const gA = s4.files.filter((x) => x.collapsed && x.header && x.rect.w > 60)[0], gB = s4.files.filter((x) => x.collapsed && x.header && x.rect.w > 60)[1];
+  const pa = await toPage(gA.header.x + gA.header.w / 2, gA.header.y + gA.header.h / 2);
+  const pb = await toPage(gB.header.x + gB.header.w / 2, gB.header.y + gB.header.h / 2);
+  await page.keyboard.down("Control"); await page.mouse.click(pa.x, pa.y, { delay: 60 }); await sleep(700); await page.mouse.click(pb.x, pb.y, { delay: 60 }); await page.keyboard.up("Control"); await sleep(1200);
+  const c = await snap();
+  note("Ctrl+click on two group headers: no group was shown or hidden, camera unchanged", c.cards === s4.cards && JSON.stringify(c.vp) === JSON.stringify(s4.vp), "cards " + c.cards);
+  note("  both are in the Focus (Multi-Focus)", /2 node/i.test((await focusText()) ?? ""), String(await focusText()));
+  await page.mouse.click(...(await (async () => { const b = await canvas.boundingBox(); return [b.x + 6, b.y + b.height - 6]; })())); await sleep(1000);
+  // 5. a symbol click does not toggle its group
+  await clickBody("file", (l) => l.find((x) => x.collapsed && x.rect.w > 80));
+  await sleep(900);
+  const s5 = await snap();
+  const card = await frame.evaluate(() => { const g = window.__cogicWebglDebug.geometry(); const p = document.querySelector(".canvasFlow").getBoundingClientRect(); const c = g.nodes.find((n) => n.kind === "code" && n.alpha !== 0 && n.rect.x > p.left + 30 && n.rect.x + n.rect.w < p.right - 60 && n.rect.y > p.top + 30 && n.rect.y + n.rect.h < p.bottom - 30 && !(n.children && n.children.length)); return c ? { x: c.rect.x + c.rect.w / 2, y: c.rect.y + c.rect.h / 2 } : null; });
+  if (card) { const pc = await toPage(card.x, card.y); await page.mouse.click(pc.x, pc.y, { delay: 60 }); await sleep(900); const s6 = await snap(); note("a symbol click does not hide or show its group", s6.cards === s5.cards, s5.cards + " -> " + s6.cards); }
+  else note("a symbol is in view to click", false);
+  fs.writeFileSync(path.join(OUT, "smoke6.json"), JSON.stringify({ params: paramsArg ?? null, checks }, null, 1));
   fs.writeFileSync(path.join(OUT, "steps.json"), JSON.stringify({ policy, params: paramsArg ?? null, steps }, null, 1));
   console.log("done", steps.length);
 } catch (e) {

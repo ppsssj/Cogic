@@ -15,10 +15,16 @@ fixed, density, the adaptive layouts, Analyzer and GraphPayload are not changed.
 - It is projection state (`VisibilityOverrides`, `visibilityGroupState` in `semanticProjection.ts`), not the user's collapsed paths: no layout recomputation, no group move or resize, no camera move, no Fit.
 - The manual state belongs to the layer it was made in: a layer change (zoom or View) resets it; pan and zoom inside the layer keep it.
 - Focus is not touched. A Focus node inside a hidden group is represented by its visible group (`resolveVisibleNodeId`) as before.
-- Click on a group (approved candidate 1): a hidden (collapsed) group is selected and shown by a click anywhere on its body or header; a shown group is selected and hidden by a click on its header.
-  An empty spot inside a shown group is not a toggle: it stays the pane click (clears the selection and Focus). Ctrl/Cmd+click on a hidden group only changes the selection.
-  A group click moves no camera (no zoom 1.2 move, no pulse).
+- Click on a group (final design):
+  - A hidden (collapsed) group, a click on its body or header: it is selected (relation Focus, edge emphasis, Inspector group info, Root Node Select), its content is shown, and the camera goes to it,
+    sized by the group (the zoom that shows the whole group, never below the current zoom and never above the 1.2 a node click uses). That move does not change the Auto layer
+    (the layer is held like a Fit Graph framing: only the clicked group opens); the user's next wheel input releases the hold and Auto decides again.
+  - A shown group, a click on its header: its content is hidden and only that group's Focus is released (other selected / Multi-Focus nodes stay). The camera does not move.
+  - An empty spot inside a shown group stays the pane click (clears the selection and Focus). A Symbol or class member row click does not touch its group.
+  - Ctrl/Cmd+click on a group header or body only changes the selection (Multi-Focus); it is not tied to Show/Hide.
+  - Visibility and Focus are independent states; only a plain direct click links them. Hidden/Show caused by the Auto zoom neither adds nor releases a Focus.
 - A selection made only of groups does not hold the Auto layer (`isGroupOnlySelection`); a selected code node (Symbol Focus, Multi-Focus) holds it as before.
+- The card room measured after a Show (`measuredRoom`) does not reset the level hold in this mode (the decision reads the latest parameters through a ref).
 - Root Node Select and the Inspector keep working: the root buttons act on the selected group itself; if a layer change hides the selected group, no root button is offered (it never switches to its folder).
 - Hidden nodes keep their analysis data (Inspector, relations).
 
