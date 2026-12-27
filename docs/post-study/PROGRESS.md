@@ -9,6 +9,8 @@ Branch `feat/post-study-preparation`. Not done by design: main merge, Marketplac
 
 - Large-graph pilot (650 generator project, fixed vs D2, one run each): `LARGE-GRAPH-PILOT.md` (D2 heap after forced GC: 74 -> 75 MiB over 120 show/hide clicks, no retained growth in one run).
 - React Flow gap table and first probe: `REACTFLOW-GAP.md` (projection, Show/Hide, Focus, Inspector already work through shared code; centred label, route protection and Wipe are WebGL-only; an empty first frame under D2 on React Flow is a new defect).
+- React Flow under D2: first frame, Focus scope/bar/Detail, centred label, Wipe (`REACTFLOW-GAP.md`); WebGL regression after them: 24 PASS, focus-release 13/13.
+- Integrated state, unverified list, decisions, release checklist: `POST-STUDY-STATUS.md`.
 
 ## Current / next (in order)
 1. Commit COMP-S3 (analyzer sites, Inspector list, export, tests, docs).
