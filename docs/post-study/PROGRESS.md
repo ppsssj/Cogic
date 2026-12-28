@@ -10,12 +10,11 @@ Branch `feat/post-study-preparation`. Not done by design: main merge, Marketplac
 - React Flow under D2: `REACTFLOW-GAP.md` - first frame (bdb98aa), Focus scope/bar/Detail (1f2dd5a), centred label (07736e0, 8e0b989: file AND folder groups centred, measured dx=dy=0), Wipe incl. group look (dc611d7, 4e615f0), Symbol label policy (4e615f0). Smokes: focus 4/4, wipe 4/4, centre 3/3.
 - WebGL regression after all of the above: click/wipe 24 PASS, focus-release 13/13, camera 11/11.
 
-## Done in the last stretch
-- React Flow nav/tools 15/15, route protection measured, two visible defects fixed (a4602f5). Graph Debugger path Explore + real runtime session 8/8 (3 configurations), exports content verified, renderer switch + fault fallback verified (see `POST-STUDY-STATUS.md` section 3).
+## Done in the last stretch (baseline stage)
+- Compare with a real observation 2/0/0 on three configurations; Cold/Warm before/after COMP-S3 unchanged; 650 layer-switch cost split (no optimisation: hitch needs a webview profile); React Flow rapid-click ghost leak fixed (2b72971); Reduced Motion, long class signature, edge labels checked. Record: `BASELINE-FINAL.md`; classification of what remains and the D2 recommendation: `POST-STUDY-STATUS.md` sections 4 and 7.
 
 ## Next
-1. Optional: run P24B Observe Start-End under D2 to get Compare counts (section 4 of the status).
-2. Author decisions in section 7 of the status; release checklist in section 8 (nothing done).
+Goal changed: this branch is the stable development baseline for the survey-based redesign (no release work). Wait for the author's survey analysis; open items are in `POST-STUDY-STATUS.md` section 4.
 
 ## Resume
 ```
