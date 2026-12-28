@@ -97,6 +97,8 @@ const baseSettings = {
   "files.watcherExclude": { "**/node_modules/**": true }, "search.followSymlinks": false,
   // P18-C3C: EDGE_ROUTING=canonical|hybrid|refined writes the hidden routing setting (unset: the default)
   ...(process.env.EDGE_ROUTING ? { "cogic.experimental.edgeRouting": process.env.EDGE_ROUTING } : {}),
+  // B7: extra hidden settings as JSON (e.g. the adaptive policy with fixedGeometry d2)
+  ...JSON.parse(process.env.COGIC_E2E_SETTINGS ?? "{}"),
 };
 // P17-A / P17-G.2 / P17-RELEASE: the Semantic Zoom and Edge Focus settings, tri-state. null writes no key, so the
 // extension's own default applies (on since 0.1.0); true / false are written explicitly. SEMANTIC_ZOOM / EDGE_FOCUS:

@@ -10,13 +10,12 @@ Branch `feat/post-study-preparation`. Not done by design: main merge, Marketplac
 - React Flow under D2: `REACTFLOW-GAP.md` - first frame (bdb98aa), Focus scope/bar/Detail (1f2dd5a), centred label (07736e0, 8e0b989: file AND folder groups centred, measured dx=dy=0), Wipe incl. group look (dc611d7, 4e615f0), Symbol label policy (4e615f0). Smokes: focus 4/4, wipe 4/4, centre 3/3.
 - WebGL regression after all of the above: click/wipe 24 PASS, focus-release 13/13, camera 11/11.
 
-## Next (in this order)
-1. React Flow navigation/tools smoke `e2e/b7-adaptive/reactflow-d2-nav-smoke.mjs` (last run 11/15; the 4 failures were harness expectations): N6 open Architecture Health WITHOUT a selection and zoom in 10 wheel steps, then read `.react-flow__edgelabel-renderer > *` (the probe `dependency x1` was found that way); N14 read the symbol count from the Export dialog ("N symbols") per depth instead of counting groups (the Auto layer changes with the depth); N11/N12 follow from N14. Manual View buttons are disabled on React Flow by design (Auto only).
-2. React Flow: measure that routes keep clear of the centred label (the protected region is reported to `setCenterLabels`; no DOM measurement of routes yet); Detail line appearance on a screenshot; rapid repeated clicks during the wipe.
-3. Graph Debugger Compare, Runtime, path Explore; HTML export contents; JPG pixels (Stage 3 unverified).
-4. Whole-analysis accuracy after COMP-S3 (ACC-02 was run: 12/12 before and after; add the Cold/Warm timing comparison and the GraphPayload/export compatibility note).
-5. Renderer switch and WebGL compatibility-mode entry (if automation is blocked, record why). Trace Mode: no entry point, record as unsupported.
-6. Update `POST-STUDY-STATUS.md` (it still lists items now done), release checklist, release-note draft. Survey: no data file in the repository, leave pending.
+## Done in the last stretch
+- React Flow nav/tools 15/15, route protection measured, two visible defects fixed (a4602f5). Graph Debugger path Explore + real runtime session 8/8 (3 configurations), exports content verified, renderer switch + fault fallback verified (see `POST-STUDY-STATUS.md` section 3).
+
+## Next
+1. Optional: run P24B Observe Start-End under D2 to get Compare counts (section 4 of the status).
+2. Author decisions in section 7 of the status; release checklist in section 8 (nothing done).
 
 ## Resume
 ```

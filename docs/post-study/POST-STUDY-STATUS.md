@@ -2,7 +2,7 @@
 
 Written from the records in this folder; each claim names its source. Nothing here changes the frozen v0.3.0, its VSIX or the research results; `main` is not merged; no release was made; the default Semantic Zoom policy is still `fixed`.
 
-## 1. What exists beyond v0.3.0 (50 commits)
+## 1. What exists beyond v0.3.0
 - **Semantic Zoom policies** (hidden settings): `fixed` (default), `density` (B6), `adaptive` with `fixedGeometry` `d1` / `d2`. D2 = Visibility-based Semantic Zoom: every layer is drawn on the Symbol layout's geometry; a layer only chooses which nodes exist for the renderer. (`B7-VISIBILITY-ZOOM.md`)
 - **Focus Detail** and Multi-Focus, collision-free layout, canonical restore (`B7-FOCUS-DETAIL.md`); a shown Symbol is drawn and focused by what it is, not by the global layer.
 - **Group Hidden/Show** by clicking the group, **Wipe Reveal** (350 ms in-out cubic, Hidden right to left, Show left to right, continue from the current boundary), group-click camera (180-450 ms), Symbol click camera (zoom >= 1.2, one move).
@@ -17,21 +17,26 @@ Compact card / no Detail for Symbols shown at File/Folder layer (8ec3259); route
 ## 3. Verification state
 | Area | Result | Record |
 |---|---|---|
-| Unit / host tests | 663 passing (host suite) at cb902f3; 288 in the focused subset after the React Flow work; lint baseline unchanged (93 / 7 warnings, 0 errors) | this run |
-| Stage 3 (WebGL, D2): camera 11/11, navigation 13/13, Architecture Health, Graph Debugger (endpoints), SVG/JPG/JSON/HTML export, 8 integration checks | PASS | `B7-STAGE3-RESULTS.md` |
+| Unit / host tests | 663 passing (host suite); lint baseline 93 / 7 warnings, 0 errors | this run |
+| Stage 3 (WebGL, D2): camera 11/11, navigation 13/13, tools, 8 integration checks, export formats 4/4 | PASS | `B7-STAGE3-RESULTS.md` |
 | AH-LABEL-01 | 9/9 | `B7-AH-LABEL-01.md` |
-| COMP-S3 | relation sets identical to v0.3.0 analyser (3 jobs), ACC-02 12/12 exact before and after, cache on/off identical, Hono case recovered 85:44 / 87:42 / 94:30 | `COMP-S3-POST-STUDY.md` |
-| Large graph (650 generator project, one run per policy) | same frame-time class; D2 heap flat after forced GC (74 -> 75 MiB over 120 show/hide) | `LARGE-GRAPH-PILOT.md` |
-| React Flow D2: first frame, Multi-Focus/Detail (260x137, 260x120), hide releases Focus, canonical restore, Wipe | 4/4 + 4/4 smokes | `REACTFLOW-GAP.md` |
-| WebGL regression after the React Flow changes | click/wipe 24 PASS, focus-release 13/13 | this run |
+| COMP-S3 | relation sets identical to v0.3.0 analyser (demo 42, Hono cookie 64, hono-base 166), ACC-02 12/12 before and after, cache off/cold/warm identical; **new evaluation 18/19 facts recovered by the tool** (T1 stays IDE-assisted; the frozen 16/19 is untouched, single AI evaluator); source jumps exact (Hono 3/3, 62-call fixture: 8 shown, "+12 more not listed (62 in all)") | `COMP-S3-POST-STUDY.md` |
+| Large graph, formal, 3 repetitions each (650 project all-open 363 nodes / 1266 relations; Hono all-open 171 nodes / 517 relations) | same frame-time class (p95 about 16.8 ms); D2 layer switches have a worse worst frame (117-150 ms vs 67-117 ms); D2 operations no sustained slowness (max 100 ms); heap flat after forced GC (75 / 76 MiB) | `LARGE-GRAPH-FORMAL.md` |
+| Known limitations (7) | see `KNOWN-LIMITS-RECHECK.md`: 2 defects found and fixed, 1 not reproduced (stays open), 4 pass | same |
+| React Flow under D2 | Focus 4/4, Wipe 4/4, centre 3/3, navigation/tools 15/15 (Inspector, source, search, filter, AH, Graph Debugger endpoints, SVG, depth, Root); route protection measured: 0/35 (File) and 0/25 (Folder) routes cross a label block, control without protection 18 and 8; two defects found on review and fixed (card box grows with its Detail; Symbol click no longer zooms out) | `REACTFLOW-GAP.md` |
+| Graph Debugger | path Explore + a real Node debug session (pause, step, Follow, Return to frame, Fit): 8/8 on WebGL D2, WebGL fixed and React Flow D2; the repo suite `MODE=graphDebugger` (static path exploration, Inspector/canvas sync) passes under D2 and fixed | `e2e/b7-adaptive/debugger-runtime-d2.mjs` |
+| Exports (D2, Multi-Focus with two Detail cards) | JPG 2611x3065 decoded and looked at: groups, both Detail cards, edges and labels drawn; HTML report: title, Graph / Analysis / Source references / Provenance / Privacy sections, 2 tables, one inline SVG, no external references, no local path; JSON display holds exactly the 4 drawn cards and 2 focused ids; state unchanged after export | `B7-STAGE3-RESULTS.md`, `recordings/b7/s3e` |
+| Renderer switch and compatibility mode | live WebGL -> React Flow -> WebGL on one graph under D2 (setting flipped in the profile): 25 nodes both ways, the 2 shown cards kept, toolbar kept (4/4); fatal WebGL faults (`chunk`, `create`, `scene`) fall back to React Flow with 25 nodes and no live renderer left (3/3) | `e2e/b7-adaptive/renderer-switch-d2-smoke.mjs`, `MODE=fault` |
+| WebGL regression after the React Flow changes | click/wipe 24 PASS, focus-release 13/13, camera 11/11 | this run |
 
 ## 4. NOT verified / not done (not counted as passed)
-- Hono and the all-groups-open 650 state in WebGL (functional and performance); layout/routing time split, GPU/CPU, texture cost, run-to-run variance.
-- The known-limitation re-check list (D-FRAME-01, centred-label detour fallback, leader under another label, high-zoom click feel, simultaneous wipes of several groups, long member signatures, label relayout during Detail).
-- React Flow: route protection around the centred label (reported, not measured), zoom scaling of the centred label (not implemented), edge-label tiers, rapid repeated wipe clicks, search / filter / Root / Depth / Architecture Health / Graph Debugger / Export under D2, Detail line appearance on a screenshot, renderer switch and compatibility-mode entry.
-- Graph Debugger Compare, Runtime and path Explore; HTML export contents; JPG pixels. Trace Mode has no entry point in this build (constant false state): recorded as unsupported, not revived.
-- The automated pass of the source-jump check for COMP-S3 (the editor positions were read in one run; a later full run hung in the tab switch of the harness).
-- A new COMP-S3 evaluation run: the frozen 16/19 is untouched and was not re-scored.
+- **Graph Debugger Compare with real counts**: Compare opens, but the relation counts stay "—" until "Observe Start–End" is armed; that scenario (repo P24B in `e2e/webgl-compare/run.mjs`, inside `dapCanvas`) was not run under D2. The repo's `MODE=runtime` and `MODE=switch` suites fail on both policies for stale harness reasons (they expect a layer / a Hono state that Auto no longer starts in): not used as evidence.
+- Cold/Warm: cache off/cold/warm outputs are identical; a fresh timing comparison after COMP-S3 was not re-run (earlier: cold analysis time unchanged, payload +15-18 %).
+- Layout/routing time split, GPU memory / textures, the P18 expanded 659-node state.
+- React Flow: edge fade during the wipe (not implemented), rapid repeated wipe clicks and Reduced Motion (not measured), Detail line look beyond one screenshot, zoom-scaled centred label (CSS only).
+- "Leader starts under another label" and D-FRAME-01 original portrait case: not reproduced / not separately measurable.
+- Trace Mode has no entry point in this build (constant false state): recorded as unsupported, not revived.
+- Survey mapping: no survey data in the repository.
 
 ## 5. Known differences and limitations
 - D2 and React Flow: the centred label is not zoom-scaled; the wipe animates cards only (not group body, label, edge fade); React Flow's culling is off under D2 (all drawn nodes in the DOM).
@@ -43,7 +48,7 @@ Compact card / no Detail for Symbols shown at File/Folder layer (8ec3259); route
 v0.3.0 (tag, `C:\dev\cogic-v030`, VSIX) unchanged. Differences: the policies and D2 above (all behind hidden settings except `sites[]`, which is always produced), `GraphEdge.sites` / `siteCount` (optional), Graph Data export fields `sites` / `siteCount` (optional, schema id unchanged), React Flow behaviours under D2.
 
 ## 7. Decisions the author still owns
-1. Whether D2 becomes the default policy (nothing was changed; needs the unverified list in 4 closed first).
+1. Whether D2 becomes the default policy (nothing was changed). Recommendation: not yet - D2 layer switches have a worse worst frame than fixed on large graphs, and Compare with real observations is unmeasured under D2.
 2. Whether to compress `sites[]` (file once per edge) to cut the payload growth.
 3. Whether the Show state should reset on Generate / Root Select; whether a filter should release the Focus of cards it hides.
 4. Whether React Flow should get zoom-scaled centred labels and a body/edge wipe, or stay at the documented differences.
