@@ -7,7 +7,7 @@
 import { TRANSITION_MS, wipeLegDuration, wipeLegPosition } from "../../src/shared/transitionMath";
 
 type Leg = { from: number; to: number; start: number; duration: number };
-type Running = { boundary: number; stop: () => void };
+type Running = { boundary: number; stop: () => void; /** Runs when a newer wipe of the same group takes over: the old wipe's clones must not stay in the DOM. */ supersede: () => void };
 const running = new Map<string, Running>();
 
 export type WipeCard = { el: HTMLElement; left: number; width: number };
@@ -20,6 +20,7 @@ export function runGroupWipe(groupId: string, left: number, right: number, leftS
   const prev = running.get(groupId);
   const from = prev ? prev.boundary : hide ? right : left;
   prev?.stop();
+  prev?.supersede();
   const to = hide ? left : right;
   const all = [...leftSide, ...rightSide];
   const clip = (b: number) => {
@@ -30,7 +31,7 @@ export function runGroupWipe(groupId: string, left: number, right: number, leftS
   if (reducedMotion || !all.length) { finish(); return; }
   const leg: Leg = { from, to, start: performance.now(), duration: wipeLegDuration(TRANSITION_MS.wipe, left, right, from, to) };
   let raf = 0, stopped = false;
-  const entry: Running = { boundary: from, stop: () => { stopped = true; cancelAnimationFrame(raf); } };
+  const entry: Running = { boundary: from, stop: () => { stopped = true; cancelAnimationFrame(raf); }, supersede: () => { for (const c of all) c.el.style.clipPath = ""; onDone?.(); } };
   running.set(groupId, entry);
   clip(from);
   const step = (now: number) => {
