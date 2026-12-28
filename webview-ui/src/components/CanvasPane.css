@@ -359,6 +359,11 @@
   border-color: color-mix(in srgb, var(--warning) 42%, transparent);
 }
 
+/* A focused card is as tall as its node (the layout made room for it); without this its box stays at the header height and the lines hang below it. */
+.cgNode--detail {
+  height: 100%;
+  box-sizing: border-box;
+}
 /* B7 Focus Detail on React Flow: the divider and lines of a focused card, at the metrics of src/shared/focusDetail.ts (header 68, gap 8, line 17, pad 14). */
 .cgNodeDetail {
   position: absolute;

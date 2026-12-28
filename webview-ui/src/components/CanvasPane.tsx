@@ -897,6 +897,7 @@ function CodeNode({
         isSelected ? "cgNode--selected" : "",
         (data.diagnosticCount ?? 0) > 0 ? "cgNode--hasError" : (data.warningCount ?? 0) > 0 ? "cgNode--hasWarning" : "",
         data.transitionState ? `cgNode--${data.transitionState}` : "",
+        data.detail?.lines.length ? "cgNode--detail" : "",
       ].join(" ")}
       title={data.architectureTitle}
       onDoubleClick={handleChildDoubleClick(data.onDoubleClick)}
@@ -5881,8 +5882,8 @@ export const CanvasPane = memo(function CanvasPane({
       if (!currentInst) return;
       const node = currentInst.getNode(canvasFocusRequest.visibleNodeId);
       if (!node) return;
-      // Adaptive, plain click: a zoom below 1.2 is raised to it, a zoom at or above it is kept (the click centres the card, it never zooms out). Everything else: 1.2 as before.
-      const zoom = adaptiveOnRef.current && activeWebglRef.current && !canvasFocusRequest.toggle ? symbolClickZoom(currentInst.getViewport().zoom) : 1.2;
+      // Adaptive, plain click (both renderers): a zoom below 1.2 is raised to it, a zoom at or above it is kept (the click centres the card, it never zooms out). Everything else: 1.2 as before.
+      const zoom = adaptiveOnRef.current && !canvasFocusRequest.toggle ? symbolClickZoom(currentInst.getViewport().zoom) : 1.2;
       focusCanvasNode(currentInst, node, zoom, 260, {
         y: canvasFocusRequest.focusOffsetY ?? 0,
       });
