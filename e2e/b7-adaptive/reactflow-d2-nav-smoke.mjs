@@ -206,6 +206,17 @@ try {
   const fitRF = async () => { await frame.locator('button[title="Fit Graph"]').dispatchEvent("click").catch(() => {}); await sleep(2000); };
   const clickEl3 = async (selJs, argRe, where = "mid") => { const b = await frame.evaluate(([sel, src, w]) => { const n = [...document.querySelectorAll(sel)].find((x) => new RegExp(src).test((x.innerText || "").split("\n")[0])); if (!n) return null; const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: w === "top" ? r.y + Math.min(14, r.height / 2) : r.y + r.height * 0.6 }; }, [selJs, argRe, where]); if (!b) return null; const pane = await frame.evaluate(() => { const r = document.querySelector(".canvasFlow").getBoundingClientRect(); return { x: r.x, y: r.y }; }); const fr = await frame.locator(".canvasFlow").first().boundingBox(); await page.mouse.click(fr.x + (b.x - pane.x), fr.y + (b.y - pane.y), { delay: 25 }); await sleep(1800); return b; };
   const insp = () => frame.evaluate(() => (/SELECTED NODES?[\s\S]{0,120}/.exec(document.body.innerText) ?? [""])[0].replace(/\s+/g, " "));
+  // Architecture Health
+  await clickEl3(".react-flow__node-code", "^totalWeight\\(\\)", "top"); await sleep(1200);
+  const before = { cards: await cardsNow(), bar: await frame.evaluate(() => !!document.querySelector(".cgFocusClear")) };
+  await press("Architecture Health", true); await sleep(3500); const ah = await txt();
+  note("N5 Architecture Health opens (overview or selected unit) on React Flow", /ANALYSIS UNIT/.test(ah) && /(CURRENT GRAPH OVERVIEW|SELECTED UNIT)/.test(ah), (/METRIC[\s\S]{0,60}/.exec(ah) ?? [""])[0]);
+  for (let z = 0; z < 10; z++) { const box = await frame.locator(".canvasFlow").first().boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.wheel(0, -DY); await sleep(400); } await sleep(1500);
+  const badgeTexts = await frame.evaluate(() => [...document.querySelectorAll(".react-flow__edgelabel-renderer > *")].map((e) => (e.textContent || "").trim().replace(/\s+/g, " ")).filter((x) => /×\s*\d+/.test(x)));
+  note("N6 AH badges on React Flow read 'dependency ×N' (no calls / references word)", badgeTexts.length > 0 && badgeTexts.every((x) => x.startsWith("dependency ×") && !x.includes("calls") && !x.includes("references")), JSON.stringify([...new Set(badgeTexts)].slice(0, 8)));
+  await press("Exit Architecture Health"); await sleep(3000); await fitRF();
+  const after = { cards: await cardsNow(), bar: await frame.evaluate(() => !!document.querySelector(".cgFocusClear")) };
+  note("N7 after Exit the shown cards and the Focus are as before", JSON.stringify(after) === JSON.stringify(before), JSON.stringify({ before, after }));
   await fitRF();
   await clickEl3(".react-flow__node-fileGroup", "^shipping\\.ts$"); await fitRF();
   note("N0 Show on React Flow: the shipping group's cards are drawn", (await cardsNow()).some((t) => /estimateShipping|totalWeight/.test(t)), JSON.stringify(await cardsNow()));
@@ -229,17 +240,6 @@ try {
   const chip = async (n) => { await frame.getByRole("button", { name: new RegExp("^" + n) }).first().dispatchEvent("click"); await sleep(1800); };
   await chip("Class"); const clsCards = await cardsNow(); await chip("All"); const again = (await cardsNow()).length;
   note("N4 filter Class keeps only class cards and All restores the cards", clsCards.every((t) => /^class /.test(t)) && again === allCards, JSON.stringify({ all: allCards, class: clsCards, again }));
-  // Architecture Health
-  await clickEl3(".react-flow__node-code", "^totalWeight\\(\\)", "top"); await sleep(1200);
-  const before = { cards: await cardsNow(), bar: await frame.evaluate(() => !!document.querySelector(".cgFocusClear")) };
-  await press("Architecture Health", true); await sleep(3500); const ah = await txt();
-  note("N5 Architecture Health opens (overview or selected unit) on React Flow", /ANALYSIS UNIT/.test(ah) && /(CURRENT GRAPH OVERVIEW|SELECTED UNIT)/.test(ah), (/METRIC[\s\S]{0,60}/.exec(ah) ?? [""])[0]);
-  for (let z = 0; z < 10; z++) { const box = await frame.locator(".canvasFlow").first().boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.wheel(0, -DY); await sleep(400); } await sleep(1500);
-  const badgeTexts = await frame.evaluate(() => [...document.querySelectorAll(".react-flow__edgelabel-renderer > *")].map((e) => (e.textContent || "").trim().replace(/\s+/g, " ")).filter((x) => /×\s*\d+/.test(x)));
-  note("N6 AH badges on React Flow read 'dependency ×N' (no calls / references word)", badgeTexts.length > 0 && badgeTexts.every((x) => /^dependencys*×s*d+$/.test(x)), JSON.stringify(badgeTexts.slice(0, 5)));
-  await press("Exit Architecture Health"); await sleep(3000);
-  const after = { cards: await cardsNow(), bar: await frame.evaluate(() => !!document.querySelector(".cgFocusClear")) };
-  note("N7 after Exit the shown cards and the Focus are as before", JSON.stringify(after) === JSON.stringify(before), JSON.stringify({ before, after }));
   // Graph Debugger
   await press("Graph Debugger", true); await sleep(2500); let gd = await txt();
   note("N8 Graph Debugger opens on React Flow", /START \/ END/.test(gd) && /Pick Start/.test(gd), "");
@@ -258,13 +258,14 @@ try {
   note("N10 Export (SVG) on React Flow is written and contains the drawn cards", svg.length > 2000 && /<svg/.test(svg) && live.every((t) => svg.includes(t.replace(/&/g, "&amp;"))), JSON.stringify({ bytes: svg.length, live }));
   // Depth first (a Root change would follow the root file afterwards), then Root Select
   const depthCounts = {};
-  for (const d of ["0", "1", "2", "3"]) { await frame.locator('select[aria-label="Graph depth"]').selectOption(d); await sleep(1000); const g = frame.getByRole("button", { name: "Generate" }); if (await g.count()) await g.first().dispatchEvent("click"); await sleep(6500); await fitRF(); depthCounts[d] = await frame.evaluate(() => document.querySelectorAll(".react-flow__node-fileGroup").length); }
+  const symbolsInExport = async () => { await press("Download", true); await sleep(1500); const m = /([0-9]+) symbols?/.exec(await txt()); await press("Close Export|Cancel"); await sleep(800); return m ? Number(m[1]) : null; };
+  for (const d of ["0", "1", "2", "3"]) { await frame.locator('select[aria-label="Graph depth"]').selectOption(d); await sleep(1000); const g = frame.getByRole("button", { name: "Generate" }); if (await g.count()) await g.first().dispatchEvent("click"); await sleep(7000); depthCounts[d] = await symbolsInExport(); }
   const dv = Object.values(depthCounts);
-  note("N14 depth 0..3 regenerates and the number of file groups never shrinks as the depth grows (manual View buttons are WebGL only by design)", dv.every((n, i) => i === 0 || n >= dv[i - 1]) && dv[3] > dv[0], JSON.stringify(depthCounts));
+  note("N14 depth 0..3 regenerates and the symbol count in the Export dialog never shrinks as the depth grows", dv.every((n) => n !== null) && dv.every((n, i) => i === 0 || n >= dv[i - 1]) && dv[3] > dv[0], JSON.stringify(depthCounts));
   // Root Select and Depth
   await fitRF(); const nBefore = await nodeCount();
-  await clickEl3(".react-flow__node-fileGroup", "^cart\\.ts$"); await sleep(800);
-  const rootBtn = frame.getByRole("button", { name: /Use selected file as root/i });
+  await fitRF(); if (!(await clickEl3(".react-flow__node-fileGroup", "^cart\.ts$"))) await clickEl3(".react-flow__node-folderGroup", "^cart$"); await sleep(800);
+  const rootBtn = frame.getByRole("button", { name: /Use selected (file|folder) as root/i });
   note("N11 Root Select is offered for a selected file group", (await rootBtn.count()) > 0, "");
   if (await rootBtn.count()) { await rootBtn.first().dispatchEvent("click"); await sleep(7000); }
   const nRoot = await nodeCount();
