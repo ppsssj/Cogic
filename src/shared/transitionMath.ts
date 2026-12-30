@@ -239,3 +239,13 @@ export function insideBox(child: { x: number; y: number; w: number; h: number },
 export const DEFAULT_MIN_ZOOM = 0.1;
 export const D2_MIN_ZOOM = 0.04;
 export const minZoomFor = (visibilityMode: boolean): number => (visibilityMode ? D2_MIN_ZOOM : DEFAULT_MIN_ZOOM);
+
+/**
+ * The `minZoom` handed to React Flow. With a zoom-out floor it is the floor, lowered to the current zoom so that a camera already below the floor is not pushed up.
+ * A current zoom that is not a finite number (React Flow's viewport can hold NaN) is ignored: NaN here would become React Flow's scale extent, and d3-zoom then turns
+ * every later zoom and pan into NaN, which locks the camera for good (issue #122).
+ */
+export function reactFlowMinZoom(zoomOutFloor: number | null, viewportZoom: number | undefined, visibilityMode: boolean): number {
+  if (zoomOutFloor === null || !Number.isFinite(zoomOutFloor)) {return minZoomFor(visibilityMode);}
+  return typeof viewportZoom === "number" && Number.isFinite(viewportZoom) ? Math.min(zoomOutFloor, viewportZoom) : zoomOutFloor;
+}
