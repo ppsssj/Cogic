@@ -11,7 +11,7 @@ Read this first, then `STATE.md` (what is in flight). Owner reports are written 
 ## Commands
 - `npm ci && npm ci --prefix webview-ui` once.
 - `npm run check:pr` = what the PR check runs: `lint:all`, `build:all`, `test:pure` (about 90 s, no VS Code needed).
-- `npm run test:pure` pure tests only (73 files, host-only files are listed and skipped). `npm test` = full suite in a VS Code Host (heavy, run before a feature PR is marked ready).
+- `npm run test:pure` pure tests only. `scripts/pure-tests.json` records the 4 known host-only files and the passing tests per file; the check fails on an unexpected `vscode` dependency, any skipped test, fewer tests than recorded or a missing file. After adding tests: `node scripts/run-pure-tests.mjs --update-baseline`. `npm test` = full suite in a VS Code Host (heavy, run before a feature PR is marked ready).
 - Lint baseline: 0 errors; warnings 93 (extension) and 7 (webview). Do not add warnings.
 - Hidden settings used for product checks: `cogic.experimental.semanticZoomPolicy: "adaptive"`, `adaptiveParams.fixedGeometry: "d2"`, renderer `webgl` (default; `reactflow` is the compatibility renderer).
 
