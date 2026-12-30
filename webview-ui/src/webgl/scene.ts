@@ -1764,6 +1764,7 @@ export class GraphScene {
     const uiRes = this.uiAtlas.resolution;
     for (const l of this.labels) {
       if (l.covered && !this.exporting) continue;
+      if (this.exporting && l.propsLines) { l.sprite.visible = false; continue; } // the props label belongs to the readable on-screen view, never to an export (the export does not depend on the camera)
       const r = this.labelScreenRect(l);
       const on = r.right > 0 && r.left < width && r.bottom > 0 && r.top < height;
       l.sprite.visible = on;
@@ -2167,7 +2168,7 @@ export class GraphScene {
         edges.push(`<g ${attrs}${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ""}><path d="${commandsToPath(cmds)}" fill="none" stroke="${escapeXml(strokeCss)}" stroke-width="${fmt(width)}"${dash ? ` stroke-dasharray="${dash.map(fmt).join(" ")}"` : ""}/>${arrow}</g>`);
       }
       for (const l of this.labels) {
-        if (l.covered) continue;
+        if (l.covered || l.propsLines) continue; // the props label is not part of an export (see exportJpeg)
         const ctx = new SvgContext(ids, measure);
         ctx.translate(l.margin, l.margin);
         l.paint(ctx as unknown as CanvasRenderingContext2D, false);

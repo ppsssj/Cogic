@@ -106,7 +106,7 @@ import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons"
 import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, routeObstaclesOf, type EdgeRoutingMode, type RefinerMode } from "../../../src/shared/routeRefiner";
 import { ObstacleIndex } from "../../../src/shared/obstacleRoute";
 import { labelPairKey } from "../../../src/shared/edgeLabel";
-import { propsEdgeLabelFrom, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
+import { propsEdgeLabelFrom, propsLabelForDrawnEdge, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
 import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
 import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths, getCenterLabels, centerLabelsVersion, subscribeCenterLabels, setCenterLabels } from "../routeRefinerStore";
@@ -1655,7 +1655,7 @@ function toReactFlowEdges(
     };
 
     // Q3 unit 2b: a single, not aggregated JSX relation carries its props label.
-    const jsxProps = !isDataflow && !e.aggregated && e.members.length === 1 ? propsLabels?.get(e.members[0].id) : undefined;
+    const jsxProps = propsLabelForDrawnEdge({ aggregated: e.aggregated, isDataflow, memberIds: e.members.map((m) => m.id) }, propsLabels);
 
     let lane = 0;
     if (isDataflow) {
