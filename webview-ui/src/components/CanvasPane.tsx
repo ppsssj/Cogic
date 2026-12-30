@@ -106,6 +106,7 @@ import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons"
 import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, routeObstaclesOf, type EdgeRoutingMode, type RefinerMode } from "../../../src/shared/routeRefiner";
 import { ObstacleIndex } from "../../../src/shared/obstacleRoute";
 import { labelPairKey } from "../../../src/shared/edgeLabel";
+import { propsEdgeLabelFrom, propsLabelForDrawnEdge, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
 import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
 import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths, getCenterLabels, centerLabelsVersion, subscribeCenterLabels, setCenterLabels } from "../routeRefinerStore";
@@ -1213,6 +1214,8 @@ type DataflowEdgeData = EdgePortData & {
   aggregate?: AggregateEdgeData;
   /** safe-marker (experimental): the highlighted relation carries one moving marker. */
   marker?: boolean;
+  /** Q3 unit 2b: props passed at the use sites of a JSX relation (WebGL detail label). */
+  jsxProps?: PropsEdgeLabel;
 };
 
 function architectureVisualClass(visual: ArchitectureNodeVisual | null, emphasis: "selected" | "related" | "dim" | null): string {
@@ -1499,6 +1502,8 @@ function toReactFlowEdges(
   endY?: (nodeId: string, handleId: string) => number,
   /** P18-B: cards with member rows (a class's own relations, dataflow included, attach at its header). */
   cardHasRows?: (nodeId: string) => boolean,
+  /** Q3 unit 2b: the props label of a JSX relation (relation id to label); drawn by the WebGL scene only. */
+  propsLabels?: ReadonlyMap<string, PropsEdgeLabel>,
 ): Array<Edge<DataflowEdgeData>> {
   const selectedNodeIdSet = new Set(selectedNodeIds ?? []);
   const nameOf = (id: string) => {
@@ -1649,6 +1654,9 @@ function toReactFlowEdges(
       explicitlyHighlighted: isFocusedFlow,
     };
 
+    // Q3 unit 2b: a single, not aggregated JSX relation carries its props label.
+    const jsxProps = propsLabelForDrawnEdge({ aggregated: e.aggregated, isDataflow, memberIds: e.members.map((m) => m.id) }, propsLabels);
+
     let lane = 0;
     if (isDataflow) {
       const key = `${e.source}=>${e.target}`;
@@ -1735,6 +1743,7 @@ function toReactFlowEdges(
           : aggregate
             ? { aggregate, collapsedBridge: isCollapsedBridge }
             : {}),
+        ...(jsxProps ? { jsxProps } : {}),
       },
       label: undefined, // keep non-dataflow labels hidden to prevent clutter
     };
@@ -4290,6 +4299,15 @@ export const CanvasPane = memo(function CanvasPane({
     const withRows = new Set(displayNodes.filter((n) => ((n.data as { childItems?: unknown[] } | undefined)?.childItems?.length ?? 0) > 0).map((n) => n.id));
     return (id: string) => withRows.has(id);
   }, [displayNodes]);
+  const propsLabels = useMemo(() => {
+    const map = new Map<string, PropsEdgeLabel>();
+    for (const edge of graph?.edges ?? []) {
+      if (!edge.jsx?.sites?.length) continue;
+      const label = propsEdgeLabelFrom(edge.jsx.sites);
+      if (label) map.set(edge.id, label);
+    }
+    return map;
+  }, [graph]);
   const edges = useMemo<Array<Edge<DataflowEdgeData>>>(
     () =>
       measureProfile(
@@ -4307,6 +4325,7 @@ export const CanvasPane = memo(function CanvasPane({
             architectureActive ? undefined : edgeFocusScope?.explicitEdgeIds,
             edgeEndY,
             cardHasRows,
+            propsLabels,
           );
           if (!architectureActive) return baseEdges;
           return baseEdges.map((edge) => {
@@ -4333,6 +4352,7 @@ export const CanvasPane = memo(function CanvasPane({
       dataflowMotion,
       edgeEndY,
       cardHasRows,
+      propsLabels,
       edgeFocusScope,
       highlightedEdgeId,
       previewEdgeId,

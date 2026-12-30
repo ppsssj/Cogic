@@ -23,6 +23,7 @@ import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { DENSITY_PARAMS, secondaryVisible, type DensityParams } from "../../../src/shared/semanticDensity";
 import { cardGrowthOf, cardLevelOf, labelStepOf, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeometry";
 import { exitXFor, rightSideSourceOf, sameCardXFor, type RouteEnd } from "../../../src/shared/edgeRoute";
@@ -47,12 +48,14 @@ import {
   badgeParts,
   buildVNodes,
   edgeLabelLinesSize,
+  edgeLabelRowsSize,
   edgeLabelWidth,
   handleAnchor,
   paintAggregateBadge,
   paintCode,
   paintEdgeLabel,
   paintEdgeLabelLines,
+  paintEdgeLabelRows,
   paintHeader,
   type BadgeInfo,
   type Box,
@@ -139,6 +142,8 @@ type LabelDisplay = {
   covered?: boolean;
   /** P18-E follow-up: hidden by the overview rule (part of `covered`) */
   zoomHidden?: boolean;
+  /** the rows of a props label (diagnostics) */
+  propsLines?: string[];
 };
 
 type Hit =
@@ -488,6 +493,7 @@ export class GraphScene {
     this.minZoom = minZoomFor(on);
     // D2 draws a shown Symbol by what it is (see cardLevel): the cards are drawn again with the rule that now applies
     this.syncGrowth();
+    this.syncPropsLabels();
     for (const d of this.displays.values()) d.texKey = undefined;
     this.requestRender();
   }
@@ -849,6 +855,7 @@ export class GraphScene {
       if (lod === this.semanticLod) return;
       this.semanticLod = lod;
       this.syncGrowth();
+      this.syncPropsLabels();
       this.stats.semantic.applied = lod;
       this.stats.semantic.changes++;
       this.requestRender();
@@ -862,6 +869,7 @@ export class GraphScene {
   /** Post-study B3: density policy label scaling for file/folder card names (off = unchanged drawing). */
   private densityLabels = false;
   private labelParams: DensityParams = DENSITY_PARAMS;
+  private propsLabelsOn = false;
   /** B7 option A: how much plain function cards are drawn larger now (1 = layout size). */
   private cardGrowth = 1;
   private syncGrowth() {
@@ -871,11 +879,20 @@ export class GraphScene {
     this.nodesRebuildPending = this.edgeRebuildPending = true;
     this.requestRender();
   }
+  /** The props label of a JSX relation edge: shown by the readability rule (Symbol layer, policy on, big enough, never exporting). */
+  private syncPropsLabels() {
+    const on = propsLabelVisible({ layer: this.semanticLod, policyOn: this.densityLabels, exporting: this.exporting, zoom: this.vp.zoom, nominalPx: nominalFontPx(this.probe.edgeLabelStyle().text.font), targetPx: this.labelParams.scaleTargetPx });
+    if (on === this.propsLabelsOn) return;
+    this.propsLabelsOn = on;
+    this.edgeRebuildPending = true;
+    this.requestRender();
+  }
   setDensityLabels(on: boolean, params: DensityParams = DENSITY_PARAMS) {
     if (on === this.densityLabels && params === this.labelParams) return;
     this.densityLabels = on;
     this.labelParams = params;
     this.syncGrowth();
+    this.syncPropsLabels();
     for (const d of this.displays.values()) d.texKey = undefined;
     this.requestRender();
   }
@@ -1271,7 +1288,7 @@ export class GraphScene {
       const sa = handleAnchor(s, rightSideSourceOf(sHandle) ?? sHandle, this.probe);
       const ta = handleAnchor(t, rightSideSourceOf(tHandle) ?? tHandle, this.probe);
       if (!sa || !ta) continue;
-      const data = (e.data ?? {}) as EdgePortData & { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; marker?: boolean; aggregate?: AggregateData; labelSlot?: number };
+      const data = (e.data ?? {}) as EdgePortData & { lane?: number; label?: string; muted?: boolean; collapsedBridge?: boolean; highlighted?: boolean; marker?: boolean; aggregate?: AggregateData; labelSlot?: number; jsxProps?: PropsEdgeLabel };
       const lane = data.lane ?? 0;
       // P18-B semantic anchors (src/shared/edgeRoute.ts): ports, member-row ends leaving the class card, same-card brackets.
       const sw = s.card?.w ?? s.w, tw = t.card?.w ?? t.w;
@@ -1307,7 +1324,7 @@ export class GraphScene {
       }
       timing.edges++;
       const geo = route?.geometry ?? routedEdgePath(e.type, se, te, lane, sameCardX);
-      if (!labelsOnly && !ghost && (data.aggregate || data.label)) this.labelEdges.push(e);
+      if (!labelsOnly && !ghost && (data.aggregate || data.label || data.jsxProps)) this.labelEdges.push(e);
       if (!labelsOnly) {
         const architectureRole = ["incoming", "outgoing", "internal", "cycle"].find((name) => e.className?.includes(`cgArchitectureEdge--${name}`));
         const architectureColor = architectureRole
@@ -1441,6 +1458,29 @@ export class GraphScene {
         const spec = labelSpecs[labelSpecs.length - 1];
         const wrapped = lines && wrapSize ? () => { spec.w = wrapSize.w; spec.h = wrapSize.h; spec.texKey = `label|${text}|${border ?? ""}|2l`; spec.paint = (ctx: CanvasRenderingContext2D) => { ctx.translate(m, m); paintEdgeLabelLines(ctx, lines, slot, border); }; } : undefined;
         placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", wrapped, item: { id: e.id, cmds: geo.cmds, size: { w, h: slot.height }, wrap: wrapSize, slot: data.labelSlot, priority: 1 + (data.highlighted ? FOCUS_LABEL_PRIORITY : 0) } });
+      } else if (data.jsxProps && this.propsLabelsOn) {
+        const slot = this.probe.edgeLabelStyle();
+        const lines = data.jsxProps.lines.map((l) => l.text);
+        const size = edgeLabelRowsSize(lines, slot);
+        const m = boxOverflow(slot.box) + 2;
+        labelSpecs.push({
+          x: geo.labelX,
+          y: geo.labelY,
+          offsetY: 0,
+          screenScale: false,
+          w: size.w,
+          h: size.h,
+          margin: m,
+          texKey: `props|${lines.join("¦")}`,
+          edgeId: e.id,
+          propsLines: lines,
+          paint: (ctx) => {
+            ctx.translate(m, m);
+            paintEdgeLabelRows(ctx, lines, slot);
+          },
+          alpha: (data.muted ? 0.28 : 1) * fade,
+        });
+        placeReq.push({ idx: labelSpecs.length - 1, key: route?.key ?? "", item: { id: e.id, cmds: geo.cmds, size: { w: size.w, h: size.h }, slot: data.labelSlot, priority: 0 } });
       }
     }
     for (const l of layers.values()) {
@@ -1724,6 +1764,7 @@ export class GraphScene {
     const uiRes = this.uiAtlas.resolution;
     for (const l of this.labels) {
       if (l.covered && !this.exporting) continue;
+      if (this.exporting && l.propsLines) { l.sprite.visible = false; continue; } // the props label belongs to the readable on-screen view, never to an export (the export does not depend on the camera)
       const r = this.labelScreenRect(l);
       const on = r.right > 0 && r.left < width && r.bottom > 0 && r.top < height;
       l.sprite.visible = on;
@@ -1834,6 +1875,7 @@ export class GraphScene {
     if (zoomChanged) {
       this.semanticZoom?.updateZoom("webgl", this.vp.zoom);
       this.syncGrowth();
+      this.syncPropsLabels();
       this.placeLabels();
       if (this.overviewBadges.update(this.vp.zoom) !== null) this.scheduleDeclutter();
       if (this.hover?.kind === "edge") this.drawEdgeOutline(this.hover.id);
@@ -2126,7 +2168,7 @@ export class GraphScene {
         edges.push(`<g ${attrs}${opacity < 1 ? ` opacity="${fmt(opacity)}"` : ""}><path d="${commandsToPath(cmds)}" fill="none" stroke="${escapeXml(strokeCss)}" stroke-width="${fmt(width)}"${dash ? ` stroke-dasharray="${dash.map(fmt).join(" ")}"` : ""}/>${arrow}</g>`);
       }
       for (const l of this.labels) {
-        if (l.covered) continue;
+        if (l.covered || l.propsLines) continue; // the props label is not part of an export (see exportJpeg)
         const ctx = new SvgContext(ids, measure);
         ctx.translate(l.margin, l.margin);
         l.paint(ctx as unknown as CanvasRenderingContext2D, false);
@@ -2179,7 +2221,7 @@ export class GraphScene {
 
   /** P18-D: each label / badge in world space (centre, size), its edge, whether it is a badge and whether declutter hid it. */
   debugLabels() {
-    return this.labels.map((l) => ({ edgeId: l.edgeId ?? null, x: l.x, y: l.y + l.offsetY, w: l.w, h: l.h, badge: Boolean(l.badge), count: l.badge?.info.count ?? null, shown: l.badge?.shown ?? null, kind: l.badge?.info.kind ?? null, kindLabel: l.badge?.info.kindLabel ?? null, memberIds: l.badge ? (l.badge.agg.members as Array<{ id: string }>).map((x) => x.id) : null, covered: Boolean(l.covered), zoomHidden: Boolean(l.zoomHidden), alpha: l.sprite.alpha, muted: l.badge ? l.badge.info.muted : null, focusRelated: l.badge?.info.focusRelated ?? null, selected: l.badge ? Boolean(l.badge.info.selected) : null }));
+    return this.labels.map((l) => ({ edgeId: l.edgeId ?? null, x: l.x, y: l.y + l.offsetY, w: l.w, h: l.h, badge: Boolean(l.badge), count: l.badge?.info.count ?? null, shown: l.badge?.shown ?? null, kind: l.badge?.info.kind ?? null, kindLabel: l.badge?.info.kindLabel ?? null, memberIds: l.badge ? (l.badge.agg.members as Array<{ id: string }>).map((x) => x.id) : null, covered: Boolean(l.covered), zoomHidden: Boolean(l.zoomHidden), alpha: l.sprite.alpha, muted: l.badge ? l.badge.info.muted : null, focusRelated: l.badge?.info.focusRelated ?? null, selected: l.badge ? Boolean(l.badge.info.selected) : null, propsLines: l.propsLines ?? null }));
   }
 
   /** P18-C1: each drawn edge's canonical route (world-space M/L/Q/C commands) and label point, for parity checks. */
