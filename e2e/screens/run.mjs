@@ -2,7 +2,7 @@
 // Alt / Ctrl zoom, pinned layers, Focus, policy fixed, aggregated edges, renderer switch, and (--export) exports; each on WebGL AND React Flow where the renderer draws it,
 // and WebGL against React Flow side by side. Real VS Code Host through Playwright (see session.mjs); no real mouse or keyboard of the PC; heavy: run it by hand, not in CI.
 //
-//   npm run verify:screens                      current build, both renderers (about 15 to 20 minutes)
+//   npm run verify:screens                      current build, both renderers (about 17 minutes measured)
 //   npm run verify:screens -- --quick           only the zoom/label/modifier/layer/focus session per renderer (about 5 minutes)
 //   npm run verify:screens -- --baseline <extensionFolder>   also runs a baseline build (e.g. a checkout of the development branch) and compares the zoom path; adds Before columns
 //   npm run verify:screens -- --export          adds the JPG / SVG / HTML export checks

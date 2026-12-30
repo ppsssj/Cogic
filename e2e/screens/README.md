@@ -2,7 +2,7 @@
 
 ```
 npm run build:all
-npm run verify:screens                    # both renderers, about 25 minutes
+npm run verify:screens                    # both renderers, about 17 minutes
 npm run verify:screens -- --quick         # zoom / label / Alt-Ctrl / layers / Focus per renderer, about 6 minutes
 npm run verify:screens -- --baseline <extension folder>   # also compare against another build (for example a checkout of the development branch)
 npm run verify:screens -- --export        # add the JPG / SVG / HTML export checks
