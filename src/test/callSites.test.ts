@@ -22,7 +22,7 @@ const nodeId = (g: GraphPayload, name: string) => g.nodes.find((n) => n.name ===
 const between = (g: GraphPayload, kind: GraphEdgeKind, from: string, to: string) => g.edges.filter((e) => e.kind === kind && e.source === nodeId(g, from) && e.target === nodeId(g, to));
 const lineCols = (e: GraphEdge | undefined) => (e?.sites ?? []).map((s) => `${s.line}:${s.column}`);
 /** The analysis names files by their temporary path; make two runs comparable. */
-const norm = (g: GraphPayload) => JSON.stringify(g.edges.map((e) => [e.id, e.sites, e.siteCount])).replace(/[A-Za-z]:[^"@>]*?codegraph-coverage-[A-Za-z0-9]+/g, "<root>");
+const norm = (g: GraphPayload) => JSON.stringify(g.edges.map((e) => [e.id, e.sites, e.siteCount])).replace(/(?:[A-Za-z]:|\/)[^"@>]*?codegraph-coverage-[A-Za-z0-9]+/g, "<root>");
 
 suite("COMP-S3 call sites", () => {
   test("three calls to one function: one calls edge, three sites in source order; the same value reaching the same parameter keeps its three argument positions", () => {
@@ -58,7 +58,7 @@ suite("COMP-S3 call sites", () => {
   test("edge ids and the relation set do not depend on the number of calls (only the sites do)", () => {
     const one = analyzeFiles({ "a.ts": "export function f(x: number) { return x; }\nexport function g() { return f(1); }\n" }, "a.ts");
     const three = analyzeFiles({ "a.ts": "export function f(x: number) { return x; }\nexport function g() { f(1); f(1); return f(1); }\n" }, "a.ts");
-    const ids = (g: GraphPayload) => g.edges.map((e) => e.id.replace(/[A-Za-z]:[^@>]*?codegraph-coverage-[A-Za-z0-9]+/g, "<root>").replace(/:\d+/g, ":N")).sort();
+    const ids = (g: GraphPayload) => g.edges.map((e) => e.id.replace(/(?:[A-Za-z]:|\/)[^@>]*?codegraph-coverage-[A-Za-z0-9]+/g, "<root>").replace(/:\d+/g, ":N")).sort();
     assert.deepStrictEqual(ids(three), ids(one));
     assert.ok(!three.edges.some((e) => /site/.test(e.id)), "a site never enters an id");
     assert.strictEqual(between(three, "calls", "g", "f")[0].sites!.length, 3);
