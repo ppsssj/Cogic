@@ -124,6 +124,7 @@
     "lint:webview": "cd webview-ui && npm run lint",
     "lint:all": "npm run lint && npm run lint:webview",
     "test": "node ./scripts/run-vscode-tests.mjs",
+    "verify:screens": "node ./e2e/screens/run.mjs",
     "build:webview": "cd webview-ui && npm run build",
     "copy:webview": "node ./scripts/copy-webview.mjs",
     "build:all": "npm run build:webview && npm run copy:webview && npm run compile",
