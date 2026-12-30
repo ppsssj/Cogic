@@ -1,4 +1,4 @@
-// Runs the compiled tests that need no VS Code Host (the PR check). Each out/test/*.test.js file runs in its own mocha process; a file that cannot even load
+// Runs the compiled tests that need no VS Code Host (the PR check). Same mocha timeout as the Host runner (scripts/run-vscode-tests.mjs: 20 s). Each out/test/*.test.js file runs in its own mocha process; a file that cannot even load
 // because it needs the `vscode` module is a host test (run by `npm test`, kept out of the PR check) and is only listed. Any other failure fails the check.
 // Usage: npm run compile && npm run test:pure
 import { spawn } from "node:child_process";
@@ -19,7 +19,7 @@ async function collect(dir) {
 
 function runOne(file) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [MOCHA, "--ui", "tdd", "--reporter", "dot", file], { cwd: ROOT, env: { ...process.env, FORCE_COLOR: "0" } });
+    const child = spawn(process.execPath, [MOCHA, "--ui", "tdd", "--timeout", "20000", "--reporter", "dot", file], { cwd: ROOT, env: { ...process.env, FORCE_COLOR: "0" } });
     let out = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (out += d));
