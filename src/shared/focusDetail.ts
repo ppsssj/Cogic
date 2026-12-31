@@ -9,7 +9,7 @@
 import type { GraphNode } from "./protocol";
 
 export type DetailLine = {
-  kind: "param" | "return" | "signature";
+  kind: "param" | "return" | "signature" | "jsx-head" | "jsx";
   /** The text as drawn: `name?: type`, `-> type`, or the analyzer's own signature text. */
   text: string;
 };
@@ -33,7 +33,7 @@ export const DETAIL_METRICS = {
 } as const;
 
 /** What the analysis gives for a function, method or interface; null when there is nothing to add (no expansion). */
-export function detailContentOf(n: Pick<GraphNode, "kind" | "sig" | "signature" | "subkind" | "role">): DetailContent | null {
+export function detailContentOf(n: Pick<GraphNode, "kind" | "sig" | "signature" | "subkind" | "role" | "jsxOutline">, options: { jsxOpen?: boolean } = {}): DetailContent | null {
   if (n.kind === "class" || n.kind === "file" || n.kind === "external") {return null;}
   const lines: DetailLine[] = [];
   if (n.sig && Array.isArray(n.sig.params)) {
@@ -45,7 +45,26 @@ export function detailContentOf(n: Pick<GraphNode, "kind" | "sig" | "signature" 
   } else if (n.signature?.trim()) {
     lines.push({ kind: "signature", text: n.signature.trim() });
   }
+  lines.push(...jsxLinesOf(n.jsxOutline, options.jsxOpen === true));
   return lines.length ? { lines } : null;
+}
+
+/**
+ * Q1: the JSX structure item of a Focus Detail card: one folded line (`+ JSX structure (n)`), or, when the user opened it, that line and the outline below it, indented by nesting
+ * (`<Header />` a component, `<main>` an element, `<>` a fragment; `via` after the tag for a conditional or repeated part). The same text in every renderer. The card's line cap and
+ * `... n more` summary apply to these lines like to any other.
+ */
+export function jsxLinesOf(outline: GraphNode["jsxOutline"], open: boolean): DetailLine[] {
+  if (!outline?.items.length) {return [];}
+  const total = outline.items.length + (outline.more ?? 0);
+  const head: DetailLine = { kind: "jsx-head", text: `${open ? "-" : "+"} JSX structure (${total})` };
+  if (!open) {return [head];}
+  const rows = outline.items.map((it): DetailLine => {
+    const tag = it.kind === "fragment" ? (it.tag === "<>" ? "<>" : `<${it.tag}>`) : it.kind === "component" ? `<${it.tag} />` : `<${it.tag}>`;
+    return { kind: "jsx", text: `${"  ".repeat(it.depth + 1)}${tag}${it.via ? `  (${it.via})` : ""}` };
+  });
+  if (outline.more) {rows.push({ kind: "jsx", text: `  ... ${outline.more} more` });}
+  return [head, ...rows];
 }
 
 /** The lines actually drawn: capped, with the remainder as one summary line. */

@@ -2297,7 +2297,7 @@ function toReactFlowNodes(
   return reactFlowNodes;
 }
 
-type FocusTarget = { type: "node" | "edge"; id: string; label: string; kind?: string };
+type FocusTarget = { type: "node" | "edge"; id: string; label: string; kind?: string; /** Q1: the focused function writes JSX; whether its JSX structure is open in the Focus Detail card. */ jsx?: { open: boolean } };
 
 /** Targets shown as chips before the rest collapse into "+N" (the bar never grows without bound). */
 const FOCUS_BAR_CHIPS = 3;
@@ -2306,11 +2306,12 @@ const FOCUS_BAR_CHIPS = 3;
  * P17-D.1 Focus bar: what Edge Focus is scoped to, each target removable on its own, Clear for all (Esc too).
  * Small and quiet (theme variables, Lucide icons); the full list opens in a bounded, scrollable list.
  */
-function FocusBar({ targets, paused, raised, onRemove, onClear }: {
+function FocusBar({ targets, paused, raised, onRemove, onToggleJsx, onClear }: {
   targets: FocusTarget[];
   paused: boolean;
   raised: boolean;
   onRemove: (target: FocusTarget) => void;
+  onToggleJsx: (id: string) => void;
   onClear: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -2335,6 +2336,11 @@ function FocusBar({ targets, paused, raised, onRemove, onClear }: {
           <span key={`${t.type}:${t.id}`} className={`cgFocusChip cgFocusChip--${t.type}`} data-focus-id={t.id} title={t.type === "edge" ? `${t.kind ?? "relation"}: ${t.label}` : t.label}>
             {t.type === "edge" ? <Spline size={12} aria-hidden="true" /> : null}
             <span className="cgFocusChipLabel">{t.label}</span>
+            {t.jsx ? (
+              <button type="button" className="cgFocusChipJsx" data-jsx-structure={t.jsx.open ? "open" : "closed"} aria-pressed={t.jsx.open} title={t.jsx.open ? "Hide the JSX structure in the focused card" : "Show the JSX structure in the focused card"} onClick={() => onToggleJsx(t.id)}>
+                {"</>"}
+              </button>
+            ) : null}
             <button type="button" className="cgFocusChipRemove" aria-label={`Remove ${t.label} from focus`} onClick={() => onRemove(t)}>
               <XIcon size={12} aria-hidden="true" />
             </button>
@@ -3825,6 +3831,8 @@ export const CanvasPane = memo(function CanvasPane({
   // makes room for them (expansionLayout.ts: only what they would overlap moves). A function or interface card shows its
   // parameters and return type; a class card shows each member's signature in its rows (a focused method stands for its class).
   // Connected neighbours are not focused and do not expand. No focus: the canonical layout, as it was.
+  // Q1: the functions whose JSX structure the user opened in their Focus Detail card (folded unless asked for)
+  const [jsxOpen, setJsxOpen] = useState<ReadonlySet<string>>(() => new Set());
   const focusDetailNodes = useMemo(() => {
     // Focus Detail follows the Focus of a card that is shown. Adaptive: at the Symbol layer; D2: at every layer (a Symbol shown by Show at the File or Folder layer is a Symbol too;
     // a focused node whose card is hidden resolves to its group, which is no card, and is skipped below).
@@ -3839,7 +3847,7 @@ export const CanvasPane = memo(function CanvasPane({
         if (!node || node.type !== "code") continue;
         if ((node.data as CodeNodeData).childItems?.length) { classCards.add(id); continue; }
         const own = graphNodeById.get(id);
-        const c = own ? detailContentOf(own) : null;
+        const c = own ? detailContentOf(own, { jsxOpen: jsxOpen.has(id) }) : null;
         if (c) content.set(id, c);
       }
       if (!content.size && !classCards.size) return null;
@@ -3857,7 +3865,7 @@ export const CanvasPane = memo(function CanvasPane({
         : unexpandedNodes;
       return content.size ? expandFocusedNodes(base, content).nodes : base;
     }, (duration) => { projectionTimes.current.detailMs = duration; });
-  }, [adaptiveOn, edgeFocusScope, graphNodeById, resolveVisibleNodeId, semanticLod, unexpandedNodes, visibilityOn]);
+  }, [adaptiveOn, edgeFocusScope, graphNodeById, jsxOpen, resolveVisibleNodeId, semanticLod, unexpandedNodes, visibilityOn]);
   const nodes = focusDetailNodes ?? unexpandedNodes;
   // React Flow D2: a group that was just shown reveals its cards with the Wipe (the state is already committed; this is its picture).
   useEffect(() => {
@@ -4091,13 +4099,13 @@ export const CanvasPane = memo(function CanvasPane({
       return nodeNameById.get(id) ?? id;
     };
     return [
-      ...edgeFocus.nodes.map((id): FocusTarget => ({ type: "node", id, label: nodeLabel(id) })),
+      ...edgeFocus.nodes.map((id): FocusTarget => ({ type: "node", id, label: nodeLabel(id), ...(graphNodeById.get(id)?.jsxOutline?.items.length ? { jsx: { open: jsxOpen.has(id) } } : {}) })),
       ...edgeFocus.edges.map((id): FocusTarget => {
         const e = edgeById.get(id);
         return { type: "edge", id, label: e ? `${nodeLabel(e.source)} → ${nodeLabel(e.target)}` : id, kind: e?.kind };
       }),
     ];
-  }, [edgeFocus, graph, nodeNameById]);
+  }, [edgeFocus, graph, graphNodeById, jsxOpen, nodeNameById]);
   const edgeProjection = useMemo(
     () =>
       measureProfile(() => projectEdges(
@@ -6222,6 +6230,7 @@ export const CanvasPane = memo(function CanvasPane({
                     if (!edgeFocus) return;
                     onEdgeFocusChange?.(target.type === "node" ? toggleFocusNode(edgeFocus, target.id) : toggleFocusEdge(edgeFocus, target.id));
                   }}
+                  onToggleJsx={(id) => setJsxOpen((cur) => { const next = new Set(cur); if (!next.delete(id)) next.add(id); return next; })}
                   onClear={() => onEdgeFocusChange?.(EMPTY_EDGE_FOCUS)}
                 />
               ) : null}

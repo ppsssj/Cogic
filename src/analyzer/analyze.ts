@@ -25,6 +25,7 @@ import type {
 } from "../shared/protocol";
 import { EDGE_SITE_CAP } from "../shared/protocol";
 import { compareEdgeSites } from "../shared/graphMerge";
+import { jsxOutlineOf } from "./jsxOutline";
 
 import type { DependencyRecorder } from "./dependencyRecorder";
 
@@ -1434,6 +1435,7 @@ function buildActiveFileGraph(
       // ignore signature extraction failures
     }
 
+    const jsxOutline = kind === "function" || kind === "method" ? jsxOutlineOf(decl as ts.Node, (decl as ts.Node).getSourceFile()) : undefined;
     nodes.push({
       id,
       kind,
@@ -1442,6 +1444,7 @@ function buildActiveFileGraph(
       range: loc.range,
       signature,
       sig: sigParts,
+      ...(jsxOutline ? { jsxOutline } : {}),
       ...(extra ?? {}),
     });
     trace.push({
