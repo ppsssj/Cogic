@@ -9,7 +9,8 @@
     "postbuild": "node scripts/copy-to-extension.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:export-controller": "node scripts/export-controller.test.mjs"
+    "test:export-controller": "node scripts/export-controller.test.mjs",
+    "test:pure": "node scripts/export-controller.test.mjs && node --test scripts/param-flow-toggle.test.mjs scripts/reference-context.test.mjs scripts/runtime-comparison.test.mjs"
   },
   "dependencies": {
     "html-to-image": "^1.11.13",
