@@ -1,0 +1,6 @@
+const fs=require("fs");const f="webview-ui/src/components/CanvasPane.tsx";
+let s=fs.readFileSync(f,"utf8");const crlf=s.includes("\r\n");s=s.replace(/\r\n/g,"\n");
+const old='(current, zoom) => nextAdaptiveLod(current, zoom, densityInputs(), fixedGeometry === "d2" ? adaptiveRef.current : decisionParams) : densityOn';
+if(!s.includes(old))throw new Error("anchor missing");
+const neu='(current, zoom) => { const inp = densityInputs(); const pp = fixedGeometry === "d2" ? adaptiveRef.current : decisionParams; const w = window as unknown as { __diagIgnoreRoom?: boolean; __diagLog?: unknown[] }; const used = w.__diagIgnoreRoom && pp.measuredRoom !== undefined ? { ...pp, measuredRoom: undefined } : pp; const out = nextAdaptiveLod(current, zoom, inp, used); (w.__diagLog ??= []).push({ zoom, current, out, renderer, measuredRoom: pp.measuredRoom ?? null, ignored: Boolean(w.__diagIgnoreRoom), visible: inp.visible, totals: inp.totals, fits: inp.fits ?? null, pane: canvasFlowRef.current ? [canvasFlowRef.current.clientWidth, canvasFlowRef.current.clientHeight] : null }); return out; } : densityOn';
+s=s.replace(old,neu);if(crlf)s=s.replace(/\n/g,"\r\n");fs.writeFileSync(f,s);console.log("patched");

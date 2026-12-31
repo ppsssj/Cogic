@@ -46,6 +46,7 @@
   "jsxPropsEdgeLabel.test.js": 23,
   "jsxPropsLabel.test.js": 5,
   "jsxPropsProjection.test.js": 4,
+  "labelOverlap.test.js": 6,
   "layoutTransition.test.js": 15,
   "motionGeometry.test.js": 10,
   "p12bProgramSession.test.js": 24,

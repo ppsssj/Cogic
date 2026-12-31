@@ -48,3 +48,13 @@ renderer switch, exports) with the same fixture on both renderers and puts the s
 ## Adding a check
 Write an async function in `checks.mjs` that takes `ctx` and calls `ctx.record(id, pass, detail)` (or `ctx.note` when it does not apply), then call it from `run.mjs`.
 Use `ctx.open(renderer, "props" | "aggregate")` for the session. Keep one session per scenario; do not drive the PC's real input devices.
+
+## Label density (issue #123): `density.mjs`
+Measures where the JSX props labels sit on a real project, one classifier for both renderers (`src/shared/labelOverlap.ts`, pure, unit-tested):
+```
+npm run compile
+node e2e/screens/density.mjs --src <project src folder> --root <bare file name, e.g. App.tsx> --depth 2 --out out/density [--renderer webgl|reactflow] [--steps 24]
+```
+Per zoom step: labels drawn, how many touch the canvas ("onScreen"), and how many of them cover a card, another label, or another edge (all labels / on-screen labels), then
+three dense clusters are zoomed into from Fit Graph and photographed. It only measures; nothing is moved. Every drawn label (props and relation labels) is an obstacle, with card boxes and the routes of all other edges; the summary is for the props labels. A label's own edge is its relation id (WebGL always; React Flow when the build tags the label with `data-edge-id`), else the nearest route (reported as `ownEdgeEstimated`). `--extension <folder>` measures another build (Before / After). A dense fixture with known overlaps is `fixtures/dense` (17 props labels; use `--root Layout.tsx --depth 3`); real projects are sparse (3 labels within 350 px at most) and tell a different thing. Needs the resource guard like
+`verify:screens` (3000 MB free, CPU <= 70 %, no other VS Code), so it is run by hand.

@@ -1,36 +1,38 @@
-# STATE.md — where the work stands (2026-12-30)
+# STATE.md — where the work stands (2026-12-31)
 
 Update this file in every PR that changes the state below. Keep it under 60 lines.
 
 ## Baseline
-- Development branch `feat/post-study-preparation` at the merge of PR #120 (`9fb4071`): U1, U2a, U2b (WebGL JSX props label on relation edges, owner-approved design) are in.
+- Development branch `feat/post-study-preparation`: Q3 (JSX props) is complete: U1, U2a, U2b (WebGL label), U3 (React Flow label, #121), the React Flow placement repair (#129), `verify:screens` (#125), U4 (aggregated Inspector, #126), the overlap measure (#128), the zoom-lock fix (#127), PR check CI (#124).
 - `main` = `8e45a0d`, `v0.3.0` frozen. Not touched.
 - Default product settings are unchanged: Semantic Zoom policy `fixed`; the adaptive + D2 + WebGL baseline is a hidden setting.
 
-## In flight (all open, none merged)
-| PR | What | State |
-|---|---|---|
-| #121 | Q3 U3: props label in the React Flow renderer | Draft, waiting for the owner's screen review. Do not merge before approval. |
-| #124 | Environment: PR check CI, pure-test runner, AGENTS.md, STATE.md | CI passes. Merge first (the others get the check after it). |
-| #125 | `npm run verify:screens`: one command for screen regressions, both renderers | Depends on #121 (React Flow label checks, golden). Merge after #121. |
-| #126 | Q3 U4: props of each relation in the aggregated Inspector, on demand | Draft (visible UI change). Acceptance 11/11. Independent of #121. |
+## Q3 done: criteria and evidence
+| Criterion | Evidence |
+|---|---|
+| Props label on a JSX relation edge, both renderers, same text and count at every zoom | `verify:screens` P1-P3; Z1-Z5 (appears at the readable zoom, hides when zoomed out) |
+| Aggregated Inspector lists each relation's props on demand | #126 acceptance 11/11; AG1-AG4 |
+| Nothing else moved: layers, Alt/Ctrl zoom, Focus, policy `fixed`, renderer switch; exports carry no props label | Z6 golden, M, L, F, H, switch S1-S7, X (JPG / SVG / HTML) |
+| Label overlap with cards | Dense fixture (17 labels): React Flow over a card 2 -> 0, WebGL unchanged (`density.mjs`) |
+| Final integrated build | `verify:screens --export --baseline <dev head before Q3 React Flow>` **48/48**; `check:pr` passes (lint 0 errors, 93 / 7 warnings); each PR was merged on a head with a passing PR check. Record: `docs/post-study/Q3-U5-VERIFICATION.md` |
 
-## Verification state
-- PR check (CI, about 2 min): lint, build, 73 pure test files / 699 passing + 30 webview tests. Host suite: 697 passing at the U3 head. Lint: 0 errors, 93 / 7 warnings.
-- `verify:screens` on the U3 head: 48/48 (both renderers, aggregates, switch, exports); it fails the React Flow label checks on a build without #121, as it should.
-- Not verified: macOS Ctrl+wheel; React Flow props label on a real project (see issue #122).
+## Q3 remaining limits
+- Host suite (`npm test`): NOT_RUN on the final build (697 passing at the U3 head). Frame performance: NOT_RUN (only the bundle: +0.2 %).
+- Not verified: macOS Ctrl+wheel; a dense on-screen props-label state in a real project (measured: 8 and 45 labels, at most 3 within 350 px; only the synthetic dense fixture shows overlaps).
+- React Flow: a label avoids only siblings of its own node pair (interactive mode); relation labels as obstacles are covered by a unit test, not by a live case.
+- #122 stays open: the camera lock is fixed (#127), **the first cause of the NaN viewport is not known**; other readers of the viewport are unprotected.
+- #123 stays open for the WebGL side and denser real cases (no case found); React Flow's card overlap is fixed.
+- Renderer layer difference (WebGL `file`, React Flow `symbol` at zoom 0.38 to 0.52 on `webview-ui/src`): cause confirmed, `measuredRoom` exists only in WebGL (`docs/post-study/LAYER-PARITY.md`). Not changed; for the Adaptive Zoom review.
 
-## Open issues
-- #122 React Flow cannot be zoomed in on a larger real project (reproduced on the Before build too; cause unknown).
-- #123 Props label overlaps (card, other label, other edges); not in U4. Measured: of 42 labels 1 over a card, 2 over labels, 39 over edges; on screen 0, 0, 3.
+## Next (owner's order: Q3 done, Q2, Q4, Q1 / Q5 review, Adaptive Zoom)
+1. Q2 Constructor: investigation and design proposal written, nothing implemented; waiting for the owner's decisions (analyzer fields, option).
+2. Q4 callbacks, then Q1 / Q5 review; each analyzer change one at a time, with fixtures, tests, relation-set comparison, ACC-02, COMP-S3, cache and payload checks.
+3. Adaptive Zoom: new zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement, the renderer layer difference. Not started.
+4. Adopt the U4 acceptance test into `e2e/` (now in `agent-harness/examples/cogic-u4`; its path normaliser needs a workspace under `c:/dev/harness-runs/<a>/<b>/`).
 
-## Next (proposed order, owner decides)
-1. Owner review of the U3 and U4 screens; merge #124, #121, then #125; U4 (#126) when approved.
-2. U5: final integration check of Q3 with `verify:screens --export` (both renderers, exports, Focus, layers).
-3. #122 React Flow zoom defect (investigate first: it blocks real-project checks in React Flow).
-4. #123 label overlap (card, then labels, then edges; labels move or yield, layout and routes stay).
-5. Adopt the U4 acceptance test into `e2e/` as a regular check (after #125 and #126 are merged).
-6. Q2 constructor relations, Q4 callback and call-site information, Q5 decorator details (analyzer work, one at a time, each with fixtures and a test).
+## Verification tools
+- `npm run check:pr` (CI); `npm run verify:screens [-- --export]` (about 17 min, one Electron host; `--only`, `--baseline <folder>`); `node e2e/screens/density.mjs` (label overlap on a project; `--extension` for another build; fixtures `e2e/screens/fixtures/{props,aggregate,dense}`).
+- Comparison builds are git worktrees outside the repository: `C:\dev\cogic-q3base` (before Q3 React Flow), `cogic-q3u3`, `cogic-tools`, `cogic-diag` (throwaway).
 
 ## Rules in force
 - No main merge, no version change, no Marketplace publish. Visual changes stay Draft until the owner approves.
