@@ -1997,6 +1997,25 @@ function buildActiveFileGraph(
   const edgeByKey = new Map<string, GraphEdge>();
   /** COMP-S3: the distinct source positions of each relation, collected while walking and written to `edge.sites` once, sorted, before the graph is returned. */
   const siteSets = new Map<GraphEdge, Map<string, EdgeSite>>();
+  /**
+   * Q4: the anonymous callbacks around `node`, between it and the node that owns the relation, outermost first: a function expression or arrow function that is not a node of its own and
+   * is a direct argument of a call (`items.forEach(item => { save(item); })`). `via` is the callee as written, `callback` the function's header and a body marker. Only what the source
+   * says: nothing is inferred about when or how often the callback runs.
+   */
+  const callbackChainOf = (node: ts.Node): Array<{ via: string; callback: string }> => {
+    const one = (t: string, max: number) => { const x = t.replace(/\s+/g, " ").trim(); return x.length <= max ? x : `${x.slice(0, max - 1)}…`; };
+    const chain: Array<{ via: string; callback: string }> = [];
+    for (let cur: ts.Node | undefined = node.parent; cur && !ts.isSourceFile(cur); cur = cur.parent) {
+      if (ts.isFunctionLike(cur) && idByDeclPos.has(cur.getStart(sf, false))) {break;}   // the owner of the relation: a node
+      if ((ts.isArrowFunction(cur) || ts.isFunctionExpression(cur)) && cur.parent && (ts.isCallExpression(cur.parent) || ts.isNewExpression(cur.parent)) && (cur.parent.arguments ?? []).some((a) => a === cur)) {
+        const header = sf.text.slice(cur.getStart(sf, false), cur.body.getStart(sf, false));
+        const body = ts.isBlock(cur.body) ? "{ … }" : one(cur.body.getText(sf), 40);
+        chain.unshift({ via: one(cur.parent.expression.getText(sf), 80), callback: one(`${header} ${body}`, 100) });
+      }
+    }
+    return chain;
+  };
+  const callbackSets = new Map<GraphEdge, Map<string, { line: number; column: number; chain: Array<{ via: string; callback: string }> }>>();
   const recordSite = (edge: GraphEdge, node: ts.Node) => {
     const file = node.getSourceFile();
     const at = file.getLineAndCharacterOfPosition(node.getStart(file));
@@ -2004,6 +2023,14 @@ function buildActiveFileGraph(
     let set = siteSets.get(edge);
     if (!set) { set = new Map(); siteSets.set(edge, set); }
     set.set(`${site.file} ${site.line} ${site.column}`, site);
+    if (edge.kind === "calls") {
+      const chain = callbackChainOf(node);
+      if (chain.length) {
+        const cm = callbackSets.get(edge) ?? new Map();
+        callbackSets.set(edge, cm);
+        cm.set(`${site.line} ${site.column}`, { line: site.line, column: site.column, chain });
+      }
+    }
   };
   const finalizeSites = () => {
     for (const [edge, set] of siteSets) {
@@ -2012,6 +2039,8 @@ function buildActiveFileGraph(
       if (sorted.length > EDGE_SITE_CAP) {edge.siteCount = sorted.length;}
     }
     siteSets.clear();
+    for (const [edge, cm] of callbackSets) {edge.callbackSites = [...cm.values()].sort((a, b) => a.line - b.line || a.column - b.column).slice(0, EDGE_SITE_CAP);}
+    callbackSets.clear();
   };
   /** Adds a relation once (same kind, endpoints, label and hint) and returns the stored edge. `site`: where this occurrence is written (kept per edge, never creating an edge). */
   const addEdge = (

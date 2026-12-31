@@ -229,6 +229,12 @@ export type GraphEdge = {
    * (`resolveExternalDuplicates`), exactly as a method is found by its declaration. Absent for every other relation and for a constructor in the same file (then the edge ends at it).
    */
   ctorTarget?: { file: string; pos: number };
+  /**
+   * Q4, `calls` edges: the sites (matched to `sites` by `line` and `column`) that are written inside an anonymous callback, with the call each callback is an argument of, outermost
+   * first. `via` is the callee expression as written (`items.forEach`), `callback` the callback's header and a body marker (`item => { … }`). Listed only for such sites: a direct call has
+   * no entry. Nothing about when, how often or whether the callback runs is stated. `sites` is unchanged; same cap.
+   */
+  callbackSites?: Array<{ line: number; column: number; chain: Array<{ via: string; callback: string }> }>;
 };
 
 /** The most call sites one edge lists (the rest are only counted in `siteCount`). */

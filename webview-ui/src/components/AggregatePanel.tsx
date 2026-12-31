@@ -158,7 +158,7 @@ export function AggregatePanel({
               {selection.architecture ? <span className="inspectorRelationKind aggregateMemberKind">{edgeById.get(member.id)?.kind ?? "relation"}</span> : null}
               {showReferenceContext && !single ? <ReferenceContext contexts={edgeById.get(member.id)?.referenceContexts} /> : null}
               {member.label ? <div className="mono aggregateLabel" data-mapping={selection.kind === "dataflow" ? "" : undefined}>{selection.kind === "dataflow" ? `parameter ← argument: ${member.label}` : member.label}</div> : null}
-              <MemberSites sites={sitesOf(edgeById.get(member.id))} total={siteCountOf(edgeById.get(member.id))} jsx={Boolean(edgeById.get(member.id)?.jsx)} onOpenSite={onOpenSite} />
+              <MemberSites callbacks={edgeById.get(member.id)?.callbackSites} sites={sitesOf(edgeById.get(member.id))} total={siteCountOf(edgeById.get(member.id))} jsx={Boolean(edgeById.get(member.id)?.jsx)} onOpenSite={onOpenSite} />
               {!single ? <MemberProps sites={edgeById.get(member.id)?.jsx?.sites} /> : null}
               {edgeFocusAvailable && onToggleFocusEdge ? (
                 <button
@@ -229,17 +229,26 @@ function RelationButton({ rel, onSelect, onPreview, nodeById }: { rel: RelationR
 }
 
 /** The recorded sites of one relation: JSX element starts (P18-E) or call / argument positions (COMP-S3), each opening the code there. More than 8 open on demand; `total` counts sites beyond the analysis cap. */
-function MemberSites({ sites, total, jsx, onOpenSite }: { sites: Array<JsxSite | EdgeSite>; total: number; jsx: boolean; onOpenSite?: (site: JsxSite | EdgeSite) => void }) {
+function MemberSites({ sites, total, jsx, onOpenSite, callbacks }: { sites: Array<JsxSite | EdgeSite>; total: number; jsx: boolean; onOpenSite?: (site: JsxSite | EdgeSite) => void; callbacks?: GraphEdge["callbackSites"] }) {
   const [all, setAll] = useState(false);
   if (!sites.length) return null;
+  // Q4: a call written inside an anonymous callback names the call the callback is an argument of (read from the source; nothing about when or how often it runs)
+  const inCallback = new Map((callbacks ?? []).map((c) => [`${c.line}:${c.column}`, c.chain]));
   const shown = all ? sites : sites.slice(0, 8);
   return (
     <div className="relationSites" data-sites={total}>
-      {shown.map((site) => (
-        <button key={`${site.file}:${site.line}:${site.column}`} className="smallBtn mono" type="button" disabled={!onOpenSite} data-site={`${site.line}:${site.column}`} onClick={() => onOpenSite?.(site)} title={`${site.file}:${site.line}:${site.column}`}>
-          {`${jsx ? "use at" : "at"} ${shortPath(site.file)}:${site.line}:${site.column}`}
-        </button>
-      ))}
+      {shown.map((site) => {
+        const chain = inCallback.get(`${site.line}:${site.column}`);
+        const key = `${site.file}:${site.line}:${site.column}`;
+        return (
+          <span key={key} className="relationSite">
+          <button className="smallBtn mono" type="button" disabled={!onOpenSite} data-site={`${site.line}:${site.column}`} onClick={() => onOpenSite?.(site)} title={`${site.file}:${site.line}:${site.column}`}>
+            {`${jsx ? "use at" : "at"} ${shortPath(site.file)}:${site.line}:${site.column}`}
+          </button>
+            {chain ? <span className="mutedText mono relationSiteVia" data-callback-site={`${site.line}:${site.column}`} title={chain.map((x) => `${x.via}(${x.callback})`).join(" > ")}>{`in ${chain.map((x) => `${x.via}(${x.callback})`).join(" > ")}`}</span> : null}
+          </span>
+        );
+      })}
       {sites.length > 8 && !all ? <button className="smallBtn" type="button" data-sites-more onClick={() => setAll(true)}>{`Show all ${sites.length} sites`}</button> : null}
       {total > sites.length ? <span className="mutedText" data-sites-capped>{`+${total - sites.length} more not listed (${total} in all)`}</span> : null}
     </div>

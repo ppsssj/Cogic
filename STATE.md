@@ -25,8 +25,8 @@ Update this file in every PR that changes the state below. Keep it under 60 line
 - Renderer layer difference (WebGL `file`, React Flow `symbol` at zoom 0.38 to 0.52 on `webview-ui/src`): cause confirmed, `measuredRoom` exists only in WebGL (`docs/post-study/LAYER-PARITY.md`). Not changed; for the Adaptive Zoom review.
 
 ## Next (owner's order: Q3 done, Q2, Q4, Q1 / Q5 review, Adaptive Zoom)
-1. Q2 Constructor: owner approved the direction. Draft PR #131: constructor checks 58/58, --quick 26/26, Host suite 738, pure 754, analysis regression exact, ACC-02 12/12; the constructor called from another file is fixed (minimal edge field `ctorTarget`, resolved like a method). Not merged until the owner approves the screens (`docs/post-study/Q2-VERIFICATION.md`; the HTML report). Q4 callbacks follow after Q2 is merged.
-2. Q4 callbacks, then Q1 / Q5 review; each analyzer change one at a time, with fixtures, tests, relation-set comparison, ACC-02, COMP-S3, cache and payload checks.
+1. Q2 Constructor: MERGED (#130 design, #131 implementation; screens 106/106, Host 738, pure 754, ACC-02 12/12). Symbol card name centring with the caption left out: MERGED (#132). Dev head after them: `93d4923`.
+2. Q4 anonymous callbacks: MERGED (#133; Inspector only, optional `GraphEdge.callbackSites`). Known limits, kept on purpose: React Flow Inspector not re-checked separately, not in the export, callbacks passed through a variable and `.call`/`.bind` not recognised. Next: Q1 JSX Fragment (design first: manual expand only, default graph unchanged), then Q5; Adaptive Zoom untouched.
 3. Adaptive Zoom: new zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement, the renderer layer difference. Not started.
 4. Adopt the U4 acceptance test into `e2e/` (now in `agent-harness/examples/cogic-u4`; its path normaliser needs a workspace under `c:/dev/harness-runs/<a>/<b>/`).
 

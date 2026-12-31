@@ -1554,3 +1554,16 @@ body.vscode-light .inspector {
 .exportActions button:disabled { opacity: 0.5; cursor: not-allowed; }
 .exportActions .exportPrimary { background: var(--accent); color: #fff; border-color: transparent; }
 .exportPanel input:focus-visible, .exportActions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Q4: a call site written inside an anonymous callback: the button, and under it which call the callback is an argument of */
+.relationSite {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 100%;
+}
+.relationSiteVia {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

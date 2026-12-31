@@ -20,6 +20,7 @@
   "architectureView.test.js": 2,
   "architectureViewState.test.js": 5,
   "architectureVisualization.test.js": 12,
+  "callbackSites.test.js": 3,
   "callPathAnalysis.test.js": 16,
   "callPathVisualization.test.js": 4,
   "callSites.test.js": 22,
