@@ -35,6 +35,15 @@ suite("label overlap measurement (issue #123)", () => {
     assert.deepStrictEqual(s, { total: 2, onScreen: 1, card: { all: 2, onScreen: 1 }, label: { all: 0, onScreen: 0 }, edge: { all: 0, onScreen: 0 } });
   });
 
+  test("every kind of label is an obstacle; the summary can be taken per kind", () => {
+    const labels: OverlapLabel[] = [{ ...label("p"), kind: "props" }, { ...label("r", box(50, 42, 20, 10)), kind: "relation" }];
+    const rows = measureLabelOverlaps(labels, [], [], VIEW);
+    assert.deepStrictEqual(rows.map((r) => [r.kind, r.overLabels]), [["props", ["r"]], ["relation", ["p"]]]);
+    assert.strictEqual(summarizeOverlaps(rows, "props").total, 1);
+    assert.strictEqual(summarizeOverlaps(rows, "props").label.all, 1);
+    assert.strictEqual(summarizeOverlaps(rows).total, 2);
+  });
+
   test("flattenRoute samples curves, ends on the end point and skips malformed commands", () => {
     const pts = flattenRoute([{ c: "M", p: [0, 0] }, { c: "C", p: [0, 10, 10, 10, 10, 0] }, { c: "L", p: [NaN, 1] }, { c: "Q", p: [1] }], 8);
     assert.strictEqual(pts.length, 1 + 8);

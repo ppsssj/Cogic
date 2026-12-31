@@ -4,7 +4,8 @@
  * It only measures; it moves nothing (placement stays in `placeLabels`, src/shared/edgeLabel.ts).
  */
 export interface OverlapBox { x: number; y: number; w: number; h: number }
-export interface OverlapLabel { id: string; edgeId: string | null; box: OverlapBox }
+/** `kind`: what the label is ("props", "relation"); every label is an obstacle for every other, the summary can be taken per kind. */
+export interface OverlapLabel { id: string; edgeId: string | null; box: OverlapBox; kind?: string }
 export interface OverlapCard { id: string; box: OverlapBox }
 export interface OverlapRoute { id: string; pts: ReadonlyArray<readonly [number, number]> }
 /** A route command as the WebGL debug bridge reports it: `c` is M, L, Q or C and `p` the flat coordinates. */
@@ -12,6 +13,7 @@ export interface RouteCmd { c: string; p: readonly number[] }
 
 export interface LabelOverlap {
   id: string;
+  kind: string;
   onScreen: boolean;
   overCards: string[];
   overLabels: string[];
@@ -71,11 +73,12 @@ export function measureLabelOverlaps(labels: readonly OverlapLabel[], cards: rea
     const overEdges = routes
       .filter((r) => r.id !== l.edgeId && r.pts.some((q, i) => i > 0 && segmentHitsBox(r.pts[i - 1][0], r.pts[i - 1][1], q[0], q[1], l.box)))
       .map((r) => r.id).sort();
-    return { id: l.id, onScreen: inter(l.box, view, 0), overCards, overLabels, overEdges };
+    return { id: l.id, kind: l.kind ?? "label", onScreen: inter(l.box, view, 0), overCards, overLabels, overEdges };
   });
 }
 
-export function summarizeOverlaps(rows: readonly LabelOverlap[]): OverlapSummary {
+export function summarizeOverlaps(all: readonly LabelOverlap[], kind?: string): OverlapSummary {
+  const rows = kind === undefined ? all : all.filter((r) => r.kind === kind);
   const count = (pick: (r: LabelOverlap) => unknown[], onlyScreen: boolean) => rows.filter((r) => (!onlyScreen || r.onScreen) && pick(r).length > 0).length;
   return {
     total: rows.length,

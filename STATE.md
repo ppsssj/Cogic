@@ -22,12 +22,12 @@ Update this file in every PR that changes the state below. Keep it under 60 line
 
 ## Open issues
 - #122 the camera lock is fixed by #127; **what first makes React Flow's viewport NaN is not known**, other readers of the viewport are not protected. Stays open.
-- #123 props label overlap. Measured with `density.mjs` (see the record): WebGL 0 cards / 0 labels over, edges only; React Flow lays a label over a card (no `placeLabels`). Not a new algorithm: reuse `placeLabels`.
+- #123 props label overlap. Measured with `density.mjs` (see the record): WebGL 0 cards / 0 labels over, edges only; React Flow lays a label over a card. Cause: React Flow already uses the shared label placement store, but with one props label per node pair it only runs `labelPointOnPath` (a point ON the route, no leader), not the `placeLabels` repair pass that WebGL uses, and it draws no leader line. Not a new algorithm: reuse `placeLabels`.
 
 ## Next (proposed order, owner decides)
 1. Owner reviews the #121 and #126 screens (evidence paths in the record); then merge #121, #125, #126.
-2. #123 for React Flow: feed its props labels through `placeLabels` (card obstacles first), measured with `density.mjs` before and after. WebGL: only if a dense real project shows a case.
-3. Layer difference between renderers on `webview-ui/src` (WebGL file, React Flow symbol at zoom 0.38 to 0.44): investigate (not seen on the fixtures, P1 passes there).
+2. #123 for React Flow: run the props label through `placeLabels` (repair pass) and draw its leader, measured with `density.mjs` on the dense fixture before and after (Draft PR, stacked on #121). WebGL is not touched.
+3. Layer difference between renderers (WebGL file, React Flow symbol at zoom 0.38 to 0.44 on `webview-ui/src`): cause confirmed, see `docs/post-study/LAYER-PARITY.md`: WebGL measures the cards' name room (`measuredRoom`), React Flow cannot. Decision for the Semantic Zoom review; not changed.
 4. Adopt the U4 acceptance test into `e2e/` after #125 and #126 are merged.
 5. Q2 constructor relations, Q4 callback and call-site information, Q5 decorator details (analyzer work, one at a time).
 

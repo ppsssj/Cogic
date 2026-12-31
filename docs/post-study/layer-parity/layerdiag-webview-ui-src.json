@@ -1,0 +1,2201 @@
+{
+ "webgl": [
+  {
+   "step": 0,
+   "zoom": 0.0433,
+   "lod": "folder",
+   "decisions": 0,
+   "last": null,
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 1,
+   "zoom": 0.0511,
+   "lod": "folder",
+   "decisions": 1,
+   "last": {
+    "zoom": 0.05110971673494371,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 5,
+     "file": 29,
+     "symbol": 998,
+     "detail": 998
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 2,
+   "zoom": 0.0604,
+   "lod": "folder",
+   "decisions": 2,
+   "last": {
+    "zoom": 0.060360200391710576,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 5,
+     "file": 29,
+     "symbol": 998,
+     "detail": 998
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 3,
+   "zoom": 0.0713,
+   "lod": "folder",
+   "decisions": 3,
+   "last": {
+    "zoom": 0.07128495370502605,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 5,
+     "file": 29,
+     "symbol": 998,
+     "detail": 998
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 4,
+   "zoom": 0.0842,
+   "lod": "folder",
+   "decisions": 4,
+   "last": {
+    "zoom": 0.08418700719597957,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 5,
+   "zoom": 0.0994,
+   "lod": "folder",
+   "decisions": 5,
+   "last": {
+    "zoom": 0.09942423768616694,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 6,
+   "zoom": 0.1174,
+   "lod": "folder",
+   "decisions": 6,
+   "last": {
+    "zoom": 0.1174192950755885,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 7,
+   "zoom": 0.1387,
+   "lod": "folder",
+   "decisions": 7,
+   "last": {
+    "zoom": 0.13867132579449862,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 8,
+   "zoom": 0.1638,
+   "lod": "folder",
+   "decisions": 8,
+   "last": {
+    "zoom": 0.1637698181140064,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 9,
+   "zoom": 0.1934,
+   "lod": "folder",
+   "decisions": 9,
+   "last": {
+    "zoom": 0.19341095335629052,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 10,
+   "zoom": 0.2284,
+   "lod": "folder",
+   "decisions": 10,
+   "last": {
+    "zoom": 0.22841691655386828,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 11,
+   "zoom": 0.2698,
+   "lod": "file",
+   "decisions": 11,
+   "last": {
+    "zoom": 0.26975870219647985,
+    "current": "folder",
+    "out": "file",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 12,
+   "zoom": 0.3186,
+   "lod": "file",
+   "decisions": 12,
+   "last": {
+    "zoom": 0.3185830476507968,
+    "current": "file",
+    "out": "file",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 92,
+     "detail": 92
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 13,
+   "zoom": 0.3762,
+   "lod": "file",
+   "decisions": 13,
+   "last": {
+    "zoom": 0.3762442413314454,
+    "current": "file",
+    "out": "file",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 92,
+     "detail": 92
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 14,
+   "zoom": 0.4443,
+   "lod": "file",
+   "decisions": 14,
+   "last": {
+    "zoom": 0.4443416879175582,
+    "current": "file",
+    "out": "file",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 92,
+     "detail": 92
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 15,
+   "zoom": 0.5248,
+   "lod": "file",
+   "decisions": 15,
+   "last": {
+    "zoom": 0.5247642725978467,
+    "current": "file",
+    "out": "file",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 92,
+     "detail": 92
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 16,
+   "zoom": 0.6197,
+   "lod": "symbol",
+   "decisions": 16,
+   "last": {
+    "zoom": 0.6197427549184625,
+    "current": "file",
+    "out": "symbol",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 92,
+     "detail": 92
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 17,
+   "zoom": 0.7319,
+   "lod": "symbol",
+   "decisions": 17,
+   "last": {
+    "zoom": 0.7319116455328242,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 3,
+     "detail": 3
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 18,
+   "zoom": 0.8644,
+   "lod": "symbol",
+   "decisions": 18,
+   "last": {
+    "zoom": 0.864382282189077,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 1,
+     "symbol": 2,
+     "detail": 2
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  }
+ ],
+ "reactflow": [
+  {
+   "step": 0,
+   "zoom": 0.0433,
+   "lod": "folder",
+   "decisions": 0,
+   "last": null,
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 1,
+   "zoom": 0.0511,
+   "lod": "folder",
+   "decisions": 1,
+   "last": {
+    "zoom": 0.05110971673494371,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 5,
+     "file": 29,
+     "symbol": 998,
+     "detail": 998
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 2,
+   "zoom": 0.0604,
+   "lod": "folder",
+   "decisions": 2,
+   "last": {
+    "zoom": 0.060360200391710576,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 5,
+     "file": 29,
+     "symbol": 998,
+     "detail": 998
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 3,
+   "zoom": 0.0713,
+   "lod": "folder",
+   "decisions": 3,
+   "last": {
+    "zoom": 0.07128495370502605,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 5,
+     "file": 29,
+     "symbol": 998,
+     "detail": 998
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 4,
+   "zoom": 0.0842,
+   "lod": "folder",
+   "decisions": 4,
+   "last": {
+    "zoom": 0.08418700719597957,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 5,
+   "zoom": 0.0994,
+   "lod": "folder",
+   "decisions": 5,
+   "last": {
+    "zoom": 0.09942423768616694,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 6,
+   "zoom": 0.1174,
+   "lod": "folder",
+   "decisions": 6,
+   "last": {
+    "zoom": 0.1174192950755885,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 7,
+   "zoom": 0.1387,
+   "lod": "folder",
+   "decisions": 7,
+   "last": {
+    "zoom": 0.13867132579449862,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 8,
+   "zoom": 0.1638,
+   "lod": "folder",
+   "decisions": 8,
+   "last": {
+    "zoom": 0.1637698181140064,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 9,
+   "zoom": 0.1934,
+   "lod": "folder",
+   "decisions": 9,
+   "last": {
+    "zoom": 0.19341095335629052,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 10,
+   "zoom": 0.2284,
+   "lod": "folder",
+   "decisions": 10,
+   "last": {
+    "zoom": 0.22841691655386828,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 11,
+   "zoom": 0.2698,
+   "lod": "file",
+   "decisions": 11,
+   "last": {
+    "zoom": 0.26975870219647985,
+    "current": "folder",
+    "out": "file",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 12,
+   "zoom": 0.3186,
+   "lod": "file",
+   "decisions": 12,
+   "last": {
+    "zoom": 0.3185830476507968,
+    "current": "file",
+    "out": "file",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 92,
+     "detail": 92
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 13,
+   "zoom": 0.3762,
+   "lod": "symbol",
+   "decisions": 13,
+   "last": {
+    "zoom": 0.3762442413314454,
+    "current": "file",
+    "out": "symbol",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 92,
+     "detail": 92
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 14,
+   "zoom": 0.4443,
+   "lod": "symbol",
+   "decisions": 14,
+   "last": {
+    "zoom": 0.4443416879175582,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 7,
+     "detail": 7
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 15,
+   "zoom": 0.5248,
+   "lod": "symbol",
+   "decisions": 15,
+   "last": {
+    "zoom": 0.5247642725978467,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 4,
+     "detail": 4
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 16,
+   "zoom": 0.6197,
+   "lod": "symbol",
+   "decisions": 16,
+   "last": {
+    "zoom": 0.6197427549184625,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 4,
+     "detail": 4
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 17,
+   "zoom": 0.7319,
+   "lod": "symbol",
+   "decisions": 17,
+   "last": {
+    "zoom": 0.7319116455328242,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 3,
+     "detail": 3
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 18,
+   "zoom": 0.8644,
+   "lod": "symbol",
+   "decisions": 18,
+   "last": {
+    "zoom": 0.864382282189077,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "reactflow",
+    "measuredRoom": null,
+    "ignored": false,
+    "visible": {
+     "folder": 1,
+     "file": 1,
+     "symbol": 2,
+     "detail": 2
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  }
+ ],
+ "webgl-ignoreRoom": [
+  {
+   "step": 0,
+   "zoom": 0.0433,
+   "lod": "folder",
+   "decisions": 0,
+   "last": null,
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 1,
+   "zoom": 0.0511,
+   "lod": "folder",
+   "decisions": 1,
+   "last": {
+    "zoom": 0.05110971673494371,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 5,
+     "file": 29,
+     "symbol": 998,
+     "detail": 998
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 2,
+   "zoom": 0.0604,
+   "lod": "folder",
+   "decisions": 2,
+   "last": {
+    "zoom": 0.060360200391710576,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 5,
+     "file": 29,
+     "symbol": 998,
+     "detail": 998
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 3,
+   "zoom": 0.0713,
+   "lod": "folder",
+   "decisions": 3,
+   "last": {
+    "zoom": 0.07128495370502605,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 5,
+     "file": 29,
+     "symbol": 998,
+     "detail": 998
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 4,
+   "zoom": 0.0842,
+   "lod": "folder",
+   "decisions": 4,
+   "last": {
+    "zoom": 0.08418700719597957,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 5,
+   "zoom": 0.0994,
+   "lod": "folder",
+   "decisions": 5,
+   "last": {
+    "zoom": 0.09942423768616694,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 6,
+   "zoom": 0.1174,
+   "lod": "folder",
+   "decisions": 6,
+   "last": {
+    "zoom": 0.1174192950755885,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 7,
+   "zoom": 0.1387,
+   "lod": "folder",
+   "decisions": 7,
+   "last": {
+    "zoom": 0.13867132579449862,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 8,
+   "zoom": 0.1638,
+   "lod": "folder",
+   "decisions": 8,
+   "last": {
+    "zoom": 0.1637698181140064,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 9,
+   "zoom": 0.1934,
+   "lod": "folder",
+   "decisions": 9,
+   "last": {
+    "zoom": 0.19341095335629052,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 10,
+   "zoom": 0.2284,
+   "lod": "folder",
+   "decisions": 10,
+   "last": {
+    "zoom": 0.22841691655386828,
+    "current": "folder",
+    "out": "folder",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 11,
+   "zoom": 0.2698,
+   "lod": "file",
+   "decisions": 11,
+   "last": {
+    "zoom": 0.26975870219647985,
+    "current": "folder",
+    "out": "file",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 2,
+     "file": 24,
+     "symbol": 956,
+     "detail": 956
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 12,
+   "zoom": 0.3186,
+   "lod": "file",
+   "decisions": 12,
+   "last": {
+    "zoom": 0.3185830476507968,
+    "current": "file",
+    "out": "file",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 92,
+     "detail": 92
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 13,
+   "zoom": 0.3762,
+   "lod": "symbol",
+   "decisions": 13,
+   "last": {
+    "zoom": 0.3762442413314454,
+    "current": "file",
+    "out": "symbol",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 92,
+     "detail": 92
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 14,
+   "zoom": 0.4443,
+   "lod": "symbol",
+   "decisions": 14,
+   "last": {
+    "zoom": 0.4443416879175582,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 7,
+     "detail": 7
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 15,
+   "zoom": 0.5248,
+   "lod": "symbol",
+   "decisions": 15,
+   "last": {
+    "zoom": 0.5247642725978467,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 4,
+     "detail": 4
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 16,
+   "zoom": 0.6197,
+   "lod": "symbol",
+   "decisions": 16,
+   "last": {
+    "zoom": 0.6197427549184625,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 4,
+     "detail": 4
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 17,
+   "zoom": 0.7319,
+   "lod": "symbol",
+   "decisions": 17,
+   "last": {
+    "zoom": 0.7319116455328242,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 1,
+     "file": 2,
+     "symbol": 3,
+     "detail": 3
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  },
+  {
+   "step": 18,
+   "zoom": 0.8644,
+   "lod": "symbol",
+   "decisions": 18,
+   "last": {
+    "zoom": 0.864382282189077,
+    "current": "symbol",
+    "out": "symbol",
+    "renderer": "webgl",
+    "measuredRoom": 1,
+    "ignored": true,
+    "visible": {
+     "folder": 1,
+     "file": 1,
+     "symbol": 2,
+     "detail": 2
+    },
+    "totals": {
+     "folder": 4,
+     "file": 15,
+     "symbol": 630,
+     "detail": 630
+    },
+    "fits": {
+     "folder": 0.043276913061490195,
+     "file": 0.043276913061490195,
+     "symbol": 0.043276913061490195,
+     "detail": 0.043276913061490195
+    },
+    "pane": [
+     1436,
+     819
+    ]
+   },
+   "pane": [
+    1436,
+    819
+   ]
+  }
+ ]
+}

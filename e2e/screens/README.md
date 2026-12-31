@@ -56,6 +56,5 @@ npm run compile
 node e2e/screens/density.mjs --src <project src folder> --root <bare file name, e.g. App.tsx> --depth 2 --out out/density [--renderer webgl|reactflow] [--steps 24]
 ```
 Per zoom step: labels drawn, how many touch the canvas ("onScreen"), and how many of them cover a card, another label, or another edge (all labels / on-screen labels), then
-three dense clusters are zoomed into from Fit Graph and photographed. It only measures; nothing is moved. Limits: obstacle labels are props labels only (relation badges are
-placed first by `placeLabels`); React Flow does not tag its labels, so the route nearest to the label centre counts as the label's own edge. Needs the resource guard like
+three dense clusters are zoomed into from Fit Graph and photographed. It only measures; nothing is moved. Every drawn label (props and relation labels) is an obstacle, with card boxes and the routes of all other edges; the summary is for the props labels. A label's own edge is its relation id (WebGL always; React Flow when the build tags the label with `data-edge-id`), else the nearest route (reported as `ownEdgeEstimated`). `--extension <folder>` measures another build (Before / After). A dense fixture with known overlaps is `fixtures/dense` (17 props labels; use `--root Layout.tsx --depth 3`); real projects are sparse (3 labels within 350 px at most) and tell a different thing. Needs the resource guard like
 `verify:screens` (3000 MB free, CPU <= 70 %, no other VS Code), so it is run by hand.
