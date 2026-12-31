@@ -46,8 +46,20 @@ Six existing tests state the old ownership and are changed on purpose: `analyzer
 ## 6. Q4 (anonymous callbacks): does this structure carry over?
 The same pattern fits: a callback is a function-like unit written inside a call, owned by its enclosing unit, with `sig`, `range`, ownership of its body and the dataflow of its call. It could be a node with its own `role` (`"callback"`) and `parentId` = the enclosing function; the existing function / method row machinery would draw it. What differs: it is not a class member, so no class-card row exists (it would be a nested card or a row of the enclosing function's card: a design question for Q4), and it has no name (a label from its call site). Nothing of Q4 is implemented here; the one thing shared is the optional `role` marker, which Q4 can extend.
 
-## 7. Limits and open questions
-- A class that declares no constructor shows none (as the survey's `Notebook` without one would show only `open()`); parameter-property modifiers (`private x`) are not in `sig` (as for any parameter).
-- Under the default policy too, a class card with a constructor gets one more row: the analysis changed, not the zoom policy.
-- A class with only a constructor becomes a class card with one row (like a class with one method).
-- The survey's alternative put the dataflow on the parameter row; here it ends on the constructor row (one structural unit), the label names the parameter (`title <- "Daily"`).
+## 7. Verification results (implementation: PR #131; record `docs/post-study/Q2-VERIFICATION.md`)
+| | |
+|---|---|
+| `verify:screens --export --baseline <dfb4b3e>` (run alone) | 94/94: the existing 48 + 46 constructor checks (`ctor-checks.mjs`, both renderers) |
+| Host suite `npm test` (run alone) | 727 passing |
+| Pure tests / lint | 78 files, 743 passing / 0 errors, 93 + 7 warnings |
+| Analysis | constructor nodes collapsed into their classes reproduce the base payload exactly (demo, Hono x4, fixture-650, ctor fixtures); inherited-constructor retargets (2) counted separately; ACC-02 12/12; deterministic; cold = warm |
+| Cold / Warm | no change beyond run-to-run spread (6 alternating fresh-process rounds) |
+| Payload | +1.1 to +5.4 % on real projects, 0 without a declared constructor: the node (about 600 bytes) and the edges split between class and constructor owner |
+What the checks cover: the constructor row appears whenever and as a method row does (every zoom step), argument edge on the constructor row and `constructs` on the class, body calls start on the row, selection / Inspector / Focus / Multi-Focus / source jump, hide and show of a file, six constructors in one project without overlap and with the same rows in both renderers, renderer switch, exports.
+
+## 8. Limits and open questions
+- **Open finding (not fixed): a constructor in another file.** The argument edges of a `new` across files end at the class header, not on the constructor row, even when the class file is analysed. Cause: the analyzer makes an external node at the class declaration and the display graph resolves it to the class (`resolveExternalDuplicates`); the constructor has its own position. Scope: only `new` / `super` across files whose class file is analysed; same-file calls and classes outside the analysed files are not affected. Proposed fix, for the owner to decide: re-target a `dataflow` edge whose target resolves to a class with a constructor member to that constructor, in `resolveExternalDuplicates` (no payload change). A derived class in one file whose base constructor is in another would still end at the derived class.
+- A class that declares no constructor shows none; parameter-property modifiers (`private x`) are not in `sig`.
+- Under the default policy too, a class card with a constructor has one more row (the analysis changed, not the zoom policy). A class with only a constructor becomes a class card.
+- The survey's alternative put the dataflow on the parameter row; here it ends on the constructor row and the label names the parameter (`title <- "Daily"`), as decided.
+- Not measured: frame time, GPU memory.

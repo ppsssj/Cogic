@@ -25,7 +25,7 @@ Update this file in every PR that changes the state below. Keep it under 60 line
 - Renderer layer difference (WebGL `file`, React Flow `symbol` at zoom 0.38 to 0.52 on `webview-ui/src`): cause confirmed, `measuredRoom` exists only in WebGL (`docs/post-study/LAYER-PARITY.md`). Not changed; for the Adaptive Zoom review.
 
 ## Next (owner's order: Q3 done, Q2, Q4, Q1 / Q5 review, Adaptive Zoom)
-1. Q2 Constructor: decided by the owner (survey, 25 respondents, interim): the declared constructor is a member of its class like a method. Design `docs/post-study/Q2-CONSTRUCTOR-DESIGN.md`; implementation in Draft PR `feat/q2-constructor` (analyzer node + labels; screens before / after attached); not merged until the owner has reviewed the screens.
+1. Q2 Constructor: owner approved the direction (the declared constructor is a member of its class like a method). Draft PR #131: 94/94 screens (48 + 46 constructor checks), Host suite 727, analysis regression exact. Open: a constructor in another file ends its arguments at the class header (proposed fix awaits a decision). Not merged until the owner approves the screens (report: `docs/post-study/Q2-VERIFICATION.md`). Q4 callbacks follow after Q2 is merged.
 2. Q4 callbacks, then Q1 / Q5 review; each analyzer change one at a time, with fixtures, tests, relation-set comparison, ACC-02, COMP-S3, cache and payload checks.
 3. Adaptive Zoom: new zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement, the renderer layer difference. Not started.
 4. Adopt the U4 acceptance test into `e2e/` (now in `agent-harness/examples/cogic-u4`; its path normaliser needs a workspace under `c:/dev/harness-runs/<a>/<b>/`).
