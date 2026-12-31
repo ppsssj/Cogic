@@ -29,6 +29,7 @@ current folder, then `C:/dev/cogic-vscode-sandbox/tools`).
 | switch | the renderer changed at run time and back: no label state of one renderer shows in the other |
 | X (--export) | JPG / SVG / HTML exports never carry a props label, zoomed in or out |
 | B (--baseline) | the zoom and layer path of the baseline build equals the current build's |
+| N, K, X, W, E (`--only ctor`, in the full run) | Q2 constructor, fixture `fixtures/ctor`: shown whenever and as a method row; argument edge on its row, `constructs` on the class; selection, Inspector, Focus, Multi-Focus, source jump; a constructor in another file (the cross-file argument end is a NOTE: known limitation); hide / show; eight-class project without overlap and the same rows in both renderers; renderer switch; exports |
 
 A check that cannot apply to a renderer is printed as `NOTE`, never as PASS. Fixtures: `fixtures/props` (five JSX relations) and `fixtures/aggregate`; both have no
 dependencies and zero TypeScript diagnostics (`jsx: preserve` with `src/jsx.d.ts`).
