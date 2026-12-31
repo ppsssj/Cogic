@@ -1313,6 +1313,7 @@ function PropsEdgeLabelView({ id, d, source, target, slot, label }: { id: string
         ref={ref}
         className="cgEdgeLabel cgPropsLabel"
         data-testid="jsx-props-label"
+        data-edge-id={id}
         style={{ transform: `translate(-50%, -50%) translate(${at?.x ?? 0}px, ${at?.y ?? 0}px)`, visibility: at ? "visible" : "hidden", zIndex: 7001 }}
       >
         {text}
