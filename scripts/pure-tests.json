@@ -47,6 +47,7 @@
   "groupToggle.test.js": 6,
   "inspectorSelection.test.js": 4,
   "inspectorStructure.test.js": 2,
+  "jsxOutline.test.js": 5,
   "jsxPropsEdgeLabel.test.js": 23,
   "jsxPropsLabel.test.js": 5,
   "jsxPropsProjection.test.js": 4,

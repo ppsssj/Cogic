@@ -27,6 +27,7 @@ Update this file in every PR that changes the state below. Keep it under 60 line
 ## Next (owner's order: Q3 done, Q2, Q4, Q1 / Q5 review, Adaptive Zoom)
 1. Q2 Constructor: MERGED (#130 design, #131 implementation; screens 106/106, Host 738, pure 754, ACC-02 12/12). Symbol card name centring with the caption left out: MERGED (#132). Dev head after them: `93d4923`.
 2. Q4 anonymous callbacks: MERGED (#133; Inspector only, optional `GraphEdge.callbackSites`). Known limits, kept on purpose: React Flow Inspector not re-checked separately, not in the export, callbacks passed through a variable and `.call`/`.bind` not recognised. Next: Q1 JSX Fragment (design first: manual expand only, default graph unchanged), then Q5; Adaptive Zoom untouched.
+3. Q1 JSX Fragment: Draft PR (owner-approved design): optional `GraphNode.jsxOutline`; shown only in the Focus Detail card as a folded `+ JSX structure (n)` line, opened by a toggle on the Focus bar chip. Q5 and Adaptive Zoom are next and untouched.
 3. Adaptive Zoom: new zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement, the renderer layer difference. Not started.
 4. Adopt the U4 acceptance test into `e2e/` (now in `agent-harness/examples/cogic-u4`; its path normaliser needs a workspace under `c:/dev/harness-runs/<a>/<b>/`).
 

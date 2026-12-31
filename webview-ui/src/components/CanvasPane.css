@@ -1788,3 +1788,26 @@ body.vscode-light .canvas {
 .canvasFlow--d2[data-card-secondary-off="on"] .cgNode:not(.cgNode--detail) > .cgNodeTop > .cgNodeTitle {
   translate: 0 calc(-1 * var(--cg-name-shift, 0px));
 }
+
+/* Q1: the JSX structure lines of a Focus Detail card keep their indentation (WebGL draws the same text) */
+.cgNodeDetailLine--jsx {
+  white-space: pre;
+}
+/* Q1: the focus bar chip's JSX structure toggle (folded unless pressed) */
+.cgFocusChipJsx {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  padding: 0 4px;
+  border-radius: 3px;
+  opacity: 0.75;
+}
+.cgFocusChipJsx:hover,
+.cgFocusChipJsx[aria-pressed="true"] {
+  opacity: 1;
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+}
+.cgFocusChipJsx:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
