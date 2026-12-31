@@ -13,7 +13,8 @@ Update this file in every PR that changes the state below. Keep it under 60 line
 | #121 | Q3 U3: props label in the React Flow renderer | Draft (visible). Owner screen review pending. Do not merge before approval. |
 | #126 | Q3 U4: props of each relation in the aggregated Inspector | Draft (visible). Owner screen review pending. Acceptance 11/11 also on the integrated build. |
 | #125 | `npm run verify:screens` | Conflict with the development branch resolved, PR check passes. Its React Flow label checks need #121: merge after #121. |
-| next | `chore/label-overlap-measure` (stacked on #125): label overlap classifier + `density.mjs` | Tooling only, no product change. Base is #125's branch. |
+| #128 | Label overlap classifier + `density.mjs` + dense fixture + layer parity record (stacked on #125) | Tooling and records only. Do not merge before #125's dependencies are settled. |
+| #129 | React Flow props label: `placeLabels` repair pass + leader (issue #123), stacked on #121 | Draft (visible). Dense fixture: labels over a card 2 -> 0; `verify:screens` subset 46/46. Owner screen review pending. |
 
 ## Verification state
 - Integrated build (`integration/q3-u5-prep` = development head + #121 + #126 + #125, local only): `check:pr` passes (lint 0 errors, 93 / 7 warnings; 75 pure files, 709 passing with the new measure); `verify:screens --export --baseline <dev head>` 48/48; #126 acceptance 11/11. Record: `docs/post-study/Q3-U5-VERIFICATION.md`.
@@ -26,7 +27,7 @@ Update this file in every PR that changes the state below. Keep it under 60 line
 
 ## Next (proposed order, owner decides)
 1. Owner reviews the #121 and #126 screens (evidence paths in the record); then merge #121, #125, #126.
-2. #123 for React Flow: run the props label through `placeLabels` (repair pass) and draw its leader, measured with `density.mjs` on the dense fixture before and after (Draft PR, stacked on #121). WebGL is not touched.
+2. #123 for React Flow: done in Draft #129 (stacked on #121); review its screens. WebGL is not touched.
 3. Layer difference between renderers (WebGL file, React Flow symbol at zoom 0.38 to 0.44 on `webview-ui/src`): cause confirmed, see `docs/post-study/LAYER-PARITY.md`: WebGL measures the cards' name room (`measuredRoom`), React Flow cannot. Decision for the Semantic Zoom review; not changed.
 4. Adopt the U4 acceptance test into `e2e/` after #125 and #126 are merged.
 5. Q2 constructor relations, Q4 callback and call-site information, Q5 decorator details (analyzer work, one at a time).
