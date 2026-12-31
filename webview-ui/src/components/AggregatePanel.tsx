@@ -4,6 +4,7 @@ import type { EdgeMember } from "../../../src/shared/edgeAggregation";
 import type { EdgeSite, GraphEdge, GraphEdgeKind, GraphNode, GraphPayload, JsxSite } from "../../../src/shared/protocol";
 import type { AggregateSelection, RelationRef } from "./AggregateEdge";
 import { ReferenceContext } from "./ReferenceContext";
+import { JsxPropsList } from "./JsxPropsList";
 
 const PAGE_SIZE = 20;
 
@@ -158,6 +159,7 @@ export function AggregatePanel({
               {showReferenceContext && !single ? <ReferenceContext contexts={edgeById.get(member.id)?.referenceContexts} /> : null}
               {member.label ? <div className="mono aggregateLabel" data-mapping={selection.kind === "dataflow" ? "" : undefined}>{selection.kind === "dataflow" ? `parameter ← argument: ${member.label}` : member.label}</div> : null}
               <MemberSites sites={sitesOf(edgeById.get(member.id))} total={siteCountOf(edgeById.get(member.id))} jsx={Boolean(edgeById.get(member.id)?.jsx)} onOpenSite={onOpenSite} />
+              {!single ? <MemberProps sites={edgeById.get(member.id)?.jsx?.sites} /> : null}
               {edgeFocusAvailable && onToggleFocusEdge ? (
                 <button
                   className={["evidenceFocusBtn", edgeFocus?.edges.includes(member.id) ? "evidenceFocusBtn--on" : ""].join(" ").trim()}
@@ -240,6 +242,21 @@ function MemberSites({ sites, total, jsx, onOpenSite }: { sites: Array<JsxSite |
       ))}
       {sites.length > 8 && !all ? <button className="smallBtn" type="button" data-sites-more onClick={() => setAll(true)}>{`Show all ${sites.length} sites`}</button> : null}
       {total > sites.length ? <span className="mutedText" data-sites-capped>{`+${total - sites.length} more not listed (${total} in all)`}</span> : null}
+    </div>
+  );
+}
+
+/**
+ * The props written at the use sites of ONE relation of an aggregate, on demand (the aggregated relations are never merged into one value).
+ * Collapsed by default; shown only when a use site has something to show (a written prop, a spread or children); one entry per use site, in source order.
+ */
+function MemberProps({ sites }: { sites: JsxSite[] | undefined }) {
+  const [open, setOpen] = useState(false);
+  if (!sites?.some((site) => site.props.length > 0 || site.spreads.length > 0 || site.children)) return null;
+  return (
+    <div className="memberProps">
+      <button className="smallBtn" type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>Props</button>
+      {open ? <JsxPropsList sites={sites} /> : null}
     </div>
   );
 }
