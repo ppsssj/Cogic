@@ -33,14 +33,15 @@ export const DETAIL_METRICS = {
 } as const;
 
 /** What the analysis gives for a function, method or interface; null when there is nothing to add (no expansion). */
-export function detailContentOf(n: Pick<GraphNode, "kind" | "sig" | "signature" | "subkind">): DetailContent | null {
+export function detailContentOf(n: Pick<GraphNode, "kind" | "sig" | "signature" | "subkind" | "role">): DetailContent | null {
   if (n.kind === "class" || n.kind === "file" || n.kind === "external") {return null;}
   const lines: DetailLine[] = [];
   if (n.sig && Array.isArray(n.sig.params)) {
     for (const p of n.sig.params) {
       lines.push({ kind: "param", text: `${p.name}${p.optional ? "?" : ""}${p.type ? `: ${p.type}` : ""}` });
     }
-    if (n.sig.returnType) {lines.push({ kind: "return", text: `-> ${n.sig.returnType}` });}
+    // a constructor returns the instance it makes: not a return type that was written, so it is not listed
+    if (n.sig.returnType && n.role !== "constructor") {lines.push({ kind: "return", text: `-> ${n.sig.returnType}` });}
   } else if (n.signature?.trim()) {
     lines.push({ kind: "signature", text: n.signature.trim() });
   }

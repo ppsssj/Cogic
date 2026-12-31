@@ -1244,7 +1244,7 @@ function InspectorCore({
           <div className="selectedNodeView" data-node-id={selectedNode.id}>
             <div className="inspectorIdentity">
               <InspectorNodeIcon kind={selectedNode.kind} />
-              <div className="inspectorIdentityText"><strong>{selectedNode.name}</strong><span title={selectedNode.file}>{selectedNode.kind} · {shortFile(selectedNode.file)} · {fmtRange(selectedNode)}</span></div>
+              <div className="inspectorIdentityText"><strong>{selectedNode.name}</strong><span title={selectedNode.file}>{selectedNode.role === "constructor" ? "constructor" : selectedNode.kind} · {shortFile(selectedNode.file)} · {fmtRange(selectedNode)}</span></div>
               <button className="iconBtn subtle" type="button" aria-label="Open source" title="Open source" onClick={() => onActivateGraphNode(selectedNode.id, "selected-evidence")}><ExternalLink size={15} aria-hidden="true" /></button>
               {edgeFocusAvailable && onToggleFocusNode ? <button className="iconBtn subtle" type="button" aria-label="Toggle node focus" aria-pressed={Boolean(edgeFocus?.nodes.includes(selectedNode.id))} title="Toggle node focus" onClick={() => onToggleFocusNode(selectedNode.id)}><Crosshair size={15} aria-hidden="true" /></button> : null}
             </div>

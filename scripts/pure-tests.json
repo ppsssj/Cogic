@@ -37,7 +37,7 @@
   "exportProvenance.test.js": 3,
   "exportSnapshot.test.js": 8,
   "exportStyles.test.js": 4,
-  "focusDetail.test.js": 11,
+  "focusDetail.test.js": 12,
   "focusNeighborhood.test.js": 14,
   "graphSizeSpec.test.js": 2,
   "groupBodyHit.test.js": 3,
