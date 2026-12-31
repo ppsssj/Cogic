@@ -1,3 +1,4 @@
+import { opticalWeight } from "../../../src/shared/opticalSizing";
 // CSS value parsing and Canvas2D box painting for the WebGL renderer (P16).
 // Values come from getComputedStyle on hidden templates that use the real class names, so colors follow
 // the VS Code theme and the CSS in CanvasPane.css; nothing here hard-codes a theme color.
@@ -48,6 +49,15 @@ export function readBoxStyle(cs: CSSStyleDeclaration): BoxStyle {
 }
 
 export type TextStyle = { font: string; color: string; letterSpacing: string; transform: string };
+
+/** The same text style one weight heavier (optical sizing of a small name; src/shared/opticalSizing.ts). The font shorthand is `<style> <weight> <size> <family>`. */
+export function heavierStyle(st: TextStyle, add: number): TextStyle {
+  if (!(add > 0)) return st;
+  const m = /^(S+) (d{3}) /.exec(st.font);
+  if (!m) return st;
+  const weight = opticalWeight(Number(m[2]), add);
+  return weight === Number(m[2]) ? st : { ...st, font: `${m[1]} ${weight} ${st.font.slice(m[0].length)}` };
+}
 
 export function readTextStyle(cs: CSSStyleDeclaration): TextStyle {
   return {

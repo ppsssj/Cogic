@@ -22,7 +22,8 @@ import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { DENSITY_PARAMS, secondaryVisible, type DensityParams } from "../../../src/shared/semanticDensity";
-import { cardGrowthOf, cardLevelOf, labelStepOf, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeometry";
@@ -920,10 +921,26 @@ export class GraphScene {
   }
 
   /** Symbol/Detail card names: the scale step, and whether the secondary line (caption, signature) is too small to draw. */
-  private codeLabelState(): { step: number; secondaryOff: boolean } {
+  private codeLabelState(): { step: number; secondaryOff: boolean; boldSmall: boolean; boldScaled: boolean } {
     const lod = this.cardLevel();
-    if (!this.densityLabels || this.exporting || (lod !== "symbol" && lod !== "detail")) return { step: 1, secondaryOff: false };
-    return { step: labelStepOf(this.labelParams as LabelParams, lod, this.vp.zoom), secondaryOff: !secondaryVisible(this.vp.zoom, 1, this.labelParams) };
+    if (!this.densityLabels || this.exporting || (lod !== "symbol" && lod !== "detail")) return { step: 1, secondaryOff: false, boldSmall: false, boldScaled: false };
+    const p = this.labelParams as LabelParams;
+    const step = this.stableStep(lod);
+    // Adaptive optical sizing (p.roundUp marks adaptive): a name that is small on screen, enlarged or not, is drawn one weight heavier.
+    const base = p.nominalLabelPx[lod] * this.vp.zoom;
+    return { step, secondaryOff: !secondaryVisible(this.vp.zoom, 1, this.labelParams), boldSmall: Boolean(p.roundUp) && opticalWeightAdd(base) > 0, boldScaled: Boolean(p.roundUp) && step > 1 && opticalWeightAdd(base * step) > 0 };
+  }
+
+  /** The step drawn at the current zoom. The adaptive policy keeps the step shown while the wanted size stays near the boundary to its neighbour (no flicker); computed once per zoom value and level. */
+  private stepMemo = new Map<string, { zoom: number; step: number }>();
+  private stableStep(lod: SemanticLod): number {
+    const p = this.labelParams as LabelParams;
+    if (!p.roundUp) return labelStepOf(p, lod, this.vp.zoom);
+    const memo = this.stepMemo.get(lod);
+    if (memo && memo.zoom === this.vp.zoom) return memo.step;
+    const step = labelStepStable(p, lod, this.vp.zoom, memo?.step ?? null);
+    this.stepMemo.set(lod, { zoom: this.vp.zoom, step });
+    return step;
   }
 
   /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */
@@ -1166,7 +1183,7 @@ export class GraphScene {
     const code = v.kind === "code" ? this.codeLabelState() : null;
     const step = code ? code.step : this.headerLabelStep();
     const semantic = code
-      ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff ? `ls:${step}${code.secondaryOff ? "x" : ""}${(this.labelParams as LabelParams).roundUp ? "f" : ""}` : "")
+      ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff || code.boldSmall ? `ls:${step}${code.secondaryOff ? "x" : ""}${(this.labelParams as LabelParams).roundUp ? "f" : ""}${code.boldSmall ? "u" : ""}${code.boldScaled ? "s" : ""}` : "")
       : step > 1 ? `ls:${step}` : "";
     const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
     return `${v.key}|${semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
@@ -1186,8 +1203,8 @@ export class GraphScene {
       const size = paintedCardSize(v);
       d.sprite.texture = this.atlas.get(key, size.w + 2 * m, size.h + 2 * m, (ctx) => {
         ctx.translate(m, m);
-        const label = /\|ls:([\d.]+)([xf]*)\|/.exec(key);
-        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, Boolean(label?.[2].includes("x")), Boolean(label?.[2].includes("f")));
+        const label = /\|ls:([\d.]+)([xfus]*)\|/.exec(key);
+        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, Boolean(label?.[2].includes("x")), Boolean(label?.[2].includes("f")), Boolean(label?.[2].includes("u")), Boolean(label?.[2].includes("s")));
         this.nameScaleByKey.set(key, v.nameScaleUsed ?? 1);
       });
       d.nameScale = this.nameScaleByKey.get(key) ?? 1;

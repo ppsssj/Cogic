@@ -7,7 +7,8 @@ import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbo
 import { fitLabelText } from "../../../src/shared/semanticDensity";
 import { CENTER_LABEL_GAP, centerLabelBox, centerLabelProtected, centerLabelScale } from "../../../src/shared/centerLabel";
 import { cardSizingCaption, centredLineTop, paintedCardSize, plainCardWidth } from "../../../src/shared/cardGeometry";
-import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
+import { opticalIconScale, OPTICAL } from "../../../src/shared/opticalSizing";
+import { boxOverflow, drawText, ellipsize, heavierStyle, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
 import { paintIcon, paintSymbolIcon, symbolIconKind } from "./symbolIcons";
 import { DIAG_ICONS, DIAG_ICON_GAP, DIAG_ICON_PX, DIAG_ICON_STROKE, type DiagKind } from "./diagIcons";
@@ -401,7 +402,7 @@ function drawScaledName(ctx: CanvasRenderingContext2D, text: string, style: Text
  * caption's top to the name's bottom. B6 measured `sub.top + sub.height - title.top` (negative for these cards), so its
  * Symbol/Detail card names were never enlarged; that is kept as it was for the B6 baseline.
  */
-export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, hoverCard = false, nameScale = 1, secondaryOff = false, roomFix = false) {
+export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, hoverCard = false, nameScale = 1, secondaryOff = false, roomFix = false, boldSmall = false, boldScaled = false) {
   const d = v.flow.data as CodeData;
   const geo = probe.codeGeometry(v.badgeSig ?? "");
   const st = probe.codeStyle(v.tone ?? "cgNode--default", `${v.states ?? ""}${hoverCard ? " cgNode--hover" : ""}`);
@@ -427,7 +428,6 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
     const oy = id.endsWith("control") && v.children?.length ? CLASS_HEADER_ANCHOR_Y - (hb.ya * span + hb.yb + hb.h / 2) : 0;
     paintHandle(ctx, hb, 0, oy, W, span, st.handleBox);
   }
-  if (geo.icon) paintSymbolIcon(ctx, symbolIconKind(v.tone, d.kind), geo.icon.left, geo.icon.top, geo.icon.size, st.iconColor);
   const innerLeft = geo.borderL + geo.padL;
   const innerRight = W - geo.borderR - geo.padR;
   // badges, right-aligned
@@ -444,20 +444,28 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   const titleMax = innerRight - innerLeft - (badges.length ? total + geo.topGap : 0);
   const blockTop = roomFix ? Math.min(geo.title.top, geo.sub.top) : geo.title.top;
   const blockH = roomFix ? Math.max(geo.title.top + geo.title.height, geo.sub.top + geo.sub.height) - blockTop : geo.sub.top + geo.sub.height - geo.title.top;
-  const scaledName = drawScaledName(ctx, d.title ?? "", st.title, geo.title.left, blockTop, geo.title.height, titleMax, blockH, nameScale);
+  // Adaptive optical sizing: a name that stays small on screen is drawn one weight heavier (boldScaled: it is enlarged and still small; boldSmall: it keeps its size and is small).
+  const scaledName = drawScaledName(ctx, d.title ?? "", boldScaled ? heavierStyle(st.title, OPTICAL.weightStep) : st.title, geo.title.left, blockTop, geo.title.height, titleMax, blockH, nameScale);
   v.nameScaleUsed = scaledName || 1; // the scale this card's name really got (the card's own room), for measurement
+  // The icon follows the name's real growth (roomFix = adaptive): it grows about its left edge and its centre line, inside the slot the card keeps for it.
+  if (geo.icon) {
+    const k = roomFix ? opticalIconScale(scaledName || 1) : 1;
+    const size = geo.icon.size * k;
+    paintSymbolIcon(ctx, symbolIconKind(v.tone, d.kind), geo.icon.left, geo.icon.top - (size - geo.icon.size) / 2, size, st.iconColor);
+  }
   if (!scaledName) {
     // The caption row is left out by the zoom rule and the name could not be enlarged (a long name): it goes to the centre of the caption + name block, where the icon sits,
     // instead of staying on the lower row under an empty one. With the caption drawn (or the Compact card of a global File / Folder layer) the two-row layout is unchanged.
     const top = secondaryOff && !hideSecondary ? centredLineTop(Math.min(geo.title.top, geo.sub.top), Math.max(geo.title.top + geo.title.height, geo.sub.top + geo.sub.height), geo.title.height) : geo.title.top;
-    drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, top, geo.title.height);
+    const nameStyle = boldSmall ? heavierStyle(st.title, OPTICAL.weightStep) : st.title;
+    drawText(ctx, ellipsize(d.title ?? "", nameStyle, titleMax), nameStyle, geo.title.left, top, geo.title.height);
   }
   const architectureLabel = (d as CodeData & { architectureLabel?: string }).architectureLabel;
   if (!hideSecondary && !scaledName && !secondaryOff) {
     paintCaption(ctx, d.subtitle ?? "", st.caption, innerLeft, geo.sub.top, geo.sub.height, innerRight - innerLeft - (architectureLabel ? 44 : 0));
     if (architectureLabel) drawText(ctx, architectureLabel, st.sub, innerRight - 4, geo.sub.top, geo.sub.height, "right");
   }
-  if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId, hideSecondary, nameScale, secondaryOff);
+  if (v.children?.length) paintChildren(ctx, v, probe, hoverChildId, hideSecondary, nameScale, secondaryOff, roomFix, boldSmall, boldScaled);
   else if (d.detail?.lines.length) paintFocusDetail(ctx, d.detail.lines, st, geo.height, W);
 }
 
@@ -478,7 +486,7 @@ function paintFocusDetail(ctx: CanvasRenderingContext2D, lines: Array<{ kind: st
   });
 }
 
-function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, nameScale = 1, secondaryOff = false) {
+function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hoverChildId: string | null, hideSecondary = false, nameScale = 1, secondaryOff = false, adaptive = false, boldSmall = false, boldScaled = false) {
   const cg: ChildGeometry = probe.childGeometry();
   const W = v.card?.w ?? v.w;
   const tone = v.tone ?? "cgNode--class";
@@ -524,8 +532,13 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
       bx += widths[i] + cg.badgeGap;
     });
     const left = box.x + cg.title.left;
-    const scaledRow = drawScaledName(ctx, item.title, cs.title, left, y + cg.title.top, cg.title.height, right - left - total - 8, cg.sub.top + cg.sub.height - cg.title.top, nameScale);
-    if (!scaledRow) drawText(ctx, ellipsize(item.title, cs.title, right - left - total - 8), cs.title, left, y + cg.title.top, cg.title.height);
+    const scaledRow = drawScaledName(ctx, item.title, boldScaled ? heavierStyle(cs.title, OPTICAL.weightStep) : cs.title, left, y + cg.title.top, cg.title.height, right - left - total - 8, cg.sub.top + cg.sub.height - cg.title.top, nameScale);
+    if (!scaledRow) {
+      // Adaptive: with the caption row left out by the zoom rule the row's name goes to the centre of its caption + name block (as a card's does), instead of staying on the lower line.
+      const rowTop = adaptive && secondaryOff && !hideSecondary ? centredLineTop(Math.min(cg.title.top, cg.sub.top), Math.max(cg.title.top + cg.title.height, cg.sub.top + cg.sub.height), cg.title.height) : cg.title.top;
+      const rowStyle = boldSmall ? heavierStyle(cs.title, OPTICAL.weightStep) : cs.title;
+      drawText(ctx, ellipsize(item.title, rowStyle, right - left - total - 8), rowStyle, left, y + rowTop, cg.title.height);
+    }
     if (!hideSecondary && !scaledRow && !secondaryOff) {
       const architectureLabel = (item as ChildItem & { architectureLabel?: string }).architectureLabel;
       paintCaption(ctx, item.subtitle, cs.caption, box.x + cg.sub.left, y + cg.sub.top, cg.sub.height, right - left - (architectureLabel ? 40 : 0));
