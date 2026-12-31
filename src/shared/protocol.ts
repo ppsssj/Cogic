@@ -155,6 +155,21 @@ export type GraphNode = {
    * (`kind` "method", `parentId` the class, name `Class.constructor`). A class without a declared constructor has none; nothing is made up for it.
    */
   role?: "constructor";
+  /** Q5: the decorators written on this class or method, in source order (at most 8), as written. The relation they make (a call from the module's top level) is unchanged. */
+  decorators?: DecoratorInfo[];
+};
+
+export type DecoratorInfo = {
+  /** The decorator expression's callee as written: `Log`, `Route`, `Reflect.metadata`. */
+  name: string;
+  /** `@Log()` / `@Route('/a')`: written as a call. `@Plain`: not. */
+  call: boolean;
+  /** The arguments as written, at most 4 (each clipped); `moreArgs` counts the rest. */
+  args: string[];
+  moreArgs?: number;
+  /** 1-based start of the decorator expression (after the `@`), which is where a `calls` relation made by it records its site. */
+  line: number;
+  column: number;
 };
 
 export type GraphEdgeKind =

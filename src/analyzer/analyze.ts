@@ -27,6 +27,7 @@ import { EDGE_SITE_CAP } from "../shared/protocol";
 import { compareEdgeSites } from "../shared/graphMerge";
 
 import type { DependencyRecorder } from "./dependencyRecorder";
+import { decoratorsOf } from "./decorators";
 
 type AnalyzerDebugLogger = (
   event: string,
@@ -1434,6 +1435,7 @@ function buildActiveFileGraph(
       // ignore signature extraction failures
     }
 
+    const decorators = kind === "class" || kind === "method" ? decoratorsOf(decl as ts.Node, (decl as ts.Node).getSourceFile()) : undefined;
     nodes.push({
       id,
       kind,
@@ -1442,6 +1444,7 @@ function buildActiveFileGraph(
       range: loc.range,
       signature,
       sig: sigParts,
+      ...(decorators ? { decorators } : {}),
       ...(extra ?? {}),
     });
     trace.push({

@@ -39,6 +39,7 @@ import { JsxPropsList } from "./JsxPropsList";
 import type { AggregateSelection } from "./AggregateEdge";
 import { formatSignature } from "../../../src/shared/semanticProjection";
 import { inspectorChildren, inspectorRelationCounts } from "../../../src/shared/inspectorStructure";
+import { decoratedBy, decoratorDefinition, decoratorText } from "../../../src/shared/decoratorInfo";
 import type { EdgeMember } from "../../../src/shared/edgeAggregation";
 import "./Inspector.css";
 
@@ -497,6 +498,38 @@ function InspectorPanel({
         {open && actions ? <div className="panelHeaderActions">{actions}</div> : null}
       </div>
       {open ? <div className="panelBody">{children}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * Q5: the decorators written on a class or method (as written: name, arguments, where), the declaration each names when the analysis resolved it, and, on a declaration used as a
+ * decorator, what it is applied to. No node or relation is made for them; the call stays the module's top-level `calls` relation.
+ */
+function DecoratorsBlock({ node, graph, onSelect, onOpenSite }: { node: GraphNode; graph: GraphPayload; onSelect?: (id: string) => void; onOpenSite?: (site: EdgeSite) => void }) {
+  const own = node.decorators ?? [];
+  const applied = decoratedBy(graph, node);
+  if (!own.length && !applied.length) return null;
+  return (
+    <div className="inspectorDecorators" data-decorators={own.length}>
+      {own.length ? <div className="mutedText">{own.length === 1 ? "Decorator" : `Decorators (${own.length})`}</div> : null}
+      {own.map((d, i) => {
+        const def = decoratorDefinition(graph, node, d);
+        return (
+          <div className="inspectorDecorator" key={`${d.line}:${d.column}:${i}`} data-decorator={d.name}>
+            <button type="button" className="smallBtn mono" disabled={!onOpenSite} title={`${node.file}:${d.line}:${d.column}`} onClick={() => onOpenSite?.({ file: node.file, line: d.line, column: d.column })}>{decoratorText(d)}</button>
+            <span className="mutedText">{`at ${shortFile(node.file)}:${d.line}`}</span>
+            {def ? <button type="button" className="smallBtn" onClick={() => onSelect?.(def.id)} title={`${def.file}`}>{`defined: ${def.name}`}</button> : <span className="mutedText">definition not resolved</span>}
+          </div>
+        );
+      })}
+      {applied.length ? <div className="mutedText">Used as a decorator on</div> : null}
+      {applied.map(({ node: target, decorator }) => (
+        <div className="inspectorDecorator" key={`${target.id}:${decorator.line}:${decorator.column}`} data-applied-to={target.name}>
+          <button type="button" className="smallBtn" onClick={() => onSelect?.(target.id)}>{target.name}</button>
+          <span className="mutedText mono">{decoratorText(decorator)}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -1255,6 +1288,7 @@ function InspectorCore({
             {nodeArea === "structure" ? <div className="inspectorStructure">
               {structurePath.length > 0 ? <button type="button" className="smallBtn" onClick={() => setStructurePath((path) => path.slice(0, -1))}>← {structureNode?.name}</button> : null}
               {structureNode && formatSignature(structureNode) ? <div className="mono inspectorSignature">{formatSignature(structureNode)}</div> : null}
+              {structureNode && graph ? <DecoratorsBlock node={structureNode} graph={graph} onSelect={onSelectGraphNode} onOpenSite={onOpenRelationSite} /> : null}
               {structureChildren.length ? structureChildren.map((child) => {
                 const count = relationCounts.get(child.id) ?? 0;
                 return <div className="inspectorStructureRow" key={child.id}><FolderTree size={14} aria-hidden="true" /><button type="button" className="inspectorStructureName" onClick={() => setStructurePath((path) => [...path, child.id])} title={`Inspect ${child.name}`}>{child.name}</button><span title="Graph relations">{count}</span><button type="button" className="iconBtn subtle" aria-label={`Select ${child.name} in graph`} title="Select in graph" onClick={() => onSelectGraphNode(child.id, "selected-evidence")}><Crosshair size={14} aria-hidden="true" /></button><button type="button" className="iconBtn subtle" aria-label={`Open ${child.name} source`} title="Open source" onClick={() => onActivateGraphNode(child.id, "selected-evidence")}><ExternalLink size={14} aria-hidden="true" /></button></div>;
