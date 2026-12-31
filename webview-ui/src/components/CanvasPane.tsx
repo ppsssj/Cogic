@@ -77,6 +77,7 @@ import { architectureRelationMemberIds, POLICIES } from "../../../src/architectu
 import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityParams } from "../../../src/shared/semanticDensity";
+import { decoratorCaption, withDecorators } from "../../../src/shared/decoratorInfo";
 import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
 import { adaptiveLabelParams, adaptiveZoomOutLimit, cardLevelOf, focusDetailApplies, framingLevelAdaptive, labelStepOf, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
@@ -233,6 +234,8 @@ function getInterfaceSubkind(n: GraphNode): InterfaceSubkind | undefined {
 type CodeNodeData = {
   title: string;
   subtitle: string;
+  /** What sizes the card when the secondary line shows something else (Detail signature, Q5 decorators): see cardSizingCaption. */
+  sizeCaption?: string;
   kind: GraphNode["kind"];
   subkind?: InterfaceSubkind;
   transitionState?: "collapsing" | "expanding";
@@ -2088,7 +2091,10 @@ function toReactFlowNodes(
       const childItems = childItemsByParentId.get(n.id) ?? [];
       const sk = getInterfaceSubkind(n);
       const kindLabel = String(n.kind) === "interface" && sk ? sk : n.kind;
-      const subtitle = formatNodeSubtitle(kindLabel, n.file, n.range.start.line);
+      const baseSubtitle = formatNodeSubtitle(kindLabel, n.file, n.range.start.line);
+      // Q5: the decorators written on a class go after its location in the caption: the caption policy (hidden at the low zoom steps) is theirs too, and the card is sized from the caption without them
+      const decorated = decoratorCaption(n);
+      const subtitle = decorated ? `${baseSubtitle} · ${decorated}` : baseSubtitle;
       const pos = group.positions.get(n.id) ?? {
         x: pad,
         y: headerH + pad + i * group.childRowH,
@@ -2102,6 +2108,7 @@ function toReactFlowNodes(
         ...(diagnosticSummaryByNode.get(n.id) ?? {}),
         title: nodeTitle(n),
         subtitle,
+        ...(decorated ? { sizeCaption: baseSubtitle } : {}),
         kind: n.kind,
         subkind: sk,
         transitionState: group.transitionState,
@@ -2131,7 +2138,7 @@ function toReactFlowNodes(
               childKindLabel(child),
               child.file,
               child.range.start.line,
-            ),
+            ) + (decoratorCaption(child) ? ` · ${decoratorCaption(child)}` : ""),
             ...(diagnosticSummaryByNode.get(child.id) ?? {}),
             onClick:
               onSelectChildNode
@@ -3818,12 +3825,13 @@ export const CanvasPane = memo(function CanvasPane({
       const data = node.data as CodeNodeData;
       const own = graphNodeById.get(node.id);
       const signature = own ? formatSignature(own) : null;
+      // Q5: the signature takes the place of the location in this caption, the decorators stay after it
       const childItems = data.childItems?.map((child) => {
         const c = graphNodeById.get(child.id);
         const childSignature = c ? formatSignature(c) : null;
-        return childSignature ? { ...child, subtitle: childSignature } : child;
+        return childSignature ? { ...child, subtitle: withDecorators(childSignature, c!) } : child;
       });
-      return { ...node, data: { ...data, subtitle: signature ?? data.subtitle, sizeCaption: data.subtitle, childItems } as CanvasNodeData };
+      return { ...node, data: { ...data, subtitle: signature && own ? withDecorators(signature, own) : data.subtitle, sizeCaption: data.sizeCaption ?? data.subtitle, childItems } as CanvasNodeData };
     }), (duration) => { projectionTimes.current.detailMs = duration; });
   }, [graphNodeById, semanticLod, structureNodes]);
   const unexpandedNodes = levelNodes ?? detailNodes ?? structureNodes;
@@ -3858,9 +3866,9 @@ export const CanvasPane = memo(function CanvasPane({
           const childItems = data.childItems?.map((child) => {
             const c = graphNodeById.get(child.id);
             const signature = c ? formatSignature(c) : null;
-            return signature ? { ...child, subtitle: signature } : child;
+            return signature ? { ...child, subtitle: withDecorators(signature, c!) } : child;
           });
-          return { ...node, data: { ...data, sizeCaption: data.subtitle, childItems } as CanvasNodeData };
+          return { ...node, data: { ...data, sizeCaption: data.sizeCaption ?? data.subtitle, childItems } as CanvasNodeData };
         })
         : unexpandedNodes;
       return content.size ? expandFocusedNodes(base, content).nodes : base;

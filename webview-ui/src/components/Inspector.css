@@ -1567,3 +1567,6 @@ body.vscode-light .inspector {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Q5: decorators of the selected class or method */
+.inspectorDecorators { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.inspectorDecorator { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }

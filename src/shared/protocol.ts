@@ -160,6 +160,8 @@ export type GraphNode = {
    * card, on request. Never a node or an edge. At most JSX_OUTLINE_CAP items; `more` counts the rest.
    */
   jsxOutline?: { items: JsxOutlineItem[]; more?: number };
+  /** Q5: the decorators written on this class or method, in source order (at most 8), as written. The relation they make (a call from the module's top level) is unchanged. */
+  decorators?: DecoratorInfo[];
 };
 
 export type JsxOutlineItem = {
@@ -172,6 +174,19 @@ export type JsxOutlineItem = {
   column: number;
   /** What makes it conditional or repeated: `ok ?`, `a &&`, `items.map(…)`; outermost first, joined by ` > `. */
   via?: string;
+};
+
+export type DecoratorInfo = {
+  /** The decorator expression's callee as written: `Log`, `Route`, `Reflect.metadata`. */
+  name: string;
+  /** `@Log()` / `@Route('/a')`: written as a call. `@Plain`: not. */
+  call: boolean;
+  /** The arguments as written, at most 4 (each clipped); `moreArgs` counts the rest. */
+  args: string[];
+  moreArgs?: number;
+  /** 1-based start of the decorator expression (after the `@`), which is where a `calls` relation made by it records its site. */
+  line: number;
+  column: number;
 };
 
 export type GraphEdgeKind =
