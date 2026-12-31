@@ -60,6 +60,7 @@
   "p18dFollowup.test.js": 18,
   "p18dLabels.test.js": 5,
   "p19a2Foundation.test.js": 5,
+  "reactFlowMinZoom.test.js": 5,
   "referencesCoverage.test.js": 5,
   "relationPreview.test.js": 7,
   "runtimeObservation.test.js": 18,

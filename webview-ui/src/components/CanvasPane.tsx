@@ -113,7 +113,7 @@ import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefine
 import { CENTER_LABEL_PAD } from "../../../src/shared/centerLabel";
 import { runGroupWipe, type WipeCard } from "../rfWipe";
 import { CANVAS_LAYOUT, canvasLayoutBoxes, computeCanvasLayout, layoutProfileFor, type FolderLayout, type LayoutProfile, type Positioned } from "../../../src/shared/canvasLayout";
-import { groupMoveDuration, mapPointAcrossLayouts, minZoomFor, prefersReducedMotion, symbolClickZoom, type TransitionKind } from "../../../src/shared/transitionMath";
+import { groupMoveDuration, mapPointAcrossLayouts, minZoomFor, prefersReducedMotion, reactFlowMinZoom, symbolClickZoom, type TransitionKind } from "../../../src/shared/transitionMath";
 import { absoluteBoxes, boundingBox, buildTransition, chooseAnchor, compensateViewport, containmentProblems, createLayoutRevisions, findOverlaps, layoutSignature, type LayoutBox, type LayoutTransition } from "../../../src/shared/layoutTransition";
 import { computeFocusScope, diffVisibleEdges, EMPTY_EDGE_FOCUS, isFocusEmpty, toggleFocusEdge, toggleFocusNode, visibleDrawnEdges, type EdgeFocus } from "../../../src/shared/edgeFocus";
 import type { DrawnEdge, VisualEdge } from "../../../src/shared/edgeAggregation";
@@ -6284,7 +6284,7 @@ export const CanvasPane = memo(function CanvasPane({
               // D2 on React Flow: React Flow's own culling rejected every node of the D2 layout at the first frame (0 nodes until Fit Graph, observed; a later switch-on
               // rejected them again), so every node the projection passes on is rendered. The hidden ones are not passed on, so this is only what the layer shows.
               onlyRenderVisibleElements={!visibilityOn}
-              minZoom={zoomOutFloor === null ? minZoomFor(visibilityOn) : Math.min(zoomOutFloor, rfRef.current?.getViewport().zoom ?? zoomOutFloor)}
+              minZoom={reactFlowMinZoom(zoomOutFloor, rfRef.current?.getViewport().zoom, visibilityOn)}
               maxZoom={2.2}
               proOptions={{ hideAttribution: true }}
               onInit={(inst) => {
