@@ -1776,7 +1776,7 @@ export function Imports() {
     return { ctor, edges };
   }
 
-  test("constructors: local explicit, implicit and nested constructors target the class line", () => {
+  test("constructors: local explicit, implicit and nested constructors: `constructs` ends at the class, the arguments at the declared constructor (Q2)", () => {
     const { ctor, edges } = constructorEdges(
       {},
       `class Point {
@@ -1810,16 +1810,17 @@ export const shared = new Empty();
     for (const e of [
       "constructs unit -> class:Line@main.ts:7",
       "constructs unit -> class:Point@main.ts:1",
-      "dataflow unit -> class:Line@main.ts:7#0",
-      "dataflow unit -> class:Line@main.ts:7#1",
-      "dataflow unit -> class:Point@main.ts:1#0",
-      "dataflow unit -> class:Point@main.ts:1#1",
+      "dataflow unit -> method:Line.constructor@main.ts:8#0",
+      "dataflow unit -> method:Line.constructor@main.ts:8#1",
+      "dataflow unit -> method:Point.constructor@main.ts:2#0",
+      "dataflow unit -> method:Point.constructor@main.ts:2#1",
       "constructs blank -> class:Empty@main.ts:5",
       "constructs main.ts -> class:Empty@main.ts:5",
     ]) {
       assert.ok(ctor.includes(e), `${e}\n${ctor.join("\n")}`);
     }
-    assert.ok(!ctor.some((e) => /@main\.ts:(2|8)\b/.test(e)), "nothing targets a constructor line");
+    assert.ok(!ctor.some((e) => e.startsWith("constructs") && /@main\.ts:(2|8)\b/.test(e)), "`constructs` never ends at a constructor node, only at the class");
+    assert.ok(!ctor.some((e) => e.startsWith("dataflow") && /-> class:/.test(e)), "an argument never ends at a class that declares its constructor");
     assert.ok(!ctor.some((e) => e.includes("Empty") && e.startsWith("dataflow")), "implicit constructor: no dataflow");
     assert.ok(edges.includes("calls unit -> scale") && edges.includes("dataflow unit -> scale"), "nested call kept");
   });
@@ -1860,7 +1861,7 @@ export class Registry {}
     assert.strictEqual(ctor.filter((e) => e.startsWith("constructs")).length, 3, "one constructs per class");
   });
 
-  test("constructors: overloads, generics, optional/default and rest parameters use the selected signature", () => {
+  test("constructors: overloads, generics, optional/default and rest parameters use the selected signature; the arguments end at the one declared constructor (Q2)", () => {
     const { ctor } = constructorEdges(
       {},
       `class Shape {
@@ -1897,19 +1898,19 @@ export function build(): void {
     );
     for (const e of [
       "constructs build -> class:Shape@main.ts:1",
-      "dataflow build -> class:Shape@main.ts:1#0",
-      "dataflow build -> class:Shape@main.ts:1#1",
+      "dataflow build -> method:Shape.constructor@main.ts:4#0",
+      "dataflow build -> method:Shape.constructor@main.ts:4#1",
       "constructs build -> class:Box@main.ts:10",
-      "dataflow build -> class:Box@main.ts:10#0",
+      "dataflow build -> method:Box.constructor@main.ts:11#0",
       "constructs build -> class:Options@main.ts:14",
-      "dataflow build -> class:Options@main.ts:14#0",
+      "dataflow build -> method:Options.constructor@main.ts:15#0",
       "constructs build -> class:Bag@main.ts:18",
-      "dataflow build -> class:Bag@main.ts:18#0",
+      "dataflow build -> method:Bag.constructor@main.ts:19#0",
     ]) {
       assert.ok(ctor.includes(e), `${e}\n${ctor.join("\n")}`);
     }
-    assert.ok(!ctor.includes("dataflow build -> class:Options@main.ts:14#1"), "omitted optional parameter has no dataflow");
-    assert.ok(!ctor.some((e) => /Bag@main\.ts:18#[12]/.test(e)), "rest arguments collapse to the rest parameter");
+    assert.ok(!ctor.includes("dataflow build -> method:Options.constructor@main.ts:15#1"), "omitted optional parameter has no dataflow");
+    assert.ok(!ctor.some((e) => /Bag\.constructor@main\.ts:19#[12]/.test(e)), "rest arguments collapse to the rest parameter");
   });
 
   test("constructors: negatives, indirect constructor variables and built-ins create no constructs", () => {
@@ -1968,8 +1969,8 @@ export function builtin(): Map<string, number> {
   });
 
   // --- constructor body and field initializer owner (EXP-01 *-CTOR-BODY / *-FIELD-INIT, P1-J3) ---
-  // Constructors are not graph nodes; their body and instance field initializers belong to the class.
-  test("owner: constructor body relations belong to the class, parameters and methods keep theirs", () => {
+  // Q2: a declared constructor is a node (a member of its class like a method): its body and parameter defaults belong to it; instance field initializers belong to the class.
+  test("owner: constructor body relations belong to the constructor node, parameters and methods keep theirs", () => {
     const { ctor, edges } = constructorEdges(
       {},
       `import { User } from "./models";
@@ -2007,19 +2008,20 @@ export const top = new Session("top");
       },
     );
     for (const e of [
-      "constructs Session -> external:new User@models.ts:1",
-      "dataflow Session -> external:new User@models.ts:1#0",
+      "constructs Session.constructor -> external:new User@models.ts:1",
+      "dataflow Session.constructor -> external:new User@models.ts:1#0",
       "constructs Session.refresh -> external:new User@models.ts:1",
       "constructs Session.make -> class:Session@main.ts:7",
       "constructs main.ts -> class:Session@main.ts:7",
     ]) {
       assert.ok(ctor.includes(e), `${e}\n${ctor.join("\n")}`);
     }
-    assert.ok(edges.includes("calls Session -> normalize"), `constructor body call owned by the class\n${edges.join("\n")}`);
-    assert.ok(edges.includes("dataflow Session -> normalize"), "and its dataflow");
-    assert.ok(edges.includes("calls Session -> User.initialize"), "method call on the created instance");
+    assert.ok(edges.includes("calls Session.constructor -> normalize"), `constructor body call owned by the constructor node\n${edges.join("\n")}`);
+    assert.ok(edges.includes("dataflow Session.constructor -> normalize"), "and its dataflow");
+    assert.ok(edges.includes("calls Session.constructor -> User.initialize"), "method call on the created instance");
+    assert.ok(!edges.some((e) => /^(calls|dataflow) Session -> /.test(e)), "nothing of the constructor is left on the class");
     // A parameter default is evaluated when the constructor is invoked, in its parameter scope, so it is
-    // part of construction like the body: owned by the class (same rule as function and method defaults).
+    // part of the constructor like the body: owned by the constructor node (same rule as function and method defaults).
     assert.ok(!edges.includes("calls main.ts -> normalize"), "a constructor parameter default is not top-level code");
     assert.ok(!ctor.some((e) => e.startsWith("constructs main.ts -> external:new User")), "no constructor-body relation left on the file");
   });
@@ -2056,10 +2058,10 @@ export function f() {
     );
     for (const e of [
       "constructs Clock -> class:Timer@main.ts:5",
-      "dataflow Clock -> class:Timer@main.ts:5#0",
+      "dataflow Clock -> method:Timer.constructor@main.ts:6#0",
       "constructs Clock -> class:Emitter@main.ts:9",
       "constructs main.ts -> class:Timer@main.ts:5",
-      "constructs Local -> class:Emitter@main.ts:9",
+      "constructs Local.constructor -> class:Emitter@main.ts:9",
     ]) {
       assert.ok(ctor.includes(e), `${e}\n${ctor.join("\n")}`);
     }

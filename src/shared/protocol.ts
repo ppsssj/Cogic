@@ -150,6 +150,11 @@ export type GraphNode = {
     returnType?: string;
   };
   subkind?: "interface" | "type" | "enum";
+  /**
+   * Q2: what a member is when `kind` alone does not say. `constructor`: the explicitly declared constructor of a class, a member of the class like a method
+   * (`kind` "method", `parentId` the class, name `Class.constructor`). A class without a declared constructor has none; nothing is made up for it.
+   */
+  role?: "constructor";
 };
 
 export type GraphEdgeKind =
