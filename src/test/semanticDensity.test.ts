@@ -400,10 +400,10 @@ suite("B6 renderer wiring (source guards: no screen here)", () => {
 
   test("Symbol/Detail names scale in WebGL cards and member rows; the secondary line is dropped when scaled or small", () => {
     const model = read("webview-ui/src/webgl/model.ts"), scene = read("webview-ui/src/webgl/scene.ts");
-    assert.ok(/nameScale = 1, secondaryOff = false\)/.test(model), "defaults draw as before");
+    assert.ok(/nameScale = 1, secondaryOff = false[,)]/.test(model), "defaults draw as before");
     assert.ok(/drawScaledName\(ctx, d\.title/.test(model) && /drawScaledName\(ctx, item\.title/.test(model), "card name and member row names");
     assert.ok(/!hideSecondary && !scaledName && !secondaryOff/.test(model) && /!hideSecondary && !scaledRow && !secondaryOff/.test(model));
-    assert.ok(/step > 1 \|\| code\.secondaryOff \? `ls:/.test(scene), "a code card's texture key only changes when something is scaled or dropped");
+    assert.ok(/step > 1 \|\| code\.secondaryOff \|\| code\.boldSmall \? `ls:/.test(scene), "a code card's texture key only changes when something is scaled, dropped or drawn heavier (adaptive optical sizing)");
     assert.ok(/!this\.densityLabels \|\| this\.exporting/.test(scene), "off for the fixed policy and for export");
   });
 

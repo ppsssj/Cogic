@@ -35,6 +35,12 @@ Update this file in every PR that changes the state below. Keep it under 60 line
 
 Verification scope of Q1 to Q5: unit tests, type check, lint (0 errors, 93 / 7 warnings), build, PR check, and one VS Code Host script per feature (both renderers). Q2 alone had the full set (screens 106/106, Host 738, ACC-02 12/12). NOT_RUN for Q1, Q4, Q5 and the card fix: `verify:screens`, Host suite, ACC-02, performance, payload size. To run at release preparation.
 
+## Adaptive Zoom V2 (Draft PR, not merged: awaiting the owner's screen review; adaptive policy only, `fixed` and `density` draw as before)
+- A. Optical sizing (`src/shared/opticalSizing.ts`): a card name under 10 on-screen px is one weight heavier (700 at most), the icon grows with the name step (max 1.25, inside its slot), the step is kept near a boundary (`labelStepStable`, 4 % band), member-row names centre when the caption row is left out.
+- B. Focus: one emphasis table (`src/shared/focusEmphasis.ts`; legacy = what fixed / density draw, adaptive = context 0.4, dim 0.65, edge 0.2, row 0.5, badge 0.4) read by both renderers, React Flow now draws "dim" in adaptive; a directly connected plain card names its relation to the focus in its caption (`calls save`). Which relations are drawn, Focus / Multi-Focus handling and Focus Detail are unchanged.
+- C. `measuredRoom`: React Flow measures it with the same builder and style probe as WebGL (`cardRoomStats`), so the layer decision gets the same input in both. Layer thresholds, hysteresis, Alt/Ctrl zoom, layer pin, Dolly (`nodeGrowMax` = 1) and the export gate are untouched.
+- Checks: unit tests (pure 780), type check, lint, build, PR check. NOT_RUN: `verify:screens`, Host suite, ACC-02, performance. Before / After windows for the owner: see the PR.
+
 ## Next
 1. Adaptive Zoom: reviewed first as an HTML prototype; not applied to product code. New zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement and the renderer layer difference stay unstarted.
 2. Release preparation: the full checks listed above on the final build.

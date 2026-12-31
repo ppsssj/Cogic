@@ -79,6 +79,8 @@ import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityParams } from "../../../src/shared/semanticDensity";
 import { decoratorCaption, withDecorators } from "../../../src/shared/decoratorInfo";
 import { opticalIconScale, opticalWeightAdd } from "../../../src/shared/opticalSizing";
+import { cardRoomStats } from "../../../src/shared/cardGeometry";
+import type { FlowNode } from "../webgl/model";
 import { connectedRelationText, FOCUS_EMPHASIS_ADAPTIVE, focusEmphasisVars } from "../../../src/shared/focusEmphasis";
 import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
@@ -3869,6 +3871,29 @@ export const CanvasPane = memo(function CanvasPane({
     }), (duration) => { projectionTimes.current.detailMs = duration; });
   }, [graphNodeById, semanticLod, structureNodes]);
   const unexpandedNodes = levelNodes ?? detailNodes ?? structureNodes;
+  // Adaptive, React Flow: measure the cards' real room for an enlarged name the way WebGL does (the same pure builder, webgl/model.ts nameRoom, and the same style probe, on the node arrays
+  // React Flow draws), so the layer decision gets the same input in both renderers (docs/post-study/LAYER-PARITY.md). Once per layout change, after it has settled; text is measured on a
+  // canvas, no DOM layout is read. Lazy-loaded: only React Flow with the adaptive policy pays for it.
+  useEffect(() => {
+    if (activeWebgl || !adaptiveOn) return;
+    let cancelled = false;
+    let probe: { dispose: () => void } | null = null;
+    const timer = window.setTimeout(async () => {
+      const host = canvasFlowRef.current;
+      if (!host) return;
+      const [model, probeModule] = await Promise.all([import("../webgl/model"), import("../webgl/styleProbe")]);
+      if (cancelled || !canvasFlowRef.current) return;
+      const styleProbe = new probeModule.StyleProbe(host);
+      probe = styleProbe;
+      const rooms: number[] = [];
+      for (const v of model.buildVNodes(unexpandedNodes as unknown as FlowNode[], styleProbe).values()) if (v.kind === "code" && v.nameRoom !== undefined && !v.collapsed) rooms.push(v.nameRoom);
+      styleProbe.dispose();
+      probe = null;
+      const room = cardRoomStats(rooms);
+      if (room) setCardRoom((prev) => (prev && prev.p25 === room.p25 && prev.median === room.median ? prev : room));
+    }, 150);
+    return () => { cancelled = true; window.clearTimeout(timer); probe?.dispose(); };
+  }, [activeWebgl, adaptiveOn, unexpandedNodes]);
   // B7 Focus Detail (adaptive policy, Symbol level): the explicitly focused cards are drawn in their Detail form and the layout
   // makes room for them (expansionLayout.ts: only what they would overlap moves). A function or interface card shows its
   // parameters and return type; a class card shows each member's signature in its rows (a focused method stands for its class).

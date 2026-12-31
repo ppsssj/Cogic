@@ -24,6 +24,7 @@ import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom
 import { DENSITY_PARAMS, secondaryVisible, type DensityParams } from "../../../src/shared/semanticDensity";
 import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
+import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
 import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
@@ -961,10 +962,8 @@ export class GraphScene {
     if (!this.cb.onCardRoom) return;
     const rooms: number[] = [];
     for (const v of this.vnodes.values()) if (v.kind === "code" && v.nameRoom !== undefined && !v.collapsed) rooms.push(v.nameRoom);
-    if (!rooms.length) return;
-    rooms.sort((a, b) => a - b);
-    const at = (f: number) => Math.round(rooms[Math.min(rooms.length - 1, Math.floor(f * rooms.length))] * 10) / 10;
-    const room = { p25: at(0.25), median: at(0.5) };
+    const room = cardRoomStats(rooms);
+    if (!room) return;
     const key = `${room.p25}|${room.median}`;
     if (key === this.lastRoom) return;
     this.lastRoom = key;
