@@ -1774,3 +1774,17 @@ body.vscode-light .canvas {
 .canvasFlow[data-secondary-off="on"] .cgChildSub {
   visibility: hidden;
 }
+
+/*
+ * Symbol card, caption row left out (the zoom rule, or the name is enlarged): the caption keeps its box (card size and layout do not change), so the name used to stay on the lower
+ * row under an empty one while the icon sits at the centre of the caption + name block. The name now moves up by the measured distance (--cg-name-shift, CanvasPane.tsx) onto that
+ * centre, as WebGL draws it. With the caption drawn, the two-row layout is untouched; Focus Detail cards and the Compact cards of the global File / Folder layers are not changed.
+ * `translate` composes with the name's own `transform: scale(...)`.
+ */
+.canvasFlow[data-label-scale="on"][data-semantic-lod="symbol"] .cgNode:not(.cgNode--detail) > .cgNodeTop > .cgNodeTitle,
+.canvasFlow[data-label-scale="on"][data-semantic-lod="detail"] .cgNode:not(.cgNode--detail) > .cgNodeTop > .cgNodeTitle,
+.canvasFlow[data-secondary-off="on"] .cgNode:not(.cgNode--detail) > .cgNodeTop > .cgNodeTitle,
+.canvasFlow--d2[data-card-label-scale="on"] .cgNode:not(.cgNode--detail) > .cgNodeTop > .cgNodeTitle,
+.canvasFlow--d2[data-card-secondary-off="on"] .cgNode:not(.cgNode--detail) > .cgNodeTop > .cgNodeTitle {
+  translate: 0 calc(-1 * var(--cg-name-shift, 0px));
+}

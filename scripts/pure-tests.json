@@ -24,7 +24,7 @@
   "callPathVisualization.test.js": 4,
   "callSites.test.js": 22,
   "canvasRenderer.test.js": 1,
-  "cardGeometry.test.js": 7,
+  "cardGeometry.test.js": 9,
   "centerLabelRouting.test.js": 10,
   "ctorCrossFile.test.js": 11,
   "ctorNode.test.js": 26,

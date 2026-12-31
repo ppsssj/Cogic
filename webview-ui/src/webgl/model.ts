@@ -6,7 +6,7 @@ import { CLASS_HEADER_ANCHOR_Y } from "../../../src/shared/graphSizeSpec";
 import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
 import { fitLabelText } from "../../../src/shared/semanticDensity";
 import { CENTER_LABEL_GAP, centerLabelBox, centerLabelProtected, centerLabelScale } from "../../../src/shared/centerLabel";
-import { cardSizingCaption, paintedCardSize, plainCardWidth } from "../../../src/shared/cardGeometry";
+import { cardSizingCaption, centredLineTop, paintedCardSize, plainCardWidth } from "../../../src/shared/cardGeometry";
 import { boxOverflow, drawText, ellipsize, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
 import { paintIcon, paintSymbolIcon, symbolIconKind } from "./symbolIcons";
@@ -446,7 +446,12 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   const blockH = roomFix ? Math.max(geo.title.top + geo.title.height, geo.sub.top + geo.sub.height) - blockTop : geo.sub.top + geo.sub.height - geo.title.top;
   const scaledName = drawScaledName(ctx, d.title ?? "", st.title, geo.title.left, blockTop, geo.title.height, titleMax, blockH, nameScale);
   v.nameScaleUsed = scaledName || 1; // the scale this card's name really got (the card's own room), for measurement
-  if (!scaledName) drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, geo.title.top, geo.title.height);
+  if (!scaledName) {
+    // The caption row is left out by the zoom rule and the name could not be enlarged (a long name): it goes to the centre of the caption + name block, where the icon sits,
+    // instead of staying on the lower row under an empty one. With the caption drawn (or the Compact card of a global File / Folder layer) the two-row layout is unchanged.
+    const top = secondaryOff && !hideSecondary ? centredLineTop(Math.min(geo.title.top, geo.sub.top), Math.max(geo.title.top + geo.title.height, geo.sub.top + geo.sub.height), geo.title.height) : geo.title.top;
+    drawText(ctx, ellipsize(d.title ?? "", st.title, titleMax), st.title, geo.title.left, top, geo.title.height);
+  }
   const architectureLabel = (d as CodeData & { architectureLabel?: string }).architectureLabel;
   if (!hideSecondary && !scaledName && !secondaryOff) {
     paintCaption(ctx, d.subtitle ?? "", st.caption, innerLeft, geo.sub.top, geo.sub.height, innerRight - innerLeft - (architectureLabel ? 44 : 0));

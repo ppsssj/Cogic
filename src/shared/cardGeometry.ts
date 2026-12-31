@@ -54,6 +54,14 @@ export type PlainCardWidthInput = {
   maxWidth: number;
 };
 
+/**
+ * Where a line of height `lineH` starts to sit centred in the caption + name block of a card (`blockTop` to `blockBottom`, from the card's own geometry). That block is also where
+ * the symbol icon is centred, so a name drawn here lines up with its icon when the caption row above it is left out.
+ */
+export function centredLineTop(blockTop: number, blockBottom: number, lineH: number): number {
+  return blockTop + (blockBottom - blockTop - lineH) / 2;
+}
+
 /** Width of a plain code card: its content, within [minWidth, maxWidth]. */
 export function plainCardWidth(p: PlainCardWidthInput): number {
   const content = Math.max(p.titleW + (p.badgeCount ? p.topGap + p.badgesW : 0), p.captionW);

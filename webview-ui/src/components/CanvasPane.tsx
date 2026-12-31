@@ -870,6 +870,8 @@ function CodeNode({
     const a = Math.min(sub.offsetTop, top.offsetTop);
     const b = Math.max(sub.offsetTop + sub.offsetHeight, top.offsetTop + top.offsetHeight);
     document.documentElement.style.setProperty("--cg-icon-top", `${((a + b) / 2 - 9).toFixed(2)}px`);
+    // How far the name row's centre lies below that block centre: with the caption row left out (it keeps its box) the name moves up by this, onto the icon's centre (webgl.css, --cg-name-shift)
+    document.documentElement.style.setProperty("--cg-name-shift", `${(top.offsetTop + top.offsetHeight / 2 - (a + b) / 2).toFixed(2)}px`);
     iconTopMeasured = true;
   }, []);
   const badge =
