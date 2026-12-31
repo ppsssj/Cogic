@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { cardSizingCaption, cardSpriteScale, paintedCardSize, plainCardWidth, type PlainCardWidthInput } from "../shared/cardGeometry";
+import { cardSizingCaption, cardSpriteScale, centredLineTop, paintedCardSize, plainCardWidth, type PlainCardWidthInput } from "../shared/cardGeometry";
 
 // View transition: a plain card's texture used to be painted at the transition's interpolated width and cached under
 // the key of the final width, so after the transition the drawn border stopped short of the edge ends (anchors use the
@@ -60,5 +60,17 @@ suite("Card geometry: texture size, display scale and sizing caption", () => {
     assert.strictEqual(plainCardWidth({ ...base, captionW: 900 }), 260);
     assert.strictEqual(plainCardWidth({ ...base, titleW: 100, badgesW: 50, badgeCount: 1 }), 100 + 8 + 50 + 22);
     assert.strictEqual(plainCardWidth({ ...base, titleW: 100, badgesW: 50, badgeCount: 0 }), 122, "badge width ignored without badges");
+  });
+});
+
+suite("Symbol card name centring (caption row left out)", () => {
+  test("centredLineTop puts a line in the middle of the caption + name block", () => {
+    assert.strictEqual(centredLineTop(10, 60, 16), 27);
+    assert.strictEqual(centredLineTop(10, 60, 50), 10, "a line as tall as the block stays at its top");
+  });
+  test("the centre of a name drawn there is the block's centre, which is where the icon is centred", () => {
+    const top = 12, bottom = 52, lineH = 18;
+    const t = centredLineTop(top, bottom, lineH);
+    assert.strictEqual(t + lineH / 2, (top + bottom) / 2);
   });
 });

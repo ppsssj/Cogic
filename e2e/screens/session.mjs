@@ -68,7 +68,7 @@ export async function openCogic({ extensionPath, workspaceSrc, outDir, renderer 
   const app = await electron.launch({
     executablePath: vscodeExe(),
     args: [workspace, `--extensionDevelopmentPath=${path.resolve(extensionPath)}`, `--user-data-dir=${userData}`, `--extensions-dir=${path.join(OUT, "extensions")}`, "--disable-workspace-trust",
-      "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-telemetry"],
+      "--disable-extension=vscode.typescript-language-features", "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--skip-welcome", "--skip-release-notes", "--disable-telemetry"],
     env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1" }, timeout: 60000,
   });
   const page = await app.firstWindow();
@@ -124,7 +124,7 @@ export async function openCogic({ extensionPath, workspaceSrc, outDir, renderer 
     if (isRf) return [...document.querySelectorAll('[data-testid="jsx-props-label"]')].map((el) => ({ lines: el.textContent.split(String.fromCharCode(10)) }));
     return window.__cogicWebglDebug.labels().filter((l) => Array.isArray(l.propsLines)).map((l) => ({ lines: l.propsLines, edgeId: l.edgeId }));
   }, rf);
-  const shot = async (name) => { const f = path.join(OUT, "shots", name + ".png"); await page.screenshot({ path: f }); return f; };
+  const shot = async (name) => { const f = path.join(OUT, "shots", name + ".png"); await page.screenshot({ path: f, timeout: 120000 }); return f; };
   const setView = async (name) => { await frame.locator(`.viewOptions [data-view="${name.toLowerCase()}"]`).click({ delay: 60 }); await sleep(2500); };
   return { app, page, frame, canvas, rf, renderer, quick, fit, wheel, state, propsLabels, shot, setView, OUT, settingsFile, sleep, close: () => app.close().catch(() => {}) };
 }
