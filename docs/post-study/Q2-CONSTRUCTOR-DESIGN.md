@@ -1,72 +1,104 @@
-# Q2 Constructor: investigation and design proposal (2026-12-31)
+# Q2 Constructor: investigation and design (C+), 2026-12-31
 
-Status: **proposal, nothing implemented.** Decisions in section 9 belong to the owner.
+Status: design for the Draft implementation PR. Survey figures are interim (25 respondents), not final.
 
-## 1. Evidence from the survey (interim, not final)
-Source: `agent-harness/docs/AH_11_SURVEY_REQUIREMENTS.md` (figures supplied by the owner, 25 valid respondents so far, not recomputed here, not a final result).
-- Preference: existing presentation 12 %, alternative 68 %. Ease of understanding (mean): existing 3.76, alternative 4.24.
-- Problem stated there: the class presentation hides the constructor and the arguments passed to it.
-- **Not found, so not used:** the survey's code example, the exact wording and picture of the existing and the alternative presentation, and the free-text feedback. No repository or folder I can read holds them (searched `Cogic`, `agent-harness`, `harness-opt`, `legacy-repos`; the survey build is protected and was not opened). The alternative is therefore known only as "a Constructor card plus the argument-passing relations in the detail presentation". If the free-text comments exist, they should be read before the final choice in section 5.
+## 1. The survey stimulus (read only)
+Source: `ppsssj/cogic-review-workbench`, commit `e1e85820`, `server/g1/content.mjs`, question Q2, version 1.1, `comparison: "layout"` ("same information; where the constructor parameter sits and where the dataflow lands"). Not modified. Interim result: existing 12 %, alternative 68 %; ease 3.76 / 4.24 (`agent-harness/docs/AH_11_SURVEY_REQUIREMENTS.md`, figures supplied by the owner, not recomputed).
 
-## 2. What Cogic does today (read from the code, and measured with the analyzer on a probe file)
-Probe: `Money` (parameter properties, default value), `Cart` (private parameter property, optional parameter), `Plain` (no constructor), `Base` / `Child extends Base` with `super(label)`, `Inherit extends Base` (no own constructor), `Over` (two overload signatures), and a function `build` that does `new` on each. Probe script: `docs/post-study/q2/probe.cjs` (read-only, uses the test helper `analyzeFiles`).
+Code shown:
+```ts
+class Notebook { constructor(title: string) { console.log(title); }  open() {} }
+function main() { new Notebook("Daily"); }
+```
+| | Existing (`cur`) | Alternative (`alt`) |
+|---|---|---|
+| Class card | `Notebook` with a section "constructor parameters" holding the row `title: string`, then the `open` method row | `Notebook` containing a separate **constructor sub-card** with the row `title: string`, then the `open` method row |
+| CONSTRUCTS | `main` to `Notebook` | `main` to `Notebook` (the same) |
+| DATAFLOW `"Daily"` | lands on the parameter row inside the class card | lands on the `title` row **of the constructor sub-card** |
+So the survey compares the same information laid out differently: where the parameter sits and where the dataflow ends. Neither picture is what Cogic draws today (section 2): both show the constructor parameters, today's class card shows none. A change limited to the Inspector or Focus Detail would not reproduce the alternative; the alternative needs the sub-card and the row-level dataflow end in the graph.
 
+## 2. What Cogic does today (analyzer measured on a probe file; code read)
 | Question | Today |
 |---|---|
-| Is a constructor a graph node? | **No.** `GraphNodeKind` is file / function / method / class / interface / external. The analyzer comment says "constructors are not graph nodes". Class nodes carry no `sig`. |
-| Declaration and creation | `new C(...)` gives one `constructs` edge from the enclosing function to the class node, with every `new` position in `sites[]` (COMP-S3). One edge per class and owner, not per call. |
-| Ownership | The constructor body and instance field initialisers are owned by the class node: relations written inside a constructor start at the class. A method is a node with `parentId` = the class. |
-| Explicit vs default constructor | **Not distinguishable.** `new Plain()` (no constructor) and a class with `constructor() {}` give the same edge and nothing on the class node. |
-| Arguments and parameters | One `dataflow` edge per argument, from the owner to the **class node**, label `param <- argument` (`amount <- 10`, `currency <- "USD"`), key `arg#index`, site = the argument position. The checker picks the signature, so overloads are right (`Over("s")` gives `a <- "s"`; `Over(1, 2)` gives `a <- 1`, `b <- 2`) and an inherited constructor is right (`Inherit("y")` gives `name <- "y"`). |
-| What is **not** in the payload | The declared parameter list of a constructor (so unused or optional parameters, types, defaults, parameter-property modifiers), "explicit / default / inherited", which base class an inherited constructor comes from, the constructor's own source range, and which arguments belong to which `new` (a `dataflow` site is an argument position, not tied to its `new`). |
-| `super(...)` | A `calls` edge Child to Base plus a `dataflow` edge (`name <- label`); it is not a `constructs` edge. |
-| Folder / File / Symbol | A class is a card with its methods as member rows (Symbol). Constructors appear nowhere. Folder and File aggregate; the `constructs` relation is aggregated like any other. |
-| Focus Detail | `detailContentOf` returns **null for a class**, so a focused class card is not expanded; functions, methods and interfaces get parameter and return lines. |
-| Inspector | A relation reads "X creates C." and the node lists "Creates From This Node" / "Created By"; the arguments appear as separate "Arguments Passed" items. Nothing groups them per `new`, and nothing shows the constructor's parameters. |
-| WebGL and React Flow | Both draw the same card model, both take `detail.lines` from the shared `focusDetail.ts`; the Inspector is shared. A change made through these shared parts is consistent by construction. |
+| Constructor node | None (`GraphNodeKind`: file, function, method, class, interface, external). Class nodes have no `sig`. |
+| `new C(...)` | One `constructs` edge from the enclosing function to the class node; every `new` position in `sites[]`. |
+| Arguments | One `dataflow` edge per argument to the **class node**, label `param <- argument`, key `arg#i`, site = the argument position. The checker's chosen signature gives the names, so overloads (`Over("s")` gives `a <- "s"`, `Over(1, 2)` gives `a <- 1`, `b <- 2`) and an inherited constructor (`Inherit("y")` gives `name <- "y"`) are right. |
+| Explicit / default / inherited | Not distinguishable. Parameter list, types, optional, default, rest, parameter-property modifiers: not in the payload. Which arguments belong to which `new`: not recorded. |
+| `super(...)` | A `calls` edge Child to Base plus a `dataflow` edge; not `constructs`. |
+| Ownership | The constructor body and field initialisers are owned by the class node; a method is a node with `parentId` = the class. |
+| Class card | A fixed-width card; its member rows (the methods) have one uniform pitch (`CLASS_ROWS` in `graphSizeSpec.ts`: first row 104, row 56.5, pitch 64.5, bottom 11), the same numbers in the layout (`canvasLayout.ts`), the WebGL model (`model.ts`, probed from the React Flow DOM by `styleProbe.ts`) and React Flow (CSS). Edges to a member end on its row handle (`in-child-<id>`); the class's own relations end at its header (`CLASS_HEADER_ANCHOR_Y`). |
 
-## 3. Options
-| | Option | Gain | Cost / risk |
-|---|---|---|---|
-| A | **Constructor as a graph node** (a card, owned by the class, as the survey's alternative suggests) | Literal match with the survey | New node kind: touches layout, node counts and the density index, filters, hit testing, aggregation, edge endpoints (every `constructs` and argument edge would re-target), the relation sets against v0.3.0, and the protected layout / routes. The largest change by far. |
-| B | A constructor row in the class card, always visible at Symbol | Always seen | Changes the size of every class card at Symbol, so the layout moves (protected). |
-| **C (proposed)** | **Constructor lines in the class's Focus Detail and in the Inspector; relations stay on the class** | Shows exactly what the survey says is missing (constructor and its arguments) in the detail presentation, where users expect extra information; zero layout change at rest; both renderers through shared code | Needs the constructor's parameters in the payload (an optional field) |
-| D | An edge label on the `constructs` relation at the readable zoom (the Q3 props label for arguments) | The arguments on the graph itself | Needs the arguments tied to each `new`; one more label to place; only after C if the survey comments ask for it |
+## 3. C+: separate the analysis model from the picture
+- **Analysis model:** no constructor node. Class nodes and every existing relation stay as they are. Two optional metadata fields are added (section 5).
+- **Picture:** the projection adds **synthetic rows** to a class card: a constructor header row and one compact row per parameter, drawn as one inner "constructor" sub-card. The rows are not `GraphNode`s: they have ids of the form `<classId>#ctor<k>` and `<classId>#ctor<k>:p<i>`, exist only in the drawn model, and never reach the analysis, the Inspector's node list, selection, exports' node set or the relation sets.
+- **Edges:** `constructs` still ends at the class header. A `dataflow` edge to the class ends on the matching parameter row **only when the analysis says which parameter of which signature it fills** (section 5); otherwise it ends at the class header as today. Nothing is guessed.
 
-## 4. Proposed design (option C)
-1. **Data (analyzer, optional, class nodes only).** `GraphNode.ctor?: { kind: "explicit" | "default" | "inherited"; from?: string /* base class id when inherited */; params: Array<{ name; type; optional?; rest?; property?: "public" | "protected" | "private" | "readonly" ... }>; overloads?: number; range?: ... }`. Absent on every other node and when the class cannot be resolved. `explicit` lists the declared parameters (the implementation signature, or the overload signatures when present); `default` has none; `inherited` points to the base whose constructor is used.
-2. **Focus Detail of a class.** `detailContentOf` stops returning null for a class that has `ctor`. Lines: `constructor(amount: number, currency?: string)`, one line per parameter with its parameter-property modifier, or `default constructor` / `inherited from Base(name: string)`. Same line mechanism and the same size rules (`DETAIL_METRICS`, 12-line cap), so both renderers draw it with no new drawing code beyond a line style.
-3. **Inspector.** In a class's Inspector, a "Constructor" section (same data, with a jump to its source range). In a `constructs` relation (single and in the aggregated panel), the use sites listed like the props use sites: per `new`, the arguments against the parameters (`amount <- 10`).
-4. **Zoom layers.** Folder and File: unchanged. Symbol: unchanged by default (a class card is as it is; no row, no extra card). Detail (Focus): the constructor lines above. Zoom alone never expands anything.
-5. **Relations.** No relation is added, removed or re-targeted (`constructs` and argument edges still end at the class node). `super(...)` stays a `calls` edge; the Inspector words it "calls the base constructor".
-6. **Argument-per-`new` link.** Needed by the Inspector (point 3) and by a later option D: attach the arguments to each site, `EdgeSite.args?: Array<{ param; text }>`, optional and capped like `sites[]` (a second optional field). Without it the Inspector could only list the `dataflow` edges as today.
-7. **Not in scope:** a constructor node, layout or route changes, a zoom policy, label placement of arguments on the graph (option D, later).
+### What the rows need from the code (checked)
+1. **Variable row heights.** Today every row has the same pitch. A parameter row is shorter (about 28 px against 56.5), so the class-card geometry becomes "a list of rows with heights": one shared function (new, in `graphSizeSpec.ts`) returns the row offsets and the card height from the row list. Four consumers change to use it: the layout (`canvasLayout.ts`, two size lookups), the WebGL model (`model.ts` child boxes and card size; the painter), the route refiner's row obstacles (`routeRefiner.ts`), the React Flow row y used for anchors (`CanvasPane.tsx`), plus React Flow's CSS/markup for the rows. A class card without a constructor row list is computed by the same function with the old numbers: **its size and every number stay identical** (a test pins this).
+2. **Handles.** Rows already have `in-child-<id>` handles in both renderers; synthetic rows get them in the same way, and the edge's target handle is the parameter row when mapped.
+3. **Interaction.** Clicking a constructor row selects the class (a synthetic row is not a node); its Inspector shows the constructor section.
 
-## 5. Why not copy the survey's alternative as it is
-The survey result says users want the constructor and its arguments visible in the detail presentation. A separate card (option A) is one way to give that, and a costly one for this graph: it changes what a node is. Option C gives the same information in the detail form Cogic already has (Focus Detail, Inspector), keeps the compact class card the survey's own requirement asks for when zoomed out ("keep the compact class presentation"), and does not touch layout. The survey's wording and picture were not available (section 1), so the match to what respondents saw is not confirmed.
+### Alternatives considered
+| | Alternative | Verdict |
+|---|---|---|
+| a | Constructor as a `GraphNode` (the owner excluded it) | Rejected: changes node kinds, counts, filters, relation sets, aggregation. |
+| b | **One** synthetic row (the constructor with its parameters inline) at the normal pitch | Cheapest geometry, but the dataflow cannot end on a parameter row: it would end on the constructor row with the label `title <- "Daily"`. Not the survey's alternative. Kept as the fallback if variable row heights prove too invasive. |
+| c | Parameter rows at the normal pitch (64.5) | Same code as the method rows, but a class with a four-parameter constructor grows by 260 px; rejected for density. |
+| d | **Chosen:** compact parameter rows with variable heights | Reproduces the alternative; one shared row-layout function. |
+| e | Draw the sub-card as an overlay on top of fixed-size rows (no size change) | Hides method rows; rejected. |
 
-## 6. Expected change scope (option C)
-- `src/shared/protocol.ts`: optional `GraphNode.ctor`, optional `EdgeSite.args` (the first analyzer / `GraphPayload` change since COMP-S3; needs the owner's approval).
-- `src/analyzer/analyze.ts`: fill `ctor` for classes (explicit, default, inherited, overloads, parameter properties); fill `sites[].args` for `constructs` (and the matching `dataflow` sites). No relation is created or removed.
-- `src/shared/focusDetail.ts` (+ tests), `Inspector.tsx` / `AggregatePanel.tsx` (+ a small list component), one line style in each renderer's detail drawing.
-- Tests: analyzer unit tests with fixtures; pure tests for the detail lines; screen fixture for both renderers.
-- Size of the payload: a few fields per class and per `new` site; to be measured (COMP-S3 added 15 to 18 %).
+### Visibility and the default
+The constructor sub-card is part of the adaptive policy's card view, **not the default `fixed` policy**: under `fixed` no row is added and no number changes. Under `adaptive` (the hidden baseline policy) a class card with a constructor to show gets the sub-card at every layer where its class card is drawn with member rows (Symbol layer; Folder and File layers do not draw class cards). Zoom never changes the rows (no zoom-driven expansion).
 
-## 7. Verification criteria (decided before implementing)
-1. **Relations unchanged:** identical relation sets (ids, kinds, source, target, labels, sites) against the current head on: the analyzer fixtures, `docs/demo-workspace`, Hono cd50668, `fixture-650`, with only `ctor` and `args` added; and against the frozen v0.3.0 analyser as COMP-S3 did.
-2. ACC-02 12/12 before and after; COMP-S3 recovery numbers unchanged; analysis cache cold / warm identical and deterministic (two runs, same payload bytes); payload and Cold / Warm time reported before and after on the same PC.
-3. Analyzer cases: explicit, `constructor() {}`, none, inherited (one and two levels), overloads, parameter properties (each modifier), optional, default, rest, generic class, abstract class, class expression, anonymous class, `new` with spread, `super(...)`, constructor in a `.js` file.
-4. Pure tests: detail lines text, cap and "n more", class without `ctor` unchanged (null), function / method / interface Detail unchanged (golden).
-5. Screens (`verify:screens` extended with a constructor fixture), WebGL and React Flow: zoomed out unchanged (pixel-compare of the card at Folder / File / Symbol before and after); Focus on a class shows the constructor lines, the same text in both; Inspector and Focus Detail agree; layer pinning, Alt / Ctrl zoom, exports unchanged; no frame-time regression on the same PC.
-6. Honest limits stated: a parameter type that the checker prints with `any`, a dynamically built class, a decorated constructor parameter (Q5 territory).
+## 4. Rules for what is shown (nothing inferred)
+| Case | Sub-card | Dataflow end |
+|---|---|---|
+| Explicit constructor, one signature | header `constructor` + one row per parameter: `name: type`, with `?` optional, `= default` as written in the source (the declaration's default, never an argument), `...rest`, a parameter-property modifier (`public`, `private`, ...) | the row of the parameter named by the resolved signature |
+| Overloads (n signatures) | one sub-card per overload signature, `constructor (1/n)` | the row of the signature the checker resolved, **only if every site of the edge resolved to the same signature**; else the class header |
+| Constructor declared in a base class (inherited) | header `constructor · inherited from Base` + the base constructor's parameters (names from the base) | the row of that parameter |
+| No constructor anywhere in the chain (default) | none (nothing to show); the class card is as today | class header |
+| `new` with a spread argument | not a row mapping: the existing analysis stops mapping at an unknowable spread | class header |
+| An argument for a rest parameter | all land on the rest row | rest row |
+| A default value | shown on the parameter, in the sub-card, as a declaration; never as a flow | no edge |
+| Several `new` sites with different values | one edge per distinct `param <- value` as today; each ends on its row | as above |
+| `super(...)` | stays a `calls` edge Child to Base (not `constructs`); the Inspector words it "calls the base constructor" | unchanged |
+| External base / class outside the workspace | `inherited from Base` with no rows if its parameters are not in the payload | class header |
+| Parameters beyond 8 | first 8 rows, then a `... n more` row (no handle) | edges for hidden parameters end at the class header |
 
-## 8. Risks
-- The analyzer change is the first since COMP-S3: it needs the relation re-verification of the list above.
-- "Inherited" needs a correct base lookup across files and external bases (a base outside the workspace: `from` unknown, say so).
-- A Focus Detail on a class makes the class card taller; `expansionLayout` already moves only what overlaps, but a class with many member rows is already tall: check on a real class (Hono `Context`).
-- No survey wording or comments, so the "alternative" is inferred from the requirement text.
+## 5. Contract (optional metadata; existing fields keep their meaning)
+```ts
+type CtorParam = { name: string; type: string; optional?: boolean; rest?: boolean;
+                   defaultText?: string /* the declaration's initializer as written */;
+                   property?: string /* "public" | "private" | "protected" | "readonly", joined by space */ };
+type CtorSignature = { params: CtorParam[] };
+GraphNode.ctor?: { kind: "explicit" | "default" | "inherited"; signatures: CtorSignature[];
+                   from?: { id?: string; name: string } /* inherited: the base class */;
+                   range?: Range /* first declaration */ };
+EdgeSite.sig?: number    // constructs and dataflow sites of a `new`: the index of the resolved signature in ctor.signatures
+EdgeSite.param?: number  // dataflow sites: the index of the parameter that receives this argument (the `arg#i` of the edge key, resolved)
+EdgeSite.args?: Array<{ index: number; param: string | null; text: string }>  // constructs sites: the arguments of this `new`, as written
+```
+- Present only on class nodes (`ctor`) and on `constructs` / constructor `dataflow` sites; absent when the class cannot be resolved. Every existing field, id, label, order and `sites` value is unchanged (a test compares the payload with the new fields removed against the current head).
+- `sig` / `param` are what makes a row mapping certain; without them the renderer never maps.
+- `args` text is capped (as the dataflow labels are) and `siteCount` semantics are unchanged.
+- Cache: the analysis cache key and the cold / warm identity are re-verified; payload size is measured (COMP-S3 added 15 to 18 %).
 
-## 9. Decisions for the owner
-1. Approve the optional analyzer / `GraphPayload` fields (`GraphNode.ctor`, `EdgeSite.args`)? If not: a reduced version using only today's data (the argument labels, no declared parameter list, no explicit / default distinction).
-2. Option C as the first step (and D, the edge label, only if the survey comments ask for it), or a constructor node (A)?
-3. Supply the survey's code example, the two presentations and the free-text comments, so the design can be checked against what respondents saw.
+## 6. Inspector
+The class's Inspector gets a "Constructor" section (kind, signatures with their parameters, a jump to the source range). A `constructs` relation (single and aggregated panel) lists its sites; each `new` site lists its arguments against the parameters (`title <- "Daily"`, the argument text as written; a spread says "spread, not mapped"). Same data as the graph; Inspector and graph must agree (tested).
+
+## 7. Scope
+`src/shared/protocol.ts` (optional fields), `src/analyzer/analyze.ts` (fill them; no relation created or removed), `src/shared/graphSizeSpec.ts` (+ tests; one row-layout function), `canvasLayout.ts`, `routeRefiner.ts`, `webgl/model.ts` + the WebGL painter, `CanvasPane.tsx` (rows, handle mapping, Inspector hook), `CanvasPane.css`, `Inspector.tsx` / `AggregatePanel.tsx`, a new pure module `src/shared/ctorRows.ts` (rows of a class from `ctor`, the dataflow-to-row mapping), tests and fixtures (`e2e/screens/fixtures/ctor`). Not touched: zoom policy, camera, label placement, edge routing algorithm, default policy.
+
+## 8. Verification criteria
+1. Analyzer unit tests for every case of section 4 and: `constructor() {}`, none, inherited (one and two levels), overloads, each parameter-property modifier, optional / default / rest, generic and abstract classes, class expressions, `new` with spread, `super`, `.js`.
+2. Relation sets: ids, kinds, source, target, labels and `sites` identical to the base `dfb4b3e` on the analyzer fixtures, `docs/demo-workspace`, Hono cd50668 and `fixture-650`, **after removing the new fields**; `ACC-02` 12/12 contract; cache cold / warm identity (same payload bytes twice); payload size and Cold / Warm time on the same PC. The frozen v0.3.0 comparison is a separate "historical baseline" column; differences already approved before Q2 are not counted as Q2's.
+3. Pure tests: a class without constructor rows has the old size, row offsets and handle positions; with rows the shared row layout agrees with the layout, the WebGL model and React Flow (same card height in all three).
+4. Screens (both renderers): the Notebook example and a complex constructor example (overloads, inherited, default / rest / property parameters, several `new` with different values, a spread) before and after in the same project, settings, zoom, camera; policy `fixed` unchanged (pixel-equal class card); no card overlap, edge ends on the intended rows, label placement, Focus and Multi-Focus unchanged; the WebGL / React Flow row positions equal (measured).
+5. `verify:screens` (the existing 48 checks) still pass.
+
+## 9. Risks and open questions
+- Variable row heights touch the shared geometry used by the layout, both renderers and the route refiner: the largest risk; mitigated by one function and the identity test. Fallback: alternative b.
+- A class card with a constructor is taller, so layouts of graphs with classes change under `adaptive`; that is the visible change reviewed in the Draft.
+- A constructor-only class (no methods) becomes a class card with rows.
+- `defaultText` is source text, not a value; the sub-card labels it as a declaration.
+- Interim survey: the second picture won with 68 %, but ease differed by 0.48 on a 5-step scale; "where the dataflow lands" is what differs, which this design reproduces. Free-text feedback was not available.
