@@ -24,22 +24,21 @@ Update this file in every PR that changes the state below. Keep it under 60 line
 - #123 stays open for the WebGL side and denser real cases (no case found); React Flow's card overlap is fixed.
 - Renderer layer difference (WebGL `file`, React Flow `symbol` at zoom 0.38 to 0.52 on `webview-ui/src`): cause confirmed, `measuredRoom` exists only in WebGL (`docs/post-study/LAYER-PARITY.md`). Not changed; for the Adaptive Zoom review.
 
-## Survey-based improvements Q1 to Q5 (all information-only; the default graph, node sizes, layout, edge ends and the zoom policy are unchanged)
+## Survey-based improvements Q1 to Q5: all implemented and merged (all information-only; the default graph, node sizes, layout, edge ends and the zoom policy are unchanged)
 | Q | Survey asked for | Result | PR | Limits kept |
 |---|---|---|---|---|
 | Q1 JSX Fragment | JSX structure (Fragment membership) on request, default graph unchanged (survey: detail/zoom 12 of 27, always 6) | optional `GraphNode.jsxOutline` (fragments, elements, components, nesting, `via` for conditional / repeated); Focus Detail card shows a folded `+ JSX structure (n)` line, the `</>` toggle on the Focus bar chip opens it | #134 merged | no per-kind colour; class `render()` and JSX in props not listed; open state per session; payload not measured |
 | Q2 Constructor | the constructor as a member, arguments end on it | `role: "constructor"` method node, cross-file `ctorTarget` | #130, #131 merged | see `docs/post-study/Q2-VERIFICATION.md` |
 | Q3 Props | props label on a JSX relation | see "Q3 done" | #121 to #129 merged | see "Q3 remaining limits" |
 | Q4 Callback | the call context of an anonymous callback | optional `GraphEdge.callbackSites`; the relation Inspector shows `in items.forEach(item => { … })` under the site | #133 merged | React Flow Inspector not separately checked; not in the export; callbacks via a variable and `.call` / `.bind` not recognised |
-| Q5 Decorator | which declaration carries the decorator, the call stays top-level | optional `GraphNode.decorators` on classes and methods; the card / member-row caption ends with `@Log()` (also after the signature in Detail and Focus Detail); Inspector lists them with source jump and definition | #135 Draft, awaiting owner approval | caption text, not a drawn chip; property / accessor / parameter decorators not supported; hidden with the caption at low zoom |
+| Q5 Decorator | which declaration carries the decorator, the call stays top-level | optional `GraphNode.decorators` on classes and methods; the card / member-row caption ends with `@Log()` (also after the signature in Detail and Focus Detail); Inspector lists them with source jump and definition | #135 merged | caption text, not a drawn chip; property / accessor / parameter decorators not supported; hidden with the caption at low zoom |
 
 Verification scope of Q1 to Q5: unit tests, type check, lint (0 errors, 93 / 7 warnings), build, PR check, and one VS Code Host script per feature (both renderers). Q2 alone had the full set (screens 106/106, Host 738, ACC-02 12/12). NOT_RUN for Q1, Q4, Q5 and the card fix: `verify:screens`, Host suite, ACC-02, performance, payload size. To run at release preparation.
 
 ## Next
-1. Owner approval of #135, then merge.
-2. Adaptive Zoom: reviewed first as an HTML prototype; not applied to product code. New zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement and the renderer layer difference stay unstarted.
-3. Release preparation: the full checks listed above on the final build.
-4. Adopt the U4 acceptance test into `e2e/` (now in `agent-harness/examples/cogic-u4`; its path normaliser needs a workspace under `c:/dev/harness-runs/<a>/<b>/`).
+1. Adaptive Zoom: reviewed first as an HTML prototype; not applied to product code. New zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement and the renderer layer difference stay unstarted.
+2. Release preparation: the full checks listed above on the final build.
+3. Adopt the U4 acceptance test into `e2e/` (now in `agent-harness/examples/cogic-u4`; its path normaliser needs a workspace under `c:/dev/harness-runs/<a>/<b>/`).
 
 ## Verification tools
 - `npm run check:pr` (CI); `npm run verify:screens [-- --export]` (about 17 min, one Electron host; `--only`, `--baseline <folder>`); `node e2e/screens/density.mjs` (label overlap on a project; `--extension` for another build; fixtures `e2e/screens/fixtures/{props,aggregate,dense}`).
