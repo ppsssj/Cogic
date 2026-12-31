@@ -27,6 +27,7 @@
   "cardGeometry.test.js": 7,
   "centerLabelRouting.test.js": 10,
   "ctorNode.test.js": 26,
+  "ctorProjection.test.js": 4,
   "dataflowMotion.test.js": 10,
   "edgeAggregation.test.js": 10,
   "edgeDetail.test.js": 6,

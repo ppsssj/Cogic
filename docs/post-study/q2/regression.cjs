@@ -24,6 +24,7 @@ const JOBS = [
   ["fixture-650", "C:/dev/work/fixture-650", "src/main.ts", 3],
   ["ctor-notebook", "C:/dev/Cogic/e2e/screens/fixtures/ctor", "src/notebook.ts", 3],
   ["ctor-complex", "C:/dev/Cogic/e2e/screens/fixtures/ctor", "src/complex.ts", 3],
+  ["ctor-shop", "C:/dev/Cogic/e2e/screens/fixtures/ctor", "src/shop.ts", 3],
 ];
 const run = (mod, root, active, depth, cacheEnabled) => {
   const files = listTs(root);
