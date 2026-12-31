@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openCogic, resourceGuard, sleep } from "./session.mjs";
-import { ctorComplexSession, ctorExportSession, ctorNotebookSession, ctorParity, ctorShopSession, ctorSwitchSession } from "./ctor-checks.mjs";
+import { ctorComplexSession, ctorExportSession, ctorInheritSession, ctorNotebookSession, ctorParity, ctorShopSession, ctorSwitchSession } from "./ctor-checks.mjs";
 import { aggregateSession, baselineSession, exportSession, fixedSession, mainSession, parity, switchSession } from "./checks.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -68,7 +68,7 @@ try {
   if (want("switch")) await switchSession(ctx);
   if (want("ctor")) {
     const cx = {};
-    for (const r of ["webgl", "reactflow"]) { await ctorNotebookSession(ctx, r); await sleep(3000); await ctorShopSession(ctx, r); await sleep(3000); cx[r] = await ctorComplexSession(ctx, r); await sleep(3000); }
+    for (const r of ["webgl", "reactflow"]) { await ctorNotebookSession(ctx, r); await sleep(3000); await ctorShopSession(ctx, r); await sleep(3000); await ctorInheritSession(ctx, r); await sleep(3000); cx[r] = await ctorComplexSession(ctx, r); await sleep(3000); }
     ctorParity(ctx, cx.webgl, cx.reactflow);
     await ctorSwitchSession(ctx);
     await sleep(3000);
@@ -77,6 +77,9 @@ try {
   if (want("export")) for (const r of ["webgl", "reactflow"]) { await exportSession(ctx, r); await sleep(3000); }
 } catch (e) {
   ctx.record("RUN no exception", false, String(e?.message ?? e));
+} finally {
+  // a session that failed while opening has no `finally` of its own: close any Host still open
+  for (const app of [...(globalThis.__cogicOpenApps ?? [])]) await app.close().catch(() => {});
 }
 
 // ---- report: a table of checks and the main screens side by side (original size; click an image for the file)

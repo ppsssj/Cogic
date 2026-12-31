@@ -17,13 +17,14 @@ const pass = screens.results.filter((r) => r.pass).length, fail = screens.result
 const ids = screens.results.map((r) => r.id), from = ids.findIndex((x) => /^webgl: N1 /.test(x)), to = ids.length - 1 - [...ids].reverse().findIndex((x) => /^reactflow: E3 /.test(x));
 const ctor = from >= 0 ? screens.results.slice(from, to + 1) : [];
 const verdictClass = fail ? "f" : "p";
+const status = read("status.txt").split(String.fromCharCode(10)).filter((l) => l.trim());
 const html = `<!doctype html><meta charset="utf-8"><title>Q2 Constructor: before / after and verification</title>
 <style>body{font:14px/1.45 system-ui;background:#18181b;color:#e4e4e7;margin:0 auto;max-width:1500px;padding:16px 24px}h1{margin:.2em 0}h2{margin:28px 0 6px;border-bottom:1px solid #3f3f46;padding-bottom:4px}h3{margin:18px 0 4px}
 table{border-collapse:collapse;margin:6px 0}td,th{padding:3px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #27272a}.p{color:#4ade80}.f{color:#f87171}.n{color:#fbbf24}.dim{color:#a1a1aa}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}.cell{flex:1 1 46%;min-width:420px}.cell img{width:100%;border:1px solid #3f3f46}.box{background:#27272a;padding:10px 14px;border-radius:6px;margin:8px 0}code{background:#27272a;padding:0 4px;border-radius:3px}</style>
 <h1>Q2 Constructor: before / after and verification</h1>
 <div class=dim>Draft PR #131 (code), #130 (design). Before = <code>dfb4b3e</code>, after = <code>feat/q2-constructor</code>. Interim survey (25 respondents), not a final result. ${new Date().toISOString().slice(0, 10)}</div>
-<div class=box><b class=${verdictClass}>verify:screens --export --baseline: ${pass}/${screens.results.length} passed${fail ? `, ${fail} failed` : ""}</b> (existing 48 + the constructor checks), analysis regression: only the intended constructor changes, ACC-02 12/12, Cold/Warm: no change beyond run-to-run spread. Open finding: a constructor in <i>another file</i> (section 6). Not merged; waiting for the owner's screen approval.</div>
+<div class=box>${status.length ? status.map((l) => `<div>${esc(l)}</div>`).join("") : `<b class=${verdictClass}>verify:screens: ${pass}/${screens.results.length} passed${fail ? `, ${fail} failed` : ""}</b>`}</div>
 
 <h2>1. Before / after screens</h2>
 ${shots.map((s) => `<h3>${esc(s.title)}</h3>${s.note ? `<div class=dim>${esc(s.note)}</div>` : ""}<div class=row>${s.items.map(([label, f]) => { const d = img(f); return `<div class=cell><b>${esc(label)}</b>${d ? `<img src="${d}">` : `<div class=n>(image missing: ${esc(f)})</div>`}</div>`; }).join("")}</div>`).join("")}
@@ -54,17 +55,13 @@ ${payload.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.bytesBase}</td><td>${r.
 <pre>${esc(read("host.txt").trim() || "(Host suite: not recorded)")}</pre>
 
 <h2>6. Findings and remaining limits</h2>
-<div class=box><b class=n>Open finding (reported, not fixed): a constructor in another file.</b><br>
-<b>Case.</b> <code>shop.ts</code> does <code>new Book("Daily", 120)</code>; <code>Book</code> and its constructor are in <code>book.ts</code>.<br>
-<b>Measured.</b> <code>constructs</code> ends at the class (correct). The two argument relations end at the <b>class card header</b>, not on the <code>constructor()</code> row, although the constructor node is in the graph (analysis depth 2 or more): ${esc(screens.notes.map((n) => n.text).find(Boolean) ?? "0 of 2 end on the constructor row")}.<br>
-<b>Cause.</b> For a class in another file the analyzer makes an external node at the class declaration (as for any outside class). The display graph replaces an external node by the analysed node at the same declaration (<code>resolveExternalDuplicates</code>), which is the class; the constructor has its own declaration position, so nothing points at it.<br>
-<b>Scope.</b> Only a constructor call (<code>new</code>, <code>super</code>) across files whose class file is analysed. A class whose file is not analysed (depth too small, or outside the workspace) has no constructor node, and ending at the external class node is right. Same-file calls, the constructor's own body relations and inherited constructors in one file are not affected.<br>
-<b>Proposed fix (needs the owner's decision).</b> In <code>resolveExternalDuplicates</code>: a <code>dataflow</code> edge whose target resolves to a class that has a constructor member is re-targeted to that constructor (<code>resolvedFrom</code> records it). No change to the analysis payload, no extra external nodes at depth 1. Not covered: a derived class in one file with its base constructor in another (it would end at the derived class).</div>
+${read("finding.html")}
 <ul><li>A class that declares no constructor shows no constructor row (nothing is made up); an inherited constructor is the base class's row.</li>
 <li>Parameter-property modifiers (<code>private x</code>) are not part of the signature.</li>
 <li>The arguments end on the constructor row and the edge label names the parameter (<code>title &lt;- "Daily"</code>); no separate parameter connection point (the owner's decision).</li>
 <li>Under the default policy too, a class card with a constructor has one more row (analysis change, not a zoom policy change). A class with only a constructor becomes a class card.</li>
 <li>Not measured: frame time, GPU memory. Host suite and the Q4 callbacks: see sections 5 and the design document.</li></ul>
+${read("extra.html")}
 `;
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);

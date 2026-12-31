@@ -144,12 +144,10 @@ export async function ctorShopSession(ctx, renderer) {
     R("K1 the constructor of a class in another file is a row of its class card (analysis range includes book.ts)", Boolean(ctor) && rows(book).join("+") === "constructor()+open()", book && rows(book));
     const callE = raw.edges.find((e) => /^calls/.test(e.id) && /book\.ts/.test(e.id.split("->")[0]) && /util\.ts/.test(e.id.split("->")[1] ?? ""));
     R("K2 a call written in the constructor body (`log(title)`) starts on the constructor row", Boolean(callE && ctor) && within(callE.start, ctor.rect), callE && { start: callE.start.map(Math.round), row: ctor && { y: Math.round(ctor.rect.y), h: Math.round(ctor.rect.h) } });
-    const argE = raw.edges.filter((e) => /^dataflow/.test(e.id) && /(title|pages) <- /.test(e.id));
-    const consE = raw.edges.find((e) => /^constructs/.test(e.id));
-    R("K3 `constructs` and the arguments from the other file end on the class card", Boolean(book && consE) && within(consE.end, book.rect) && argE.length === 2 && argE.every((e) => within(e.end, book.rect, 14, 3)), { constructs: consE && consE.end.map(Math.round), args: argE.length });
-    const onCtor = argE.filter((e) => ctor && within(e.end, ctor.rect)).length;
-    // KNOWN LIMITATION (reported, not fixed): the display graph replaces the analysis's external class node by the class node, so these arguments end at the class header
-    ctx.note(`${renderer}: K3b`, `cross-file arguments end on the constructor row: ${onCtor} of ${argE.length} (known limitation: the external class node is resolved to the class node, not to its constructor)`);
+    const argE = raw.edges.filter((e) => e.id.startsWith("dataflow") && (e.id.includes("title <- ") || e.id.includes("pages <- ")));
+    const consE = raw.edges.find((e) => e.id.startsWith("constructs"));
+    R("K3 `constructs` from the other file ends on the class card, not on a member row", Boolean(book && consE) && within(consE.end, book.rect) && !book.children.some((k) => within(consE.end, k.rect, 0, 0)), { constructs: consE && consE.end.map(Math.round) });
+    R("K3b both argument relations from the other file end on the constructor row (found by the constructor's declaration)", Boolean(ctor) && argE.length === 2 && argE.every((e) => within(e.end, ctor.rect)), { args: argE.map((e) => e.end.map(Math.round)), row: ctor && { y: Math.round(ctor.rect.y), h: Math.round(ctor.rect.h) } });
     await s.shot("symbol");
     // hiding a file group (the group click of the adaptive policy) draws its relations as aggregates and takes the class card's rows away; showing it brings the rows back.
     // (That the aggregates account for every relation is checked on the projection itself: src/test/ctorProjection.test.ts.)
@@ -263,5 +261,31 @@ export async function ctorExportSession(ctx, renderer) {
     R("E1 the three exports were made with the constructor in the graph", Boolean(svg && html && jpg), { svg: Boolean(svg), html: Boolean(html), jpg: Boolean(jpg) });
     R("E2 the SVG draws `constructor()`", /constructor\(\)/.test(t(svg)), null);
     R("E3 the HTML report lists `Notebook.constructor`", /Notebook\.constructor/.test(t(html)), null);
+  } finally { await s.close(); }
+}
+
+/** inherit.ts: a constructor inherited from a class in another file, and super(...) across files. Root inherit.ts, depth 3: shop-like callers, Special (no constructor), Sub (super), Book (the constructor). */
+export async function ctorInheritSession(ctx, renderer) {
+  const s = await ctx.open(renderer, "ctor", { name: "ctor-inherit", rootFile: "inherit.ts", depth: "3" });
+  const R = (id, pass, detail) => ctx.record(`${renderer}: ${id}`, pass, detail);
+  const isRf = renderer === "reactflow";
+  try {
+    await toSymbol(s);
+    const raw = await s.frame.evaluate(collect, isRf);
+    const book = raw.classes.find((c) => c.title.includes("Book"));
+    const special = raw.classes.find((c) => c.title.includes("Special"));
+    const sub = raw.classes.find((c) => c.title.includes("Sub"));
+    const bookCtor = book?.children.find((k) => k.title === "constructor()");
+    const subCtor = sub?.children.find((k) => k.title === "constructor()");
+    R("I1 Book and Sub show a constructor row; Special (it declares none) shows none", Boolean(bookCtor && subCtor) && Boolean(special) && !rows(special).includes("constructor()"), { book: book && rows(book), sub: sub && rows(sub), special: special && rows(special) });
+    const viaSpecial = raw.edges.filter((e) => e.id.startsWith("dataflow") && (e.id.includes('title <- "x"') || e.id.includes("pages <- 2")));
+    const consSpecial = raw.edges.find((e) => e.id.startsWith("constructs") && e.id.includes("special.ts"));
+    R("I2 `new Special(...)`: `constructs` ends on the Special card", Boolean(special && consSpecial) && within(consSpecial.end, special.rect), consSpecial && consSpecial.end.map(Math.round));
+    R("I3 its arguments end on Book's constructor row (the constructor that is run), not on Special", viaSpecial.length === 2 && viaSpecial.every((e) => bookCtor && within(e.end, bookCtor.rect) && !within(e.end, special.rect, 0, 0)), { args: viaSpecial.map((e) => e.end.map(Math.round)) });
+    const superCall = raw.edges.find((e) => e.id.startsWith("calls") && e.id.split("->")[0].includes("sub.ts") && (e.id.split("->")[1] ?? "").includes("book.ts"));
+    R("I4 super(...) in Sub: the call starts on Sub's constructor row and ends on Book's constructor row", Boolean(superCall && subCtor && bookCtor) && within(superCall.start, subCtor.rect) && within(superCall.end, bookCtor.rect), superCall && { start: superCall.start.map(Math.round), end: superCall.end.map(Math.round) });
+    const superArgs = raw.edges.filter((e) => e.id.startsWith("dataflow") && e.id.split("->")[0].includes("sub.ts"));
+    R("I5 the arguments of super(...) end on Book's constructor row", superArgs.length === 2 && superArgs.every((e) => bookCtor && within(e.end, bookCtor.rect)), { args: superArgs.map((e) => e.end.map(Math.round)) });
+    await s.shot("symbol");
   } finally { await s.close(); }
 }

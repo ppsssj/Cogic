@@ -222,6 +222,13 @@ export type GraphEdge = {
    */
   sites?: EdgeSite[];
   siteCount?: number;
+  /**
+   * Q2, constructor calls (`new`, `super(...)`) whose constructor is declared in another file than the one analysed: where the constructor that receives the arguments is
+   * declared (the implementation with a body, of the class that declares it: the base class's for an inherited constructor). The edge itself still ends at the class (an
+   * external node when that file is not analysed). When the analysed constructor node is in the graph, the display graph ends the edge there
+   * (`resolveExternalDuplicates`), exactly as a method is found by its declaration. Absent for every other relation and for a constructor in the same file (then the edge ends at it).
+   */
+  ctorTarget?: { file: string; pos: number };
 };
 
 /** The most call sites one edge lists (the rest are only counted in `siteCount`). */

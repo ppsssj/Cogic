@@ -26,6 +26,7 @@
   "canvasRenderer.test.js": 1,
   "cardGeometry.test.js": 7,
   "centerLabelRouting.test.js": 10,
+  "ctorCrossFile.test.js": 11,
   "ctorNode.test.js": 26,
   "ctorProjection.test.js": 4,
   "dataflowMotion.test.js": 10,

@@ -71,6 +71,8 @@ export async function openCogic({ extensionPath, workspaceSrc, outDir, renderer 
       "--disable-extension=vscode.typescript-language-features", "--skip-welcome", "--skip-release-notes", "--disable-telemetry"],
     env: { ...process.env, VSCODE_SKIP_PRELAUNCH: "1" }, timeout: 60000,
   });
+  (globalThis.__cogicOpenApps ??= new Set()).add(app);   // so that a failure while opening cannot leave the Host running (run.mjs closes what is left)
+  app.on("close", () => globalThis.__cogicOpenApps.delete(app));
   const page = await app.firstWindow();
   await page.waitForSelector(".monaco-workbench", { timeout: 60000 });
   await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; if (w.isMaximized()) w.unmaximize(); w.setBounds({ x: 0, y: 0, width: 1900, height: 1000 }); });

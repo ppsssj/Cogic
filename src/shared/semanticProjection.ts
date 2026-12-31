@@ -59,17 +59,29 @@ export function findExternalDuplicates(graph: GraphPayload | undefined): Externa
   return out;
 }
 
-/** The display graph without the proven duplicates (relations kept, by ID, with `resolvedFrom`). */
+/**
+ * The display graph without the proven duplicates (relations kept, by ID, with `resolvedFrom`).
+ * Q2: a constructor call across files ends at the class; when it carries the declaration of the constructor that receives the arguments (`GraphEdge.ctorTarget`) and that
+ * constructor is a node of the graph, the edge ends there, found by its declaration (file and position) as a method is. A constructor that is not in the graph, or an edge
+ * without `ctorTarget`, keeps its end: nothing is re-targeted because a class merely has a constructor.
+ */
 export function resolveExternalDuplicates(graph: GraphPayload | undefined): { graph: GraphPayload | undefined; resolution: ExternalResolution } {
   const resolution = findExternalDuplicates(graph);
-  if (!graph || !resolution.aliases.size) {return { graph, resolution };}
+  if (!graph) {return { graph, resolution };}
   const a = resolution.aliases;
+  let ctorByDecl: Map<string, string> | undefined;
+  if (graph.edges.some((e) => e.ctorTarget)) {
+    ctorByDecl = new Map();
+    for (const n of graph.nodes) {if (n.role === "constructor") {ctorByDecl.set(`${normalizePath(n.file)}|${declPos(n.id)}`, n.id);}}
+  }
+  const ctorOf = (e: GraphEdge) => (e.ctorTarget ? ctorByDecl?.get(`${normalizePath(e.ctorTarget.file)}|${e.ctorTarget.pos}`) : undefined);
+  if (!a.size && !graph.edges.some((e) => ctorOf(e))) {return { graph, resolution };}
   return {
     graph: {
       ...graph,
       nodes: graph.nodes.filter((n) => !a.has(n.id)),
       edges: graph.edges.map((e) => {
-        const s = a.get(e.source), t = a.get(e.target);
+        const s = a.get(e.source), c = ctorOf(e), t = c ?? a.get(e.target);
         if (!s && !t) {return e;}
         return { ...e, source: s ?? e.source, target: t ?? e.target, resolvedFrom: { ...(s ? { source: e.source } : {}), ...(t ? { target: e.target } : {}) } };
       }),

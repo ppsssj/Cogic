@@ -41,6 +41,7 @@ function collapse(g) {
   const merged = new Map();
   for (const e of g.edges) {
     const id = swap(e.id), copy = { ...e, id, source: swap(e.source), target: swap(e.target) };
+    delete copy.ctorTarget;   // the one optional field added for constructor calls across files: not part of the comparison, counted below
     const prev = merged.get(id);
     if (!prev) { merged.set(id, copy); continue; }
     const sites = new Map([...(prev.sites ?? []), ...(e.sites ?? [])].map((s) => [`${s.file} ${s.line} ${s.column}`, s]));
@@ -96,6 +97,7 @@ for (const [name, root, rel, depth] of JOBS) {
     const movedOk = moved.every(touchesCtor);
     out.push({
       name, files: listTs(root).length, nodesBase: b.g.nodes.length, nodesNew: n1.g.nodes.length, ctorNodes: newOnly.length, nodesOk,
+      ctorTargetEdges: n1.g.edges.filter((e) => e.ctorTarget).length,
       edgesBase: b.g.edges.length, edgesNew: n1.g.edges.length, edgesUnchanged: unchanged, edgesMoved: moved.length, movedBy: kinds, movedAllTouchConstructor: movedOk,
       collapsedEqualsBase: edgesOk, inheritedRetarget, missing: missing.slice(0, 3), extra: extra.slice(0, 3), fieldDiff: fieldDiff.slice(0, 3),
       deterministic: JSON.stringify(n1.g) === JSON.stringify(n2.g), coldEqualsWarm: JSON.stringify(cold.g) === JSON.stringify(warm.g),

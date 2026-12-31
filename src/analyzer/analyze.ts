@@ -2458,12 +2458,30 @@ function buildActiveFileGraph(
    * signature stands for its implementation; an inherited constructor is the base class's). Undefined when no constructor is declared, it is in another file or the class is not a
    * node: the relation then keeps ending at the class, as before. Nothing is made up for a default constructor.
    */
-  const ctorNodeIdOf = (sigDecl: ts.SignatureDeclaration | undefined): string | undefined => {
+  const ctorImplOf = (sigDecl: ts.SignatureDeclaration | undefined): ts.ConstructorDeclaration | undefined => {
     if (!sigDecl || !ts.isConstructorDeclaration(sigDecl) || !ts.isClassLike(sigDecl.parent)) {return undefined;}
-    const impl = sigDecl.parent.members.find((m): m is ts.ConstructorDeclaration => ts.isConstructorDeclaration(m) && Boolean(m.body));
+    return sigDecl.parent.members.find((m): m is ts.ConstructorDeclaration => ts.isConstructorDeclaration(m) && Boolean(m.body));
+  };
+  const ctorNodeIdOf = (sigDecl: ts.SignatureDeclaration | undefined): string | undefined => {
+    const impl = ctorImplOf(sigDecl);
     if (!impl) {return undefined;}
     const loc = declLocation(impl);
     return loc.fileName === sf.fileName ? idByDeclPos.get(loc.pos) : undefined;
+  };
+  /**
+   * Q2: where the constructor that receives the arguments is declared, when it is not a node of this file (another file, analysed or not): the relation keeps ending at the class
+   * and carries this declaration, which the display graph resolves like a method's (`GraphEdge.ctorTarget`). Not for a constructor of the TypeScript library.
+   */
+  const ctorRefOf = (sigDecl: ts.SignatureDeclaration | undefined): { file: string; pos: number } | undefined => {
+    const impl = ctorImplOf(sigDecl);
+    if (!impl || ctorNodeIdOf(sigDecl)) {return undefined;}
+    const loc = declLocation(impl);
+    return isTypeScriptLibFile(loc.fileName) ? undefined : { file: loc.fileName, pos: loc.pos };
+  };
+  const markCtorTarget = (edge: GraphEdge, ref: { file: string; pos: number } | undefined) => {
+    if (!ref) {return;}
+    if (!edge.ctorTarget) {edge.ctorTarget = ref; return;}
+    if (edge.ctorTarget.file !== ref.file || edge.ctorTarget.pos !== ref.pos) {delete edge.ctorTarget;}   // two occurrences disagree: say nothing rather than guess
   };
 
   const addDataflowEdgesFromSignature = (
@@ -2473,6 +2491,8 @@ function buildActiveFileGraph(
     callArgs: readonly ts.Expression[] | undefined,
     /** First parameter that receives `callArgs[0]` (a bound function's call: after the bound arguments). */
     startParam = 0,
+    /** Q2: a constructor call whose constructor is declared in another file (see `ctorRefOf`): the argument edges carry its declaration. */
+    ctorRef?: { file: string; pos: number },
   ) => {
     if (!sigDecl) {return;}
     const params = positionalParameters(sigDecl);
@@ -2487,7 +2507,7 @@ function buildActiveFileGraph(
       if (ts.isSpreadElement(a)) {
         // A final spread directly into a rest parameter is an array-to-rest flow.
         if (p.dotDotDotToken && i === args.length - 1) {
-          addEdge("dataflow", ownerId, targetId, formatSafeDataflowLabel(sf, p, a), `arg#${parameterIndex}`, a);
+          markCtorTarget(addEdge("dataflow", ownerId, targetId, formatSafeDataflowLabel(sf, p, a), `arg#${parameterIndex}`, a), ctorRef);
           break;
         }
         // Only fixed tuples with required elements have unambiguous positions.
@@ -2498,13 +2518,13 @@ function buildActiveFileGraph(
             flags.some((_, j) => !params[parameterIndex + j] || params[parameterIndex + j].dotDotDotToken)) {break;}
         for (let j = 0; j < flags.length; j++) {
           const label = formatSafeDataflowLabel(sf, params[parameterIndex + j], a, j);
-          addEdge("dataflow", ownerId, targetId, label, `arg#${parameterIndex + j}`, a);
+          markCtorTarget(addEdge("dataflow", ownerId, targetId, label, `arg#${parameterIndex + j}`, a), ctorRef);
         }
         parameterIndex += flags.length;
         continue;
       }
       const label = formatSafeDataflowLabel(sf, p, a);
-      addEdge("dataflow", ownerId, targetId, label, `arg#${parameterIndex}`, a);
+      markCtorTarget(addEdge("dataflow", ownerId, targetId, label, `arg#${parameterIndex}`, a), ctorRef);
       if (p.dotDotDotToken) {break;}
       parameterIndex++;
     }
@@ -3075,8 +3095,10 @@ function buildActiveFileGraph(
       const r = resolveCallTarget(node);
       if (r) {
         // Q2: `super(...)` runs the base class's declared constructor when it is a node
-        const callTarget = node.expression.kind === ts.SyntaxKind.SuperKeyword ? (ctorNodeIdOf(r.sigDecl) ?? r.tgtId) : r.tgtId;
-        addEdge(r.edgeKind ?? "calls", ownerId, callTarget, r.label, undefined, calleeNode(node.expression));
+        const isSuper = node.expression.kind === ts.SyntaxKind.SuperKeyword;
+        const callTarget = isSuper ? (ctorNodeIdOf(r.sigDecl) ?? r.tgtId) : r.tgtId;
+        const superRef = isSuper ? ctorRefOf(r.sigDecl) : undefined;
+        markCtorTarget(addEdge(r.edgeKind ?? "calls", ownerId, callTarget, r.label, undefined, calleeNode(node.expression)), superRef);
         if ((r.edgeKind ?? "calls") === "calls") {
           addDataflowEdgesFromSignature(
             ownerId,
@@ -3084,6 +3106,7 @@ function buildActiveFileGraph(
             r.sigDecl,
             r.args ?? node.arguments,
             r.startParam ?? 0,
+            superRef,
           );
           if (r.tupleArg && r.sigDecl) {addApplyTupleDataflow(ownerId, r.tgtId, r.sigDecl, r.tupleArg);}
         }
@@ -3113,6 +3136,8 @@ function buildActiveFileGraph(
           ctorNodeIdOf(r.sigDecl) ?? r.tgtId,
           r.sigDecl,
           node.arguments,
+          0,
+          ctorRefOf(r.sigDecl),
         );
       }
     }
