@@ -11,6 +11,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useContext,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -106,7 +107,8 @@ import { DIAG_ICONS, DIAG_ICON_STROKE, type DiagKind } from "../webgl/diagIcons"
 import { ROUTE_HEADER_LEFT, ROUTING_CONFIG, RouteRefiner, routeObstaclesOf, type EdgeRoutingMode, type RefinerMode } from "../../../src/shared/routeRefiner";
 import { ObstacleIndex } from "../../../src/shared/obstacleRoute";
 import { labelPairKey } from "../../../src/shared/edgeLabel";
-import { propsEdgeLabelFrom, propsLabelForDrawnEdge, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
+import { nominalFontPx, propsEdgeLabelFrom, propsLabelForDrawnEdge, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
+import { PropsLabelsContext } from "../propsLabelContext";
 import { hideEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import { setLabelObstacles, setLabelPlacementMode } from "../labelPlacementStore";
 import { getHeaderWidths, headerWidthsVersion, reportHeaderWidth, setRouteRefiner, subscribeHeaderWidths, getCenterLabels, centerLabelsVersion, subscribeCenterLabels, setCenterLabels } from "../routeRefinerStore";
@@ -1274,7 +1276,57 @@ function FlowMarker({ path }: { path: string }) {
 /** P18-B: a control relation (calls, constructs, references, updates) on the shared route (src/shared/edgeRoute.ts). */
 function ControlEdge(props: EdgeProps<DataflowEdgeData>) {
   const { d } = useRoutedPath(props, "bezier");
-  return <BaseEdge id={props.id} path={d} markerEnd={props.markerEnd} style={props.style} />;
+  // Q3 unit 3: a single JSX relation draws its props label while this canvas says they are readable (never on an aggregate: no jsxProps then).
+  const labelsOn = useContext(PropsLabelsContext);
+  const jsxProps = labelsOn ? props.data?.jsxProps : undefined;
+  return (
+    <>
+      <BaseEdge id={props.id} path={d} markerEnd={props.markerEnd} style={props.style} />
+      {jsxProps ? <PropsEdgeLabelView id={props.id} d={d} source={props.source} target={props.target} slot={props.data?.labelSlot} label={jsxProps} /> : null}
+    </>
+  );
+}
+
+/**
+ * The props label of a JSX relation edge in React Flow: the lines are those of the shared module (the same text as WebGL), placed on the drawn
+ * route by the shared label placement. React Flow draws it as an HTML box, so its size is measured from the box itself (WebGL measures the text
+ * with canvas); until measured, a size estimated from the longest row is used. Only mounted while the labels are on.
+ */
+function PropsEdgeLabelView({ id, d, source, target, slot, label }: { id: string; d: string; source: string; target: string; slot: number | undefined; label: PropsEdgeLabel }) {
+  const lines = label.lines.map((l) => l.text);
+  const ref = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState<{ w: number; h: number } | null>(null);
+  const widest = lines.reduce((m, t) => Math.max(m, Array.from(t).length), 0);
+  const estimate = { w: Math.ceil(18 + 6.2 * widest), h: 8 + 12 * lines.length };
+  const text = lines.join("\n");
+  const at = useLabelPoint(id, d, text, slot, 0, labelPairKey(source, target), measured ?? estimate, true);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // offsetWidth / offsetHeight are layout pixels: the label sits inside the zoomed layer, so they are world units, as the placement needs
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (w > 0 && h > 0 && (!measured || Math.abs(measured.w - w) > 0.5 || Math.abs(measured.h - h) > 0.5)) setMeasured({ w, h });
+  }, [text, measured]);
+  return (
+    <EdgeLabelRenderer>
+      {at?.leader ? (
+        // the short line joining a label that sits next to its route to the route (the same line, width and colour as WebGL's leader); world units, so it scales with the zoom
+        <svg className="cgPropsLeader" data-testid="jsx-props-leader" width={1} height={1} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", zIndex: 7000 }}>
+          <line x1={at.leader.ax} y1={at.leader.ay} x2={at.leader.bx} y2={at.leader.by} stroke="rgba(56,189,248,0.8)" strokeWidth={1.5} />
+          <circle cx={at.leader.ax} cy={at.leader.ay} r={2} fill="rgba(56,189,248,0.8)" />
+        </svg>
+      ) : null}
+      <div
+        ref={ref}
+        className="cgEdgeLabel cgPropsLabel"
+        data-testid="jsx-props-label"
+        data-edge-id={id}
+        style={{ transform: `translate(-50%, -50%) translate(${at?.x ?? 0}px, ${at?.y ?? 0}px)`, visibility: at ? "visible" : "hidden", zIndex: 7001 }}
+      >
+        {text}
+      </div>
+    </EdgeLabelRenderer>
+  );
 }
 
 function DataflowEdge(props: EdgeProps<DataflowEdgeData>) {
@@ -1372,9 +1424,12 @@ function SemanticZoomReporter({
   labelScaling,
   labelParams,
   independentCards,
+  onPropsLabels,
 }: {
   semanticZoom: SemanticZoom;
   restoringRef: MutableRefObject<Viewport | null>;
+  /** Q3 unit 3: told when the JSX props labels become readable or not (the shared rule propsLabelVisible; React state only at the threshold). */
+  onPropsLabels?: (on: boolean) => void;
   /** Density policy: file/folder names are enlarged on screen (CSS variable on the canvas, no React state). */
   labelScaling: boolean;
   labelParams: DensityParams;
@@ -1388,10 +1443,28 @@ function SemanticZoomReporter({
     let live = true;
     let last = store.getState().transform[2];
     // React Flow draws names in the DOM: CSS scales the name and clips/ellipsizes it inside the card (capped per level).
+    // the props label's text size, read like WebGL does (a .cgEdgeLabel inside the same design root), once
+    let nominalPx: number | null = null;
+    let propsOn = false;
+    const readNominalPx = (root: HTMLElement) => {
+      const probe = document.createElement("div");
+      probe.className = "cgEdgeLabel";
+      probe.style.visibility = "hidden";
+      probe.textContent = "a <- 1";
+      root.appendChild(probe);
+      const px = nominalFontPx(getComputedStyle(probe).font);
+      probe.remove();
+      return px;
+    };
     const applyLabelScale = (zoom: number) => {
       const el = store.getState().domNode as HTMLElement | null;
       if (!el) return;
       const applied = semanticZoom.applied;
+      if (onPropsLabels) {
+        nominalPx ??= readNominalPx(el);
+        const on = propsLabelVisible({ layer: applied, policyOn: labelScaling, exporting: false, zoom, nominalPx, targetPx: labelParams.scaleTargetPx });
+        if (on !== propsOn) { propsOn = on; onPropsLabels(on); }
+      }
       const step = labelScaling ? labelStepOf(labelParams as LabelParams, applied, zoom) : 1;
       el.style.setProperty("--cg-label-scale", String(step));
       if (step > 1) el.dataset.labelScale = "on"; else delete el.dataset.labelScale;
@@ -1429,10 +1502,11 @@ function SemanticZoomReporter({
       live = false;
       unsubscribe();
       unsubscribeApplied();
+      if (propsOn) onPropsLabels?.(false);
       const el = store.getState().domNode as HTMLElement | null;
       if (el) { el.style.removeProperty("--cg-label-scale"); delete el.dataset.labelScale; delete el.dataset.secondaryOff; for (const t of [el, el.closest<HTMLElement>(".canvasFlow")]) { if (!t) continue; t.style.removeProperty("--cg-card-label-scale"); delete t.dataset.cardLabelScale; delete t.dataset.cardSecondaryOff; } }
     };
-  }, [independentCards, labelParams, labelScaling, restoringRef, semanticZoom, store]);
+  }, [independentCards, labelParams, labelScaling, onPropsLabels, restoringRef, semanticZoom, store]);
   return null;
 }
 
@@ -2447,6 +2521,8 @@ export const CanvasPane = memo(function CanvasPane({
   }, [webglFailure]);
   const exportFlowRef = useRef<HTMLDivElement | null>(null);
   const [exportFlow, setExportFlow] = useState<{ onInit: (instance: ReactFlowInstance) => void } | null>(null);
+  // Q3 unit 3: the JSX props labels of the live React Flow canvas (this canvas only; false whenever WebGL draws)
+  const [propsLabelsOn, setPropsLabelsOn] = useState(false);
 
   useEffect(() => {
     // Choosing React Flow (or WebGL again) in settings is not a failure: no notice, no pending retry.
@@ -6234,6 +6310,7 @@ export const CanvasPane = memo(function CanvasPane({
               {canvasOverlays}
             </PixiGraphCanvas>
           ) : (
+          <PropsLabelsContext.Provider value={propsLabelsOn}>
           <ReactFlowProvider key={`provider:recovery:${recoveryTick}`}>
             <ReactFlow
               key={`flow:recovery:${recoveryTick}`}
@@ -6321,11 +6398,12 @@ export const CanvasPane = memo(function CanvasPane({
             >
               <LowDetailEdges containerRef={canvasFlowRef} suspended={false} />
               <KeepRestoredCamera armRef={restoredCameraArmRef} restoringRef={restoringCameraRef} />
-              <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} labelScaling={densityOn} labelParams={policyParams} independentCards={visibilityOn} />
+              <SemanticZoomReporter semanticZoom={semanticZoom} restoringRef={restoringCameraRef} labelScaling={densityOn} labelParams={policyParams} independentCards={visibilityOn} onPropsLabels={setPropsLabelsOn} />
               <AggregateBadgeScale containerRef={canvasFlowRef} suspended={false} />
               {canvasOverlays}
             </ReactFlow>
           </ReactFlowProvider>
+          </PropsLabelsContext.Provider>
           )}
           {exportFlow && (
             <div

@@ -633,6 +633,13 @@
   box-shadow: 0 10px 24px color-mix(in srgb, black 26%, transparent);
 }
 
+/* Q3 unit 3: the props label of a JSX relation edge (React Flow): the edge label chip with one text row per line; look, text size and padding are the edge label's */
+.cgPropsLabel {
+  white-space: pre;
+  text-align: left;
+  border-radius: 4px;
+}
+
 /* Aggregated edge badge: the only part of an edge that takes pointer events. */
 .cgAggregateBadge {
   position: absolute;
