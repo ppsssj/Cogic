@@ -1299,7 +1299,7 @@ function PropsEdgeLabelView({ id, d, source, target, slot, label }: { id: string
   const widest = lines.reduce((m, t) => Math.max(m, Array.from(t).length), 0);
   const estimate = { w: Math.ceil(18 + 6.2 * widest), h: 8 + 12 * lines.length };
   const text = lines.join("\n");
-  const at = useLabelPoint(id, d, text, slot, 0, labelPairKey(source, target), measured ?? estimate);
+  const at = useLabelPoint(id, d, text, slot, 0, labelPairKey(source, target), measured ?? estimate, true);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -1309,6 +1309,13 @@ function PropsEdgeLabelView({ id, d, source, target, slot, label }: { id: string
   }, [text, measured]);
   return (
     <EdgeLabelRenderer>
+      {at?.leader ? (
+        // the short line joining a label that sits next to its route to the route (the same line, width and colour as WebGL's leader); world units, so it scales with the zoom
+        <svg className="cgPropsLeader" data-testid="jsx-props-leader" width={1} height={1} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", zIndex: 7000 }}>
+          <line x1={at.leader.ax} y1={at.leader.ay} x2={at.leader.bx} y2={at.leader.by} stroke="rgba(56,189,248,0.8)" strokeWidth={1.5} />
+          <circle cx={at.leader.ax} cy={at.leader.ay} r={2} fill="rgba(56,189,248,0.8)" />
+        </svg>
+      ) : null}
       <div
         ref={ref}
         className="cgEdgeLabel cgPropsLabel"

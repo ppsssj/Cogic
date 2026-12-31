@@ -23,6 +23,8 @@ let placedKeys = new Map<string, string>();
 let scheduled = false;
 const groupCache = new Map<string, { key: string; placements: Map<string, LabelPlacement> }>();
 let groupNotify = false;
+/** `repair` placements of a label alone on its node pair, kept per state (cleared with the obstacles). */
+const repairCache = new Map<string, { key: string; placement: LabelPlacement }>();
 
 const notify = () => { version++; for (const f of [...subs]) {f();} };
 export const labelPlacementVersion = () => version;
@@ -35,6 +37,7 @@ export function setLabelObstacles(index: ObstacleIndex | null) {
   obstaclesVersion++;
   placedKeys = new Map();
   groupCache.clear();
+  repairCache.clear();
   schedule();
   notify();
 }
@@ -77,8 +80,12 @@ function notifyGroup() {
   queueMicrotask(() => { groupNotify = false; notify(); });
 }
 
-/** The point for one labelled edge in React Flow: the state pass in "global" mode, else its own placement. */
-export function labelPlacementFor(item: LabelItem, key: string): LabelPlacement {
+/**
+ * The point for one labelled edge in React Flow: the state pass in "global" mode, else its own placement.
+ * `repair`: a label alone on its node pair also gets the repair pass of `placeLabels` (WebGL's pass: a label that finds no clear place ON its route sits next to it,
+ * joined by a leader) instead of only the point on the route. Only the JSX props label asks for it; relation badges keep their placement.
+ */
+export function labelPlacementFor(item: LabelItem, key: string, repair = false): LabelPlacement {
   if (mode === "global" && placedKeys.get(item.id) === key) {
     const p = placements.get(item.id);
     if (p) {return p;}
@@ -92,6 +99,13 @@ export function labelPlacementFor(item: LabelItem, key: string): LabelPlacement 
       const p = c.placements.get(item.id);
       if (p) {return p;}
     }
+  }
+  if (repair) {
+    const k = `${obstaclesVersion}#${key}`;
+    const hit = repairCache.get(item.id);
+    if (hit && hit.key === k) {return hit.placement;}
+    const p = placeLabels([item], blocked).get(item.id);
+    if (p) { repairCache.set(item.id, { key: k, placement: p }); return p; }
   }
   return labelPointOnPath(item.cmds, item.size, { slot: item.slot, blocked });
 }

@@ -58,8 +58,9 @@ export function useRoutedPath(p: EdgeProps<EdgePortData & { lane?: number }>, ki
  * P18-D: where this edge's label or badge sits, on the route actually drawn (src/shared/edgeLabel.ts). `text` sizes the
  * label (an aggregate's "<kind> ×<count>", or the dataflow label); `priority` is its member count. Null `text`: no label.
  * `size` (optional): the measured box of a multi-row label (the props label); without it the size comes from `text`.
+ * `repair` (optional): the label alone on its node pair also gets the repair pass (a place next to the route with a leader when the route has none clear).
  */
-export function useLabelPoint(id: string, d: string, text: string | null, slot: number | undefined, priority: number, group?: string, size?: { w: number; h: number }) {
+export function useLabelPoint(id: string, d: string, text: string | null, slot: number | undefined, priority: number, group?: string, size?: { w: number; h: number }, repair = false) {
   useSyncExternalStore(subscribeLabelPlacement, labelPlacementVersion);
   const sizeW = size?.w, sizeH = size?.h;
   const key = `${d}|${text ?? ""}|${slot ?? 0}|${priority}|${sizeW ?? ""}x${sizeH ?? ""}`;
@@ -70,5 +71,5 @@ export function useLabelPoint(id: string, d: string, text: string | null, slot: 
     registerLabel(item, key);
     return () => unregisterLabel(id);
   }, [id, item, key]);
-  return item ? labelPlacementFor(item, key) : null;
+  return item ? labelPlacementFor(item, key, repair) : null;
 }
