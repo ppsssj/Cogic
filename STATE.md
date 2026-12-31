@@ -3,34 +3,36 @@
 Update this file in every PR that changes the state below. Keep it under 60 lines.
 
 ## Baseline
-- Development branch `feat/post-study-preparation` at the merge of PR #127 (`b416ac4`): U1, U2a, U2b (WebGL props label, owner-approved), the PR check CI (#124) and the React Flow zoom-lock fix (#127) are in.
+- Development branch `feat/post-study-preparation`: Q3 (JSX props) is complete: U1, U2a, U2b (WebGL label), U3 (React Flow label, #121), the React Flow placement repair (#129), `verify:screens` (#125), U4 (aggregated Inspector, #126), the overlap measure (#128), the zoom-lock fix (#127), PR check CI (#124).
 - `main` = `8e45a0d`, `v0.3.0` frozen. Not touched.
 - Default product settings are unchanged: Semantic Zoom policy `fixed`; the adaptive + D2 + WebGL baseline is a hidden setting.
 
-## In flight (all open)
-| PR | What | State |
-|---|---|---|
-| #121 | Q3 U3: props label in the React Flow renderer | Draft (visible). Owner screen review pending. Do not merge before approval. |
-| #126 | Q3 U4: props of each relation in the aggregated Inspector | Draft (visible). Owner screen review pending. Acceptance 11/11 also on the integrated build. |
-| #125 | `npm run verify:screens` | Conflict with the development branch resolved, PR check passes. Its React Flow label checks need #121: merge after #121. |
-| #128 | Label overlap classifier + `density.mjs` + dense fixture + layer parity record (stacked on #125) | Tooling and records only. Do not merge before #125's dependencies are settled. |
-| #129 | React Flow props label: `placeLabels` repair pass + leader (issue #123), stacked on #121 | Draft (visible). Dense fixture: labels over a card 2 -> 0; `verify:screens` subset 46/46. Owner screen review pending. |
+## Q3 done: criteria and evidence
+| Criterion | Evidence |
+|---|---|
+| Props label on a JSX relation edge, both renderers, same text and count at every zoom | `verify:screens` P1-P3; Z1-Z5 (appears at the readable zoom, hides when zoomed out) |
+| Aggregated Inspector lists each relation's props on demand | #126 acceptance 11/11; AG1-AG4 |
+| Nothing else moved: layers, Alt/Ctrl zoom, Focus, policy `fixed`, renderer switch; exports carry no props label | Z6 golden, M, L, F, H, switch S1-S7, X (JPG / SVG / HTML) |
+| Label overlap with cards | Dense fixture (17 labels): React Flow over a card 2 -> 0, WebGL unchanged (`density.mjs`) |
+| Final integrated build | `verify:screens --export --baseline <dev head before Q3 React Flow>` **48/48**; `check:pr` passes (lint 0 errors, 93 / 7 warnings); each PR was merged on a head with a passing PR check. Record: `docs/post-study/Q3-U5-VERIFICATION.md` |
 
-## Verification state
-- Integrated build (`integration/q3-u5-prep` = development head + #121 + #126 + #125, local only): `check:pr` passes (lint 0 errors, 93 / 7 warnings; 75 pure files, 709 passing with the new measure); `verify:screens --export --baseline <dev head>` 48/48; #126 acceptance 11/11. Record: `docs/post-study/Q3-U5-VERIFICATION.md`.
-- Host suite (`npm test`): NOT_RUN on the integrated build (697 passing at the U3 head).
-- Not verified: macOS Ctrl+wheel; a dense props-label state (the real projects measured hold 8 and 45 labels, at most 3 within 350 px); first cause of the NaN viewport (#122).
+## Q3 remaining limits
+- Host suite (`npm test`): NOT_RUN on the final build (697 passing at the U3 head). Frame performance: NOT_RUN (only the bundle: +0.2 %).
+- Not verified: macOS Ctrl+wheel; a dense on-screen props-label state in a real project (measured: 8 and 45 labels, at most 3 within 350 px; only the synthetic dense fixture shows overlaps).
+- React Flow: a label avoids only siblings of its own node pair (interactive mode); relation labels as obstacles are covered by a unit test, not by a live case.
+- #122 stays open: the camera lock is fixed (#127), **the first cause of the NaN viewport is not known**; other readers of the viewport are unprotected.
+- #123 stays open for the WebGL side and denser real cases (no case found); React Flow's card overlap is fixed.
+- Renderer layer difference (WebGL `file`, React Flow `symbol` at zoom 0.38 to 0.52 on `webview-ui/src`): cause confirmed, `measuredRoom` exists only in WebGL (`docs/post-study/LAYER-PARITY.md`). Not changed; for the Adaptive Zoom review.
 
-## Open issues
-- #122 the camera lock is fixed by #127; **what first makes React Flow's viewport NaN is not known**, other readers of the viewport are not protected. Stays open.
-- #123 props label overlap. Measured with `density.mjs` (see the record): WebGL 0 cards / 0 labels over, edges only; React Flow lays a label over a card. Cause: React Flow already uses the shared label placement store, but with one props label per node pair it only runs `labelPointOnPath` (a point ON the route, no leader), not the `placeLabels` repair pass that WebGL uses, and it draws no leader line. Not a new algorithm: reuse `placeLabels`.
+## Next (owner's order: Q3 done, Q2, Q4, Q1 / Q5 review, Adaptive Zoom)
+1. Q2 Constructor: investigation and design proposal written, nothing implemented; waiting for the owner's decisions (analyzer fields, option).
+2. Q4 callbacks, then Q1 / Q5 review; each analyzer change one at a time, with fixtures, tests, relation-set comparison, ACC-02, COMP-S3, cache and payload checks.
+3. Adaptive Zoom: new zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement, the renderer layer difference. Not started.
+4. Adopt the U4 acceptance test into `e2e/` (now in `agent-harness/examples/cogic-u4`; its path normaliser needs a workspace under `c:/dev/harness-runs/<a>/<b>/`).
 
-## Next (proposed order, owner decides)
-1. Owner reviews the #121 and #126 screens (evidence paths in the record); then merge #121, #125, #126.
-2. #123 for React Flow: done in Draft #129 (stacked on #121); review its screens. WebGL is not touched.
-3. Layer difference between renderers (WebGL file, React Flow symbol at zoom 0.38 to 0.44 on `webview-ui/src`): cause confirmed, see `docs/post-study/LAYER-PARITY.md`: WebGL measures the cards' name room (`measuredRoom`), React Flow cannot. Decision for the Semantic Zoom review; not changed.
-4. Adopt the U4 acceptance test into `e2e/` after #125 and #126 are merged.
-5. Q2 constructor relations, Q4 callback and call-site information, Q5 decorator details (analyzer work, one at a time).
+## Verification tools
+- `npm run check:pr` (CI); `npm run verify:screens [-- --export]` (about 17 min, one Electron host; `--only`, `--baseline <folder>`); `node e2e/screens/density.mjs` (label overlap on a project; `--extension` for another build; fixtures `e2e/screens/fixtures/{props,aggregate,dense}`).
+- Comparison builds are git worktrees outside the repository: `C:\dev\cogic-q3base` (before Q3 React Flow), `cogic-q3u3`, `cogic-tools`, `cogic-diag` (throwaway).
 
 ## Rules in force
 - No main merge, no version change, no Marketplace publish. Visual changes stay Draft until the owner approves.
