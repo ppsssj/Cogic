@@ -7,12 +7,13 @@
 //   npm run verify:screens -- --baseline <extensionFolder>   also runs a baseline build (e.g. a checkout of the development branch) and compares the zoom path; adds Before columns
 //   npm run verify:screens -- --export          adds the JPG / SVG / HTML export checks
 //   npm run verify:screens -- --update-golden   records e2e/screens/golden.json from this run (only after the screens were approved)
-// Options: --out <dir>  --extension <folder> (default: this repository)  --only zoom,fixed,aggregate,switch,export  --no-guard
+// Options: --out <dir>  --extension <folder> (default: this repository)  --only zoom,fixed,aggregate,switch,ctor,export  --no-guard
 // Needs: the extension built (npm run build:all), VSCODE_EXE and PLAYWRIGHT_CORE when the defaults do not apply (see session.mjs).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openCogic, resourceGuard, sleep } from "./session.mjs";
+import { ctorComplexSession, ctorExportSession, ctorInheritSession, ctorNotebookSession, ctorParity, ctorShopSession, ctorSwitchSession } from "./ctor-checks.mjs";
 import { aggregateSession, baselineSession, exportSession, fixedSession, mainSession, parity, switchSession } from "./checks.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -46,7 +47,7 @@ const ctx = {
       }
     }
     const dir = path.join(OUT, `${o.tag ?? "current"}-${renderer}-${o.name ?? fixture}`);   // one folder per session: a session wipes its own folder when it opens
-    return openCogic({ extensionPath: o.extensionPath ?? EXT, workspaceSrc: path.join(HERE, "fixtures", fixture), outDir: dir, renderer, policy: o.policy ?? "adaptive", params: o.params === undefined ? { fixedGeometry: "d2" } : o.params, rootFile: "App.tsx" });
+    return openCogic({ extensionPath: o.extensionPath ?? EXT, workspaceSrc: path.join(HERE, "fixtures", fixture), outDir: dir, renderer, policy: o.policy ?? "adaptive", params: o.params === undefined ? { fixedGeometry: "d2" } : o.params, rootFile: o.rootFile ?? "App.tsx", depth: o.depth ?? "2" });
   },
 };
 
@@ -65,9 +66,20 @@ try {
   if (want("fixed")) for (const r of ["webgl", "reactflow"]) { await fixedSession(ctx, r); await sleep(3000); }
   if (want("aggregate")) for (const r of ["webgl", "reactflow"]) { await aggregateSession(ctx, r); await sleep(3000); }
   if (want("switch")) await switchSession(ctx);
+  if (want("ctor")) {
+    const cx = {};
+    for (const r of ["webgl", "reactflow"]) { await ctorNotebookSession(ctx, r); await sleep(3000); await ctorShopSession(ctx, r); await sleep(3000); await ctorInheritSession(ctx, r); await sleep(3000); cx[r] = await ctorComplexSession(ctx, r); await sleep(3000); }
+    ctorParity(ctx, cx.webgl, cx.reactflow);
+    await ctorSwitchSession(ctx);
+    await sleep(3000);
+    for (const r of ["webgl", "reactflow"]) { await ctorExportSession(ctx, r); await sleep(3000); }
+  }
   if (want("export")) for (const r of ["webgl", "reactflow"]) { await exportSession(ctx, r); await sleep(3000); }
 } catch (e) {
   ctx.record("RUN no exception", false, String(e?.message ?? e));
+} finally {
+  // a session that failed while opening has no `finally` of its own: close any Host still open
+  for (const app of [...(globalThis.__cogicOpenApps ?? [])]) await app.close().catch(() => {});
 }
 
 // ---- report: a table of checks and the main screens side by side (original size; click an image for the file)

@@ -605,6 +605,7 @@ function childTitle(parent: GraphNode, child: GraphNode) {
 }
 
 function childKindLabel(child: GraphNode) {
+  if (child.role === "constructor") return "constructor";
   if (child.kind === "interface" && child.subkind) return child.subkind;
   return child.kind;
 }

@@ -114,6 +114,12 @@ suite("B7 Focus Detail: content from the analysis only", () => {
     assert.deepStrictEqual(c.lines.map((l) => l.text), ["cart: Cart", "coupon?: string", "-> Order"]);
     assert.deepStrictEqual(c.lines.map((l) => l.kind), ["param", "param", "return"]);
   });
+  test("Q2: a constructor shows its parameters like a method but no return type (it returns the instance it makes; none was written)", () => {
+    const c = detailContentOf({ kind: "method", role: "constructor", sig: { params: [{ name: "title", type: "string" }, { name: "n", type: "number", optional: true }], returnType: "Notebook" } })!;
+    assert.deepStrictEqual(c.lines.map((l) => l.text), ["title: string", "n?: number"]);
+    assert.strictEqual(detailContentOf({ kind: "method", role: "constructor", sig: { params: [], returnType: "Notebook" } }), null, "no parameters: nothing to add");
+    assert.deepStrictEqual(detailContentOf({ kind: "method", sig: { params: [], returnType: "void" } })!.lines.map((l) => l.text), ["-> void"], "a method keeps its return type");
+  });
   test("nothing is invented: no signature, no content; classes, files and externals are not expanded this way", () => {
     assert.strictEqual(detailContentOf({ kind: "function" }), null);
     assert.strictEqual(detailContentOf({ kind: "function", sig: { params: [] } }), null, "no parameters and no return type: nothing to add");

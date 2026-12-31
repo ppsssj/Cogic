@@ -29,6 +29,7 @@ current folder, then `C:/dev/cogic-vscode-sandbox/tools`).
 | switch | the renderer changed at run time and back: no label state of one renderer shows in the other |
 | X (--export) | JPG / SVG / HTML exports never carry a props label, zoomed in or out |
 | B (--baseline) | the zoom and layer path of the baseline build equals the current build's |
+| N, K, X, W, E (`--only ctor`, in the full run) | Q2 constructor, fixture `fixtures/ctor`: shown whenever and as a method row; argument edge on its row, `constructs` on the class; selection, Inspector, Focus, Multi-Focus, source jump; a constructor in another file (the cross-file argument end is a NOTE: known limitation); hide / show; eight-class project without overlap and the same rows in both renderers; renderer switch; exports |
 
 A check that cannot apply to a renderer is printed as `NOTE`, never as PASS. Fixtures: `fixtures/props` (five JSX relations) and `fixtures/aggregate`; both have no
 dependencies and zero TypeScript diagnostics (`jsx: preserve` with `src/jsx.d.ts`).
@@ -58,3 +59,6 @@ node e2e/screens/density.mjs --src <project src folder> --root <bare file name, 
 Per zoom step: labels drawn, how many touch the canvas ("onScreen"), and how many of them cover a card, another label, or another edge (all labels / on-screen labels), then
 three dense clusters are zoomed into from Fit Graph and photographed. It only measures; nothing is moved. Every drawn label (props and relation labels) is an obstacle, with card boxes and the routes of all other edges; the summary is for the props labels. A label's own edge is its relation id (WebGL always; React Flow when the build tags the label with `data-edge-id`), else the nearest route (reported as `ownEdgeEstimated`). `--extension <folder>` measures another build (Before / After). A dense fixture with known overlaps is `fixtures/dense` (17 props labels; use `--root Layout.tsx --depth 3`); real projects are sparse (3 labels within 350 px at most) and tell a different thing. Needs the resource guard like
 `verify:screens` (3000 MB free, CPU <= 70 %, no other VS Code), so it is run by hand.
+
+## Symbol card expression: `card-look.mjs`
+Compares which expression a plain card is drawn with (default card or the Compact card of the global File / Folder layer) across builds, in the states where it can be on screen (a File-layer group shown by a click; the Symbol layer at zoom 0.6, 1.0, 1.55), both renderers: `node e2e/screens/card-look.mjs --builds base=<folder>,new=<folder>[:webgl|:reactflow] --out <dir> [--src <project src> --root <file> --depth <n>]`. WebGL: the card's own state flags (`secondaryHidden`, name scale); React Flow: the DOM (caption visible, name row position, the label-scale attributes). A shown Symbol must never be Compact (decision of 8ec3259).

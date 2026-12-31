@@ -113,15 +113,15 @@ suite("Coverage: default parameter initializers", function () {
     `export function asValue(fn = pick(now)) { return fn; }`,
   ].join("\n");
 
-  test("calls, constructs and dataflow inside default values belong to the callable (constructor: the class)", () => {
+  test("calls, constructs and dataflow inside default values belong to the callable (constructor: the constructor node, Q2)", () => {
     const r = relations(analyzeFiles({ "main.ts": source }, "main.ts"), ["calls", "constructs", "dataflow"]);
     for (const expected of [
       "calls greet -> defaultName",
       "calls Clock.tick -> now",
-      "calls Clock -> now",
+      "calls Clock.constructor -> now",
       "calls shout -> defaultName",
       "constructs configure -> Options",
-      "dataflow configure -> Options [level <- 2]",
+      "dataflow configure -> Options.constructor [level <- 2]",
       "calls asValue -> pick",
     ]) {
       assert.ok(r.includes(expected), `${expected}\n${r.join("\n")}`);
@@ -190,7 +190,7 @@ suite("Coverage: call / apply / bind / super", function () {
     assert.ok(!r.some((x) => x.startsWith("calls dynamic ->")), r.join("\n"));
   });
 
-  test("super(...) calls the base class with arguments to its constructor; super.method() calls the base method; same file and other file", () => {
+  test("super(...) calls the base class's declared constructor (the base class when it is in another file) with arguments to it; super.method() calls the base method (Q2: the calls are owned by the constructor node)", () => {
     const r = relations(analyzeFiles({
       "base.ts": `export class RemoteBase { constructor(public n: number) {} describe() { return "r"; } }\n`,
       "main.ts": [
@@ -201,8 +201,8 @@ suite("Coverage: call / apply / bind / super", function () {
       ].join("\n"),
     }, "main.ts"), ["calls", "dataflow"]);
     for (const expected of [
-      "calls A -> LocalBase", "dataflow A -> LocalBase [n <- 1]", "calls A.describe -> LocalBase.describe",
-      "calls B -> RemoteBase", "dataflow B -> RemoteBase [n <- 2]", "calls B.describe -> RemoteBase.describe",
+      "calls A.constructor -> LocalBase.constructor", "dataflow A.constructor -> LocalBase.constructor [n <- 1]", "calls A.describe -> LocalBase.describe",
+      "calls B.constructor -> RemoteBase", "dataflow B.constructor -> RemoteBase [n <- 2]", "calls B.describe -> RemoteBase.describe",
     ]) {
       assert.ok(r.includes(expected), `${expected}\n${r.join("\n")}`);
     }
