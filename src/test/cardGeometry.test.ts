@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { cardSizingCaption, cardSpriteScale, centredLineTop, paintedCardSize, plainCardWidth, type PlainCardWidthInput } from "../shared/cardGeometry";
+import { cardRoomStats, cardSizingCaption, cardSpriteScale, centredLineTop, paintedCardSize, plainCardWidth, type PlainCardWidthInput } from "../shared/cardGeometry";
 
 // View transition: a plain card's texture used to be painted at the transition's interpolated width and cached under
 // the key of the final width, so after the transition the drawn border stopped short of the edge ends (anchors use the
@@ -72,5 +72,16 @@ suite("Symbol card name centring (caption row left out)", () => {
     const top = 12, bottom = 52, lineH = 18;
     const t = centredLineTop(top, bottom, lineH);
     assert.strictEqual(t + lineH / 2, (top + bottom) / 2);
+  });
+});
+
+suite("Card room statistic (the adaptive policy's measuredRoom, one rule for both renderers)", () => {
+  test("p25 and median of the plain cards' name room, rounded to 0.1; null without a plain card", () => {
+    assert.strictEqual(cardRoomStats([]), null);
+    assert.deepStrictEqual(cardRoomStats([3, 1.04, 2.26, 1.5]), { p25: 1.5, median: 2.3 });
+    assert.deepStrictEqual(cardRoomStats([2]), { p25: 2, median: 2 });
+  });
+  test("it does not depend on the order the cards are listed in", () => {
+    assert.deepStrictEqual(cardRoomStats([1, 2, 3, 4, 5]), cardRoomStats([5, 3, 1, 4, 2]));
   });
 });

@@ -22,7 +22,10 @@ import { AMBIGUOUS_PX, EDGE_HIT_TOLERANCE_PX, EdgeHitIndex } from "../../../src/
 import { hideEdgeTip, moveEdgeTip, showEdgeTip } from "../edgeHoverTip";
 import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom";
 import { DENSITY_PARAMS, secondaryVisible, type DensityParams } from "../../../src/shared/semanticDensity";
-import { cardGrowthOf, cardLevelOf, labelStepOf, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
+import { cardRoomStats } from "../../../src/shared/cardGeometry";
+import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
 import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeometry";
@@ -920,10 +923,31 @@ export class GraphScene {
   }
 
   /** Symbol/Detail card names: the scale step, and whether the secondary line (caption, signature) is too small to draw. */
-  private codeLabelState(): { step: number; secondaryOff: boolean } {
+  private codeLabelState(): { step: number; secondaryOff: boolean; boldSmall: boolean; boldScaled: boolean } {
     const lod = this.cardLevel();
-    if (!this.densityLabels || this.exporting || (lod !== "symbol" && lod !== "detail")) return { step: 1, secondaryOff: false };
-    return { step: labelStepOf(this.labelParams as LabelParams, lod, this.vp.zoom), secondaryOff: !secondaryVisible(this.vp.zoom, 1, this.labelParams) };
+    if (!this.densityLabels || this.exporting || (lod !== "symbol" && lod !== "detail")) return { step: 1, secondaryOff: false, boldSmall: false, boldScaled: false };
+    const p = this.labelParams as LabelParams;
+    const step = this.stableStep(lod);
+    // Adaptive optical sizing (p.roundUp marks adaptive): a name that is small on screen, enlarged or not, is drawn one weight heavier.
+    const base = p.nominalLabelPx[lod] * this.vp.zoom;
+    return { step, secondaryOff: !secondaryVisible(this.vp.zoom, 1, this.labelParams), boldSmall: Boolean(p.roundUp) && opticalWeightAdd(base) > 0, boldScaled: Boolean(p.roundUp) && step > 1 && opticalWeightAdd(base * step) > 0 };
+  }
+
+  /** The visual importance of focus context, from the one shared table: the adaptive policy softens it, the other policies keep what they drew. */
+  private focusEmphasis(): FocusEmphasis {
+    return this.densityLabels && (this.labelParams as LabelParams).roundUp ? FOCUS_EMPHASIS_ADAPTIVE : FOCUS_EMPHASIS_LEGACY;
+  }
+
+  /** The step drawn at the current zoom. The adaptive policy keeps the step shown while the wanted size stays near the boundary to its neighbour (no flicker); computed once per zoom value and level. */
+  private stepMemo = new Map<string, { zoom: number; step: number }>();
+  private stableStep(lod: SemanticLod): number {
+    const p = this.labelParams as LabelParams;
+    if (!p.roundUp) return labelStepOf(p, lod, this.vp.zoom);
+    const memo = this.stepMemo.get(lod);
+    if (memo && memo.zoom === this.vp.zoom) return memo.step;
+    const step = labelStepStable(p, lod, this.vp.zoom, memo?.step ?? null);
+    this.stepMemo.set(lod, { zoom: this.vp.zoom, step });
+    return step;
   }
 
   /** Secondary card text is left out at the File and Folder levels, never while exporting (export keeps the full representation). */
@@ -938,10 +962,8 @@ export class GraphScene {
     if (!this.cb.onCardRoom) return;
     const rooms: number[] = [];
     for (const v of this.vnodes.values()) if (v.kind === "code" && v.nameRoom !== undefined && !v.collapsed) rooms.push(v.nameRoom);
-    if (!rooms.length) return;
-    rooms.sort((a, b) => a - b);
-    const at = (f: number) => Math.round(rooms[Math.min(rooms.length - 1, Math.floor(f * rooms.length))] * 10) / 10;
-    const room = { p25: at(0.25), median: at(0.5) };
+    const room = cardRoomStats(rooms);
+    if (!room) return;
     const key = `${room.p25}|${room.median}`;
     if (key === this.lastRoom) return;
     this.lastRoom = key;
@@ -954,7 +976,7 @@ export class GraphScene {
     this.stats.semantic.nodeRebuilds++;
     this.keyboardDirty = true;
     const t0 = performance.now();
-    this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides, this.cardGrowth, (this.labelParams as LabelParams).growth?.axis ?? "both");
+    this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides, this.cardGrowth, (this.labelParams as LabelParams).growth?.axis ?? "both", this.focusEmphasis());
     const t1 = performance.now();
     this.stats.buildMs.vnodes = t1 - t0;
     this.drawOrder = [...this.vnodes.values()].sort((a, b) => a.z - b.z || a.order - b.order);
@@ -1166,7 +1188,7 @@ export class GraphScene {
     const code = v.kind === "code" ? this.codeLabelState() : null;
     const step = code ? code.step : this.headerLabelStep();
     const semantic = code
-      ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff ? `ls:${step}${code.secondaryOff ? "x" : ""}${(this.labelParams as LabelParams).roundUp ? "f" : ""}` : "")
+      ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff || code.boldSmall ? `ls:${step}${code.secondaryOff ? "x" : ""}${(this.labelParams as LabelParams).roundUp ? "f" : ""}${code.boldSmall ? "u" : ""}${code.boldScaled ? "s" : ""}` : "")
       : step > 1 ? `ls:${step}` : "";
     const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
     return `${v.key}|${semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
@@ -1186,8 +1208,8 @@ export class GraphScene {
       const size = paintedCardSize(v);
       d.sprite.texture = this.atlas.get(key, size.w + 2 * m, size.h + 2 * m, (ctx) => {
         ctx.translate(m, m);
-        const label = /\|ls:([\d.]+)([xf]*)\|/.exec(key);
-        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, Boolean(label?.[2].includes("x")), Boolean(label?.[2].includes("f")));
+        const label = /\|ls:([\d.]+)([xfus]*)\|/.exec(key);
+        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, Boolean(label?.[2].includes("x")), Boolean(label?.[2].includes("f")), Boolean(label?.[2].includes("u")), Boolean(label?.[2].includes("s")));
         this.nameScaleByKey.set(key, v.nameScaleUsed ?? 1);
       });
       d.nameScale = this.nameScaleByKey.get(key) ?? 1;
@@ -1333,7 +1355,7 @@ export class GraphScene {
         const stroke = edgeColor(architectureColor ?? e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
         const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
         const focusContext = e.className?.includes("cgFocus--context");
-        const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha * fade;
+        const alpha = (focusContext ? this.focusEmphasis().edgeContext : Number(e.style?.opacity ?? 1)) * stroke.alpha * fade;
         const dash = edgeDash(e.style?.strokeDasharray);
         if (route) {
           const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
@@ -1359,7 +1381,7 @@ export class GraphScene {
           meshEntries.push({
             z: e.zIndex ?? 0, path: route.path.part, arrow: marker ? route.arrow : undefined,
             width, color: stroke.color, alpha, dash, animated: Boolean(e.animated && dash), markerColor: markerStyle.color,
-            markerAlpha: (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * markerStyle.alpha * fade,
+            markerAlpha: (focusContext ? this.focusEmphasis().edgeContext : Number(e.style?.opacity ?? 1)) * markerStyle.alpha * fade,
           });
           vertices += route.commandCount;
         } else {
@@ -1381,7 +1403,7 @@ export class GraphScene {
             const last = cmds[cmds.length - 1];
             const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
             const mc = edgeColor(architectureColor ?? marker.color ?? css.color ?? DEFAULT_MARKER);
-            const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha * fade;
+            const mAlpha = (focusContext ? this.focusEmphasis().edgeContext : Number(e.style?.opacity ?? 1)) * mc.alpha * fade;
             const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
             for (const g of target) {
               const sc = traceArrow(g, end, endAngle(cmds), marker.width ?? 12.5, width);
@@ -2149,7 +2171,7 @@ export class GraphScene {
         const strokeCss = arch ?? e.style?.stroke ?? css.color;
         const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
         const focusContext = e.className?.includes("cgFocus--context");
-        const opacity = focusContext ? 0.12 : Number(e.style?.opacity ?? 1);
+        const opacity = focusContext ? this.focusEmphasis().edgeContext : Number(e.style?.opacity ?? 1);
         const dash = edgeDash(e.style?.strokeDasharray);
         const members = (data.aggregate?.members as Array<{ id: string }> | undefined)?.map((m) => idOf(m.id)) ?? [];
         displayEdges.push({ id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(data.aggregate?.kind ?? data.kind ?? e.type ?? ""), members: (data.aggregate?.members as Array<{ id: string }> | undefined)?.map((m) => m.id) ?? [] });

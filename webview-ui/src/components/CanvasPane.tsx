@@ -78,9 +78,13 @@ import { createLowDetailMode } from "../../../src/shared/edgeDetail";
 import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityParams } from "../../../src/shared/semanticDensity";
 import { decoratorCaption, withDecorators } from "../../../src/shared/decoratorInfo";
+import { opticalIconScale, opticalWeightAdd } from "../../../src/shared/opticalSizing";
+import { cardRoomStats } from "../../../src/shared/cardGeometry";
+import type { FlowNode } from "../webgl/model";
+import { connectedRelationText, FOCUS_EMPHASIS_ADAPTIVE, focusEmphasisVars } from "../../../src/shared/focusEmphasis";
 import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
-import { adaptiveLabelParams, adaptiveZoomOutLimit, cardLevelOf, focusDetailApplies, framingLevelAdaptive, labelStepOf, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
+import { adaptiveLabelParams, adaptiveZoomOutLimit, cardLevelOf, focusDetailApplies, framingLevelAdaptive, labelStepOf, labelStepStable, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
 import {
   shouldAnimateDataflow,
@@ -805,6 +809,7 @@ function buildDiagnosticSummaryByNode(
  * (--cg-icon-top), not per card.
  */
 let iconTopMeasured = false;
+let childShiftMeasured = false;
 function SymbolIconSvg({ kind }: { kind: SymbolIconKind }) {
   const icon = SYMBOL_ICONS[kind];
   const [vx, vy, vw, vh] = icon.viewBox;
@@ -863,6 +868,18 @@ function CodeNode({
   const isSelected = Boolean(selected || data.selected);
   const iconRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
+    // Adaptive, caption row left out: how far a member row's name row lies below the centre of its caption + name block (--cg-child-name-shift), measured once like the icon.
+    if (!childShiftMeasured) {
+      const row = iconRef.current?.parentElement?.querySelector<HTMLElement>(":scope .cgChildNode");
+      const t = row?.querySelector<HTMLElement>(".cgChildTitle"), s = row?.querySelector<HTMLElement>(".cgChildSub");
+      if (row?.closest(".cgDesign") && t && s && s.offsetHeight && t.offsetHeight) {
+        const y0 = (e: HTMLElement) => e.getBoundingClientRect().top - row.getBoundingClientRect().top;
+        const scale = row.getBoundingClientRect().height / Math.max(1, row.offsetHeight);
+        const a = Math.min(y0(t), y0(s)) / scale, b = Math.max(y0(t) / scale + t.offsetHeight, y0(s) / scale + s.offsetHeight);
+        document.documentElement.style.setProperty("--cg-child-name-shift", `${(y0(t) / scale + t.offsetHeight / 2 - (a + b) / 2).toFixed(2)}px`);
+        childShiftMeasured = true;
+      }
+    }
     if (iconTopMeasured) return;
     const card = iconRef.current?.parentElement;
     if (!card?.closest(".cgDesign")) return;
@@ -1451,6 +1468,7 @@ function SemanticZoomReporter({
     // React Flow draws names in the DOM: CSS scales the name and clips/ellipsizes it inside the card (capped per level).
     // the props label's text size, read like WebGL does (a .cgEdgeLabel inside the same design root), once
     let nominalPx: number | null = null;
+    const prevSteps = new Map<string, number>();
     let propsOn = false;
     const readNominalPx = (root: HTMLElement) => {
       const probe = document.createElement("div");
@@ -1471,7 +1489,24 @@ function SemanticZoomReporter({
         const on = propsLabelVisible({ layer: applied, policyOn: labelScaling, exporting: false, zoom, nominalPx, targetPx: labelParams.scaleTargetPx });
         if (on !== propsOn) { propsOn = on; onPropsLabels(on); }
       }
-      const step = labelScaling ? labelStepOf(labelParams as LabelParams, applied, zoom) : 1;
+      // Adaptive (roundUp): the step is kept while the wanted size stays near a boundary (no flicker), the name is drawn one weight heavier while it stays small on screen,
+      // and the icon follows the name step. Other policies: labelStepOf as before.
+      const optical = labelScaling && Boolean((labelParams as LabelParams).roundUp);
+      const stepOf = (lod: SemanticLod | null) => {
+        const key = String(lod);
+        const s = optical ? labelStepStable(labelParams as LabelParams, lod, zoom, prevSteps.get(key) ?? null) : labelStepOf(labelParams as LabelParams, lod, zoom);
+        prevSteps.set(key, s);
+        return s;
+      };
+      const step = labelScaling ? stepOf(applied) : 1;
+      const markOptical = (t: HTMLElement, cardLod: SemanticLod | null, cardStep: number) => {
+        if (!optical) { delete t.dataset.optical; delete t.dataset.nameBold; t.style.removeProperty("--cg-icon-scale"); return; }
+        t.dataset.optical = "on";
+        const symbolicCard = cardLod === "symbol" || cardLod === "detail";
+        if (symbolicCard && opticalWeightAdd(labelParams.nominalLabelPx[cardLod] * zoom * cardStep) > 0) t.dataset.nameBold = "on"; else delete t.dataset.nameBold;
+        t.style.setProperty("--cg-icon-scale", String(symbolicCard ? opticalIconScale(cardStep) : 1));
+      };
+      markOptical(el, applied, step);
       el.style.setProperty("--cg-label-scale", String(step));
       if (step > 1) el.dataset.labelScale = "on"; else delete el.dataset.labelScale;
       // Symbol/Detail: the secondary line (caption, signature) is never scaled; it is left out when small.
@@ -1482,12 +1517,13 @@ function SemanticZoomReporter({
         const centre = Math.min(3, Math.max(1, 12 / (14 * Math.max(zoom, 0.05))));
         for (const t of [el, el.closest<HTMLElement>(".canvasFlow")]) t?.style.setProperty("--cg-center-scale", String(centre));
         const cardLod = cardLevelOf(applied, true);
-        const cardStep = labelScaling ? labelStepOf(labelParams as LabelParams, cardLod, zoom) : 1;
+        const cardStep = labelScaling ? stepOf(cardLod) : 1;
         const off = labelScaling && (cardLod === "symbol" || cardLod === "detail") && !secondaryVisible(zoom, 1, labelParams);
         // the CSS rules sit on .canvasFlow, the React Flow element may be inside it: set both
         for (const t of [el, el.closest<HTMLElement>(".canvasFlow")]) {
           if (!t) continue;
           t.style.setProperty("--cg-card-label-scale", String(cardStep));
+          markOptical(t, cardLod, cardStep);
           if (cardStep > 1) t.dataset.cardLabelScale = "on"; else delete t.dataset.cardLabelScale;
           if (off) t.dataset.cardSecondaryOff = "on"; else delete t.dataset.cardSecondaryOff;
         }
@@ -3835,6 +3871,29 @@ export const CanvasPane = memo(function CanvasPane({
     }), (duration) => { projectionTimes.current.detailMs = duration; });
   }, [graphNodeById, semanticLod, structureNodes]);
   const unexpandedNodes = levelNodes ?? detailNodes ?? structureNodes;
+  // Adaptive, React Flow: measure the cards' real room for an enlarged name the way WebGL does (the same pure builder, webgl/model.ts nameRoom, and the same style probe, on the node arrays
+  // React Flow draws), so the layer decision gets the same input in both renderers (docs/post-study/LAYER-PARITY.md). Once per layout change, after it has settled; text is measured on a
+  // canvas, no DOM layout is read. Lazy-loaded: only React Flow with the adaptive policy pays for it.
+  useEffect(() => {
+    if (activeWebgl || !adaptiveOn) return;
+    let cancelled = false;
+    let probe: { dispose: () => void } | null = null;
+    const timer = window.setTimeout(async () => {
+      const host = canvasFlowRef.current;
+      if (!host) return;
+      const [model, probeModule] = await Promise.all([import("../webgl/model"), import("../webgl/styleProbe")]);
+      if (cancelled || !canvasFlowRef.current) return;
+      const styleProbe = new probeModule.StyleProbe(host);
+      probe = styleProbe;
+      const rooms: number[] = [];
+      for (const v of model.buildVNodes(unexpandedNodes as unknown as FlowNode[], styleProbe).values()) if (v.kind === "code" && v.nameRoom !== undefined && !v.collapsed) rooms.push(v.nameRoom);
+      styleProbe.dispose();
+      probe = null;
+      const room = cardRoomStats(rooms);
+      if (room) setCardRoom((prev) => (prev && prev.p25 === room.p25 && prev.median === room.median ? prev : room));
+    }, 150);
+    return () => { cancelled = true; window.clearTimeout(timer); probe?.dispose(); };
+  }, [activeWebgl, adaptiveOn, unexpandedNodes]);
   // B7 Focus Detail (adaptive policy, Symbol level): the explicitly focused cards are drawn in their Detail form and the layout
   // makes room for them (expansionLayout.ts: only what they would overlap moves). A function or interface card shows its
   // parameters and return type; a class card shows each member's signature in its rows (a focused method stands for its class).
@@ -3930,6 +3989,13 @@ export const CanvasPane = memo(function CanvasPane({
       }
     }
     const unrelated = edgeFocusScope ? "dim" : "context";
+    // Adaptive, Foveated Focus: a plain card directly connected to the focus says how (`calls save`, `called by process +1`) in its caption, in place of its location, while the caption is shown
+    // (the caption policy hides it at the low zoom steps). The union of all Focus targets (Multi-Focus) counts as the focus; the card keeps its size (sizeCaption); classes and groups are not changed.
+    const focusedAnalysed = new Set<string>();
+    if (adaptiveOn && graph) {
+      for (const id of edgeFocusScope ? edgeFocusScope.focusedNodeIds : [activeFocus.centerId]) if (graphNodeById.has(id)) focusedAnalysed.add(id);
+    }
+    const scopeEdges = focusedAnalysed.size && graph ? graph.edges.filter((e) => activeFocus.edgeIds.has(e.id)) : [];
     return nodes.map((node) => {
       const state = centers.has(node.id) ? "center" : kept.has(node.id) ? "connected" : unrelated;
       const data = node.data as CodeNodeData;
@@ -3941,15 +4007,28 @@ export const CanvasPane = memo(function CanvasPane({
             }))
           : undefined;
       const highlight = node.type === "code" && emphasised.has(node.id) && !data.highlighted;
+      const relation = state === "connected" && node.type === "code" && !data.childItems?.length && focusedAnalysed.size && graphNodeById.has(node.id)
+        ? connectedRelationText(node.id, focusedAnalysed, scopeEdges, (id) => graphNodeById.get(id)?.name)
+        : null;
+      const caption = relation ? `${splitSymbolCaption(data.subtitle).kind ?? data.kind} - ${relation}` : null;
       return {
         ...node,
         className: `cgFocus--${state}`,
-        data: childItems || highlight
-          ? ({ ...data, ...(childItems ? { childItems } : {}), ...(highlight ? { highlighted: true } : {}) } as CanvasNodeData)
+        data: childItems || highlight || caption
+          ? ({ ...data, ...(childItems ? { childItems } : {}), ...(highlight ? { highlighted: true } : {}), ...(caption ? { subtitle: caption, sizeCaption: data.sizeCaption ?? data.subtitle } : {}) } as CanvasNodeData)
           : node.data,
       };
     });
-  }, [activeFocus, edgeFocusScope, nodes, resolveVisibleNodeId]);
+  }, [activeFocus, adaptiveOn, edgeFocusScope, graph, graphNodeById, nodes, resolveVisibleNodeId]);
+  // Adaptive: the shared focus emphasis table reaches the React Flow stylesheet (and the WebGL probe, which reads the same variables) as variables on the canvas root.
+  useEffect(() => {
+    const root = canvasFlowRef.current;
+    if (!root || !adaptiveOn) return;
+    const vars = focusEmphasisVars(FOCUS_EMPHASIS_ADAPTIVE);
+    for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+    root.dataset.focusEmphasis = "adaptive";
+    return () => { for (const k of Object.keys(vars)) root.style.removeProperty(k); delete root.dataset.focusEmphasis; };
+  }, [adaptiveOn, hasData]);
   const architectureActive = Boolean(architectureMode && architectureView);
   const architectureSelectedIds = useMemo(
     () => [...new Set([...(selectedNodeId ? [selectedNodeId] : []), ...selectedNodeIds])],

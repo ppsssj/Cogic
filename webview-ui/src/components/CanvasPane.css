@@ -691,19 +691,24 @@
  * selectable and in place; only its opacity changes. The low-detail rule above still applies.
  */
 .react-flow__node.cgFocus--context {
-  opacity: 0.25;
+  opacity: var(--cg-fe-node-ctx, 0.25);
+}
+
+/* Edge Focus: a node outside the scope. React Flow has had no rule for it (WebGL draws it at 0.5); the adaptive policy sets --cg-fe-node-dim (src/shared/focusEmphasis.ts), the other policies keep it undimmed. */
+[data-focus-emphasis="adaptive"] .react-flow__node.cgFocus--dim {
+  opacity: var(--cg-fe-node-dim, 1);
 }
 
 .react-flow__edge.cgFocus--context .react-flow__edge-path {
-  opacity: 0.12 !important;
+  opacity: var(--cg-fe-edge-ctx, 0.12) !important;
 }
 
 .cgChildNode--focusContext {
-  opacity: 0.35;
+  opacity: var(--cg-fe-row-ctx, 0.35);
 }
 
 .cgAggregateBadge--focusContext {
-  opacity: 0.3 !important;
+  opacity: var(--cg-fe-badge-ctx, 0.3) !important;
 }
 
 .cgAggregateBadgeFocus {
@@ -1810,4 +1815,27 @@ body.vscode-light .canvas {
 }
 .cgFocusChipJsx:focus-visible {
   outline: 1px solid var(--vscode-focusBorder);
+}
+
+/*
+ * Adaptive Zoom, optical sizing (data-optical is set by the adaptive policy only; src/shared/opticalSizing.ts).
+ * A card name that stays small on screen is one weight heavier (data-name-bold); the icon follows the name step (--cg-icon-scale), about its left edge and centre line.
+ */
+.cgDesign.cgDesign[data-name-bold="on"] .cgNodeTitle,
+.cgDesign.cgDesign[data-name-bold="on"] .cgChildTitle,
+.canvasFlow[data-name-bold="on"] .cgDesign.cgDesign .cgNodeTitle,
+.canvasFlow[data-name-bold="on"] .cgDesign.cgDesign .cgChildTitle {
+  font-weight: 700;
+}
+.cgDesign[data-optical="on"] .react-flow__node .cgNodeIcon,
+.canvasFlow[data-optical="on"] .react-flow__node .cgNodeIcon {
+  transform: scale(var(--cg-icon-scale, 1));
+  transform-origin: left center;
+}
+/* Member rows, caption row left out by the zoom rule (adaptive): the row's name sits at the centre of its caption + name block (as a card's name does, --cg-child-name-shift). */
+.canvasFlow--d2[data-optical="on"][data-card-secondary-off="on"] .cgChildNode .cgChildTitle,
+.canvasFlow--d2[data-optical="on"][data-card-label-scale="on"] .cgChildNode .cgChildTitle,
+.canvasFlow[data-optical="on"][data-secondary-off="on"] .cgChildNode .cgChildTitle,
+.canvasFlow[data-optical="on"][data-label-scale="on"][data-semantic-lod="symbol"] .cgChildNode .cgChildTitle {
+  translate: 0 calc(-1 * var(--cg-child-name-shift, 0px));
 }

@@ -10,6 +10,7 @@
  * Every number is an adjustable parameter and a candidate, not a tuned optimum.
  */
 import { SEMANTIC_LODS, type SemanticLod } from "./semanticZoom";
+import { stableStep } from "./opticalSizing";
 import { achievedLabelPx, DENSITY_PARAMS, labelPx, secondaryPx, wantedLabelScale, type DensityInputs, type DensityParams } from "./semanticDensity";
 
 export type AdaptiveParams = DensityParams & {
@@ -119,6 +120,17 @@ export function labelStepOf(p: LabelParams, level: SemanticLod | null, zoom: num
   const up = steps.find((s) => s >= wanted - 1e-9) ?? steps[steps.length - 1];
   if (up <= p.scaleCap[level] + 1e-9) {return up;}
   return [...steps].reverse().find((s) => s <= p.scaleCap[level] + 1e-9) ?? 1;
+}
+
+/**
+ * labelStepOf with a stable step (adaptive only, `roundUp`): `prev` is the step drawn before; it is kept while the wanted scale is within a small band around the boundary to the
+ * neighbouring step (opticalSizing.stableStep), so a camera that jitters around a boundary does not flicker between two name sizes. Other policies get labelStepOf unchanged.
+ */
+export function labelStepStable(p: LabelParams, level: SemanticLod | null, zoom: number, prev: number | null): number {
+  const candidate = labelStepOf(p, level, zoom);
+  if (!p.roundUp || level === null || !usable(zoom)) {return candidate;}
+  const wanted = Math.min(p.scaleCap[level], p.scaleTargetPx / labelPx(level, zoom, p));
+  return stableStep(prev, candidate, wanted, ADAPTIVE_LABEL_STEPS);
 }
 
 /** How much a plain function card grows on screen (>= 1, steps of 0.05) so its enlarged name has room: only Symbol and

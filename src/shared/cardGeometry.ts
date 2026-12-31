@@ -67,3 +67,15 @@ export function plainCardWidth(p: PlainCardWidthInput): number {
   const content = Math.max(p.titleW + (p.badgeCount ? p.topGap + p.badgesW : 0), p.captionW);
   return Math.min(p.maxWidth, Math.max(p.minWidth, content + p.padL + p.padR + p.borderL + p.borderR));
 }
+
+/**
+ * What the adaptive policy reads as the cards' real room for an enlarged name (AdaptiveParams.measuredRoom): the 25th percentile and the median of the drawn plain cards' name room
+ * (the card's own name area against the name, and its caption + name block against the name's line), rounded to 0.1. Both renderers report this one statistic from the same
+ * measurement (webgl/model.ts nameRoom), so the layer decision gets the same input in either. Null when no plain card was measured.
+ */
+export function cardRoomStats(rooms: readonly number[]): { p25: number; median: number } | null {
+  if (!rooms.length) {return null;}
+  const sorted = [...rooms].sort((a, b) => a - b);
+  const at = (f: number) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(f * sorted.length))] * 10) / 10;
+  return { p25: at(0.25), median: at(0.5) };
+}
