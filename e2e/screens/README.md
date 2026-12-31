@@ -48,3 +48,14 @@ renderer switch, exports) with the same fixture on both renderers and puts the s
 ## Adding a check
 Write an async function in `checks.mjs` that takes `ctx` and calls `ctx.record(id, pass, detail)` (or `ctx.note` when it does not apply), then call it from `run.mjs`.
 Use `ctx.open(renderer, "props" | "aggregate")` for the session. Keep one session per scenario; do not drive the PC's real input devices.
+
+## Label density (issue #123): `density.mjs`
+Measures where the JSX props labels sit on a real project, one classifier for both renderers (`src/shared/labelOverlap.ts`, pure, unit-tested):
+```
+npm run compile
+node e2e/screens/density.mjs --src <project src folder> --root <bare file name, e.g. App.tsx> --depth 2 --out out/density [--renderer webgl|reactflow] [--steps 24]
+```
+Per zoom step: labels drawn, how many touch the canvas ("onScreen"), and how many of them cover a card, another label, or another edge (all labels / on-screen labels), then
+three dense clusters are zoomed into from Fit Graph and photographed. It only measures; nothing is moved. Limits: obstacle labels are props labels only (relation badges are
+placed first by `placeLabels`); React Flow does not tag its labels, so the route nearest to the label centre counts as the label's own edge. Needs the resource guard like
+`verify:screens` (3000 MB free, CPU <= 70 %, no other VS Code), so it is run by hand.
