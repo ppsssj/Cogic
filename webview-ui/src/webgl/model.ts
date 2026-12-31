@@ -8,6 +8,7 @@ import { fitLabelText } from "../../../src/shared/semanticDensity";
 import { CENTER_LABEL_GAP, centerLabelBox, centerLabelProtected, centerLabelScale } from "../../../src/shared/centerLabel";
 import { cardSizingCaption, centredLineTop, paintedCardSize, plainCardWidth } from "../../../src/shared/cardGeometry";
 import { opticalIconScale, OPTICAL } from "../../../src/shared/opticalSizing";
+import { FOCUS_EMPHASIS_LEGACY, focusNodeAlpha, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
 import { boxOverflow, drawText, ellipsize, heavierStyle, measureText, paintBox, rrectPath, type BoxStyle, type TextStyle } from "./css";
 import type { BadgeSlot, CaptionStyle, ChildGeometry, CodeGeometry, GroupStyle, HandleBox, StyleProbe } from "./styleProbe";
 import { paintIcon, paintSymbolIcon, symbolIconKind } from "./symbolIcons";
@@ -159,7 +160,7 @@ function badgeWidth(slot: BadgeSlot, text: string, icon?: DiagKind) {
 
 /** Resolves boxes for every node (layout positions are relative to the parent node). */
 /** `growth` (B7 option A, >= 1): plain function cards (no members, size from their text) are drawn larger around their centre. */
-export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Map<string, { x: number; y: number }>, growth = 1, growthAxis: "both" | "width" = "both"): Map<string, VNode> {
+export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Map<string, { x: number; y: number }>, growth = 1, growthAxis: "both" | "width" = "both", emphasis: FocusEmphasis = FOCUS_EMPHASIS_LEGACY): Map<string, VNode> {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const out = new Map<string, VNode>();
   const absCache = new Map<string, { x: number; y: number }>();
@@ -177,7 +178,7 @@ export function buildVNodes(nodes: FlowNode[], probe: StyleProbe, overrides?: Ma
   nodes.forEach((n, order) => {
     let { x, y } = abs(n);
     // Focus mode's context nodes (0.25), and P17-D.1 Edge Focus's unrelated nodes (0.5: dim, text still readable).
-    const focusAlpha = n.className?.includes("cgFocus--context") ? 0.25 : n.className?.includes("cgFocus--dim") ? 0.5 : 1;
+    const focusAlpha = focusNodeAlpha(n.className, emphasis);
     const z = num(n.style?.zIndex) ?? n.zIndex ?? 0;
     if (n.type === "fileGroup" || n.type === "folderGroup") {
       const kind = n.type === "fileGroup" ? "file" : "folder";

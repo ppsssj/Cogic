@@ -24,6 +24,7 @@ import type { SemanticLod, SemanticZoom } from "../../../src/shared/semanticZoom
 import { DENSITY_PARAMS, secondaryVisible, type DensityParams } from "../../../src/shared/semanticDensity";
 import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
+import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
 import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
 import { cardSpriteScale, paintedCardSize } from "../../../src/shared/cardGeometry";
@@ -931,6 +932,11 @@ export class GraphScene {
     return { step, secondaryOff: !secondaryVisible(this.vp.zoom, 1, this.labelParams), boldSmall: Boolean(p.roundUp) && opticalWeightAdd(base) > 0, boldScaled: Boolean(p.roundUp) && step > 1 && opticalWeightAdd(base * step) > 0 };
   }
 
+  /** The visual importance of focus context, from the one shared table: the adaptive policy softens it, the other policies keep what they drew. */
+  private focusEmphasis(): FocusEmphasis {
+    return this.densityLabels && (this.labelParams as LabelParams).roundUp ? FOCUS_EMPHASIS_ADAPTIVE : FOCUS_EMPHASIS_LEGACY;
+  }
+
   /** The step drawn at the current zoom. The adaptive policy keeps the step shown while the wanted size stays near the boundary to its neighbour (no flicker); computed once per zoom value and level. */
   private stepMemo = new Map<string, { zoom: number; step: number }>();
   private stableStep(lod: SemanticLod): number {
@@ -971,7 +977,7 @@ export class GraphScene {
     this.stats.semantic.nodeRebuilds++;
     this.keyboardDirty = true;
     const t0 = performance.now();
-    this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides, this.cardGrowth, (this.labelParams as LabelParams).growth?.axis ?? "both");
+    this.vnodes = buildVNodes(this.nodes, this.probe, this.overrides, this.cardGrowth, (this.labelParams as LabelParams).growth?.axis ?? "both", this.focusEmphasis());
     const t1 = performance.now();
     this.stats.buildMs.vnodes = t1 - t0;
     this.drawOrder = [...this.vnodes.values()].sort((a, b) => a.z - b.z || a.order - b.order);
@@ -1350,7 +1356,7 @@ export class GraphScene {
         const stroke = edgeColor(architectureColor ?? e.style?.stroke ?? (this.keyboardSelectedEdge === e.id ? "#555" : css.color));
         const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
         const focusContext = e.className?.includes("cgFocus--context");
-        const alpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * stroke.alpha * fade;
+        const alpha = (focusContext ? this.focusEmphasis().edgeContext : Number(e.style?.opacity ?? 1)) * stroke.alpha * fade;
         const dash = edgeDash(e.style?.strokeDasharray);
         if (route) {
           const marker = typeof e.markerEnd === "object" ? e.markerEnd : null;
@@ -1376,7 +1382,7 @@ export class GraphScene {
           meshEntries.push({
             z: e.zIndex ?? 0, path: route.path.part, arrow: marker ? route.arrow : undefined,
             width, color: stroke.color, alpha, dash, animated: Boolean(e.animated && dash), markerColor: markerStyle.color,
-            markerAlpha: (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * markerStyle.alpha * fade,
+            markerAlpha: (focusContext ? this.focusEmphasis().edgeContext : Number(e.style?.opacity ?? 1)) * markerStyle.alpha * fade,
           });
           vertices += route.commandCount;
         } else {
@@ -1398,7 +1404,7 @@ export class GraphScene {
             const last = cmds[cmds.length - 1];
             const end: Pt = { x: last.p[last.p.length - 2], y: last.p[last.p.length - 1] };
             const mc = edgeColor(architectureColor ?? marker.color ?? css.color ?? DEFAULT_MARKER);
-            const mAlpha = (focusContext ? 0.12 : Number(e.style?.opacity ?? 1)) * mc.alpha * fade;
+            const mAlpha = (focusContext ? this.focusEmphasis().edgeContext : Number(e.style?.opacity ?? 1)) * mc.alpha * fade;
             const target = dash ? [L.dashed, L.dashedSolid] : [L.solid];
             for (const g of target) {
               const sc = traceArrow(g, end, endAngle(cmds), marker.width ?? 12.5, width);
@@ -2166,7 +2172,7 @@ export class GraphScene {
         const strokeCss = arch ?? e.style?.stroke ?? css.color;
         const width = Number(e.style?.strokeWidth ?? css.width) || css.width;
         const focusContext = e.className?.includes("cgFocus--context");
-        const opacity = focusContext ? 0.12 : Number(e.style?.opacity ?? 1);
+        const opacity = focusContext ? this.focusEmphasis().edgeContext : Number(e.style?.opacity ?? 1);
         const dash = edgeDash(e.style?.strokeDasharray);
         const members = (data.aggregate?.members as Array<{ id: string }> | undefined)?.map((m) => idOf(m.id)) ?? [];
         displayEdges.push({ id: e.id, source: e.source, target: e.target, type: String(e.type ?? ""), kind: String(data.aggregate?.kind ?? data.kind ?? e.type ?? ""), members: (data.aggregate?.members as Array<{ id: string }> | undefined)?.map((m) => m.id) ?? [] });

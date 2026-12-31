@@ -691,19 +691,24 @@
  * selectable and in place; only its opacity changes. The low-detail rule above still applies.
  */
 .react-flow__node.cgFocus--context {
-  opacity: 0.25;
+  opacity: var(--cg-fe-node-ctx, 0.25);
+}
+
+/* Edge Focus: a node outside the scope. React Flow has had no rule for it (WebGL draws it at 0.5); the adaptive policy sets --cg-fe-node-dim (src/shared/focusEmphasis.ts), the other policies keep it undimmed. */
+[data-focus-emphasis="adaptive"] .react-flow__node.cgFocus--dim {
+  opacity: var(--cg-fe-node-dim, 1);
 }
 
 .react-flow__edge.cgFocus--context .react-flow__edge-path {
-  opacity: 0.12 !important;
+  opacity: var(--cg-fe-edge-ctx, 0.12) !important;
 }
 
 .cgChildNode--focusContext {
-  opacity: 0.35;
+  opacity: var(--cg-fe-row-ctx, 0.35);
 }
 
 .cgAggregateBadge--focusContext {
-  opacity: 0.3 !important;
+  opacity: var(--cg-fe-badge-ctx, 0.3) !important;
 }
 
 .cgAggregateBadgeFocus {

@@ -79,6 +79,7 @@ import { resolveGroupBodyHit } from "../../../src/shared/groupBodyHit";
 import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisible, framingLevelDensity, nextDensityLod, zoomOutLimit, type DensityParams } from "../../../src/shared/semanticDensity";
 import { decoratorCaption, withDecorators } from "../../../src/shared/decoratorInfo";
 import { opticalIconScale, opticalWeightAdd } from "../../../src/shared/opticalSizing";
+import { connectedRelationText, FOCUS_EMPHASIS_ADAPTIVE, focusEmphasisVars } from "../../../src/shared/focusEmphasis";
 import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
 import { adaptiveLabelParams, adaptiveZoomOutLimit, cardLevelOf, focusDetailApplies, framingLevelAdaptive, labelStepOf, labelStepStable, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
@@ -3963,6 +3964,13 @@ export const CanvasPane = memo(function CanvasPane({
       }
     }
     const unrelated = edgeFocusScope ? "dim" : "context";
+    // Adaptive, Foveated Focus: a plain card directly connected to the focus says how (`calls save`, `called by process +1`) in its caption, in place of its location, while the caption is shown
+    // (the caption policy hides it at the low zoom steps). The union of all Focus targets (Multi-Focus) counts as the focus; the card keeps its size (sizeCaption); classes and groups are not changed.
+    const focusedAnalysed = new Set<string>();
+    if (adaptiveOn && graph) {
+      for (const id of edgeFocusScope ? edgeFocusScope.focusedNodeIds : [activeFocus.centerId]) if (graphNodeById.has(id)) focusedAnalysed.add(id);
+    }
+    const scopeEdges = focusedAnalysed.size && graph ? graph.edges.filter((e) => activeFocus.edgeIds.has(e.id)) : [];
     return nodes.map((node) => {
       const state = centers.has(node.id) ? "center" : kept.has(node.id) ? "connected" : unrelated;
       const data = node.data as CodeNodeData;
@@ -3974,15 +3982,28 @@ export const CanvasPane = memo(function CanvasPane({
             }))
           : undefined;
       const highlight = node.type === "code" && emphasised.has(node.id) && !data.highlighted;
+      const relation = state === "connected" && node.type === "code" && !data.childItems?.length && focusedAnalysed.size && graphNodeById.has(node.id)
+        ? connectedRelationText(node.id, focusedAnalysed, scopeEdges, (id) => graphNodeById.get(id)?.name)
+        : null;
+      const caption = relation ? `${splitSymbolCaption(data.subtitle).kind ?? data.kind} - ${relation}` : null;
       return {
         ...node,
         className: `cgFocus--${state}`,
-        data: childItems || highlight
-          ? ({ ...data, ...(childItems ? { childItems } : {}), ...(highlight ? { highlighted: true } : {}) } as CanvasNodeData)
+        data: childItems || highlight || caption
+          ? ({ ...data, ...(childItems ? { childItems } : {}), ...(highlight ? { highlighted: true } : {}), ...(caption ? { subtitle: caption, sizeCaption: data.sizeCaption ?? data.subtitle } : {}) } as CanvasNodeData)
           : node.data,
       };
     });
-  }, [activeFocus, edgeFocusScope, nodes, resolveVisibleNodeId]);
+  }, [activeFocus, adaptiveOn, edgeFocusScope, graph, graphNodeById, nodes, resolveVisibleNodeId]);
+  // Adaptive: the shared focus emphasis table reaches the React Flow stylesheet (and the WebGL probe, which reads the same variables) as variables on the canvas root.
+  useEffect(() => {
+    const root = canvasFlowRef.current;
+    if (!root || !adaptiveOn) return;
+    const vars = focusEmphasisVars(FOCUS_EMPHASIS_ADAPTIVE);
+    for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+    root.dataset.focusEmphasis = "adaptive";
+    return () => { for (const k of Object.keys(vars)) root.style.removeProperty(k); delete root.dataset.focusEmphasis; };
+  }, [adaptiveOn, hasData]);
   const architectureActive = Boolean(architectureMode && architectureView);
   const architectureSelectedIds = useMemo(
     () => [...new Set([...(selectedNodeId ? [selectedNodeId] : []), ...selectedNodeIds])],
