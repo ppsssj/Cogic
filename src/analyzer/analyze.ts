@@ -25,9 +25,10 @@ import type {
 } from "../shared/protocol";
 import { EDGE_SITE_CAP } from "../shared/protocol";
 import { compareEdgeSites } from "../shared/graphMerge";
+import { jsxOutlineOf } from "./jsxOutline";
+import { decoratorsOf } from "./decorators";
 
 import type { DependencyRecorder } from "./dependencyRecorder";
-import { decoratorsOf } from "./decorators";
 
 type AnalyzerDebugLogger = (
   event: string,
@@ -1435,6 +1436,7 @@ function buildActiveFileGraph(
       // ignore signature extraction failures
     }
 
+    const jsxOutline = kind === "function" || kind === "method" ? jsxOutlineOf(decl as ts.Node, (decl as ts.Node).getSourceFile()) : undefined;
     const decorators = kind === "class" || kind === "method" ? decoratorsOf(decl as ts.Node, (decl as ts.Node).getSourceFile()) : undefined;
     nodes.push({
       id,
@@ -1444,6 +1446,7 @@ function buildActiveFileGraph(
       range: loc.range,
       signature,
       sig: sigParts,
+      ...(jsxOutline ? { jsxOutline } : {}),
       ...(decorators ? { decorators } : {}),
       ...(extra ?? {}),
     });

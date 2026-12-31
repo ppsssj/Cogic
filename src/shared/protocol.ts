@@ -155,8 +155,25 @@ export type GraphNode = {
    * (`kind` "method", `parentId` the class, name `Class.constructor`). A class without a declared constructor has none; nothing is made up for it.
    */
   role?: "constructor";
+  /**
+   * Q1: the JSX this function writes, as written (elements, fragments, components and their nesting; conditional and repeated parts marked by `via`). Shown only in the Focus Detail
+   * card, on request. Never a node or an edge. At most JSX_OUTLINE_CAP items; `more` counts the rest.
+   */
+  jsxOutline?: { items: JsxOutlineItem[]; more?: number };
   /** Q5: the decorators written on this class or method, in source order (at most 8), as written. The relation they make (a call from the module's top level) is unchanged. */
   decorators?: DecoratorInfo[];
+};
+
+export type JsxOutlineItem = {
+  kind: "component" | "element" | "fragment";
+  /** As written: `Header`, `main`, `<>`, `React.Fragment`. */
+  tag: string;
+  /** Nesting level, 0 for a returned tree's root. */
+  depth: number;
+  line: number;
+  column: number;
+  /** What makes it conditional or repeated: `ok ?`, `a &&`, `items.map(…)`; outermost first, joined by ` > `. */
+  via?: string;
 };
 
 export type DecoratorInfo = {

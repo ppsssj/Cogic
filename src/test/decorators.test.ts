@@ -2,7 +2,7 @@ import * as assert from "assert";
 import * as os from "os";
 import * as path from "path";
 import { analyzeWorkspaceDepth } from "../analyzer/depth";
-import { decoratedBy, decoratorCaption, decoratorDefinition } from "../shared/decoratorInfo";
+import { decoratedBy, decoratorCaption, decoratorDefinition, withDecorators } from "../shared/decoratorInfo";
 import type { GraphPayload } from "../shared/protocol";
 
 // Q5: decorators are kept as information on the class / method node; the relations they make (calls from the module's top level) are the same as before.
@@ -55,5 +55,13 @@ suite("Q5 decorators", function () {
     const calls = g.edges.filter((e) => e.kind === "calls" && e.source === file.id).map((e) => g.nodes.find((n) => n.id === e.target)!.name).sort();
     assert.deepStrictEqual(calls, ["Log", "Route"]);
     assert.deepStrictEqual([...new Set(g.nodes.map((n) => n.kind))].sort(), ["class", "file", "function", "method"]);
+  });
+});
+
+suite("Q5 decorators where a signature replaces the location (Detail, Focus Detail)", () => {
+  const route = { decorators: [{ name: "Route", call: true, args: ["'/a'"], line: 6, column: 4 }, { name: "Plain", call: false, args: [], line: 6, column: 19 }] };
+  test("the decorators stay after the signature; no decorators leave the line as it was", () => {
+    assert.strictEqual(withDecorators("(): void", route), "(): void · @Route('/a') @Plain");
+    assert.strictEqual(withDecorators("(): void", {}), "(): void");
   });
 });

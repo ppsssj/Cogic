@@ -11,6 +11,12 @@ export function decoratorCaption(node: Pick<GraphNode, "decorators">, max = 48):
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }
 
+/** A caption line followed by the node's decorators (` · @Log()`); the line itself when it has none. Used where the line is not the location (a signature in Detail / Focus Detail). */
+export function withDecorators(line: string, node: Pick<GraphNode, "decorators">): string {
+  const deco = decoratorCaption(node);
+  return deco ? `${line} · ${deco}` : line;
+}
+
 /** One decorator as written: `@Route('/a', 'b')`, `@Plain`. */
 export function decoratorText(d: DecoratorInfo): string {
   if (!d.call) {return `@${d.name}`;}
