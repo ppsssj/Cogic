@@ -74,6 +74,7 @@
   "referencesCoverage.test.js": 5,
   "relationPreview.test.js": 7,
   "runtimeObservation.test.js": 18,
+  "scrollZoom.test.js": 10,
   "selectionEscape.test.js": 9,
   "semanticAdaptive.test.js": 27,
   "semanticDensity.test.js": 40,
