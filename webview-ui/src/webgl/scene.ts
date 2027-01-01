@@ -26,7 +26,7 @@ import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelPara
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { getScrollTuning, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
-import { confidenceOf, densityGate, interestOf, occupancyScore, startMultiplier } from "../../../src/shared/regionalZoom";
+import { confidenceOf, effectGate, interestOf, occupancyScore, readableBoost, regionalBand, startMultiplier } from "../../../src/shared/regionalZoom";
 import { cardReachable, interactiveLayer, nameVisibility, relationAlpha, reveal, scrollProgress, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
 import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
 import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
@@ -490,6 +490,8 @@ export class GraphScene {
   /** Regional reveal: every file has its own progress (`fileP`); `blendP` is the most advanced one (what the View control says), `blendMin` the least advanced (the blend is over when it is 1). */
   private blendMin = 1;
   private fileP = new Map<string, number>();
+  /** Weight (0..1) of each file's interest: how much of the optical boost its cards get. */
+  private fileW = new Map<string, number>();
   /** Files the user made the subject explicitly (selection, Focus, selected relation), given by the canvas; this scene never changes them. */
   private regionalExplicit: ReadonlySet<string> = new Set();
   /** The world point under the pointer when the last zoom-in gesture began (kept while zooming out; not moved by a pan, a hover or the rest of a wheel gesture). */
@@ -510,6 +512,7 @@ export class GraphScene {
   private refreshBlend() {
     this.blendP = Number.NaN;
     this.fileP.clear();
+    this.fileW.clear();
     this.updateBlend();
     this.requestRender();
   }
@@ -533,6 +536,15 @@ export class GraphScene {
   private pOfFile(id: string | undefined): number {
     return (id !== undefined ? this.fileP.get(id) : undefined) ?? this.blendP;
   }
+  /** A card's scale: the blend's growth, times the optical boost for a card of interest that would still be small (about its own centre, inside its cell; place, box and anchors are unchanged). */
+  private cardK(v: VNode): number {
+    const fid = this.fileOfNode(v), t = getScrollTuning();
+    const w = (fid !== undefined ? this.fileW.get(fid) : 0) ?? 0;
+    const base = this.rv(fid).cardScale;
+    if (!(w > 0)) return base;
+    const b = readableBoost(this.vp.zoom, v.card?.h ?? v.h, t.nameMinPx + t.nameFadePx);
+    return base * (1 + (b - 1) * w * this.pOfFile(fid));
+  }
   private fileOfNode(v: VNode): string | undefined {
     return v.kind === "file" ? v.id : v.kind === "code" ? (v.flow as FlowNode).parentNode : undefined;
   }
@@ -552,7 +564,7 @@ export class GraphScene {
     return this.fileVs;
   }
   /** Regional reveal: the factor on each file's band start (interest, footprint), or null when it is off or there is no cue (every file then follows the global band). */
-  private regionalMultiplier(files: VNode[], t: ReturnType<typeof getScrollTuning>): ((f: VNode) => number) | null {
+  private regionalMultiplier(files: VNode[], t: ReturnType<typeof getScrollTuning>): ((f: VNode) => { m: number; w: number }) | null {
     if (!t.regional || !(t.interestOn || t.occupancyOn)) return null;
     const explicit = t.interestOn ? this.regionalExplicit : new Set<string>();
     const anchor = t.interestOn && explicit.size === 0 ? this.anchorW : null;
@@ -564,14 +576,17 @@ export class GraphScene {
     const conf = focus ? confidenceOf(focusFiles.length > 0, true, inFile) : t.occupancyOn ? 0.6 : 0;
     if (!(conf > 0)) return null;
     const near = focus ? files.filter((f) => Math.hypot(f.x + f.w / 2 - focus.x, f.y + f.h / 2 - focus.y) < 2 * this.filePitch).length : this.localDensity;
-    const gate = densityGate(near);
+    // a clear subject keeps the effect with few files around; others are deferred only when the subject is clear (a gap or the footprint alone only advances the interest)
+    const gate = effectGate(near, focusFiles.length > 0, inFile);
     if (!(gate > 0)) return null;
+    const defer = focusFiles.length > 0 || inFile ? 1 : 0;
     const it = { explicit, anchor, pitch: this.filePitch };
     const r = this.canvas.getBoundingClientRect(), z = this.vp.zoom;
     return (f) => {
       const i = t.interestOn ? interestOf(asFile(f), it, t.sigma) : 0;
       const o = t.occupancyOn ? occupancyScore(f.w, f.h, z, r.width, r.height, 64, t.readPx) : 0;
-      return startMultiplier(Math.max(i, o), gate, conf, t);
+      const w = Math.max(i, o);
+      return { m: startMultiplier(w, gate, conf, t, defer), w: w * gate * conf };
     };
   }
   /** Blending: Symbol is applied (its data is here) and the picture has not reached it. Never while exporting. */
@@ -583,7 +598,7 @@ export class GraphScene {
     const cfg = this.blendCfg;
     let max = 1, min = 1, changed = false;
     if (!cfg || !this.densityLabels || this.exporting || this.semanticLod !== "symbol" || !this.visibilityWipe) {
-      if (this.fileP.size) { this.fileP.clear(); changed = true; }
+      if (this.fileP.size) { this.fileP.clear(); this.fileW.clear(); changed = true; }
     } else {
       const band = cfg.band(), hold = cfg.hold(), z = this.vp.zoom, t = getScrollTuning(), selectionHeld = cfg.selectionHeld?.() ?? false;
       const base = scrollProgress(z, band, hold, "symbol");
@@ -593,7 +608,9 @@ export class GraphScene {
       max = files.length ? 0 : base; min = files.length ? 1 : base;
       for (const f of files) {
         let p = base;
-        if (multiplier && band) { const m = multiplier(f); p = scrollProgress(z, { start: band.start * m, end: band.end * m }, "none", "symbol"); }
+        let fw = 0;
+        if (multiplier && band) { const r = multiplier(f); fw = r.w; p = scrollProgress(z, regionalBand(band, r.m, { cardH: 64, nameMinPx: t.nameMinPx }), "none", "symbol"); }
+        if (this.fileW.get(f.id) !== fw) { this.fileW.set(f.id, fw); changed = true; }
         // Selection lock: the files of what is selected or focused stay open (without a regional policy: every file, as before)
         if (selectionHeld && (!t.regional || this.regionalExplicit.has(f.id))) p = 1;
         if (this.fileP.get(f.id) !== p) { this.fileP.set(f.id, p); changed = true; }
@@ -611,7 +628,7 @@ export class GraphScene {
   }
   /** A card's on-screen height in px at the current progress. */
   private blendCardPx(v: VNode): number {
-    return (v.card?.h ?? v.h) * this.rv(this.fileOfNode(v)).cardScale * this.vp.zoom;
+    return (v.card?.h ?? v.h) * this.cardK(v) * this.vp.zoom;
   }
   /** The card is drawn as its shape only while it is too small to read. */
   private cardMarkOnly(v: VNode): boolean {
@@ -1451,7 +1468,7 @@ export class GraphScene {
     const { sx, sy } = cardSpriteScale(v);
     if (this.blendActive()) {
       // Scroll-linked zoom: the card grows about its own centre (its place and its layout box do not change) and appears
-      const r = this.rv(this.fileOfNode(v)), k = r.cardScale, cw = v.card?.w ?? v.w, ch = v.card?.h ?? v.h;
+      const r = this.rv(this.fileOfNode(v)), k = this.cardK(v), cw = v.card?.w ?? v.w, ch = v.card?.h ?? v.h;
       d.sprite.scale.set(sx * k, sy * k);
       d.sprite.position.set(cw / 2 - k * (cw / 2 + v.margin * sx), ch / 2 - k * (ch / 2 + v.margin * sy));
       d.sprite.alpha = r.cardAlpha;

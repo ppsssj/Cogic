@@ -25,7 +25,7 @@ export type RegionalParams = {
   readPx: number;
 };
 
-export const DEFAULT_REGIONAL: RegionalParams = { earlier: 0.15, later: 0.35, sigma: 1.2, interest: true, occupancy: true, readPx: 22 };
+export const DEFAULT_REGIONAL: RegionalParams = { earlier: 0.35, later: 0.15, sigma: 1.2, interest: true, occupancy: true, readPx: 22 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (x: number) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
@@ -70,6 +70,36 @@ export function densityGate(near: number): number {
   return finite(near) ? smooth((near - 3) / 6) : 0;
 }
 
+/**
+ * The gate with the clarity of the cue: a clear subject (explicit selection / relation: 1; the zoom-in anchor inside a file: at least 0.7) keeps the effect with few files around; an unclear one
+ * (an anchor in a gap, the footprint alone) still needs the density.
+ */
+export function effectGate(near: number, explicit: boolean, anchorInFile: boolean): number {
+  const d = densityGate(near);
+  return explicit ? 1 : anchorInFile ? Math.max(d, 0.7) : d;
+}
+
+/** A card of interest is drawn up to this much larger about its own centre (inside the cell the layout keeps for it; its place, box and edge anchors do not change). */
+export const MAX_READ_BOOST = 1.25;
+
+/** The optical boost of a card of height `cardH` (world px) at `zoom`: what brings it to `targetPx` on screen, 1..MAX_READ_BOOST; 1 once it is big enough by itself. */
+export function readableBoost(zoom: number, cardH: number, targetPx: number): number {
+  if (!(zoom > 0 && cardH > 0 && targetPx > 0)) {return 1;}
+  return Math.min(MAX_READ_BOOST, Math.max(1, targetPx / (cardH * zoom)));
+}
+
+/**
+ * The band of a file that starts earlier (m < 1). It never opens before its card would be close to readable on screen (no small mark for long) and never later than the global band;
+ * it keeps at least a third of the global band's width so the reveal stays gradual. m >= 1: the shifted global band.
+ */
+export function regionalBand(band: { start: number; end: number }, m: number, o: { cardH: number; nameMinPx: number }): { start: number; end: number } {
+  if (!(m < 1)) {return { start: band.start * m, end: band.end * m };}
+  const floor = (0.7 * o.nameMinPx) / (o.cardH * MAX_READ_BOOST);
+  const start = Math.min(band.start, Math.max(band.start * m, floor));
+  const end = Math.min(band.end, Math.max(band.end * m, start + (band.end - band.start) * 0.35));
+  return { start, end };
+}
+
 /** How sure the cue is: explicit 1, an anchor inside a file 0.85, an anchor in a gap 0.7, none 0. */
 export function confidenceOf(explicit: boolean, hasAnchor: boolean, anchorInFile: boolean): number {
   return explicit ? 1 : !hasAnchor ? 0 : anchorInFile ? 0.85 : 0.7;
@@ -79,9 +109,9 @@ export function confidenceOf(explicit: boolean, hasAnchor: boolean, anchorInFile
  * The factor on a file's band start: < 1 earlier, > 1 later. `w` the file's weight (interest / footprint, 0..1), `gate` the density gate, `conf` the confidence of the cue. With no
  * cue (conf 0) or no density (gate 0) the factor is 1 for every file.
  */
-export function startMultiplier(w: number, gate: number, conf: number, p: Pick<RegionalParams, "earlier" | "later">): number {
+export function startMultiplier(w: number, gate: number, conf: number, p: Pick<RegionalParams, "earlier" | "later">, defer = 1): number {
   const k = clamp01(gate) * clamp01(conf);
   if (!(k > 0)) {return 1;}
   const ww = clamp01(w);
-  return (1 - k * p.earlier * ww) * (1 + k * p.later * (1 - ww));
+  return (1 - k * p.earlier * ww) * (1 + k * p.later * clamp01(defer) * (1 - ww));
 }

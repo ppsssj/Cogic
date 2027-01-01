@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { confidenceOf, DEFAULT_REGIONAL, densityGate, interestOf, occupancyScore, startMultiplier, type Interest } from "../shared/regionalZoom";
+import { confidenceOf, DEFAULT_REGIONAL, densityGate, effectGate, MAX_READ_BOOST, readableBoost, regionalBand, interestOf, occupancyScore, startMultiplier, type Interest } from "../shared/regionalZoom";
 import { scrollProgress } from "../shared/scrollZoom";
 
 const file = (id: string, x: number, y: number, w = 400, h = 340) => ({ id, x, y, w, h, cx: x + w / 2, cy: y + h / 2 });
@@ -78,5 +78,43 @@ suite("Regional zoom: interest, footprint, gate, start factor (pure)", () => {
   test("with every file of equal weight the regional picture is the global one", () => {
     const p = DEFAULT_REGIONAL;
     for (const w of [0, 0.5, 1]) {assert.strictEqual(startMultiplier(w, 0, 1, p), 1);}
+  });
+
+  test("earlier 35% is the experiment value; the gate keeps a clear subject with few files, not an unclear one", () => {
+    assert.strictEqual(DEFAULT_REGIONAL.earlier, 0.35);
+    assert.strictEqual(effectGate(1, true, false), 1, "explicit subject, a lone file");
+    assert.ok(effectGate(1, false, true) >= 0.7, "anchor inside a file");
+    assert.strictEqual(effectGate(1, false, false), 0, "a gap or footprint alone still needs the density");
+    assert.strictEqual(effectGate(9, false, false), 1);
+  });
+
+  test("optical boost: only while the card is small, bounded, 1 when it is big enough", () => {
+    assert.strictEqual(readableBoost(0.5, 64, 20), 1);
+    assert.strictEqual(readableBoost(0.1, 64, 20), MAX_READ_BOOST);
+    const b = readableBoost(0.28, 64, 20);
+    assert.ok(b > 1 && b < MAX_READ_BOOST);
+    assert.strictEqual(readableBoost(0, 64, 20), 1);
+  });
+
+  test("an early band never opens before the card is near readable, never later than the global band, and stays gradual", () => {
+    const g = { start: 0.28, end: 0.56 }, o = { cardH: 64, nameMinPx: 12 };
+    const floor = (0.7 * 12) / (64 * MAX_READ_BOOST);
+    for (const m of [0.55, 0.65, 0.8, 1, 1.2]) {
+      const b = regionalBand(g, m, o);
+      assert.ok(b.end > b.start && b.end <= Math.max(g.end, g.end * m) + 1e-12);
+      if (m < 1) {
+        assert.ok(b.start >= Math.min(g.start, floor) - 1e-12 && b.start <= g.start + 1e-12 && b.end <= g.end + 1e-12);
+        assert.ok(b.end - b.start >= (g.end - g.start) * 0.35 - 1e-12 || b.end === g.end);
+      }
+    }
+    const lowBand = regionalBand({ start: 0.12, end: 0.2 }, 0.65, o);
+    assert.ok(lowBand.start >= floor - 1e-12, "a low global band does not open a file whose cards are marks only");
+    assert.deepStrictEqual(regionalBand(g, 1.2, o), { start: g.start * 1.2, end: g.end * 1.2 });
+  });
+
+  test("no deferral of the others when the subject is unclear", () => {
+    assert.strictEqual(startMultiplier(0, 1, 0.7, DEFAULT_REGIONAL, 0), 1);
+    assert.ok(startMultiplier(0, 1, 1, DEFAULT_REGIONAL, 1) > 1);
+    assert.ok(startMultiplier(1, 1, 1, DEFAULT_REGIONAL, 0) < 1, "the interest still opens earlier");
   });
 });

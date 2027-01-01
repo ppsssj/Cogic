@@ -45,7 +45,7 @@ export type ScrollTuning = {
 export const DEFAULT_TUNING: ScrollTuning = {
   mode: "policy", ratio: 2, startMul: 1, endMul: 1, startPx: 12, endPx: 40, startArea: 1, endArea: 4,
   growFrom: 0, growTo: 1, nameMinPx: 12, nameFadePx: 8, nameGradual: true,
-  regional: true, interestOn: true, occupancyOn: true, earlier: 0.15, later: 0.35, sigma: 1.2, readPx: 22,
+  regional: true, interestOn: true, occupancyOn: true, earlier: 0.35, later: 0.15, sigma: 1.2, readPx: 22,
 };
 
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -75,7 +75,7 @@ export function clampTuning(raw: Partial<ScrollTuning> | null | undefined, base:
     regional: typeof r.regional === "boolean" ? r.regional : base.regional,
     interestOn: typeof r.interestOn === "boolean" ? r.interestOn : base.interestOn,
     occupancyOn: typeof r.occupancyOn === "boolean" ? r.occupancyOn : base.occupancyOn,
-    earlier: num(r.earlier, 0, 0.4, base.earlier),
+    earlier: num(r.earlier, 0, 0.5, base.earlier),
     later: num(r.later, 0, 0.8, base.later),
     sigma: num(r.sigma, 0.4, 3, base.sigma),
     readPx: num(r.readPx, 10, 60, base.readPx),

@@ -75,7 +75,13 @@ export function ScrollTuningPanel({ band, cardHeight, progress, zoom, tick }: { 
           {check("regional on", "regional")}
           {check("interest (anchor, selection)", "interestOn")}
           {check("footprint on screen", "occupancyOn")}
-          {slider("earlier (interest)", "earlier", 0, 0.4, 0.05)}
+          {slider("earlier (interest)", "earlier", 0, 0.5, 0.05)}
+          <div className="cgTuningRow" data-testid="earlier-presets">
+            <span>earlier preset</span>
+            {[0.15, 0.25, 0.35, 0.45].map((v) => (
+              <button key={v} type="button" aria-pressed={Math.abs(t.earlier - v) < 0.005} onClick={() => setScrollTuning({ earlier: v })}>{Math.round(v * 100)}%</button>
+            ))}
+          </div>
           {slider("later (others)", "later", 0, 0.8, 0.05)}
           {slider("radius (pitches)", "sigma", 0.4, 3, 0.1)}
           {number("readable card px", "readPx", 1)}
