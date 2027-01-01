@@ -1,11 +1,21 @@
 import * as assert from "assert";
-import { decideOpenFolders, DEFAULT_FOLDER_REVEAL, folderShare, type FolderFootprint } from "../shared/folderReveal";
+import { decideOpenFolders, DEFAULT_FOLDER_REVEAL, folderRevealCandidate, folderShare, type FolderFootprint } from "../shared/folderReveal";
 
 const F = (id: string, w: number, h: number, files = 10): FolderFootprint => ({ id, w, h, files });
 const none = { explicit: new Set<string>(), anchorIn: null as string | null };
 const view = (zoom: number) => ({ zoom, paneW: 1400, paneH: 800, fileW: 400 });
 
 suite("Folder reveal: which folders show their files at the Folder layer (pure)", () => {
+  test("a revealed folder remains a candidate across scene rebuilds until zooming out closes it", () => {
+    const f = F("folder:a", 5000, 3000);
+    let open = new Set<string>();
+    for (const z of [0.16, 0.16, 0.15, 0.13, 0.10]) {
+      const candidates = folderRevealCandidate(f.id, !open.has(f.id), open) ? [f] : [];
+      open = decideOpenFolders(candidates, view(z), none, open);
+      assert.strictEqual(open.has(f.id), z >= 0.13);
+    }
+    assert.strictEqual(folderRevealCandidate("folder:other", false, open), false);
+  });
   test("a folder that fills the pane opens; a small one does not; share is the whole box, not the part in view", () => {
     const big = F("folder:components", 9000, 5000), small = F("folder:utils", 1500, 900);
     const open = decideOpenFolders([big, small], view(0.131), none, new Set());

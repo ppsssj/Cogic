@@ -8,6 +8,10 @@
  * Nothing here changes selection, Focus or the user's own shown / hidden groups: those come first (the canvas applies them after this set).
  */
 export type FolderFootprint = { id: string; w: number; h: number; files: number };
+/** An already revealed folder remains a candidate until the policy closes it. */
+export function folderRevealCandidate(id: string, collapsed: boolean, open: ReadonlySet<string>): boolean {
+  return collapsed || open.has(id);
+}
 export type FolderRevealParams = {
   /** Share of the pane a folder's box must cover to open without being the subject. */
   openShare: number;

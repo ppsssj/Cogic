@@ -47,6 +47,7 @@ Verification scope of Q1 to Q5: unit tests, type check, lint (0 errors, 93 / 7 w
 
 ## Regional reveal (experiment on #137's branch, Draft; not merged)
 - Files start their File -> Symbol reveal by interest (explicit selection/relation, zoom-in anchor) and on-screen footprint (`src/shared/regionalZoom.ts`); per-file progress in the WebGL scene. Adaptive + D2 + Auto + WebGL only. Record and S1-S6 evaluation plan (not run): `docs/post-study/SCROLL-LINKED-ZOOM-DESIGN.md` section 10. NOT_RUN: verify:screens, Host suite, ACC-02, performance, user study.
+- Folder reveal flicker: an opened folder disappeared from the next scene's candidate list, repeatedly closing and reopening. Keep regionally opened folders as candidates until the close threshold; regression test covers rebuild and zoom-out. In one VS Code WebGL run the slow sweep's recorded state flips fell from 70 to 0; boundary oscillation and idle states recorded. NOT_RUN: verified Multi-Focus, separate File/Symbol boundary, continuous screen capture and independent texture/label investigation; the harness's selected click is not verified as Focus.
 
 ## Next
 1. Adaptive Zoom: reviewed first as an HTML prototype; not applied to product code. New zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement and the renderer layer difference stay unstarted.

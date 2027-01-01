@@ -27,7 +27,7 @@ import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { getScrollTuning, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
 import { nameRoom, nameWanted, resolveNameCollisions, visibleCentre, wantedNamePx, DEFAULT_GROUP_NAME, type NameRect } from "../../../src/shared/groupName";
-import { decideOpenFolders, type FolderFootprint } from "../../../src/shared/folderReveal";
+import { decideOpenFolders, folderRevealCandidate, type FolderFootprint } from "../../../src/shared/folderReveal";
 import { confidenceOf, effectGate, interestOf, occupancyScore, readableBoost, regionalBand, startMultiplier } from "../../../src/shared/regionalZoom";
 import { cardReachable, interactiveLayer, nameVisibility, relationAlpha, reveal, scrollProgress, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
 import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
@@ -571,8 +571,8 @@ export class GraphScene {
     this.fileVs = [...this.vnodes.values()].filter((v) => v.kind === "file");
     const counts = new Map<string, number>();
     for (const f of this.fileVs) { for (let p = (f.flow as FlowNode).parentNode, n = 0; p && n < 32; p = (this.vnodes.get(p)?.flow as FlowNode | undefined)?.parentNode, n++) counts.set(p, (counts.get(p) ?? 0) + 1); }
-    // only a folder whose files are hidden can open; at the Folder layer those files are not vnodes, so their number is the folder's own count
-    this.folderFp = [...this.vnodes.values()].filter((v) => v.kind === "folder" && v.collapsed === true).map((v) => ({ id: v.id, w: v.w, h: v.h, files: Math.max(counts.get(v.id) ?? 0, (v.flow.data as { count?: number }).count ?? 0) }));
+    // Retain folders opened by regional reveal so the next decision can apply its closing hysteresis.
+    this.folderFp = [...this.vnodes.values()].filter((v) => v.kind === "folder" && folderRevealCandidate(v.id, v.collapsed === true, this.folderOpen)).map((v) => ({ id: v.id, w: v.w, h: v.h, files: Math.max(counts.get(v.id) ?? 0, (v.flow.data as { count?: number }).count ?? 0) }));
     this.fileP.clear();
     const w = this.fileVs.map((v) => v.w).sort((a, b) => a - b);
     this.filePitch = (w[Math.floor(w.length / 2)] ?? 400) * 1.4;
