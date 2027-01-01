@@ -57,6 +57,7 @@ type Props = {
   regionalFiles?: ReadonlySet<string>;
   /** The progress of that picture changed (1 = the Symbol layer itself). */
   onBlendProgress?: (p: number) => void;
+  onRegionalFolders?: (ids: ReadonlySet<string>) => void;
 };
 
 declare global {
@@ -137,6 +138,7 @@ export function PixiGraphCanvas(props: Props) {
       onMoveEnd: (vp) => propsRef.current.onMoveEnd?.(vp),
       onCardRoom: (room) => propsRef.current.onCardRoom?.(room),
       onBlendProgress: (p) => propsRef.current.onBlendProgress?.(p),
+      onRegionalFolders: (ids) => propsRef.current.onRegionalFolders?.(ids),
       onError: (error) => {
         if (!disposed) propsRef.current.onError?.(error);
       },

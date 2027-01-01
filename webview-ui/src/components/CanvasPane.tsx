@@ -3024,7 +3024,15 @@ export const CanvasPane = memo(function CanvasPane({
   useLayoutEffect(() => {
     if (visibilityOverride.level !== null && (visibilityOverride.level !== semanticLod || !visibilityOn)) setVisibilityOverride(EMPTY_VISIBILITY);
   }, [semanticLod, visibilityOn, visibilityOverride.level]);
-  const visibilityActive = visibilityOn && visibilityOverride.level === semanticLod ? visibilityOverride : EMPTY_VISIBILITY;
+  // Regional Folder -> File (WebGL scene decides; see folderReveal.ts): folders shown before the global layer reaches File. What the user hid by a click stays hidden.
+  const [regionalFolderIds, setRegionalFolderIds] = useState<ReadonlySet<string>>(EMPTY_PATHS);
+  const userVisibility = visibilityOn && visibilityOverride.level === semanticLod ? visibilityOverride : EMPTY_VISIBILITY;
+  const visibilityActive = useMemo<VisibilityOverride>(() => {
+    if (!visibilityOn || semanticLod !== "folder" || regionalFolderIds.size === 0) return userVisibility;
+    const open = new Set(userVisibility.openFolders);
+    for (const id of regionalFolderIds) { const path = id.slice("folder:".length); if (!userVisibility.closeFolders.has(path)) open.add(path); }
+    return { ...userVisibility, level: userVisibility.level ?? semanticLod, openFolders: open };
+  }, [regionalFolderIds, semanticLod, userVisibility, visibilityOn]);
   const explicitCollapsedFilePathSet = useMemo(
     () => new Set([...explicitCollapsedPaths(effectiveLayoutState.explicitFileStates)].filter((path) => visibleFilePathSet.has(path))),
     [effectiveLayoutState.explicitFileStates, visibleFilePathSet],
@@ -3715,7 +3723,7 @@ export const CanvasPane = memo(function CanvasPane({
     const byId = new Map(graph.nodes.map((n) => [n.id, n]));
     const addNode = (id: string) => {
       const n = byId.get(id);
-      if (!n) { if (fileGroupIdByFile.size && [...fileGroupIdByFile.values()].includes(id)) out.add(id); return; }
+      if (!n) { if (id.startsWith("folder:") || (fileGroupIdByFile.size && [...fileGroupIdByFile.values()].includes(id))) out.add(id); return; }
       const fid = fileGroupIdByFile.get(normalizePath(n.file));
       if (fid) out.add(fid);
     };
@@ -6301,7 +6309,7 @@ export const CanvasPane = memo(function CanvasPane({
   // Overlays shared by both renderers (P16): zoom/focus/fit controls, banners, notices, trace controls.
   const canvasOverlays = (
     <>
-      {scrollLinked ? <ScrollTuningPanel tick={tuningTick} band={scrollBandRef.current()} cardHeight={scrollCardHeight.current.h} progress={blendProgress} zoom={semanticZoom.state.zoom} /> : null}
+      {scrollLinked ? <ScrollTuningPanel tick={tuningTick} band={scrollBandRef.current()} cardHeight={scrollCardHeight.current.h} progress={blendProgress} zoom={semanticZoom.state.zoom} layer={semanticLod} openFolders={regionalFolderIds.size} /> : null}
 
               <div className="canvasControls canvasOverlay">
                 <button className="iconBtn" onClick={onZoomIn} title="Zoom in">
@@ -6493,6 +6501,7 @@ export const CanvasPane = memo(function CanvasPane({
               onCardRoom={adaptiveOn ? setCardRoom : undefined}
               scrollBlend={scrollBlendConfig}
               regionalFiles={regionalFiles}
+              onRegionalFolders={scrollLinked ? setRegionalFolderIds : undefined}
               onBlendProgress={scrollLinked ? (p) => setBlendProgress(Math.round(p * 20) / 20) : undefined}
               zoomOutFloor={zoomOutFloor}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}

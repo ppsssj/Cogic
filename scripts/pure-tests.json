@@ -44,6 +44,7 @@
   "focusDetail.test.js": 12,
   "focusEmphasis.test.js": 5,
   "focusNeighborhood.test.js": 14,
+  "folderReveal.test.js": 6,
   "graphSizeSpec.test.js": 2,
   "groupBodyHit.test.js": 3,
   "groupToggle.test.js": 6,

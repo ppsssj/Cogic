@@ -26,6 +26,7 @@ import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelPara
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { getScrollTuning, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
+import { decideOpenFolders, type FolderFootprint } from "../../../src/shared/folderReveal";
 import { confidenceOf, effectGate, interestOf, occupancyScore, readableBoost, regionalBand, startMultiplier } from "../../../src/shared/regionalZoom";
 import { cardReachable, interactiveLayer, nameVisibility, relationAlpha, reveal, scrollProgress, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
 import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
@@ -56,6 +57,7 @@ import { StyleProbe } from "./styleProbe";
 
 export type Viewport = { x: number; y: number; zoom: number };
 
+const EMPTY_FOLDERS: ReadonlySet<string> = new Set();
 type WipeSnapshot = { id: string; kind: "file" | "folder"; states: string; collapsed: boolean; w: number; h: number; header: { x: number; y: number; w: number; h: number }; margin: number; tex: Texture };
 type WipeGroup = { from: number; to: number; dur: number; start: number; tNow: number; xbNow: number; oldHeader: Sprite; id: string; left: number; right: number; top: number; bottom: number; hide: boolean; oldLayer: Container; maskLeft: Graphics; maskRight: Graphics; masked: Container[]; display: Container; header: Sprite | undefined };
 
@@ -72,6 +74,8 @@ export type SceneCallbacks = {
   onCardRoom?: (room: { p25: number; median: number }) => void;
   /** Scroll-linked zoom: the progress of the File -> Symbol picture changed (1 = the Symbol layer itself). */
   onBlendProgress?: (p: number) => void;
+  /** Regional Folder -> File: the folder ids ("folder:<path>") that show their files now (empty outside the Folder layer). */
+  onRegionalFolders?: (ids: ReadonlySet<string>) => void;
   /** P18-E: an edge was clicked (or activated from the keyboard); `others`: edges under the pointer just as close */
   onEdgeClick?: (event: MouseEvent | KeyboardEvent | null, edgeId: string, others: string[]) => void;
   /** P18-E: the one-line tooltip text for a hovered edge, or null for none */
@@ -499,6 +503,8 @@ export class GraphScene {
   private lastWheelAt = 0;
   private lastWheelPt: { x: number; y: number } | null = null;
   private fileVs: VNode[] = [];
+  private folderFp: FolderFootprint[] = [];
+  private folderOpen: ReadonlySet<string> = new Set();
   private fileVsSrc: unknown = null;
   private filePitch = 400;
   private localDensity = 0;
@@ -556,6 +562,9 @@ export class GraphScene {
     if (this.fileVsSrc === this.vnodes) return this.fileVs;
     this.fileVsSrc = this.vnodes;
     this.fileVs = [...this.vnodes.values()].filter((v) => v.kind === "file");
+    const counts = new Map<string, number>();
+    for (const f of this.fileVs) { for (let p = (f.flow as FlowNode).parentNode, n = 0; p && n < 32; p = (this.vnodes.get(p)?.flow as FlowNode | undefined)?.parentNode, n++) counts.set(p, (counts.get(p) ?? 0) + 1); }
+    this.folderFp = [...this.vnodes.values()].filter((v) => v.kind === "folder").map((v) => ({ id: v.id, w: v.w, h: v.h, files: counts.get(v.id) ?? 0 }));
     this.fileP.clear();
     const w = this.fileVs.map((v) => v.w).sort((a, b) => a - b);
     this.filePitch = (w[Math.floor(w.length / 2)] ?? 400) * 1.4;
@@ -588,6 +597,32 @@ export class GraphScene {
       const w = Math.max(i, o);
       return { m: startMultiplier(w, gate, conf, t, defer), w: w * gate * conf };
     };
+  }
+  /**
+   * Regional Folder -> File: while the global layer is Folder, the folders that fill the pane (or are the subject) show their files, drawn as closed file boxes, through the canvas's shown-group set.
+   * Read only for selection / Focus; nothing is opened in any other layer.
+   */
+  private updateFolderReveal() {
+    const cfg = this.blendCfg, t = getScrollTuning();
+    let next: ReadonlySet<string> = EMPTY_FOLDERS;
+    if (cfg && t.regional && t.folderOn && !this.exporting && this.densityLabels && this.semanticLod === "folder" && cfg.hold() === "none") {
+      this.fileVnodes();
+      const explicit = new Set<string>();
+      if (t.interestOn) {
+        for (const id of this.regionalExplicit) {
+          if (id.startsWith("folder:")) explicit.add(id);
+          else for (let p = (this.vnodes.get(id)?.flow as FlowNode | undefined)?.parentNode, n = 0; p && n < 32; p = (this.vnodes.get(p)?.flow as FlowNode | undefined)?.parentNode, n++) explicit.add(p);
+        }
+      }
+      let anchorIn: string | null = null;
+      const a = t.interestOn && this.regionalExplicit.size === 0 ? this.anchorW : null;
+      if (a) { let best = Infinity; for (const v of this.vnodes.values()) if (v.kind === "folder" && a.x >= v.x && a.x <= v.x + v.w && a.y >= v.y && a.y <= v.y + v.h && v.w * v.h < best) { best = v.w * v.h; anchorIn = v.id; } }
+      const r = this.canvas.getBoundingClientRect();
+      next = decideOpenFolders(this.folderFp, { zoom: this.vp.zoom, paneW: r.width, paneH: r.height, fileW: this.filePitch / 1.4 }, { explicit, anchorIn }, this.folderOpen);
+    }
+    if (next.size === this.folderOpen.size && [...next].every((id) => this.folderOpen.has(id))) return;
+    this.folderOpen = next;
+    this.cb.onRegionalFolders?.(next);
   }
   /** Blending: Symbol is applied (its data is here) and the picture has not reached it. Never while exporting. */
   private blendActive(): boolean {
@@ -1964,6 +1999,7 @@ export class GraphScene {
       } else again = true;
     }
     this.updateBlend();
+    this.updateFolderReveal();
     // P17-F: one step of the running transition (displayed nodes, groups, ghosts); edges follow below.
     const tStep = performance.now();
     const inTransition = Boolean(this.trans);
