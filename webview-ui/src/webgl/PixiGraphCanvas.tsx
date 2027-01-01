@@ -12,6 +12,7 @@ import { GraphScene, type Viewport } from "./scene";
 import type { FlowEdge, FlowNode } from "./model";
 import "./webgl.css";
 
+const EMPTY_FILES: ReadonlySet<string> = new Set();
 export type WebglSnapshot = (padding: number, background: string) => string;
 /** P24-B7: vector SVG of the settled scene (see GraphScene.exportVector). */
 export type WebglProbe = { isSettled: () => boolean; presentation: () => ReturnType<GraphScene["presentation"]> };
@@ -51,7 +52,9 @@ type Props = {
   /** B7 experiment (D2): a visibility change on a fixed geometry is drawn as a Wipe Reveal. */
   visibilityWipe?: boolean;
   /** Scroll-linked Semantic Zoom (adaptive + D2, File -> Symbol): the band of zoom and the hold, read by the scene as the camera moves. Undefined: not in use. */
-  scrollBlend?: { band: () => ScrollBand | null; hold: () => ScrollHold };
+  scrollBlend?: { band: () => ScrollBand | null; hold: () => ScrollHold; selectionHeld?: () => boolean };
+  /** Regional reveal: the file groups the user made the subject explicitly (selection, Focus, selected relation). */
+  regionalFiles?: ReadonlySet<string>;
   /** The progress of that picture changed (1 = the Symbol layer itself). */
   onBlendProgress?: (p: number) => void;
 };
@@ -191,6 +194,9 @@ export function PixiGraphCanvas(props: Props) {
   useEffect(() => {
     if (ready) sceneRef.current?.setScrollBlend(props.scrollBlend ?? null);
   }, [ready, props.scrollBlend]);
+  useEffect(() => {
+    if (ready) sceneRef.current?.setRegional(props.regionalFiles ?? EMPTY_FILES);
+  }, [ready, props.regionalFiles]);
 
   // Data changes go straight to the scene; the first data also frames the graph (React Flow's `fitView`).
   const fittedRef = useRef(false);

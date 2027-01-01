@@ -72,6 +72,7 @@
   "p19a2Foundation.test.js": 5,
   "reactFlowMinZoom.test.js": 5,
   "referencesCoverage.test.js": 5,
+  "regionalZoom.test.js": 8,
   "relationPreview.test.js": 7,
   "runtimeObservation.test.js": 18,
   "scrollZoom.test.js": 21,

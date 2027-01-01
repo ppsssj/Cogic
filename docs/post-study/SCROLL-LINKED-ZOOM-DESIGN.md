@@ -65,3 +65,36 @@ Measured in code and in the compare project (11 files, Symbol layout, plain card
 - **Where the first band sat:** 0.251 to 0.501 = cards 17 px to 34 px high. Most of the band was spent on cards too small to read; the old BEFORE picture already shows readable (label-scaled) names at zoom 0.29 (card about 20 px), so the new picture showed LESS than before at the same zoom until the end of the band. The name timing (18 px over 10) was the main reason the change did not feel like an improvement. The default name timing is now 12 px over 8 (what label scaling can make readable), fading in as a second texture layer over the mark.
 - **Tuning panel** (`ScrollTuningPanel`, shown only in this mode, collapsed by default, values kept in localStorage; the scene and the band read them every frame, so no rebuild and no reopened window): band width 1.5 / 2 / 3 / 4; start and end zoom multipliers on their own; three ways to place the band (`policy`: the policy's leave zoom x width; `cardpx`: the on-screen height of a typical drawn card at 0 % and at 100 %; `density`: multiples of the policy's minimum Symbol cell area, its own crowding measure); the share of the progress over which cards grow (from / to); the name (from card px, fade over px, fade or switch). The panel reads out the band, the card size at its two ends and the wheel notches to cross it.
 - Not used yet: `measuredRoom` (the room plain cards have for an enlarged name). It would move the name threshold per graph (a graph whose names cannot be enlarged needs bigger cards before a name can be read); `density` mode covers the policy's crowding measure, not the visible count. Both are open for the next round once a setting feels right.
+
+## 10. Regional (interest-aware) reveal: design, reuse, limits, evaluation plan
+
+Why: in the V6 lab (real exported D2 data) revealing the file the user heads for first needed far fewer zoom steps than the global threshold, most clearly on large projects. The goal is access to the wanted code with few operations while the surrounding structure stays readable, not only a smoother layer change.
+
+### 10.1 Split of roles
+- Global policy (unchanged, `semanticAdaptive.ts` + `scrollZoom.ts` band): how much detail there is and where the band of zoom is.
+- Regional policy (new, `src/shared/regionalZoom.ts`, pure, tested): which file starts its part of the band earlier or later. Factor on the band start per file: interest earlier by up to `earlier` (0.15), the rest later by up to `later` (0.35).
+- Picture (`#137` blend, reused): how the reveal looks (card growth, name timing, relation crossfade), now evaluated per file.
+
+### 10.2 Cues (nothing here changes selection or Focus; all are read only)
+1. Explicit: files of selected / Focus / Multi-Focus nodes and of the selected relation's two ends: full interest, confidence 1.
+2. Anchor of the last zoom-in gesture (world point under the pointer when the gesture began: 400 ms gap or 30 px move starts a new gesture; zoom-out, pan, hover do not move it; an explicit subject replaces it). Confidence 0.85 inside a file, 0.7 in a gap (a gap favours no single file).
+3. Footprint of the file's box on screen, counted only while its cards are near readable (`readPx`). Pan-invariant.
+- Density gate: the effect grows with the number of files near the interest (0 up to 3 files, full from 9), not with the node count of the whole graph. Few files behave as the global picture. No cue -> global.
+
+### 10.3 Reuse
+- Reused unchanged: `scrollProgress`, `reveal`, `relationAlpha`, `cardReachable`, the closed/open look of the file group, edge sets `aggregate|individual` from `projectEdges`, visibilityOverride path, hold rules (pinned View, Alt/Ctrl, framing).
+- Changed in the scene: one progress per file (`fileP`) instead of one global; `blendP` = most advanced file (View control), `blendMin` = least advanced (blend is over at 1). A relation alpha follows the less advanced of its two files, so a relation between an open and a closed file keeps its aggregate (no relation is dropped). Hit tests use the card's own file.
+- Selection lock: with a regional policy the selection hold keeps only the selected files open; others follow the progress.
+- Symbol data is prepared from the earliest start any file may have.
+- Not done: React Flow (compatibility renderer), Folder <-> File, Symbol <-> Detail, dolly compensation, collision constraints, V5 path inference (deferred).
+
+### 10.4 Known limits
+- Scene-side per-file progress is computed every frame (median-file density cached); cost not measured (NOT_RUN).
+- Footprint uses a fixed card height 64 (the D2 drawn card); cards wider than that are not distinguished.
+- The anchor is the wheel pointer position, not inferred intent; a first wheel event over a gap near several files opens neighbours together by design.
+- Tuning panel exposes: regional on, interest, footprint, earlier, later, radius, readable px (localStorage, live).
+
+### 10.5 Evaluation plan (recorded, NOT run)
+Scenarios: S1 inner structure of one file; S2 find a target function/class; S3 calls and dependencies between files; S4 recover surrounding context after a detailed look; S5 compare inner structure of several files; S6 exploration in Multi-Focus.
+Metrics: zoom at which the target information first appears; wheel events until the target is reachable; total navigation operations; visible nodes and files around; needless re-zoom in / out; frame time and memory.
+Method: small, medium and large real graphs, identical start (project, depth, theme, window, camera), before = #136 Adaptive V2, after = regional. Automated measurements (counts, zoom values, frame time) are kept apart from user studies; task time and cognitive load are not claimed improved without real users.

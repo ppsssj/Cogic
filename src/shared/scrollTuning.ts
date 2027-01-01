@@ -31,11 +31,21 @@ export type ScrollTuning = {
   nameMinPx: number;
   nameFadePx: number;
   nameGradual: boolean;
+  /** Regional reveal (regionalZoom.ts): each file starts its own part of the band by the interest on it and its footprint; off = every file by the global band. */
+  regional: boolean;
+  interestOn: boolean;
+  occupancyOn: boolean;
+  /** How much earlier a file of full interest starts, how much later one of none, the interest radius in file pitches, the readable card height in px. */
+  earlier: number;
+  later: number;
+  sigma: number;
+  readPx: number;
 };
 
 export const DEFAULT_TUNING: ScrollTuning = {
   mode: "policy", ratio: 2, startMul: 1, endMul: 1, startPx: 12, endPx: 40, startArea: 1, endArea: 4,
   growFrom: 0, growTo: 1, nameMinPx: 12, nameFadePx: 8, nameGradual: true,
+  regional: true, interestOn: true, occupancyOn: true, earlier: 0.15, later: 0.35, sigma: 1.2, readPx: 22,
 };
 
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -62,6 +72,13 @@ export function clampTuning(raw: Partial<ScrollTuning> | null | undefined, base:
     nameMinPx: num(r.nameMinPx, 4, 120, base.nameMinPx),
     nameFadePx: num(r.nameFadePx, 0, 120, base.nameFadePx),
     nameGradual: typeof r.nameGradual === "boolean" ? r.nameGradual : base.nameGradual,
+    regional: typeof r.regional === "boolean" ? r.regional : base.regional,
+    interestOn: typeof r.interestOn === "boolean" ? r.interestOn : base.interestOn,
+    occupancyOn: typeof r.occupancyOn === "boolean" ? r.occupancyOn : base.occupancyOn,
+    earlier: num(r.earlier, 0, 0.4, base.earlier),
+    later: num(r.later, 0, 0.8, base.later),
+    sigma: num(r.sigma, 0.4, 3, base.sigma),
+    readPx: num(r.readPx, 10, 60, base.readPx),
   };
 }
 

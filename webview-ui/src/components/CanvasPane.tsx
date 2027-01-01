@@ -3293,7 +3293,9 @@ export const CanvasPane = memo(function CanvasPane({
   const scrollBlendConfig = useMemo(() => scrollLinked ? {
     band: () => scrollBandRef.current(),
     // a pinned View, an Alt / Ctrl zoom, a framing or a selection hold show the layer itself, never an intermediate picture
-    hold: (): ScrollHold => { const s = semanticZoom.state; return s.mode !== "auto" || s.geometricLodHeld || s.framingLodHeld || s.selectionLodHeld ? "symbol" : "none"; },
+    hold: (): ScrollHold => { const s = semanticZoom.state; return s.mode !== "auto" || s.geometricLodHeld || s.framingLodHeld ? "symbol" : "none"; },
+    // the selection lock keeps the files of what is selected or focused open; the other files follow the progress (the scene)
+    selectionHeld: () => semanticZoom.state.selectionLodHeld,
   } : undefined, [scrollLinked, semanticZoom]);
   const [blendProgress, setBlendProgress] = useState(1);
   const [tuningTick, setTuningTick] = useState(0);
@@ -3319,7 +3321,9 @@ export const CanvasPane = memo(function CanvasPane({
       if (!scrollLinkedRef.current || (base !== "file" && base !== "symbol")) return base;
       const band = scrollBandRef.current();
       if (!band) return base;
-      return zoom >= band.start * (current === "symbol" ? 0.97 : 1) ? "symbol" : "file";
+      const t = getScrollTuning();
+      const earliest = band.start * (t.regional && (t.interestOn || t.occupancyOn) ? 1 - t.earlier : 1);
+      return zoom >= earliest * (current === "symbol" ? 0.97 : 1) ? "symbol" : "file";
     } : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
     // A policy change decides again from the camera we have; the level does not change by itself otherwise.
     semanticZoom.resetLodHolds();
@@ -3704,6 +3708,26 @@ export const CanvasPane = memo(function CanvasPane({
     edgeFocusTimes.current = { scopeMs: performance.now() - t0, computations: edgeFocusTimes.current.computations + 1 };
     return scope;
   }, [activeWebgl, edgeFocus, filteredGraph, focusPaused, visibilityOn, workspaceRoot]);
+  // Regional reveal: the files the user made the subject explicitly. Read only: selection, Focus and the selected relation are never changed by the zoom.
+  const regionalFiles = useMemo<ReadonlySet<string>>(() => {
+    if (!scrollLinked || !graph) return EMPTY_PATHS;
+    const out = new Set<string>();
+    const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+    const addNode = (id: string) => {
+      const n = byId.get(id);
+      if (!n) { if (fileGroupIdByFile.size && [...fileGroupIdByFile.values()].includes(id)) out.add(id); return; }
+      const fid = fileGroupIdByFile.get(normalizePath(n.file));
+      if (fid) out.add(fid);
+    };
+    for (const id of selectedNodeIds ?? []) addNode(id);
+    if (selectedNodeId) addNode(selectedNodeId);
+    for (const id of edgeFocusScope?.focusedNodeIds ?? []) addNode(id);
+    if (selectedAggregate) {
+      const edgeById = new Map(graph.edges.map((e) => [e.id, e]));
+      for (const m of selectedAggregate.members) { const e = edgeById.get(m.id); if (e) { addNode(e.source); addNode(e.target); } }
+    }
+    return out.size ? out : EMPTY_PATHS;
+  }, [edgeFocusScope, fileGroupIdByFile, graph, scrollLinked, selectedAggregate, selectedNodeId, selectedNodeIds]);
   // Edge Focus takes the place of Focus mode's neighbourhood while it has a scope (same display path: node classes,
   // aggregate "in focus" counts); Focus mode works as before otherwise.
   const activeFocus: FocusNeighborhood | null = useMemo(
@@ -6468,6 +6492,7 @@ export const CanvasPane = memo(function CanvasPane({
               labelParams={policyParams}
               onCardRoom={adaptiveOn ? setCardRoom : undefined}
               scrollBlend={scrollBlendConfig}
+              regionalFiles={regionalFiles}
               onBlendProgress={scrollLinked ? (p) => setBlendProgress(Math.round(p * 20) / 20) : undefined}
               zoomOutFloor={zoomOutFloor}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}

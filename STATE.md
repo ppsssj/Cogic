@@ -45,6 +45,9 @@ Verification scope of Q1 to Q5: unit tests, type check, lint (0 errors, 93 / 7 w
 - File <-> Symbol picture driven by the zoom (`src/shared/scrollZoom.ts`), adaptive + D2 + Auto + WebGL only. Band = octave from the policy's leave zoom (`MIN_BAND_RATIO` 2, experiment value). Symbol applied from the band start; View says `File -> Symbol n%`. Design, edge options, contract, limits: `docs/post-study/SCROLL-LINKED-ZOOM-DESIGN.md`.
 - Checks: unit tests, type check, lint, build, PR check, one host run with a zoom sweep. NOT_RUN: `verify:screens`, Host suite, ACC-02, performance. React Flow, Folder <-> File, Symbol <-> Detail: not in scope.
 
+## Regional reveal (experiment on #137's branch, Draft; not merged)
+- Files start their File -> Symbol reveal by interest (explicit selection/relation, zoom-in anchor) and on-screen footprint (`src/shared/regionalZoom.ts`); per-file progress in the WebGL scene. Adaptive + D2 + Auto + WebGL only. Record and S1-S6 evaluation plan (not run): `docs/post-study/SCROLL-LINKED-ZOOM-DESIGN.md` section 10. NOT_RUN: verify:screens, Host suite, ACC-02, performance, user study.
+
 ## Next
 1. Adaptive Zoom: reviewed first as an HTML prototype; not applied to product code. New zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement and the renderer layer difference stay unstarted.
 2. Release preparation: the full checks listed above on the final build.

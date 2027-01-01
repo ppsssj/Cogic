@@ -12,17 +12,23 @@ export function ScrollTuningPanel({ band, cardHeight, progress, zoom, tick }: { 
   const [open, setOpen] = useState(false);
   const ratio = band ? band.end / band.start : null;
   const px = (z: number | undefined) => (z !== undefined && cardHeight ? `${Math.round(z * cardHeight)}px` : "-");
-  const slider = (label: string, key: "startMul" | "endMul" | "growFrom" | "growTo", min: number, max: number, step: number) => (
+  const slider = (label: string, key: "startMul" | "endMul" | "growFrom" | "growTo" | "earlier" | "later" | "sigma", min: number, max: number, step: number) => (
     <label className="cgTuningRow">
       <span>{label}</span>
       <input type="range" min={min} max={max} step={step} value={t[key]} onChange={(e) => setScrollTuning({ [key]: Number(e.target.value) })} />
       <output>{t[key].toFixed(2)}</output>
     </label>
   );
-  const number = (label: string, key: "startPx" | "endPx" | "startArea" | "endArea" | "nameMinPx" | "nameFadePx", step: number) => (
+  const number = (label: string, key: "startPx" | "endPx" | "startArea" | "endArea" | "nameMinPx" | "nameFadePx" | "readPx", step: number) => (
     <label className="cgTuningRow">
       <span>{label}</span>
       <input type="number" step={step} value={t[key]} onChange={(e) => setScrollTuning({ [key]: Number(e.target.value) })} />
+    </label>
+  );
+  const check = (label: string, key: "regional" | "interestOn" | "occupancyOn") => (
+    <label className="cgTuningRow">
+      <span>{label}</span>
+      <input type="checkbox" checked={t[key]} onChange={(e) => setScrollTuning({ [key]: e.target.checked })} />
     </label>
   );
   return (
@@ -65,6 +71,14 @@ export function ScrollTuningPanel({ band, cardHeight, progress, zoom, tick }: { 
           <div className="cgTuningSep">name by the card's size on screen</div>
           {number("from card px", "nameMinPx", 1)}
           {number("fade over px", "nameFadePx", 1)}
+          <div className="cgTuningSep">regional reveal (which files open first)</div>
+          {check("regional on", "regional")}
+          {check("interest (anchor, selection)", "interestOn")}
+          {check("footprint on screen", "occupancyOn")}
+          {slider("earlier (interest)", "earlier", 0, 0.4, 0.05)}
+          {slider("later (others)", "later", 0, 0.8, 0.05)}
+          {slider("radius (pitches)", "sigma", 0.4, 3, 0.1)}
+          {number("readable card px", "readPx", 1)}
           <label className="cgTuningRow">
             <span>fade (else switch)</span>
             <input type="checkbox" checked={t.nameGradual} onChange={(e) => setScrollTuning({ nameGradual: e.target.checked })} />

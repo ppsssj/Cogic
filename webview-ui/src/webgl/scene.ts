@@ -26,6 +26,7 @@ import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelPara
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { getScrollTuning, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
+import { confidenceOf, densityGate, interestOf, occupancyScore, startMultiplier } from "../../../src/shared/regionalZoom";
 import { cardReachable, interactiveLayer, nameVisibility, relationAlpha, reveal, scrollProgress, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
 import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
 import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
@@ -483,11 +484,36 @@ export class GraphScene {
   /** The zoom floor of this scene: 0.1, or lower in the visibility mode (minZoomFor). */
   private minZoom = MIN_ZOOM;
   // ---------- Scroll-linked Semantic Zoom (adaptive + D2, File -> Symbol; src/shared/scrollZoom.ts) ----------
-  private blendCfg: { band: () => ScrollBand | null; hold: () => ScrollHold } | null = null;
+  private blendCfg: { band: () => ScrollBand | null; hold: () => ScrollHold; selectionHeld?: () => boolean } | null = null;
   /** Progress of the picture at the current zoom: 1 = the Symbol layer itself (also when nothing blends). A function of the zoom alone. */
   private blendP = 1;
+  /** Regional reveal: every file has its own progress (`fileP`); `blendP` is the most advanced one (what the View control says), `blendMin` the least advanced (the blend is over when it is 1). */
+  private blendMin = 1;
+  private fileP = new Map<string, number>();
+  /** Files the user made the subject explicitly (selection, Focus, selected relation), given by the canvas; this scene never changes them. */
+  private regionalExplicit: ReadonlySet<string> = new Set();
+  /** The world point under the pointer when the last zoom-in gesture began (kept while zooming out; not moved by a pan, a hover or the rest of a wheel gesture). */
+  private anchorW: { x: number; y: number } | null = null;
+  private lastWheelAt = 0;
+  private lastWheelPt: { x: number; y: number } | null = null;
+  private fileVs: VNode[] = [];
+  private fileVsSrc: unknown = null;
+  private filePitch = 400;
+  private localDensity = 0;
   private unsubscribeTuning: (() => void) | null = null;
-  setScrollBlend(cfg: { band: () => ScrollBand | null; hold: () => ScrollHold } | null) {
+  setRegional(files: ReadonlySet<string>) {
+    if (files.size === this.regionalExplicit.size && [...files].every((f) => this.regionalExplicit.has(f))) return;
+    this.regionalExplicit = files;
+    this.refreshBlend();
+  }
+  /** The progress of every file is computed again (no texture is repainted: the textures are keyed by their state). */
+  private refreshBlend() {
+    this.blendP = Number.NaN;
+    this.fileP.clear();
+    this.updateBlend();
+    this.requestRender();
+  }
+  setScrollBlend(cfg: { band: () => ScrollBand | null; hold: () => ScrollHold; selectionHeld?: () => boolean } | null) {
     this.blendCfg = cfg;
     // the development panel changes the tuning live: everything that depends on it is applied again at once
     if (cfg && !this.unsubscribeTuning) this.unsubscribeTuning = subscribeScrollTuning(() => this.tuningChanged());
@@ -497,36 +523,95 @@ export class GraphScene {
   }
   private tuningChanged() {
     this.blendP = Number.NaN;
+    this.fileP.clear();
     this.updateBlend();
     for (const d of this.displays.values()) { d.texKey = undefined; d.nameKey = undefined; }
     this.edgeRebuildPending = true;
     this.requestRender();
   }
-  private rv() {
-    return reveal(this.blendP, getScrollTuning());
+  /** The progress of one file (its group id): its own, else the most advanced. */
+  private pOfFile(id: string | undefined): number {
+    return (id !== undefined ? this.fileP.get(id) : undefined) ?? this.blendP;
   }
-  private computeBlendP(): number {
-    const cfg = this.blendCfg;
-    if (!cfg || !this.densityLabels || this.exporting || this.semanticLod !== "symbol" || !this.visibilityWipe) return 1;
-    return scrollProgress(this.vp.zoom, cfg.band(), cfg.hold(), "symbol");
+  private fileOfNode(v: VNode): string | undefined {
+    return v.kind === "file" ? v.id : v.kind === "code" ? (v.flow as FlowNode).parentNode : undefined;
+  }
+  private rv(fileId?: string) {
+    return reveal(this.pOfFile(fileId), getScrollTuning());
+  }
+  /** The file group vnodes (refreshed when the vnodes are) with the typical pitch between files and how many files lie near a typical file. */
+  private fileVnodes(): VNode[] {
+    if (this.fileVsSrc === this.vnodes) return this.fileVs;
+    this.fileVsSrc = this.vnodes;
+    this.fileVs = [...this.vnodes.values()].filter((v) => v.kind === "file");
+    this.fileP.clear();
+    const w = this.fileVs.map((v) => v.w).sort((a, b) => a - b);
+    this.filePitch = (w[Math.floor(w.length / 2)] ?? 400) * 1.4;
+    const near = this.fileVs.map((a) => this.fileVs.filter((b) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) < 2 * this.filePitch).length).sort((a, b) => a - b);
+    this.localDensity = near[Math.floor(near.length / 2)] ?? 0;
+    return this.fileVs;
+  }
+  /** Regional reveal: the factor on each file's band start (interest, footprint), or null when it is off or there is no cue (every file then follows the global band). */
+  private regionalMultiplier(files: VNode[], t: ReturnType<typeof getScrollTuning>): ((f: VNode) => number) | null {
+    if (!t.regional || !(t.interestOn || t.occupancyOn)) return null;
+    const explicit = t.interestOn ? this.regionalExplicit : new Set<string>();
+    const anchor = t.interestOn && explicit.size === 0 ? this.anchorW : null;
+    const asFile = (v: VNode) => ({ id: v.id, x: v.x, y: v.y, w: v.w, h: v.h, cx: v.x + v.w / 2, cy: v.y + v.h / 2 });
+    const focusFiles = files.filter((f) => explicit.has(f.id));
+    const focus = focusFiles.length ? { x: focusFiles.reduce((s, f) => s + f.x + f.w / 2, 0) / focusFiles.length, y: focusFiles.reduce((s, f) => s + f.y + f.h / 2, 0) / focusFiles.length } : anchor;
+    const inFile = Boolean(anchor && files.some((f) => anchor.x >= f.x && anchor.x <= f.x + f.w && anchor.y >= f.y && anchor.y <= f.y + f.h));
+    // the cue: explicit 1; the last zoom-in gesture's anchor 0.85 / 0.7; the footprint alone 0.6; nothing: global
+    const conf = focus ? confidenceOf(focusFiles.length > 0, true, inFile) : t.occupancyOn ? 0.6 : 0;
+    if (!(conf > 0)) return null;
+    const near = focus ? files.filter((f) => Math.hypot(f.x + f.w / 2 - focus.x, f.y + f.h / 2 - focus.y) < 2 * this.filePitch).length : this.localDensity;
+    const gate = densityGate(near);
+    if (!(gate > 0)) return null;
+    const it = { explicit, anchor, pitch: this.filePitch };
+    const r = this.canvas.getBoundingClientRect(), z = this.vp.zoom;
+    return (f) => {
+      const i = t.interestOn ? interestOf(asFile(f), it, t.sigma) : 0;
+      const o = t.occupancyOn ? occupancyScore(f.w, f.h, z, r.width, r.height, 64, t.readPx) : 0;
+      return startMultiplier(Math.max(i, o), gate, conf, t);
+    };
   }
   /** Blending: Symbol is applied (its data is here) and the picture has not reached it. Never while exporting. */
   private blendActive(): boolean {
-    return this.blendCfg !== null && !this.exporting && this.semanticLod === "symbol" && this.blendP < 1;
+    return this.blendCfg !== null && !this.exporting && this.semanticLod === "symbol" && this.blendMin < 1;
   }
   /** Called every frame: the progress follows the zoom; only while it changes (or just changed) the relation alphas are applied again (routes are reused). */
   private updateBlend() {
-    const p = this.computeBlendP();
-    if (p === this.blendP) return;
+    const cfg = this.blendCfg;
+    let max = 1, min = 1, changed = false;
+    if (!cfg || !this.densityLabels || this.exporting || this.semanticLod !== "symbol" || !this.visibilityWipe) {
+      if (this.fileP.size) { this.fileP.clear(); changed = true; }
+    } else {
+      const band = cfg.band(), hold = cfg.hold(), z = this.vp.zoom, t = getScrollTuning(), selectionHeld = cfg.selectionHeld?.() ?? false;
+      const base = scrollProgress(z, band, hold, "symbol");
+      const files = this.fileVnodes();
+      // a hold (pinned View, Alt / Ctrl zoom, framing, selection lock) or no band: the layer itself, every file alike
+      const multiplier = band && hold === "none" ? this.regionalMultiplier(files, t) : null;
+      max = files.length ? 0 : base; min = files.length ? 1 : base;
+      for (const f of files) {
+        let p = base;
+        if (multiplier && band) { const m = multiplier(f); p = scrollProgress(z, { start: band.start * m, end: band.end * m }, "none", "symbol"); }
+        // Selection lock: the files of what is selected or focused stay open (without a regional policy: every file, as before)
+        if (selectionHeld && (!t.regional || this.regionalExplicit.has(f.id))) p = 1;
+        if (this.fileP.get(f.id) !== p) { this.fileP.set(f.id, p); changed = true; }
+        if (p > max) max = p;
+        if (p < min) min = p;
+      }
+    }
+    if (!changed && max === this.blendP && min === this.blendMin) return;
     const was = this.blendP;
-    this.blendP = p;
+    this.blendP = max;
+    this.blendMin = min;
     this.edgeRebuildPending = true;
-    if ((was < 0.9) !== (p < 0.9)) this.syncPropsLabels();
-    this.cb.onBlendProgress?.(p);
+    if ((was < 0.9) !== (max < 0.9)) this.syncPropsLabels();
+    this.cb.onBlendProgress?.(max);
   }
   /** A card's on-screen height in px at the current progress. */
   private blendCardPx(v: VNode): number {
-    return (v.card?.h ?? v.h) * this.rv().cardScale * this.vp.zoom;
+    return (v.card?.h ?? v.h) * this.rv(this.fileOfNode(v)).cardScale * this.vp.zoom;
   }
   /** The card is drawn as its shape only while it is too small to read. */
   private cardMarkOnly(v: VNode): boolean {
@@ -537,12 +622,18 @@ export class GraphScene {
   }
   /** A card answers the pointer when the Symbol layer is the nearer one, the card is drawn strongly enough and is big enough on screen to act on; else the file answers. */
   private cardHittable(v: VNode): boolean {
-    return !this.blendActive() || cardReachable(this.blendP, v.card?.h ?? v.h, this.vp.zoom, getScrollTuning());
+    return !this.blendActive() || cardReachable(this.pOfFile(this.fileOfNode(v)), v.card?.h ?? v.h, this.vp.zoom, getScrollTuning());
   }
   /** The alpha of a relation of either set while the picture is in between (1 otherwise): aggregates leave first, the individual relations arrive after. */
   private edgeBlendAlpha(e: FlowEdge): number {
     // also at progress 1: the File layer's aggregates are not drawn once the Symbol layer is reached
-    return this.blendCfg !== null && !this.exporting && this.semanticLod === "symbol" ? relationAlpha((e.data as { blend?: "aggregate" | "individual" } | undefined)?.blend, this.blendP) : 1;
+    if (this.blendCfg === null || this.exporting || this.semanticLod !== "symbol") return 1;
+    const role = (e.data as { blend?: "aggregate" | "individual" } | undefined)?.blend;
+    if (!role) return 1;
+    // a relation is shown as the individual one only when both its files are open, and as the aggregate between the files until then (never dropped: one open file, one closed file keeps the aggregate)
+    const a = this.vnodes.get(e.source), b = this.vnodes.get(e.target);
+    const pa = this.pOfFile(a ? this.fileOfNode(a) : undefined), pb = this.pOfFile(b ? this.fileOfNode(b) : undefined);
+    return relationAlpha(role, Math.min(pa, pb));
   }
   private edgeHittable(id: string): boolean {
     const e = this.edgeById.get(id);
@@ -559,7 +650,7 @@ export class GraphScene {
       if (d.sprite.alpha !== 1) d.sprite.alpha = 1;
       return;
     }
-    const r = this.rv();
+    const r = this.rv(v.id);
     const key = `${v.key}|${closedLook.summary ?? ""}|${v.w}x${v.h}`;
     if (!d.closed || d.closed.key !== key) {
       if (d.closed) { d.closed.container.destroy({ children: true }); d.closed.sprite.destroy(); }
@@ -1360,7 +1451,7 @@ export class GraphScene {
     const { sx, sy } = cardSpriteScale(v);
     if (this.blendActive()) {
       // Scroll-linked zoom: the card grows about its own centre (its place and its layout box do not change) and appears
-      const r = this.rv(), k = r.cardScale, cw = v.card?.w ?? v.w, ch = v.card?.h ?? v.h;
+      const r = this.rv(this.fileOfNode(v)), k = r.cardScale, cw = v.card?.w ?? v.w, ch = v.card?.h ?? v.h;
       d.sprite.scale.set(sx * k, sy * k);
       d.sprite.position.set(cw / 2 - k * (cw / 2 + v.margin * sx), ch / 2 - k * (ch / 2 + v.margin * sy));
       d.sprite.alpha = r.cardAlpha;
@@ -2573,8 +2664,9 @@ export class GraphScene {
       if (v.alpha === 0) continue;
       // Scroll-linked zoom, between File and Symbol: a card too small or too faint to act on leaves the click to its file; the open header answers only once it is drawn strongly
       if (v.kind === "code" && !this.cardHittable(v)) continue;
-      const fileNearer = this.blendActive() && interactiveLayer(this.blendP) === "file";
-      if (v.header && !(v.kind !== "code" && this.blendActive() && reveal(this.blendP).openAlpha < 0.5)) {
+      const pv = this.pOfFile(this.fileOfNode(v));
+      const fileNearer = this.blendActive() && interactiveLayer(pv) === "file";
+      if (v.header && !(v.kind !== "code" && this.blendActive() && reveal(pv, getScrollTuning()).openAlpha < 0.5)) {
         const hx = v.x + v.header.x;
         const hy = v.y + v.header.y;
         if (p.x >= hx && p.x <= hx + v.header.w && p.y >= hy && p.y <= hy + v.header.h) return { type: "header", node: v };
@@ -2803,6 +2895,14 @@ export class GraphScene {
     const factor = e.ctrlKey && navigator.platform.toUpperCase().includes("MAC") ? 10 : 1;
     const delta = -e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002) * factor;
     const p = this.toWorld(e.clientX, e.clientY);
+    // Regional reveal: a zoom-in gesture names where the user is heading by where it begins (a new gesture: 400 ms since the last wheel event, or the pointer moved 30 px); zooming out,
+    // panning, hovering and the rest of the gesture leave it as it is; an explicit subject (selection, Focus, relation) takes its place.
+    if (this.blendCfg) {
+      const now = performance.now(), pt = { x: e.clientX, y: e.clientY };
+      const fresh = now - this.lastWheelAt > 400 || !this.lastWheelPt || Math.hypot(pt.x - this.lastWheelPt.x, pt.y - this.lastWheelPt.y) > 30;
+      if (delta > 0 && fresh && !e.altKey && this.regionalExplicit.size === 0) { this.anchorW = { x: p.x, y: p.y }; this.refreshBlend(); }
+      this.lastWheelAt = now; this.lastWheelPt = pt;
+    }
     // B7: Alt zoom is the user's explicit geometric zoom (the level is held): the adaptive limit does not apply to it. B6 keeps its old behaviour.
     const floor = e.altKey && (this.labelParams as LabelParams).roundUp ? this.minZoom : this.userMinZoom();
     const zoom = clamp(this.vp.zoom * 2 ** delta, floor, MAX_ZOOM);
