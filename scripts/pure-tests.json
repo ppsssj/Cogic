@@ -55,6 +55,7 @@
   "jsxPropsProjection.test.js": 4,
   "labelOverlap.test.js": 6,
   "labelRepairPlacement.test.js": 2,
+  "labExport.test.js": 5,
   "layoutTransition.test.js": 15,
   "motionGeometry.test.js": 10,
   "opticalSizing.test.js": 4,
