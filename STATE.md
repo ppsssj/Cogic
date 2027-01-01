@@ -41,6 +41,10 @@ Verification scope of Q1 to Q5: unit tests, type check, lint (0 errors, 93 / 7 w
 - C. `measuredRoom`: React Flow measures it with the same builder and style probe as WebGL (`cardRoomStats`), so the layer decision gets the same input in both. Layer thresholds, hysteresis, Alt/Ctrl zoom, layer pin, Dolly (`nodeGrowMax` = 1) and the export gate are untouched.
 - Checks: unit tests (pure 780), type check, lint, build, PR check. NOT_RUN: `verify:screens`, Host suite, ACC-02, performance. Before / After windows for the owner: see the PR.
 
+## Scroll-linked Semantic Zoom (Draft PR #137, experiment, stacked on #136; not merged)
+- File <-> Symbol picture driven by the zoom (`src/shared/scrollZoom.ts`), adaptive + D2 + Auto + WebGL only. Band = octave from the policy's leave zoom (`MIN_BAND_RATIO` 2, experiment value). Symbol applied from the band start; View says `File -> Symbol n%`. Design, edge options, contract, limits: `docs/post-study/SCROLL-LINKED-ZOOM-DESIGN.md`.
+- Checks: unit tests, type check, lint, build, PR check, one host run with a zoom sweep. NOT_RUN: `verify:screens`, Host suite, ACC-02, performance. React Flow, Folder <-> File, Symbol <-> Detail: not in scope.
+
 ## Next
 1. Adaptive Zoom: reviewed first as an HTML prototype; not applied to product code. New zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement and the renderer layer difference stay unstarted.
 2. Release preparation: the full checks listed above on the final build.

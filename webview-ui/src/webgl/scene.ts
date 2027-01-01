@@ -532,7 +532,8 @@ export class GraphScene {
     if (v.kind !== "file" || !d.body || !d.sprite) return;
     const closedLook = (v.flow.data as { closedLook?: { summary?: string } }).closedLook;
     if (!this.blendActive() || !closedLook) {
-      if (d.closed) d.closed.container.visible = false;
+      // the closed look is not drawn (and its texture not touched: a retired atlas destroys it) outside the blend
+      if (d.closed) { d.closed.container.visible = false; d.closed.sprite.visible = false; d.closed.texKey = undefined; d.closed.sprite.texture = Texture.EMPTY; }
       if (d.body.alpha !== 1) d.body.alpha = 1;
       if (d.sprite.alpha !== 1) d.sprite.alpha = 1;
       return;
@@ -1907,6 +1908,8 @@ export class GraphScene {
         this.ensureNodeTexture(g.vnode, g.display);
         this.syncCardSprite(g.vnode, g.display);
       }
+      // a leaving group keeps no closed look (its texture belongs to an atlas that may be retired)
+      if (g.display.closed) { g.display.closed.container.visible = false; g.display.closed.sprite.visible = false; g.display.closed.sprite.texture = Texture.EMPTY; g.display.closed.texKey = undefined; }
     }
     this.stats.visibleNodes = visible;
     if (!this.exporting && this.keyboard?.active) {
