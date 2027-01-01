@@ -9,7 +9,7 @@ import type { ScrollBand } from "../../../src/shared/scrollZoom";
 export function ScrollTuningPanel({ band, cardHeight, progress, zoom, tick }: { band: ScrollBand | null; cardHeight: number | null; progress: number; zoom: number | null; /** changes with the tuning: the parent recomputed the band */ tick: number }) {
   useSyncExternalStore(subscribeScrollTuning, scrollTuningVersion);
   const t = getScrollTuning();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const ratio = band ? band.end / band.start : null;
   const px = (z: number | undefined) => (z !== undefined && cardHeight ? `${Math.round(z * cardHeight)}px` : "-");
   const slider = (label: string, key: "startMul" | "endMul" | "growFrom" | "growTo", min: number, max: number, step: number) => (

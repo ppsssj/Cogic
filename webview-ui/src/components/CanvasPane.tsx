@@ -85,7 +85,7 @@ import { getScrollTuning, scrollTuningVersion, subscribeScrollTuning } from "../
 import { ScrollTuningPanel } from "./ScrollTuningPanel";
 import type { FlowNode } from "../webgl/model";
 import { connectedRelationText, FOCUS_EMPHASIS_ADAPTIVE, focusEmphasisVars } from "../../../src/shared/focusEmphasis";
-import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
+import { DETAIL_METRICS, detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
 import { adaptiveLabelParams, adaptiveZoomOutLimit, cardLevelOf, focusDetailApplies, framingLevelAdaptive, labelStepOf, labelStepStable, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
@@ -3283,12 +3283,8 @@ export const CanvasPane = memo(function CanvasPane({
     const index = densityIndexOf(framingInputsRef.current?.graph);
     const fits = levelFits();
     const params = adaptiveRef.current;
-    // the typical card's height in the real layout (for the mode that measures the band by the card's size on screen); the layout is the Symbol layout, unchanged by the zoom
-    const boxes = layoutBoxesRef.current;
-    if (scrollCardHeight.current.size !== boxes.size) {
-      const hs = [...boxes.values()].filter((b) => b.kind === "code").map((b) => b.h).sort((a, b) => a - b);
-      scrollCardHeight.current = { size: boxes.size, h: hs.length ? hs[Math.floor(hs.length / 2)] : null };
-    }
+    // the drawn height of a plain card (world px; the layout cell is taller: it holds the gap), for the mode that places the band by the card's size on screen
+    scrollCardHeight.current = { size: 0, h: DETAIL_METRICS.headerH };
     const tuning = getScrollTuning();
     const key = `${index.totals.file}/${index.totals.symbol}|${fits?.file ?? ""}/${fits?.symbol ?? ""}|${params.earlyShare}/${params.arrivalShare}/${params.minLabelPx.symbol}|${scrollTuningVersion()}|${scrollCardHeight.current.h ?? ""}`;
     if (scrollBandCache.current.key !== key) scrollBandCache.current = { key, band: adaptiveBand({ visible: index.totals, totals: index.totals, fits }, params, tuning, { cardHeight: scrollCardHeight.current.h ?? undefined }) };
