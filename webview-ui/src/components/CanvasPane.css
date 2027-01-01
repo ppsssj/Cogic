@@ -1839,3 +1839,38 @@ body.vscode-light .canvas {
 .canvasFlow[data-optical="on"][data-label-scale="on"][data-semantic-lod="symbol"] .cgChildNode .cgChildTitle {
   translate: 0 calc(-1 * var(--cg-child-name-shift, 0px));
 }
+
+/* Scroll-linked zoom development panel (an experiment; shown only while that mode is on) */
+.cgTuning {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 40;
+  width: 236px;
+  max-height: 70%;
+  overflow: auto;
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--vscode-foreground);
+  background: color-mix(in srgb, var(--vscode-editor-background) 92%, transparent);
+  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.4));
+  border-radius: 6px;
+}
+.cgTuningHead { display: flex; align-items: center; gap: 6px; }
+.cgTuningHead strong { flex: 1; font-weight: 600; }
+.cgTuningHead button, .cgTuningButtons button {
+  font: inherit;
+  padding: 0 6px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.5));
+  border-radius: 3px;
+  cursor: pointer;
+}
+.cgTuningButtons button[aria-pressed="true"] { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.cgTuningRead { margin: 4px 0; opacity: 0.85; word-break: break-word; }
+.cgTuningRow { display: grid; grid-template-columns: 88px 1fr 34px; align-items: center; gap: 4px; margin: 2px 0; }
+.cgTuningRow input[type="number"], .cgTuningRow select { grid-column: 2 / 4; font: inherit; width: 100%; box-sizing: border-box; color: inherit; background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, transparent); }
+.cgTuningRow .cgTuningButtons { grid-column: 2 / 4; display: flex; gap: 4px; }
+.cgTuningSep { margin-top: 5px; font-weight: 600; opacity: 0.75; }

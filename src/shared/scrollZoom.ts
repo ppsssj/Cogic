@@ -11,7 +11,8 @@
  * come. Progress is measured on the logarithm of the zoom (a wheel step is a constant ratio), eased, so it starts and ends gently.
  */
 import type { AdaptiveInputs, AdaptiveParams } from "./semanticAdaptive";
-import { enterZoom, leaveZoom } from "./semanticAdaptive";
+import { cellPx2, enterZoom, leaveZoom } from "./semanticAdaptive";
+import { DEFAULT_TUNING, type ScrollTuning } from "./scrollTuning";
 
 export type ScrollBand = { start: number; end: number };
 
@@ -23,14 +24,53 @@ export const MIN_BAND_RATIO = 2;
 
 const finite = (n: number) => typeof n === "number" && Number.isFinite(n) && n > 0;
 
-/** The File -> Symbol band from the adaptive policy's own thresholds; null when either end is unknown (no scroll-linked picture: the layers change as before). */
-export function adaptiveBand(inputs: AdaptiveInputs, p: AdaptiveParams): ScrollBand | null {
-  const start = leaveZoom("symbol", inputs, p);
-  if (!finite(start)) {return null;}
-  const entry = enterZoom("symbol", inputs, p, start);
-  if (entry === null || !finite(entry)) {return null;}
-  return { start, end: Math.max(entry, start * MIN_BAND_RATIO) };
+/** What the band may be measured against besides the policy: the layout's typical card height (world px). */
+export type BandContext = { cardHeight?: number };
+
+/** The zoom at which one Symbol cell has `area` px^2 on screen (cellPx2 is monotone in the zoom: bisection on the policy's own function). */
+export function zoomForCellArea(area: number, p: AdaptiveParams): number | null {
+  if (!finite(area)) {return null;}
+  let lo = 0.01, hi = 8;
+  if (cellPx2("symbol", hi, p) < area || cellPx2("symbol", lo, p) > area) {return null;}
+  for (let i = 0; i < 40; i++) {
+    const mid = Math.sqrt(lo * hi);
+    if (cellPx2("symbol", mid, p) < area) {lo = mid;} else {hi = mid;}
+  }
+  return Math.sqrt(lo * hi);
 }
+
+/**
+ * The File -> Symbol band. `policy` (the default): from the zoom where the policy leaves Symbol, `ratio` wide (at least up to where it enters it). `cardpx`: by the size a typical card has on
+ * screen (startPx to endPx high). `density`: by the policy's own cell-area measure (multiples of its minimum Symbol cell). `startMul` / `endMul` then move the two ends on their own.
+ * Null when the mode's inputs are unknown (no scroll-linked picture: the layers change as before).
+ */
+export function adaptiveBand(inputs: AdaptiveInputs, p: AdaptiveParams, t: ScrollTuning = DEFAULT_TUNING, ctx: BandContext = {}): ScrollBand | null {
+  let start: number | null = null, end: number | null = null;
+  if (t.mode === "cardpx") {
+    if (finite(ctx.cardHeight ?? NaN)) {
+      start = t.startPx / (ctx.cardHeight as number);
+      end = t.endPx / (ctx.cardHeight as number);
+    }
+  } else if (t.mode === "density") {
+    const min = p.minCellPx2.symbol;
+    start = zoomForCellArea(min * t.startArea, p);
+    end = zoomForCellArea(min * t.endArea, p);
+  } else {
+    const lz = leaveZoom("symbol", inputs, p);
+    if (finite(lz)) {
+      const entry = enterZoom("symbol", inputs, p, lz);
+      start = lz;
+      end = Math.max(entry ?? 0, lz * t.ratio);
+    }
+  }
+  if (start === null || end === null || !finite(start) || !finite(end)) {return null;}
+  start *= t.startMul;
+  end *= t.endMul;
+  return { start, end: Math.max(end, start * MIN_BAND_RATIO_FLOOR) };
+}
+
+/** No band is narrower than this (end / start): the two ends are set independently and could otherwise cross. */
+export const MIN_BAND_RATIO_FLOOR = 1.05;
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** Smooth 0 -> 1 with zero slope at both ends (no sudden start or stop of a change). */
@@ -72,11 +112,13 @@ export type Reveal = {
 /** A card's smallest scale while it appears: it starts as a small mark inside the file, not as a point. */
 export const CARD_START_SCALE = 0.35;
 
-export function reveal(p: number): Reveal {
+export function reveal(p: number, t: ScrollTuning = DEFAULT_TUNING): Reveal {
   const q = clamp01(p);
+  // the cards grow and appear over their own share of the progress (growFrom .. growTo); the looks and the relations follow the whole progress
+  const g = clamp01((q - t.growFrom) / Math.max(1e-6, t.growTo - t.growFrom));
   return {
-    cardScale: CARD_START_SCALE + (1 - CARD_START_SCALE) * smoothstep(q),
-    cardAlpha: smoothstep((q - 0.05) / 0.55),
+    cardScale: CARD_START_SCALE + (1 - CARD_START_SCALE) * smoothstep(g),
+    cardAlpha: smoothstep((g - 0.05) / 0.55),
     closedAlpha: 1 - smoothstep((q - 0.1) / 0.5),
     openAlpha: smoothstep((q - 0.4) / 0.5),
     aggregateEdgeAlpha: 1 - smoothstep(q / 0.45),
@@ -99,8 +141,9 @@ export const inside = (inner: Box, outer: Box, eps = 1e-6) => inner.x >= outer.x
  * Whether a card's name and icon are drawn: the card must be readable on screen, and a card too small to read is only a mark (its shape). `cardPx` = the card's on-screen height
  * (layout height x scale x zoom); the name appears over `fadePx` px from `minPx`, so it never pops in.
  */
-export function nameVisibility(cardPx: number, minPx = 18, fadePx = 10): number {
-  return finite(cardPx) ? clamp01((cardPx - minPx) / fadePx) : 0;
+export function nameVisibility(cardPx: number, minPx = DEFAULT_TUNING.nameMinPx, fadePx = DEFAULT_TUNING.nameFadePx): number {
+  if (!finite(cardPx)) {return 0;}
+  return fadePx > 0 ? clamp01((cardPx - minPx) / fadePx) : cardPx >= minPx ? 1 : 0;
 }
 
 /**
@@ -115,9 +158,9 @@ export function interactiveLayer(p: number): "file" | "symbol" {
 export const MIN_CARD_HIT_PX = 14;
 
 /** Whether a card answers the pointer at progress `p`: the Symbol layer is the nearer one, the card is drawn strongly enough, and it is big enough on screen to act on. `cardPx` = layout height x scale x zoom. */
-export function cardReachable(p: number, layoutHeight: number, zoom: number): boolean {
+export function cardReachable(p: number, layoutHeight: number, zoom: number, t: ScrollTuning = DEFAULT_TUNING): boolean {
   if (p >= 1) {return true;}
-  const r = reveal(p);
+  const r = reveal(p, t);
   return interactiveLayer(p) === "symbol" && r.cardAlpha >= 0.5 && layoutHeight * r.cardScale * zoom >= MIN_CARD_HIT_PX;
 }
 

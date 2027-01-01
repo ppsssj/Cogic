@@ -1,0 +1,76 @@
+import { useSyncExternalStore, useState } from "react";
+import { getScrollTuning, resetScrollTuning, scrollTuningVersion, setScrollTuning, subscribeScrollTuning, wheelNotches, type BandMode } from "../../../src/shared/scrollTuning";
+import type { ScrollBand } from "../../../src/shared/scrollZoom";
+
+/**
+ * Development panel for Scroll-linked Semantic Zoom (an experiment): every number that decides where the File -> Symbol picture starts and ends, how the cards grow and when a name appears,
+ * changed live in the real window (the scene reads the tuning on every frame: no rebuild, no reopened window). Values are kept in localStorage.
+ */
+export function ScrollTuningPanel({ band, cardHeight, progress, zoom, tick }: { band: ScrollBand | null; cardHeight: number | null; progress: number; zoom: number | null; /** changes with the tuning: the parent recomputed the band */ tick: number }) {
+  useSyncExternalStore(subscribeScrollTuning, scrollTuningVersion);
+  const t = getScrollTuning();
+  const [open, setOpen] = useState(true);
+  const ratio = band ? band.end / band.start : null;
+  const px = (z: number | undefined) => (z !== undefined && cardHeight ? `${Math.round(z * cardHeight)}px` : "-");
+  const slider = (label: string, key: "startMul" | "endMul" | "growFrom" | "growTo", min: number, max: number, step: number) => (
+    <label className="cgTuningRow">
+      <span>{label}</span>
+      <input type="range" min={min} max={max} step={step} value={t[key]} onChange={(e) => setScrollTuning({ [key]: Number(e.target.value) })} />
+      <output>{t[key].toFixed(2)}</output>
+    </label>
+  );
+  const number = (label: string, key: "startPx" | "endPx" | "startArea" | "endArea" | "nameMinPx" | "nameFadePx", step: number) => (
+    <label className="cgTuningRow">
+      <span>{label}</span>
+      <input type="number" step={step} value={t[key]} onChange={(e) => setScrollTuning({ [key]: Number(e.target.value) })} />
+    </label>
+  );
+  return (
+    <div className="cgTuning canvasOverlay" data-testid="scroll-tuning" data-tick={tick} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+      <div className="cgTuningHead">
+        <strong>Scroll zoom tuning</strong>
+        <button type="button" onClick={() => resetScrollTuning()} title="Back to the default values">Reset</button>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? "–" : "+"}</button>
+      </div>
+      <div className="cgTuningRead" data-tuning-read>
+        {band ? <>band {band.start.toFixed(3)} → {band.end.toFixed(3)} (×{ratio!.toFixed(2)}, {wheelNotches(ratio!).toFixed(1)} wheel notches) · card {px(band.start)} → {px(band.end)} · now {zoom ? zoom.toFixed(3) : "-"} · {Math.round(progress * 100)}%</> : <>no band (the mode has no input yet)</>}
+      </div>
+      {open ? (
+        <div className="cgTuningBody">
+          <label className="cgTuningRow">
+            <span>mode</span>
+            <select value={t.mode} onChange={(e) => setScrollTuning({ mode: e.target.value as BandMode })}>
+              <option value="policy">policy (leave zoom × width)</option>
+              <option value="cardpx">card size on screen (px)</option>
+              <option value="density">cell density (policy area)</option>
+            </select>
+          </label>
+          {t.mode === "policy" ? (
+            <div className="cgTuningRow">
+              <span>width</span>
+              <span className="cgTuningButtons">
+                {[1.5, 2, 3, 4].map((r) => (
+                  <button key={r} type="button" aria-pressed={t.ratio === r} onClick={() => setScrollTuning({ ratio: r })}>{r}×</button>
+                ))}
+              </span>
+            </div>
+          ) : null}
+          {t.mode === "cardpx" ? <>{number("0 % at card px", "startPx", 1)}{number("100 % at card px", "endPx", 1)}</> : null}
+          {t.mode === "density" ? <>{number("0 % at area ×", "startArea", 0.1)}{number("100 % at area ×", "endArea", 0.1)}</> : null}
+          {slider("start zoom ×", "startMul", 0.5, 2, 0.05)}
+          {slider("end zoom ×", "endMul", 0.5, 2, 0.05)}
+          <div className="cgTuningSep">cards grow over the progress</div>
+          {slider("from", "growFrom", 0, 0.9, 0.05)}
+          {slider("to", "growTo", 0.1, 1, 0.05)}
+          <div className="cgTuningSep">name by the card's size on screen</div>
+          {number("from card px", "nameMinPx", 1)}
+          {number("fade over px", "nameFadePx", 1)}
+          <label className="cgTuningRow">
+            <span>fade (else switch)</span>
+            <input type="checkbox" checked={t.nameGradual} onChange={(e) => setScrollTuning({ nameGradual: e.target.checked })} />
+          </label>
+        </div>
+      ) : null}
+    </div>
+  );
+}

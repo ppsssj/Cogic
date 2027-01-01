@@ -25,6 +25,7 @@ import { DENSITY_PARAMS, secondaryVisible, type DensityParams } from "../../../s
 import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
+import { getScrollTuning, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
 import { cardReachable, interactiveLayer, nameVisibility, relationAlpha, reveal, scrollProgress, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
 import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
 import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
@@ -103,6 +104,9 @@ type NodeDisplay = {
   bodySize?: { w: number; h: number };
   /** Scroll-linked zoom: a card's sprite is drawn scaled / faded (restored to full when the blend ends). */
   blended?: boolean;
+  /** Scroll-linked zoom: the card's full texture (name, icon, caption) as a second layer that fades in over its mark while the card becomes readable. */
+  nameSprite?: Sprite;
+  nameKey?: string;
   /** Scroll-linked zoom: a file's closed look (its name and summary in the middle, its closed body) under the open look, while the Symbol layer is coming in. */
   closed?: { key: string; container: Container; body: Graphics; sprite: Sprite; vnode: VNode; texKey?: string };
   transition?: {
@@ -482,10 +486,24 @@ export class GraphScene {
   private blendCfg: { band: () => ScrollBand | null; hold: () => ScrollHold } | null = null;
   /** Progress of the picture at the current zoom: 1 = the Symbol layer itself (also when nothing blends). A function of the zoom alone. */
   private blendP = 1;
+  private unsubscribeTuning: (() => void) | null = null;
   setScrollBlend(cfg: { band: () => ScrollBand | null; hold: () => ScrollHold } | null) {
     this.blendCfg = cfg;
+    // the development panel changes the tuning live: everything that depends on it is applied again at once
+    if (cfg && !this.unsubscribeTuning) this.unsubscribeTuning = subscribeScrollTuning(() => this.tuningChanged());
+    else if (!cfg && this.unsubscribeTuning) { this.unsubscribeTuning(); this.unsubscribeTuning = null; }
     this.updateBlend();
     this.requestRender();
+  }
+  private tuningChanged() {
+    this.blendP = Number.NaN;
+    this.updateBlend();
+    for (const d of this.displays.values()) { d.texKey = undefined; d.nameKey = undefined; }
+    this.edgeRebuildPending = true;
+    this.requestRender();
+  }
+  private rv() {
+    return reveal(this.blendP, getScrollTuning());
   }
   private computeBlendP(): number {
     const cfg = this.blendCfg;
@@ -508,15 +526,18 @@ export class GraphScene {
   }
   /** A card's on-screen height in px at the current progress. */
   private blendCardPx(v: VNode): number {
-    return (v.card?.h ?? v.h) * reveal(this.blendP).cardScale * this.vp.zoom;
+    return (v.card?.h ?? v.h) * this.rv().cardScale * this.vp.zoom;
   }
   /** The card is drawn as its shape only while it is too small to read. */
   private cardMarkOnly(v: VNode): boolean {
-    return this.blendActive() && v.kind === "code" && nameVisibility(this.blendCardPx(v)) < 0.5;
+    if (!this.blendActive() || v.kind !== "code") return false;
+    const t = getScrollTuning();
+    // gradual: the mark stays under the fading name until the name is complete; otherwise it switches halfway
+    return nameVisibility(this.blendCardPx(v), t.nameMinPx, t.nameFadePx) < (t.nameGradual ? 1 : 0.5);
   }
   /** A card answers the pointer when the Symbol layer is the nearer one, the card is drawn strongly enough and is big enough on screen to act on; else the file answers. */
   private cardHittable(v: VNode): boolean {
-    return !this.blendActive() || cardReachable(this.blendP, v.card?.h ?? v.h, this.vp.zoom);
+    return !this.blendActive() || cardReachable(this.blendP, v.card?.h ?? v.h, this.vp.zoom, getScrollTuning());
   }
   /** The alpha of a relation of either set while the picture is in between (1 otherwise): aggregates leave first, the individual relations arrive after. */
   private edgeBlendAlpha(e: FlowEdge): number {
@@ -538,7 +559,7 @@ export class GraphScene {
       if (d.sprite.alpha !== 1) d.sprite.alpha = 1;
       return;
     }
-    const r = reveal(this.blendP);
+    const r = this.rv();
     const key = `${v.key}|${closedLook.summary ?? ""}|${v.w}x${v.h}`;
     if (!d.closed || d.closed.key !== key) {
       if (d.closed) { d.closed.container.destroy({ children: true }); d.closed.sprite.destroy(); }
@@ -1222,6 +1243,8 @@ export class GraphScene {
     d.container.removeChildren().forEach((c) => c.destroy());
     d.closed = undefined;
     d.blended = false;
+    d.nameSprite = undefined;
+    d.nameKey = undefined;
     d.sprite = undefined;
     d.body = undefined;
     d.shadow = undefined;
@@ -1270,7 +1293,7 @@ export class GraphScene {
     d.bodySize = { w: v.w, h: v.h };
   }
 
-  private nodeTexKey(v: VNode) {
+  private nodeTexKey(v: VNode, forceFull = false) {
     const hoverChild = this.hover?.kind === "child" && v.children?.some((c) => c.item.id === this.hover!.id) ? this.hover.id : "";
     const hoverHeader = this.hover?.kind === "header" && this.hover.id === v.id ? "h" : "";
     // The semantic token comes before the hover parts, which ensureNodeTexture reads from the end of the key.
@@ -1280,11 +1303,33 @@ export class GraphScene {
       ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff || code.boldSmall ? `ls:${step}${code.secondaryOff ? "x" : ""}${(this.labelParams as LabelParams).roundUp ? "f" : ""}${code.boldSmall ? "u" : ""}${code.boldScaled ? "s" : ""}` : "")
       : step > 1 ? `ls:${step}` : "";
     const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
-    return `${v.key}|${code && this.cardMarkOnly(v) ? "mk" : semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
+    return `${v.key}|${code && !forceFull && this.cardMarkOnly(v) ? "mk" : semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
   }
 
   /** Name scale per painted card texture key (measurement only; a texture cache hit does not paint again). */
   private nameScaleByKey = new Map<string, number>();
+
+  /** The second (name) layer of a card is off, and holds no texture (a retired atlas destroys it). */
+  private hideNameLayer(d: NodeDisplay) {
+    if (!d.nameSprite) return;
+    d.nameSprite.visible = false;
+    if (d.nameKey !== undefined) { d.nameSprite.texture = Texture.EMPTY; d.nameKey = undefined; }
+  }
+
+  /** A card's texture for a texture key (painted at the size the key encodes, cached in the atlas). */
+  private cardTexture(v: VNode, key: string): Texture {
+    const m = v.margin;
+    const hoverChild = key.split("|").at(-2) || null;
+    // The texture is painted at the target size (the size its key encodes), never at a transition's interpolated v.w/v.h.
+    const size = paintedCardSize(v);
+    return this.atlas.get(key, size.w + 2 * m, size.h + 2 * m, (ctx) => {
+      ctx.translate(m, m);
+      if (key.includes("|mk|")) { paintCodeMark(ctx, v, this.probe); this.nameScaleByKey.set(key, 1); return; }
+      const label = /\|ls:([\d.]+)([xfus]*)\|/.exec(key);
+      paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, Boolean(label?.[2].includes("x")), Boolean(label?.[2].includes("f")), Boolean(label?.[2].includes("u")), Boolean(label?.[2].includes("s")));
+      this.nameScaleByKey.set(key, v.nameScaleUsed ?? 1);
+    });
+  }
 
   private ensureNodeTexture(v: VNode, d: NodeDisplay) {
     const key = this.nodeTexKey(v);
@@ -1292,16 +1337,7 @@ export class GraphScene {
     if (!d.sprite) return;
     const m = v.margin;
     if (v.kind === "code") {
-      const hoverChild = key.split("|").at(-2) || null;
-      // The texture is painted at the target size (the size its key encodes), never at a transition's interpolated v.w/v.h.
-      const size = paintedCardSize(v);
-      d.sprite.texture = this.atlas.get(key, size.w + 2 * m, size.h + 2 * m, (ctx) => {
-        ctx.translate(m, m);
-        if (key.includes("|mk|")) { paintCodeMark(ctx, v, this.probe); this.nameScaleByKey.set(key, 1); return; }
-        const label = /\|ls:([\d.]+)([xfus]*)\|/.exec(key);
-        paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, Boolean(label?.[2].includes("x")), Boolean(label?.[2].includes("f")), Boolean(label?.[2].includes("u")), Boolean(label?.[2].includes("s")));
-        this.nameScaleByKey.set(key, v.nameScaleUsed ?? 1);
-      });
+      d.sprite.texture = this.cardTexture(v, key);
       d.nameScale = this.nameScaleByKey.get(key) ?? 1;
     } else {
       const hb = v.header!;
@@ -1324,14 +1360,27 @@ export class GraphScene {
     const { sx, sy } = cardSpriteScale(v);
     if (this.blendActive()) {
       // Scroll-linked zoom: the card grows about its own centre (its place and its layout box do not change) and appears
-      const r = reveal(this.blendP), k = r.cardScale, cw = v.card?.w ?? v.w, ch = v.card?.h ?? v.h;
+      const r = this.rv(), k = r.cardScale, cw = v.card?.w ?? v.w, ch = v.card?.h ?? v.h;
       d.sprite.scale.set(sx * k, sy * k);
       d.sprite.position.set(cw / 2 - k * (cw / 2 + v.margin * sx), ch / 2 - k * (ch / 2 + v.margin * sy));
       d.sprite.alpha = r.cardAlpha;
       d.blended = true;
+      // the name appears by the card's size on screen: its full texture fades in over the mark (a second layer), never a switch at one zoom
+      const t = getScrollTuning();
+      const nv = t.nameGradual ? nameVisibility(this.blendCardPx(v), t.nameMinPx, t.nameFadePx) : 0;
+      if (nv > 0 && nv < 1) {
+        const layer = d.nameSprite ?? (d.nameSprite = d.container.addChild(new Sprite(Texture.EMPTY)));
+        const key = this.nodeTexKey(v, true);
+        if (d.nameKey !== key || !this.atlas.has(key)) { layer.texture = this.cardTexture(v, key); d.nameKey = key; }
+        layer.scale.copyFrom(d.sprite.scale);
+        layer.position.copyFrom(d.sprite.position);
+        layer.alpha = r.cardAlpha * nv;
+        layer.visible = true;
+      } else this.hideNameLayer(d);
       return;
     }
     if (d.blended) { d.sprite.alpha = 1; d.blended = false; }
+    this.hideNameLayer(d);
     if (d.sprite.scale.x !== sx || d.sprite.scale.y !== sy) d.sprite.scale.set(sx, sy);
     d.sprite.position.set(-v.margin * sx, -v.margin * sy);
   }
@@ -1908,6 +1957,7 @@ export class GraphScene {
         this.ensureNodeTexture(g.vnode, g.display);
         this.syncCardSprite(g.vnode, g.display);
       }
+      this.hideNameLayer(g.display);
       // a leaving group keeps no closed look (its texture belongs to an atlas that may be retired)
       if (g.display.closed) { g.display.closed.container.visible = false; g.display.closed.sprite.visible = false; g.display.closed.sprite.texture = Texture.EMPTY; g.display.closed.texKey = undefined; }
     }

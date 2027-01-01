@@ -81,6 +81,8 @@ import { decoratorCaption, withDecorators } from "../../../src/shared/decoratorI
 import { opticalIconScale, opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { adaptiveBand, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
+import { getScrollTuning, scrollTuningVersion, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
+import { ScrollTuningPanel } from "./ScrollTuningPanel";
 import type { FlowNode } from "../webgl/model";
 import { connectedRelationText, FOCUS_EMPHASIS_ADAPTIVE, focusEmphasisVars } from "../../../src/shared/focusEmphasis";
 import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
@@ -3275,13 +3277,21 @@ export const CanvasPane = memo(function CanvasPane({
   scrollLinkedRef.current = scrollLinked;
   const scrollBandCache = useRef<{ key: string; band: ScrollBand | null }>({ key: "", band: null });
   const scrollBandRef = useRef<() => ScrollBand | null>(() => null);
+  const scrollCardHeight = useRef<{ size: number; h: number | null }>({ size: -1, h: null });
   scrollBandRef.current = () => {
     if (!scrollLinkedRef.current) return null;
     const index = densityIndexOf(framingInputsRef.current?.graph);
     const fits = levelFits();
     const params = adaptiveRef.current;
-    const key = `${index.totals.file}/${index.totals.symbol}|${fits?.file ?? ""}/${fits?.symbol ?? ""}|${params.earlyShare}/${params.arrivalShare}/${params.minLabelPx.symbol}`;
-    if (scrollBandCache.current.key !== key) scrollBandCache.current = { key, band: adaptiveBand({ visible: index.totals, totals: index.totals, fits }, params) };
+    // the typical card's height in the real layout (for the mode that measures the band by the card's size on screen); the layout is the Symbol layout, unchanged by the zoom
+    const boxes = layoutBoxesRef.current;
+    if (scrollCardHeight.current.size !== boxes.size) {
+      const hs = [...boxes.values()].filter((b) => b.kind === "code").map((b) => b.h).sort((a, b) => a - b);
+      scrollCardHeight.current = { size: boxes.size, h: hs.length ? hs[Math.floor(hs.length / 2)] : null };
+    }
+    const tuning = getScrollTuning();
+    const key = `${index.totals.file}/${index.totals.symbol}|${fits?.file ?? ""}/${fits?.symbol ?? ""}|${params.earlyShare}/${params.arrivalShare}/${params.minLabelPx.symbol}|${scrollTuningVersion()}|${scrollCardHeight.current.h ?? ""}`;
+    if (scrollBandCache.current.key !== key) scrollBandCache.current = { key, band: adaptiveBand({ visible: index.totals, totals: index.totals, fits }, params, tuning, { cardHeight: scrollCardHeight.current.h ?? undefined }) };
     return scrollBandCache.current.band;
   };
   const scrollBlendConfig = useMemo(() => scrollLinked ? {
@@ -3290,6 +3300,12 @@ export const CanvasPane = memo(function CanvasPane({
     hold: (): ScrollHold => { const s = semanticZoom.state; return s.mode !== "auto" || s.geometricLodHeld || s.framingLodHeld || s.selectionLodHeld ? "symbol" : "none"; },
   } : undefined, [scrollLinked, semanticZoom]);
   const [blendProgress, setBlendProgress] = useState(1);
+  const [tuningTick, setTuningTick] = useState(0);
+  useEffect(() => {
+    if (!scrollLinked) return;
+    // development panel: a changed band moves the point where Symbol is applied, so the decision is taken again from the camera (the scene redraws itself)
+    return subscribeScrollTuning(() => { semanticZoom.resetLodHolds(); setTuningTick((n) => n + 1); });
+  }, [scrollLinked, semanticZoom]);
   // P17-D: the View control shows the applied level (Auto's current level) and is enabled only while WebGL draws.
   useEffect(() => {
     onSemanticViewStatus?.({ applied: semanticLod, webgl: activeWebgl, suspended: semanticSuspension,
@@ -6265,6 +6281,7 @@ export const CanvasPane = memo(function CanvasPane({
   // Overlays shared by both renderers (P16): zoom/focus/fit controls, banners, notices, trace controls.
   const canvasOverlays = (
     <>
+      {scrollLinked ? <ScrollTuningPanel tick={tuningTick} band={scrollBandRef.current()} cardHeight={scrollCardHeight.current.h} progress={blendProgress} zoom={semanticZoom.state.zoom} /> : null}
 
               <div className="canvasControls canvasOverlay">
                 <button className="iconBtn" onClick={onZoomIn} title="Zoom in">

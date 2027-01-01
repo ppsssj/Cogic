@@ -1,5 +1,6 @@
 import * as assert from "assert";
-import { ADAPTIVE_PARAMS, enterZoom, leaveZoom, type AdaptiveInputs } from "../shared/semanticAdaptive";
+import { ADAPTIVE_PARAMS, cellPx2, enterZoom, leaveZoom, type AdaptiveInputs } from "../shared/semanticAdaptive";
+import { clampTuning, DEFAULT_TUNING, wheelNotches } from "../shared/scrollTuning";
 import { adaptiveBand, cardReachable, CARD_START_SCALE, inside, MIN_CARD_HIT_PX, relationAlpha, relationReachable, interactiveLayer, isBlending, MIN_BAND_RATIO, nameVisibility, reveal, scaledCardBox, scrollProgress, type ScrollBand } from "../shared/scrollZoom";
 
 const band: ScrollBand = { start: 0.4, end: 0.8 };
@@ -86,9 +87,10 @@ suite("Scroll-linked Semantic Zoom: progress and reveal (pure)", () => {
   });
 
   test("names and icons appear only when the card can be read, fading in, never popping", () => {
-    assert.strictEqual(nameVisibility(10), 0);
-    assert.strictEqual(nameVisibility(18), 0);
-    assert.ok(nameVisibility(23) > 0 && nameVisibility(23) < 1);
+    assert.strictEqual(nameVisibility(8), 0);
+    assert.strictEqual(nameVisibility(DEFAULT_TUNING.nameMinPx), 0);
+    const mid = DEFAULT_TUNING.nameMinPx + DEFAULT_TUNING.nameFadePx / 2;
+    assert.ok(nameVisibility(mid) > 0 && nameVisibility(mid) < 1);
     assert.strictEqual(nameVisibility(40), 1);
     assert.strictEqual(nameVisibility(Number.NaN), 0);
   });
@@ -136,5 +138,67 @@ suite("Scroll-linked Semantic Zoom: what the pointer reaches in between", () => 
     for (let p = 0; p <= 1.0001; p += 0.01) {
       assert.ok(relationAlpha("aggregate", p) + relationAlpha("individual", p) <= 1.0001, `sum at ${p}`);
     }
+  });
+});
+
+suite("Scroll-linked Semantic Zoom: tuning (development parameters)", () => {
+  const p = ADAPTIVE_PARAMS;
+  const i = inputs();
+
+  test("the defaults are exactly the first experiment (policy band, octave, names from 12 px over 8 px)", () => {
+    const d = DEFAULT_TUNING;
+    assert.deepStrictEqual([d.mode, d.ratio, d.startMul, d.endMul, d.growFrom, d.growTo, d.nameMinPx, d.nameFadePx], ["policy", 2, 1, 1, 0, 1, 12, 8]);
+    assert.deepStrictEqual(adaptiveBand(i, p), adaptiveBand(i, p, d));
+    assert.deepStrictEqual(reveal(0.37), reveal(0.37, d));
+  });
+
+  test("the width buttons 1.5 / 2 / 3 / 4 give bands of that width from the same start; the wheel notches follow (a notch is about 1.149)", () => {
+    const start = adaptiveBand(i, p)!.start;
+    for (const r of [1.5, 2, 3, 4]) {
+      const b = adaptiveBand(i, p, clampTuning({ ratio: r }))!;
+      assert.ok(Math.abs(b.start - start) < 1e-9);
+      assert.ok(b.end / b.start >= r - 1e-9);
+    }
+    assert.ok(Math.abs(wheelNotches(2) - 5) < 0.01, "an octave is five ordinary notches");
+    assert.ok(wheelNotches(4) > wheelNotches(3) && wheelNotches(3) > wheelNotches(2) && wheelNotches(2) > wheelNotches(1.5));
+  });
+
+  test("start and end move independently; they never cross", () => {
+    const base = adaptiveBand(i, p)!;
+    const a = adaptiveBand(i, p, clampTuning({ startMul: 1.5 }))!;
+    assert.ok(Math.abs(a.start - base.start * 1.5) < 1e-9 && a.end >= base.end - 1e-9 ? true : a.end >= a.start * 1.05);
+    const b = adaptiveBand(i, p, clampTuning({ endMul: 0.5, startMul: 2 }))!;
+    assert.ok(b.end > b.start, "a crossed pair is kept apart");
+  });
+
+  test("card-size mode: the band is where a typical card is startPx / endPx high on screen; no card height, no band", () => {
+    const b = adaptiveBand(i, p, clampTuning({ mode: "cardpx", startPx: 14, endPx: 42 }), { cardHeight: 70 })!;
+    assert.ok(Math.abs(b.start * 70 - 14) < 1e-9 && Math.abs(b.end * 70 - 42) < 1e-9);
+    assert.strictEqual(adaptiveBand(i, p, clampTuning({ mode: "cardpx" })), null);
+  });
+
+  test("density mode: the band is where one cell has startArea / endArea times the policy's minimum area (its own function, so monotone)", () => {
+    const t = clampTuning({ mode: "density", startArea: 1, endArea: 4 });
+    const b = adaptiveBand(i, p, t)!;
+    assert.ok(Math.abs(cellPx2("symbol", b.start, p) - p.minCellPx2.symbol) / p.minCellPx2.symbol < 1e-3);
+    assert.ok(Math.abs(cellPx2("symbol", b.end, p) - 4 * p.minCellPx2.symbol) / p.minCellPx2.symbol < 1e-2);
+    assert.ok(b.end > b.start);
+  });
+
+  test("growth and name have their own timing: cards can grow over a share of the progress while a name follows the card's size on screen", () => {
+    const late = clampTuning({ growFrom: 0.5, growTo: 1 });
+    assert.strictEqual(reveal(0.5, late).cardScale, reveal(0, late).cardScale, "nothing grows before growFrom");
+    assert.strictEqual(reveal(1, late).cardScale, 1);
+    assert.ok(reveal(0.75, late).cardScale > reveal(0.5, late).cardScale);
+    assert.ok(reveal(0.5, late).closedAlpha === reveal(0.5).closedAlpha, "the looks follow the whole progress");
+    assert.strictEqual(nameVisibility(30, 30, 10), 0);
+    assert.strictEqual(nameVisibility(40, 30, 10), 1);
+    assert.strictEqual(nameVisibility(35, 30, 0), 1, "fade 0: a switch");
+  });
+
+  test("out-of-range or broken values are clamped to something valid", () => {
+    const t = clampTuning({ ratio: 99, startMul: -3, growFrom: 2, growTo: -1, endPx: 1, startPx: 100, nameFadePx: -5, mode: "nonsense" as never });
+    assert.ok(t.ratio <= 8 && t.startMul >= 0.5 && t.growFrom <= 0.95 && t.growTo > t.growFrom && t.endPx > t.startPx && t.nameFadePx >= 0 && t.mode === "policy");
+    assert.deepStrictEqual(clampTuning(null), DEFAULT_TUNING);
   });
 });
