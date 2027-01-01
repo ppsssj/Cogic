@@ -242,7 +242,7 @@ suite("B5 compatibility with existing behaviour", () => {
     const scene = read("webview-ui/src/webgl/scene.ts"), model = read("webview-ui/src/webgl/model.ts");
     assert.ok(/this\.hideSecondaryText\(\) \? "sz:compact" : step > 1 \|\| code\.secondaryOff/.test(scene), "code key unchanged unless scaled or dropped");
     assert.ok(/densityLabels && !this\.exporting \? labelStepOf/.test(scene), "off by default and never while exporting");
-    assert.ok(/wantScale = 1\)/.test(model) && /if \(wantScale > 1\)/.test(model), "scale 1 takes the old path");
+    assert.ok(/wantScale = 1(, hideName = false)?\)/.test(model) && /if \(wantScale > 1\)/.test(model), "scale 1 takes the old path");
   });
 
   test("both renderers feed one controller; the decision is shared (one policy, two renderers)", () => {

@@ -26,6 +26,7 @@ import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelPara
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { getScrollTuning, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
+import { nameRoom, nameWanted, resolveNameCollisions, visibleCentre, wantedNamePx, DEFAULT_GROUP_NAME, type NameRect } from "../../../src/shared/groupName";
 import { decideOpenFolders, type FolderFootprint } from "../../../src/shared/folderReveal";
 import { confidenceOf, effectGate, interestOf, occupancyScore, readableBoost, regionalBand, startMultiplier } from "../../../src/shared/regionalZoom";
 import { cardReachable, interactiveLayer, nameVisibility, relationAlpha, reveal, scrollProgress, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
@@ -51,7 +52,7 @@ import { commandsToPath } from "../../../src/shared/edgeRoute";
 import { escapeXml, scrubLabelPath } from "../../../src/shared/exportPortable";
 import { SvgContext, SvgPath } from "./svgContext";
 import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
-import { badgeParts, buildVNodes, edgeLabelLinesSize, edgeLabelRowsSize, edgeLabelWidth, handleAnchor, paintAggregateBadge, paintCode, paintEdgeLabel, paintEdgeLabelLines, paintEdgeLabelRows, paintHeader, type BadgeInfo, type Box, type ChildItem, type FlowEdge, type FlowNode, type VNode, paintCodeMark } from "./model";
+import { badgeParts, buildVNodes, edgeLabelLinesSize, edgeLabelRowsSize, edgeLabelWidth, handleAnchor, paintAggregateBadge, paintCode, paintEdgeLabel, paintEdgeLabelLines, paintEdgeLabelRows, paintHeader, groupNameInfo, measureGroupName, paintGroupName, type BadgeInfo, type Box, type ChildItem, type FlowEdge, type FlowNode, type VNode, paintCodeMark } from "./model";
 import { GraphKeyboard, type KeyboardControl } from "./keyboard";
 import { StyleProbe } from "./styleProbe";
 
@@ -281,6 +282,12 @@ export class GraphScene {
   private retiringAtlases = new Set<Atlas>();
   private nodeLayer = new Container();
   private labelLayer = new Container();
+  /** Screen-space names of groups (groupName.ts): sprites at 1/zoom so each is drawn 1:1 on the screen. */
+  private nameLayer = new Container();
+  private nameSprites = new Map<string, Sprite>();
+  /** Groups whose own label is left out because their screen-space name is drawn. */
+  private nameOn: ReadonlySet<string> = new Set();
+  private nameKey = "";
   /** Short lines from a route to a label that had to sit next to it (edgeLabel.ts, the last placement tier); under the label sprites. */
   private leaderG = new Graphics();
   private flowMarkerLayer = new Container();
@@ -443,7 +450,7 @@ export class GraphScene {
     this.edgeLayer.sortableChildren = true;
     // React Flow: .react-flow__nodes is one stacking context (z auto) while every edge z-level is its own
     // <svg class="react-flow__edges" style="z-index: N">, so all edges paint above all nodes; labels (7000) on top.
-    this.world.addChild(this.nodeLayer, this.pulseLayer, this.edgeLayer, this.edgeHighlight, this.labelLayer, this.flowMarkerLayer);
+    this.world.addChild(this.nodeLayer, this.pulseLayer, this.edgeLayer, this.edgeHighlight, this.labelLayer, this.nameLayer, this.flowMarkerLayer);
     this.root.addChild(this.world);
 
     const c = this.canvas;
@@ -564,7 +571,8 @@ export class GraphScene {
     this.fileVs = [...this.vnodes.values()].filter((v) => v.kind === "file");
     const counts = new Map<string, number>();
     for (const f of this.fileVs) { for (let p = (f.flow as FlowNode).parentNode, n = 0; p && n < 32; p = (this.vnodes.get(p)?.flow as FlowNode | undefined)?.parentNode, n++) counts.set(p, (counts.get(p) ?? 0) + 1); }
-    this.folderFp = [...this.vnodes.values()].filter((v) => v.kind === "folder").map((v) => ({ id: v.id, w: v.w, h: v.h, files: counts.get(v.id) ?? 0 }));
+    // only a folder whose files are hidden can open; at the Folder layer those files are not vnodes, so their number is the folder's own count
+    this.folderFp = [...this.vnodes.values()].filter((v) => v.kind === "folder" && v.collapsed === true).map((v) => ({ id: v.id, w: v.w, h: v.h, files: Math.max(counts.get(v.id) ?? 0, (v.flow.data as { count?: number }).count ?? 0) }));
     this.fileP.clear();
     const w = this.fileVs.map((v) => v.w).sort((a, b) => a - b);
     this.filePitch = (w[Math.floor(w.length / 2)] ?? 400) * 1.4;
@@ -624,6 +632,76 @@ export class GraphScene {
     this.folderOpen = next;
     this.cb.onRegionalFolders?.(next);
   }
+  /**
+   * Screen-space names of File / Folder groups (groupName.ts): a group whose own label would be smaller than the wanted size is named on the screen at that size, its own label left out
+   * meanwhile. Layout boxes, anchors and relations are untouched; pan-invariant decision (whole box vs zoom), only the place of a closed group's name follows the visible part.
+   */
+  private syncGroupNames() {
+    const t = getScrollTuning(), r = this.canvas.getBoundingClientRect();
+    const enabled = this.blendCfg !== null && t.namesOn && this.densityLabels && !this.exporting && r.width > 0;
+    const z = this.vp.zoom;
+    const key = enabled ? `${this.vnodesVersionKey()}|${z}|${this.vp.x}|${this.vp.y}|${r.width}x${r.height}|${t.folderPx}|${t.filePx}|${this.uiAtlas.resolution}|${this.semanticLod}|${this.blendP}|${this.blendMin}` : "off";
+    if (key === this.nameKey) return;
+    this.nameKey = key;
+    const shown = new Map<string, { v: VNode; left: number; top: number; m: ReturnType<typeof measureGroupName>; summary: boolean }>();
+    if (enabled) {
+      const want = this.headerLabelStep(), P = { ...DEFAULT_GROUP_NAME, folderPx: t.folderPx, filePx: t.filePx };
+      const rects: NameRect[] = [], plan = new Map<string, { v: VNode; left: number; top: number; m: ReturnType<typeof measureGroupName>; summary: boolean }>();
+      for (const v of this.vnodes.values()) {
+        if ((v.kind !== "file" && v.kind !== "folder") || !v.header || v.alpha === 0) continue;
+        // while a file's picture is in between (closed look under the open look) its own labels stay as they are
+        if (v.kind === "file" && this.blendActive()) { const p = this.pOfFile(v.id); if (p > 0 && p < 1) continue; }
+        const info = groupNameInfo(v, this.probe, want);
+        if (!info) continue;
+        const px = wantedNamePx(v.kind, P);
+        if (!nameWanted(info.nominalPx * info.ownScale * z, px, this.nameOn.has(v.id), P)) continue;
+        const sx = v.x * z + this.vp.x, sy = v.y * z + this.vp.y, sw = v.w * z, sh = v.h * z;
+        if (sx > r.width || sy > r.height || sx + sw < 0 || sy + sh < 0) continue;
+        const room = nameRoom(info.closed, sw, sh, px, (info.charPx * px) / info.nominalPx, P.minChars);
+        if (!(room > 0)) continue;
+        const summary = info.closed && sh >= px * 3.6;
+        const m = measureGroupName(v, this.probe, info, px, room, summary);
+        let left: number, top: number;
+        if (info.closed) {
+          const c = visibleCentre({ x: sx, y: sy, w: sw, h: sh }, { w: r.width, h: r.height }, m);
+          if (!c) continue;
+          left = c.x - m.w / 2; top = c.y - m.h / 2;
+        } else {
+          const hx = (v.x + v.header.x) * z + this.vp.x, hy = (v.y + v.header.y) * z + this.vp.y, hw = v.header.w * z, hh = v.header.h * z;
+          const centred = this.probe.groupStyle(v.kind, v.groupStates ?? "").header.align === "center";
+          left = Math.min(Math.max(centred ? hx + hw / 2 - m.w / 2 : hx, sx), Math.max(sx, sx + sw - m.w));
+          top = hy + hh - m.h; // grows upward from the header's lower edge: never over what the group holds
+          const cx = left + m.w / 2, cy = top + m.h / 2;
+          if (cx < 0 || cx > r.width || cy < 0 || cy > r.height) continue;
+        }
+        plan.set(v.id, { v, left, top, m, summary });
+        rects.push({ id: v.id, left, top, right: left + m.w, bottom: top + m.h, priority: (v.kind === "folder" ? 1e12 : 0) + v.w * v.h });
+      }
+      for (const id of resolveNameCollisions(rects)) { const p = plan.get(id); if (p) shown.set(id, p); }
+    }
+    // the sprites
+    for (const [id, s] of this.nameSprites) if (!shown.has(id)) { s.visible = false; s.texture = Texture.EMPTY; }
+    for (const [id, p] of shown) {
+      let s = this.nameSprites.get(id);
+      if (!s) { s = new Sprite(Texture.EMPTY); s.eventMode = "none"; this.nameLayer.addChild(s); this.nameSprites.set(id, s); }
+      const info = groupNameInfo(p.v, this.probe, this.headerLabelStep());
+      if (!info) { s.visible = false; continue; }
+      const k = `gn|${p.v.key}|${p.m.text}|${p.m.w}x${p.m.h}|${p.summary ? 1 : 0}`;
+      s.texture = this.uiAtlas.get(k, p.m.w, p.m.h, (ctx) => paintGroupName(ctx, p.v, this.probe, info, p.m, p.summary, false));
+      s.visible = true; s.alpha = p.v.alpha;
+      s.scale.set(1 / z);
+      // whole screen pixels: the text is drawn 1:1 and stays sharp
+      s.position.set((Math.round(p.left) - this.vp.x) / z, (Math.round(p.top) - this.vp.y) / z);
+    }
+    const next = new Set(shown.keys());
+    if (next.size !== this.nameOn.size || [...next].some((id) => !this.nameOn.has(id))) { this.nameOn = next; this.requestRender(); }
+  }
+  private vnodesVersionKey() {
+    if (this.vnodesRef !== this.vnodes) { this.vnodesRef = this.vnodes; this.vnodesSerial++; }
+    return this.vnodesSerial;
+  }
+  private vnodesRef: unknown = null;
+  private vnodesSerial = 0;
   /** Blending: Symbol is applied (its data is here) and the picture has not reached it. Never while exporting. */
   private blendActive(): boolean {
     return this.blendCfg !== null && !this.exporting && this.semanticLod === "symbol" && this.blendMin < 1;
@@ -1444,7 +1522,7 @@ export class GraphScene {
     const step = code ? code.step : this.headerLabelStep();
     const semantic = code
       ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff || code.boldSmall ? `ls:${step}${code.secondaryOff ? "x" : ""}${(this.labelParams as LabelParams).roundUp ? "f" : ""}${code.boldSmall ? "u" : ""}${code.boldScaled ? "s" : ""}` : "")
-      : step > 1 ? `ls:${step}` : "";
+      : `${step > 1 ? `ls:${step}` : ""}${this.nameOn.has(v.id) ? "@nm@" : ""}`;
     const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
     return `${v.key}|${code && !forceFull && this.cardMarkOnly(v) ? "mk" : semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
   }
@@ -1487,7 +1565,7 @@ export class GraphScene {
       const hover = key.endsWith("|h");
       d.sprite.texture = this.atlas.get(key, hb.w + 2 * m, hb.h + 2 * m, (ctx) => {
         ctx.translate(m, m);
-        paintHeader(ctx, v, this.probe, hover, this.headerLabelStep());
+        paintHeader(ctx, v, this.probe, hover, this.headerLabelStep(), key.includes("@nm@"));
       });
     }
     d.texKey = key;
@@ -2000,6 +2078,7 @@ export class GraphScene {
     }
     this.updateBlend();
     this.updateFolderReveal();
+    this.syncGroupNames();
     // P17-F: one step of the running transition (displayed nodes, groups, ghosts); edges follow below.
     const tStep = performance.now();
     const inTransition = Boolean(this.trans);

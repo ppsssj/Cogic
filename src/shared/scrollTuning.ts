@@ -33,6 +33,10 @@ export type ScrollTuning = {
   nameGradual: boolean;
   /** Regional reveal (regionalZoom.ts): each file starts its own part of the band by the interest on it and its footprint; off = every file by the global band. */
   regional: boolean;
+  /** Screen-space names of File / Folder groups when their own label is too small (groupName.ts), and the wanted size (px) of a folder's and a file's. */
+  namesOn: boolean;
+  folderPx: number;
+  filePx: number;
   /** Folder -> File: the folders that fill the pane, or are the subject, show their files before the global Folder layer ends (folderReveal.ts). */
   folderOn: boolean;
   interestOn: boolean;
@@ -47,7 +51,7 @@ export type ScrollTuning = {
 export const DEFAULT_TUNING: ScrollTuning = {
   mode: "policy", ratio: 2, startMul: 1, endMul: 1, startPx: 12, endPx: 40, startArea: 1, endArea: 4,
   growFrom: 0, growTo: 1, nameMinPx: 12, nameFadePx: 8, nameGradual: true,
-  regional: true, folderOn: true, interestOn: true, occupancyOn: true, earlier: 0.35, later: 0.15, sigma: 1.2, readPx: 22,
+  regional: true, namesOn: true, folderPx: 13, filePx: 12, folderOn: true, interestOn: true, occupancyOn: true, earlier: 0.35, later: 0.15, sigma: 1.2, readPx: 22,
 };
 
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -75,6 +79,9 @@ export function clampTuning(raw: Partial<ScrollTuning> | null | undefined, base:
     nameFadePx: num(r.nameFadePx, 0, 120, base.nameFadePx),
     nameGradual: typeof r.nameGradual === "boolean" ? r.nameGradual : base.nameGradual,
     regional: typeof r.regional === "boolean" ? r.regional : base.regional,
+    namesOn: typeof r.namesOn === "boolean" ? r.namesOn : base.namesOn,
+    folderPx: num(r.folderPx, 8, 24, base.folderPx),
+    filePx: num(r.filePx, 8, 24, base.filePx),
     folderOn: typeof r.folderOn === "boolean" ? r.folderOn : base.folderOn,
     interestOn: typeof r.interestOn === "boolean" ? r.interestOn : base.interestOn,
     occupancyOn: typeof r.occupancyOn === "boolean" ? r.occupancyOn : base.occupancyOn,

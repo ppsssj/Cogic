@@ -19,13 +19,13 @@ export function ScrollTuningPanel({ band, cardHeight, progress, zoom, tick, laye
       <output>{t[key].toFixed(2)}</output>
     </label>
   );
-  const number = (label: string, key: "startPx" | "endPx" | "startArea" | "endArea" | "nameMinPx" | "nameFadePx" | "readPx", step: number) => (
+  const number = (label: string, key: "startPx" | "endPx" | "startArea" | "endArea" | "nameMinPx" | "nameFadePx" | "readPx" | "folderPx" | "filePx", step: number) => (
     <label className="cgTuningRow">
       <span>{label}</span>
       <input type="number" step={step} value={t[key]} onChange={(e) => setScrollTuning({ [key]: Number(e.target.value) })} />
     </label>
   );
-  const check = (label: string, key: "regional" | "folderOn" | "interestOn" | "occupancyOn") => (
+  const check = (label: string, key: "regional" | "folderOn" | "namesOn" | "interestOn" | "occupancyOn") => (
     <label className="cgTuningRow">
       <span>{label}</span>
       <input type="checkbox" checked={t[key]} onChange={(e) => setScrollTuning({ [key]: e.target.checked })} />
@@ -74,6 +74,9 @@ export function ScrollTuningPanel({ band, cardHeight, progress, zoom, tick, laye
           <div className="cgTuningSep">regional reveal (which files open first)</div>
           {check("regional on", "regional")}
           {check("folders show files (Folder→File)", "folderOn")}
+          {check("names readable on screen", "namesOn")}
+          {number("folder name px", "folderPx", 1)}
+          {number("file name px", "filePx", 1)}
           {check("interest (anchor, selection)", "interestOn")}
           {check("footprint on screen", "occupancyOn")}
           {slider("earlier (interest)", "earlier", 0, 0.5, 0.05)}
