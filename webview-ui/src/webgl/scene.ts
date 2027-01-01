@@ -25,6 +25,7 @@ import { DENSITY_PARAMS, secondaryVisible, type DensityParams } from "../../../s
 import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
+import { cardReachable, interactiveLayer, nameVisibility, relationAlpha, reveal, scrollProgress, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
 import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
 import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
@@ -47,26 +48,7 @@ import { commandsToPath } from "../../../src/shared/edgeRoute";
 import { escapeXml, scrubLabelPath } from "../../../src/shared/exportPortable";
 import { SvgContext, SvgPath } from "./svgContext";
 import { routedEdgePath, endAngle, flatten, parseDash, traceArrow, traceDashes, tracePath, type EdgeGeometry, type Pt } from "./edges";
-import {
-  badgeParts,
-  buildVNodes,
-  edgeLabelLinesSize,
-  edgeLabelRowsSize,
-  edgeLabelWidth,
-  handleAnchor,
-  paintAggregateBadge,
-  paintCode,
-  paintEdgeLabel,
-  paintEdgeLabelLines,
-  paintEdgeLabelRows,
-  paintHeader,
-  type BadgeInfo,
-  type Box,
-  type ChildItem,
-  type FlowEdge,
-  type FlowNode,
-  type VNode,
-} from "./model";
+import { badgeParts, buildVNodes, edgeLabelLinesSize, edgeLabelRowsSize, edgeLabelWidth, handleAnchor, paintAggregateBadge, paintCode, paintEdgeLabel, paintEdgeLabelLines, paintEdgeLabelRows, paintHeader, type BadgeInfo, type Box, type ChildItem, type FlowEdge, type FlowNode, type VNode, paintCodeMark } from "./model";
 import { GraphKeyboard, type KeyboardControl } from "./keyboard";
 import { StyleProbe } from "./styleProbe";
 
@@ -86,6 +68,8 @@ export type SceneCallbacks = {
   onLowDetailChange?: (low: boolean) => void;
   /** B7: how much larger the plain cards' names can be drawn in their own cards (25th percentile and median of the room), when cards of that kind exist. */
   onCardRoom?: (room: { p25: number; median: number }) => void;
+  /** Scroll-linked zoom: the progress of the File -> Symbol picture changed (1 = the Symbol layer itself). */
+  onBlendProgress?: (p: number) => void;
   /** P18-E: an edge was clicked (or activated from the keyboard); `others`: edges under the pointer just as close */
   onEdgeClick?: (event: MouseEvent | KeyboardEvent | null, edgeId: string, others: string[]) => void;
   /** P18-E: the one-line tooltip text for a hovered edge, or null for none */
@@ -117,6 +101,10 @@ type NodeDisplay = {
   texKey?: string;
   /** P17-F: the size the group body was last drawn at (redrawn while a transition resizes the group). */
   bodySize?: { w: number; h: number };
+  /** Scroll-linked zoom: a card's sprite is drawn scaled / faded (restored to full when the blend ends). */
+  blended?: boolean;
+  /** Scroll-linked zoom: a file's closed look (its name and summary in the middle, its closed body) under the open look, while the Symbol layer is coming in. */
+  closed?: { key: string; container: Container; body: Graphics; sprite: Sprite; vnode: VNode; texKey?: string };
   transition?: {
     mode: string;
     start: number;
@@ -490,6 +478,104 @@ export class GraphScene {
   private wipeFx: { groups: WipeGroup[]; ids: Set<string> } | null = null;
   /** The zoom floor of this scene: 0.1, or lower in the visibility mode (minZoomFor). */
   private minZoom = MIN_ZOOM;
+  // ---------- Scroll-linked Semantic Zoom (adaptive + D2, File -> Symbol; src/shared/scrollZoom.ts) ----------
+  private blendCfg: { band: () => ScrollBand | null; hold: () => ScrollHold } | null = null;
+  /** Progress of the picture at the current zoom: 1 = the Symbol layer itself (also when nothing blends). A function of the zoom alone. */
+  private blendP = 1;
+  setScrollBlend(cfg: { band: () => ScrollBand | null; hold: () => ScrollHold } | null) {
+    this.blendCfg = cfg;
+    this.updateBlend();
+    this.requestRender();
+  }
+  private computeBlendP(): number {
+    const cfg = this.blendCfg;
+    if (!cfg || !this.densityLabels || this.exporting || this.semanticLod !== "symbol" || !this.visibilityWipe) return 1;
+    return scrollProgress(this.vp.zoom, cfg.band(), cfg.hold(), "symbol");
+  }
+  /** Blending: Symbol is applied (its data is here) and the picture has not reached it. Never while exporting. */
+  private blendActive(): boolean {
+    return this.blendCfg !== null && !this.exporting && this.semanticLod === "symbol" && this.blendP < 1;
+  }
+  /** Called every frame: the progress follows the zoom; only while it changes (or just changed) the relation alphas are applied again (routes are reused). */
+  private updateBlend() {
+    const p = this.computeBlendP();
+    if (p === this.blendP) return;
+    const was = this.blendP;
+    this.blendP = p;
+    this.edgeRebuildPending = true;
+    if ((was < 0.9) !== (p < 0.9)) this.syncPropsLabels();
+    this.cb.onBlendProgress?.(p);
+  }
+  /** A card's on-screen height in px at the current progress. */
+  private blendCardPx(v: VNode): number {
+    return (v.card?.h ?? v.h) * reveal(this.blendP).cardScale * this.vp.zoom;
+  }
+  /** The card is drawn as its shape only while it is too small to read. */
+  private cardMarkOnly(v: VNode): boolean {
+    return this.blendActive() && v.kind === "code" && nameVisibility(this.blendCardPx(v)) < 0.5;
+  }
+  /** A card answers the pointer when the Symbol layer is the nearer one, the card is drawn strongly enough and is big enough on screen to act on; else the file answers. */
+  private cardHittable(v: VNode): boolean {
+    return !this.blendActive() || cardReachable(this.blendP, v.card?.h ?? v.h, this.vp.zoom);
+  }
+  /** The alpha of a relation of either set while the picture is in between (1 otherwise): aggregates leave first, the individual relations arrive after. */
+  private edgeBlendAlpha(e: FlowEdge): number {
+    // also at progress 1: the File layer's aggregates are not drawn once the Symbol layer is reached
+    return this.blendCfg !== null && !this.exporting && this.semanticLod === "symbol" ? relationAlpha((e.data as { blend?: "aggregate" | "individual" } | undefined)?.blend, this.blendP) : 1;
+  }
+  private edgeHittable(id: string): boolean {
+    const e = this.edgeById.get(id);
+    return !e || this.edgeBlendAlpha(e) >= 0.5;
+  }
+  /** A file group while the Symbol layer is coming in: its closed look (centred name and summary, closed body) under the open look, crossfading by the progress. */
+  private syncGroupBlend(v: VNode, d: NodeDisplay) {
+    if (v.kind !== "file" || !d.body || !d.sprite) return;
+    const closedLook = (v.flow.data as { closedLook?: { summary?: string } }).closedLook;
+    if (!this.blendActive() || !closedLook) {
+      if (d.closed) d.closed.container.visible = false;
+      if (d.body.alpha !== 1) d.body.alpha = 1;
+      if (d.sprite.alpha !== 1) d.sprite.alpha = 1;
+      return;
+    }
+    const r = reveal(this.blendP);
+    const key = `${v.key}|${closedLook.summary ?? ""}|${v.w}x${v.h}`;
+    if (!d.closed || d.closed.key !== key) {
+      if (d.closed) { d.closed.container.destroy({ children: true }); d.closed.sprite.destroy(); }
+      const data = v.flow.data as Record<string, unknown>;
+      const flow = { ...v.flow, data: { ...data, collapsed: true, centerLabel: true, summary: closedLook.summary } };
+      const vnode = buildVNodes([flow as FlowNode], this.probe).get(v.id);
+      if (!vnode) return;
+      const container = new Container();
+      const body = new Graphics();
+      const sprite = new Sprite(Texture.EMPTY);
+      container.addChild(body);
+      d.container.addChildAt(container, d.shadow ? 1 : 0);
+      const gs = this.probe.groupStyle("file", vnode.groupStates ?? "");
+      this.drawBox(body, vnode.w, vnode.h, gs.body, gs.dashed);
+      sprite.position.set(vnode.header!.x - vnode.margin, vnode.header!.y - vnode.margin);
+      d.container.addChild(sprite);
+      d.closed = { key, container, body, sprite, vnode };
+    }
+    const c = d.closed;
+    c.container.visible = true;
+    c.sprite.visible = true;
+    // the header label is sized by the File layer's rule, not by the Symbol layer's
+    const step = labelStepOf(this.labelParams as LabelParams, "file", this.vp.zoom);
+    const texKey = `${c.vnode.key}|closed|ls:${step}|${this.uiAtlas.resolution}`;
+    if (c.texKey !== texKey || !this.atlas.has(texKey)) {
+      const m = c.vnode.margin;
+      c.sprite.texture = this.atlas.get(texKey, c.vnode.header!.w + 2 * m, c.vnode.header!.h + 2 * m, (ctx) => {
+        ctx.translate(m, m);
+        paintHeader(ctx, c.vnode, this.probe, false, step);
+      });
+      c.texKey = texKey;
+    }
+    c.container.alpha = 1 - r.openAlpha;
+    c.sprite.alpha = r.closedAlpha;
+    d.body.alpha = r.openAlpha;
+    d.sprite.alpha = r.openAlpha;
+  }
+
   setVisibilityWipe(on: boolean) {
     if (on === this.visibilityWipe) return;
     this.visibilityWipe = on;
@@ -884,7 +970,7 @@ export class GraphScene {
   }
   /** The props label of a JSX relation edge: shown by the readability rule (Symbol layer, policy on, big enough, never exporting). */
   private syncPropsLabels() {
-    const on = propsLabelVisible({ layer: this.semanticLod, policyOn: this.densityLabels, exporting: this.exporting, zoom: this.vp.zoom, nominalPx: nominalFontPx(this.probe.edgeLabelStyle().text.font), targetPx: this.labelParams.scaleTargetPx });
+    const on = propsLabelVisible({ layer: this.semanticLod, policyOn: this.densityLabels, exporting: this.exporting || this.blendP < 0.9, zoom: this.vp.zoom, nominalPx: nominalFontPx(this.probe.edgeLabelStyle().text.font), targetPx: this.labelParams.scaleTargetPx });
     if (on === this.propsLabelsOn) return;
     this.propsLabelsOn = on;
     this.edgeRebuildPending = true;
@@ -1133,6 +1219,8 @@ export class GraphScene {
 
   private buildNodeDisplay(v: VNode, d: NodeDisplay) {
     d.container.removeChildren().forEach((c) => c.destroy());
+    d.closed = undefined;
+    d.blended = false;
     d.sprite = undefined;
     d.body = undefined;
     d.shadow = undefined;
@@ -1191,7 +1279,7 @@ export class GraphScene {
       ? (this.hideSecondaryText() ? "sz:compact" : step > 1 || code.secondaryOff || code.boldSmall ? `ls:${step}${code.secondaryOff ? "x" : ""}${(this.labelParams as LabelParams).roundUp ? "f" : ""}${code.boldSmall ? "u" : ""}${code.boldScaled ? "s" : ""}` : "")
       : step > 1 ? `ls:${step}` : "";
     const hoverCard = this.hover?.kind === "card" && this.hover.id === v.id && !this.exporting ? "card" : "";
-    return `${v.key}|${semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
+    return `${v.key}|${code && this.cardMarkOnly(v) ? "mk" : semantic}|${hoverCard}|${hoverChild}|${hoverHeader}`;
   }
 
   /** Name scale per painted card texture key (measurement only; a texture cache hit does not paint again). */
@@ -1208,6 +1296,7 @@ export class GraphScene {
       const size = paintedCardSize(v);
       d.sprite.texture = this.atlas.get(key, size.w + 2 * m, size.h + 2 * m, (ctx) => {
         ctx.translate(m, m);
+        if (key.includes("|mk|")) { paintCodeMark(ctx, v, this.probe); this.nameScaleByKey.set(key, 1); return; }
         const label = /\|ls:([\d.]+)([xfus]*)\|/.exec(key);
         paintCode(ctx, v, this.probe, hoverChild, key.includes("|sz:compact|"), key.split("|").at(-3) === "card", label ? Number(label[1]) : 1, Boolean(label?.[2].includes("x")), Boolean(label?.[2].includes("f")), Boolean(label?.[2].includes("u")), Boolean(label?.[2].includes("s")));
         this.nameScaleByKey.set(key, v.nameScaleUsed ?? 1);
@@ -1232,6 +1321,16 @@ export class GraphScene {
   private syncCardSprite(v: VNode, d: NodeDisplay) {
     if (v.kind !== "code" || !d.sprite) return;
     const { sx, sy } = cardSpriteScale(v);
+    if (this.blendActive()) {
+      // Scroll-linked zoom: the card grows about its own centre (its place and its layout box do not change) and appears
+      const r = reveal(this.blendP), k = r.cardScale, cw = v.card?.w ?? v.w, ch = v.card?.h ?? v.h;
+      d.sprite.scale.set(sx * k, sy * k);
+      d.sprite.position.set(cw / 2 - k * (cw / 2 + v.margin * sx), ch / 2 - k * (ch / 2 + v.margin * sy));
+      d.sprite.alpha = r.cardAlpha;
+      d.blended = true;
+      return;
+    }
+    if (d.blended) { d.sprite.alpha = 1; d.blended = false; }
     if (d.sprite.scale.x !== sx || d.sprite.scale.y !== sy) d.sprite.scale.set(sx, sy);
     d.sprite.position.set(-v.margin * sx, -v.margin * sy);
   }
@@ -1301,7 +1400,7 @@ export class GraphScene {
       // P17-F: leaving edges (ghosts: no label, badge, hit target or keyboard control) fade out first, arriving ones fade in after.
       const role = tr?.edgeRoles.get(e.id) ?? "persisting";
       const ghost = role === "exiting";
-      const fade = tr ? edgeFade(role, tr.t) : 1;
+      const fade = (tr ? edgeFade(role, tr.t) : 1) * this.edgeBlendAlpha(e);
       const isDataflow = e.type === "dataflow";
       const tA = performance.now();
       // P18-B: the right-side target handles of same-card relations resolve through the source handle at that place.
@@ -1706,6 +1805,7 @@ export class GraphScene {
         this.onViewportSettled();
       } else again = true;
     }
+    this.updateBlend();
     // P17-F: one step of the running transition (displayed nodes, groups, ghosts); edges follow below.
     const tStep = performance.now();
     const inTransition = Boolean(this.trans);
@@ -1781,6 +1881,7 @@ export class GraphScene {
         visible++;
         this.ensureNodeTexture(v, d);
         this.syncCardSprite(v, d);
+        this.syncGroupBlend(v, d);
       }
     }
     const uiRes = this.uiAtlas.resolution;
@@ -2410,14 +2511,17 @@ export class GraphScene {
     let expandedGroupEdge: Extract<Hit, { type: "edge" }> | null = null;
     for (let i = this.labels.length - 1; i >= 0; i--) {
       const l = this.labels[i];
-      if (!l.badge || l.covered || !l.sprite.visible) continue;
+      if (!l.badge || l.covered || !l.sprite.visible || l.sprite.alpha < 0.5) continue;
       const r = this.labelScreenRect(l);
       if (p.sx >= r.left && p.sx <= r.right && p.sy >= r.top && p.sy <= r.bottom) return { type: "badge", label: l };
     }
     for (let i = this.drawOrder.length - 1; i >= 0; i--) {
       const v = this.drawOrder[i];
       if (v.alpha === 0) continue;
-      if (v.header) {
+      // Scroll-linked zoom, between File and Symbol: a card too small or too faint to act on leaves the click to its file; the open header answers only once it is drawn strongly
+      if (v.kind === "code" && !this.cardHittable(v)) continue;
+      const fileNearer = this.blendActive() && interactiveLayer(this.blendP) === "file";
+      if (v.header && !(v.kind !== "code" && this.blendActive() && reveal(this.blendP).openAlpha < 0.5)) {
         const hx = v.x + v.header.x;
         const hy = v.y + v.header.y;
         if (p.x >= hx && p.x <= hx + v.header.w && p.y >= hy && p.y <= hy + v.header.h) return { type: "header", node: v };
@@ -2427,6 +2531,7 @@ export class GraphScene {
         const b = c.box;
         if (p.x >= v.x + b.x && p.x <= v.x + b.x + b.w && p.y >= v.y + b.y && p.y <= v.y + b.y + b.h) return { type: "child", node: v, item: c.item };
       }
+      if (fileNearer && v.kind === "file") return { type: "node", node: v }; // the file is the nearer layer: its body selects it, as a closed file's does
       if (v.kind !== "code" && v.header && !v.collapsed) {
         const e = this.edgeAt(p.x, p.y);
         const bodyHit = resolveGroupBodyHit(true, e?.type === "edge" ? e.edge.id : null);
@@ -2445,7 +2550,7 @@ export class GraphScene {
     if (this.trans || !this.edges.length) return null;
     this.syncHitIndex(true);
     const t0 = performance.now();
-    const q = this.edgeHit.query(x, y, EDGE_HIT_TOLERANCE_PX / this.vp.zoom, AMBIGUOUS_PX / this.vp.zoom, (id) => this.edgeById.has(id));
+    const q = this.edgeHit.query(x, y, EDGE_HIT_TOLERANCE_PX / this.vp.zoom, AMBIGUOUS_PX / this.vp.zoom, (id) => this.edgeById.has(id) && this.edgeHittable(id));
     const ms = performance.now() - t0;
     const st = this.stats.edgeHit;
     st.queries++;

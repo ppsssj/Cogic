@@ -110,3 +110,23 @@ export function nameVisibility(cardPx: number, minPx = 18, fadePx = 10): number 
 export function interactiveLayer(p: number): "file" | "symbol" {
   return p >= 0.5 ? "symbol" : "file";
 }
+
+/** A card smaller than this on screen is not offered to the pointer: its file answers instead. */
+export const MIN_CARD_HIT_PX = 14;
+
+/** Whether a card answers the pointer at progress `p`: the Symbol layer is the nearer one, the card is drawn strongly enough, and it is big enough on screen to act on. `cardPx` = layout height x scale x zoom. */
+export function cardReachable(p: number, layoutHeight: number, zoom: number): boolean {
+  if (p >= 1) {return true;}
+  const r = reveal(p);
+  return interactiveLayer(p) === "symbol" && r.cardAlpha >= 0.5 && layoutHeight * r.cardScale * zoom >= MIN_CARD_HIT_PX;
+}
+
+/** The opacity of a relation of either set at progress `p` (an ordinary relation: 1). */
+export function relationAlpha(role: "aggregate" | "individual" | undefined, p: number): number {
+  if (!role) {return 1;}
+  const r = reveal(p);
+  return role === "aggregate" ? r.aggregateEdgeAlpha : r.individualEdgeAlpha;
+}
+
+/** A relation can be pointed at once it is drawn at least half strongly; which of the two sets that is follows from the progress alone. */
+export const relationReachable = (role: "aggregate" | "individual" | undefined, p: number) => relationAlpha(role, p) >= 0.5;

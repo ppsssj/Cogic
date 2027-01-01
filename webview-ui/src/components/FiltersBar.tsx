@@ -93,7 +93,10 @@ function ViewControl({ mode, status, onChange, hidden }: NonNullable<Props["view
         {options.map((o) => {
           const checked = o.key === mode;
           // Auto names the level it currently applies, so the actual level is always visible.
-          const label = o.key === "auto" && checked && applied && !disabled ? `Auto · ${LEVEL_LABEL[applied]}` : o.label;
+          // Scroll-linked zoom: while the Symbol layer is being prepared but the picture is still the File's, the View says so ("File → Symbol 35%"), not "Symbol".
+          const blend = status?.blend;
+          const shown = applied === "symbol" && blend !== undefined ? (blend < 0.05 ? LEVEL_LABEL.file : `${LEVEL_LABEL.file} → ${LEVEL_LABEL.symbol} ${Math.round(blend * 100)}%`) : applied ? LEVEL_LABEL[applied] : "";
+          const label = o.key === "auto" && checked && applied && !disabled ? `Auto · ${shown}` : o.label;
           return (
             <button
               key={o.key}

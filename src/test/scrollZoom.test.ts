@@ -1,6 +1,6 @@
 import * as assert from "assert";
 import { ADAPTIVE_PARAMS, enterZoom, leaveZoom, type AdaptiveInputs } from "../shared/semanticAdaptive";
-import { adaptiveBand, CARD_START_SCALE, inside, interactiveLayer, isBlending, MIN_BAND_RATIO, nameVisibility, reveal, scaledCardBox, scrollProgress, type ScrollBand } from "../shared/scrollZoom";
+import { adaptiveBand, cardReachable, CARD_START_SCALE, inside, MIN_CARD_HIT_PX, relationAlpha, relationReachable, interactiveLayer, isBlending, MIN_BAND_RATIO, nameVisibility, reveal, scaledCardBox, scrollProgress, type ScrollBand } from "../shared/scrollZoom";
 
 const band: ScrollBand = { start: 0.4, end: 0.8 };
 const inputs = (): AdaptiveInputs => ({
@@ -101,5 +101,40 @@ suite("Scroll-linked Semantic Zoom: progress and reveal (pure)", () => {
     assert.strictEqual(isBlending(0), false);
     assert.strictEqual(isBlending(1), false);
     assert.strictEqual(isBlending(0.3), true);
+  });
+});
+
+suite("Scroll-linked Semantic Zoom: what the pointer reaches in between", () => {
+  const H = 70; // a card's layout height
+  test("a card answers only when the Symbol layer is nearer, drawn strongly enough and big enough on screen; else its file does", () => {
+    assert.strictEqual(cardReachable(0.2, H, 2), false, "File is nearer");
+    assert.strictEqual(cardReachable(0.5, H, 0.05), false, "far too small on screen");
+    assert.strictEqual(cardReachable(0.6, H, 1), true);
+    assert.strictEqual(cardReachable(1, H, 0.01), true, "the Symbol layer itself: as before, whatever the size");
+    // the same progress, a smaller zoom: the card is too small to act on
+    assert.strictEqual(cardReachable(0.7, H, 0.2), H * reveal(0.7).cardScale * 0.2 >= MIN_CARD_HIT_PX);
+  });
+
+  test("being reachable never depends on the time: only progress, card size and zoom", () => {
+    const a = cardReachable(0.63, H, 0.9), b = cardReachable(0.63, H, 0.9);
+    assert.strictEqual(a, b);
+  });
+
+  test("the relations: the aggregates are pointed at only early, the individual ones only late, never both", () => {
+    for (let p = 0; p <= 1.0001; p += 0.01) {
+      assert.ok(!(relationReachable("aggregate", p) && relationReachable("individual", p)), `both reachable at ${p}`);
+      assert.ok(relationAlpha("aggregate", p) >= 0 && relationAlpha("individual", p) <= 1);
+    }
+    assert.strictEqual(relationReachable("aggregate", 0), true);
+    assert.strictEqual(relationReachable("individual", 0), false);
+    assert.strictEqual(relationReachable("individual", 1), true);
+    assert.strictEqual(relationReachable("aggregate", 1), false);
+    assert.strictEqual(relationAlpha(undefined, 0.3), 1, "an ordinary relation is not touched");
+  });
+
+  test("a relation is never drawn at two strengths above the sum of one: the handover keeps the picture from doubling", () => {
+    for (let p = 0; p <= 1.0001; p += 0.01) {
+      assert.ok(relationAlpha("aggregate", p) + relationAlpha("individual", p) <= 1.0001, `sum at ${p}`);
+    }
   });
 });
