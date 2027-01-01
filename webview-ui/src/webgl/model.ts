@@ -470,6 +470,23 @@ export function paintCode(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleP
   else if (d.detail?.lines.length) paintFocusDetail(ctx, d.detail.lines, st, geo.height, W);
 }
 
+/** Scroll-linked zoom: a card too small to read is only its shape (box and accent bar); the name, icon and caption appear when it has grown enough. */
+export function paintCodeMark(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe) {
+  const st = probe.codeStyle(v.tone ?? "cgNode--default", v.states ?? "");
+  const { w: W, h: H } = paintedCardSize(v);
+  paintBox(ctx, 0, 0, W, H, st.box);
+  const bar = st.accentBar;
+  if (bar.height > 0) {
+    ctx.save();
+    ctx.globalAlpha = bar.opacity;
+    ctx.fillStyle = bar.color;
+    ctx.beginPath();
+    rrectPath(ctx, bar.left, bar.top, W - bar.left - bar.right, bar.height, bar.radius);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 /** B7 Focus Detail: a divider and the analysed lines under the header (parameters; the return type in the kind style). */
 function paintFocusDetail(ctx: CanvasRenderingContext2D, lines: Array<{ kind: string; text: string }>, st: ReturnType<StyleProbe["codeStyle"]>, headerH: number, W: number) {
   const padX = 14, top = headerH + 8, lineH = 17;

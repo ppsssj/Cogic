@@ -80,9 +80,12 @@ import { createDensityIndexCache, DENSITY_PARAMS, estimateVisible, secondaryVisi
 import { decoratorCaption, withDecorators } from "../../../src/shared/decoratorInfo";
 import { opticalIconScale, opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
+import { adaptiveBand, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
+import { getScrollTuning, scrollTuningVersion, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
+import { ScrollTuningPanel } from "./ScrollTuningPanel";
 import type { FlowNode } from "../webgl/model";
 import { connectedRelationText, FOCUS_EMPHASIS_ADAPTIVE, focusEmphasisVars } from "../../../src/shared/focusEmphasis";
-import { detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
+import { DETAIL_METRICS, detailContentOf, focusDetailTargets, type DetailContent } from "../../../src/shared/focusDetail";
 import { expandFocusedNodes } from "../../../src/shared/focusDetailLayout";
 import { adaptiveLabelParams, adaptiveZoomOutLimit, cardLevelOf, focusDetailApplies, framingLevelAdaptive, labelStepOf, labelStepStable, leaveZoom, nextAdaptiveLod, resolveAdaptiveParams, withMeasuredRoom, type AdaptiveInputs, type LabelParams } from "../../../src/shared/semanticAdaptive";
 import { createSemanticZoom, framingLevel, type SemanticLod, type SemanticViewMode, type SemanticZoom } from "../../../src/shared/semanticZoom";
@@ -1231,6 +1234,8 @@ const nodeTypes = {
   folderGroup: FolderGroupNode,
 };
 type DataflowEdgeData = EdgePortData & {
+  /** Scroll-linked zoom: which set of relations the edge belongs to while the File picture becomes the Symbol picture (the scene fades the sets against each other). */
+  blend?: "aggregate" | "individual";
   label?: string;
   highlighted?: boolean;
   muted?: boolean;
@@ -2994,12 +2999,6 @@ export const CanvasPane = memo(function CanvasPane({
     setSemanticLod(semanticZoom.applied);
     return semanticZoom.subscribe(setSemanticLod);
   }, [semanticZoom]);
-  // P17-D: the View control shows the applied level (Auto's current level) and is enabled only while WebGL draws.
-  useEffect(() => {
-    onSemanticViewStatus?.({ applied: semanticLod, webgl: activeWebgl, suspended: semanticSuspension,
-      geometricZoomActive: semanticZoom.state.geometricZoomActive, geometricLodHeld: semanticZoom.state.geometricLodHeld,
-      selectionLodHeld: semanticZoom.state.selectionLodHeld });
-  }, [activeWebgl, onSemanticViewStatus, semanticInputRevision, semanticLod, semanticSuspension, semanticZoom]);
   // P17-D: File and Folder levels draw aggregated groups (P17-B's Overview is the File level).
   const levelProjected = semanticLod === "file" || semanticLod === "folder";
   const manualView = semanticViewMode !== "auto";
@@ -3271,11 +3270,60 @@ export const CanvasPane = memo(function CanvasPane({
   // D2: the card room measured once cards are drawn (after a Show) is not a policy change: it must not end a level hold (a group click's camera move
   // holds the layer), so the effect depends on the parameters without it and the decision reads the latest through the ref.
   const decisionParams = fixedGeometry === "d2" ? adaptiveBase : adaptiveResolved;
+  // Scroll-linked Semantic Zoom: adaptive + D2 + WebGL + Auto. The band of zoom over which the File picture becomes the Symbol picture comes from the policy's own thresholds
+  // (scrollZoom.ts); it depends on the graph's totals and the layouts' fits, never on the pan, so it is cached by them.
+  const scrollLinked = adaptiveOn && fixedGeometry === "d2" && activeWebgl && semanticViewMode === "auto";
+  const scrollLinkedRef = useRef(scrollLinked);
+  scrollLinkedRef.current = scrollLinked;
+  const scrollBandCache = useRef<{ key: string; band: ScrollBand | null }>({ key: "", band: null });
+  const scrollBandRef = useRef<() => ScrollBand | null>(() => null);
+  const scrollCardHeight = useRef<{ size: number; h: number | null }>({ size: -1, h: null });
+  scrollBandRef.current = () => {
+    if (!scrollLinkedRef.current) return null;
+    const index = densityIndexOf(framingInputsRef.current?.graph);
+    const fits = levelFits();
+    const params = adaptiveRef.current;
+    // the drawn height of a plain card (world px; the layout cell is taller: it holds the gap), for the mode that places the band by the card's size on screen
+    scrollCardHeight.current = { size: 0, h: DETAIL_METRICS.headerH };
+    const tuning = getScrollTuning();
+    const key = `${index.totals.file}/${index.totals.symbol}|${fits?.file ?? ""}/${fits?.symbol ?? ""}|${params.earlyShare}/${params.arrivalShare}/${params.minLabelPx.symbol}|${scrollTuningVersion()}|${scrollCardHeight.current.h ?? ""}`;
+    if (scrollBandCache.current.key !== key) scrollBandCache.current = { key, band: adaptiveBand({ visible: index.totals, totals: index.totals, fits }, params, tuning, { cardHeight: scrollCardHeight.current.h ?? undefined }) };
+    return scrollBandCache.current.band;
+  };
+  const scrollBlendConfig = useMemo(() => scrollLinked ? {
+    band: () => scrollBandRef.current(),
+    // a pinned View, an Alt / Ctrl zoom, a framing or a selection hold show the layer itself, never an intermediate picture
+    hold: (): ScrollHold => { const s = semanticZoom.state; return s.mode !== "auto" || s.geometricLodHeld || s.framingLodHeld || s.selectionLodHeld ? "symbol" : "none"; },
+  } : undefined, [scrollLinked, semanticZoom]);
+  const [blendProgress, setBlendProgress] = useState(1);
+  const [tuningTick, setTuningTick] = useState(0);
+  useEffect(() => {
+    if (!scrollLinked) return;
+    // development panel: a changed band moves the point where Symbol is applied, so the decision is taken again from the camera (the scene redraws itself)
+    return subscribeScrollTuning(() => { semanticZoom.resetLodHolds(); setTuningTick((n) => n + 1); });
+  }, [scrollLinked, semanticZoom]);
+  // P17-D: the View control shows the applied level (Auto's current level) and is enabled only while WebGL draws.
+  useEffect(() => {
+    onSemanticViewStatus?.({ applied: semanticLod, webgl: activeWebgl, suspended: semanticSuspension,
+      geometricZoomActive: semanticZoom.state.geometricZoomActive, geometricLodHeld: semanticZoom.state.geometricLodHeld,
+      selectionLodHeld: semanticZoom.state.selectionLodHeld,
+      // Scroll-linked zoom: while Symbol is applied and the picture has not reached it, how far it has come (0 = still the File picture)
+      ...(scrollLinked && semanticLod === "symbol" && blendProgress < 1 ? { blend: blendProgress } : {}) });
+  }, [activeWebgl, blendProgress, onSemanticViewStatus, scrollLinked, semanticInputRevision, semanticLod, semanticSuspension, semanticZoom]);
   useLayoutEffect(() => {
-    semanticZoom.setDecision(adaptiveOn ? (current, zoom) => nextAdaptiveLod(current, zoom, densityInputs(), fixedGeometry === "d2" ? adaptiveRef.current : decisionParams) : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
+    semanticZoom.setDecision(adaptiveOn ? (current, zoom) => {
+      const params = fixedGeometry === "d2" ? adaptiveRef.current : decisionParams;
+      const base = nextAdaptiveLod(current, zoom, densityInputs(), params);
+      // Scroll-linked zoom (adaptive + D2 + WebGL): between File and Symbol the layer whose data is prepared is Symbol from the START of the band, so the picture can grow into it;
+      // what the picture shows at each zoom is scrollProgress (a function of the zoom), not this state. Folder and Detail are decided as before.
+      if (!scrollLinkedRef.current || (base !== "file" && base !== "symbol")) return base;
+      const band = scrollBandRef.current();
+      if (!band) return base;
+      return zoom >= band.start * (current === "symbol" ? 0.97 : 1) ? "symbol" : "file";
+    } : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
     // A policy change decides again from the camera we have; the level does not change by itself otherwise.
     semanticZoom.resetLodHolds();
-  }, [adaptiveOn, decisionParams, densityInputs, densityOn, fixedGeometry, semanticZoom]);
+  }, [adaptiveOn, decisionParams, densityInputs, densityOn, fixedGeometry, scrollLinked, semanticZoom]);
   const [framingTick, setFramingTick] = useState(0);
   const beginFraming = useCallback((inst: ReactFlowInstance, duration: number, refits: number) => {
     countProfile("framingRequests");
@@ -3821,6 +3869,18 @@ export const CanvasPane = memo(function CanvasPane({
       },
     };
   }, [filteredGraph, viewProjected, workspaceRoot]);
+  // The same per-file summaries for the scroll-linked closed look while Symbol is applied (levelSummaries is built only for File / Folder).
+  const fileSummaries = useMemo(() => {
+    if (!scrollLinked || !filteredGraph || levelSummaries) return levelSummaries?.file ?? null;
+    const nodesByFile = new Map<string, GraphNode[]>();
+    for (const node of filteredGraph.nodes) {
+      const key = normalizePath(node.file);
+      const list = nodesByFile.get(key) ?? [];
+      if (node.kind !== "file") list.push(node);
+      nodesByFile.set(key, list);
+    }
+    return (file: string) => summarizeFile(nodesByFile.get(normalizePath(file)) ?? []);
+  }, [filteredGraph, levelSummaries, scrollLinked]);
   const projectionTimes = useRef({ levelMs: 0, detailMs: 0, levelPasses: 0 });
   // File / Folder pass: the same builder with the level's collapsed files and folders (user state included),
   // anchored to the Symbol layout (no relayout), and group headers carrying their summary. Computed only while one
@@ -3870,7 +3930,16 @@ export const CanvasPane = memo(function CanvasPane({
       return { ...node, data: { ...data, subtitle: signature && own ? withDecorators(signature, own) : data.subtitle, sizeCaption: data.sizeCaption ?? data.subtitle, childItems } as CanvasNodeData };
     }), (duration) => { projectionTimes.current.detailMs = duration; });
   }, [graphNodeById, semanticLod, structureNodes]);
-  const unexpandedNodes = levelNodes ?? detailNodes ?? structureNodes;
+  const baseUnexpandedNodes = levelNodes ?? detailNodes ?? structureNodes;
+  // Scroll-linked zoom: while Symbol is applied each file also carries what its closed look says (the summary), so the scene can draw the File picture from the Symbol data (0 %).
+  const unexpandedNodes = useMemo(() => {
+    if (!scrollLinked || semanticLod !== "symbol" || !fileSummaries) return baseUnexpandedNodes;
+    return baseUnexpandedNodes.map((node) => {
+      if (node.type !== "fileGroup") return node;
+      const data = node.data as FileGroupData;
+      return { ...node, data: { ...data, closedLook: { summary: fileSummaries(data.file) } } as CanvasNodeData };
+    });
+  }, [baseUnexpandedNodes, fileSummaries, scrollLinked, semanticLod]);
   // Adaptive, React Flow: measure the cards' real room for an enlarged name the way WebGL does (the same pure builder, webgl/model.ts nameRoom, and the same style probe, on the node arrays
   // React Flow draws), so the layer decision gets the same input in both renderers (docs/post-study/LAYER-PARITY.md). Once per layout change, after it has settled; text is measured on a
   // canvas, no DOM layout is read. Lazy-loaded: only React Flow with the adaptive policy pays for it.
@@ -4562,6 +4631,27 @@ export const CanvasPane = memo(function CanvasPane({
     });
     return [...styled, ...overlays];
   }, [edges, graphDebuggerMode, graphDebuggerVisual, resolveVisibleNodeId]);
+  // Scroll-linked zoom: while Symbol is applied the File layer's relations (the aggregates between files) are prepared too, from the same projection with the File layer's collapsed sets
+  // (pure, once per graph / focus change, not per zoom). The scene draws them at the progress's aggregate alpha and the individual relations at theirs; the relation set itself is not changed.
+  const blendEdges = useMemo<Array<Edge<DataflowEdgeData>>>(() => {
+    if (!scrollLinked || semanticLod !== "symbol" || !filteredGraph || architectureActive) return [];
+    const file = visibilityGroupState("file", visibleFilePathSet, { files: semanticUserCollapsedFiles, folders: semanticUserCollapsedFolders }, EMPTY_VISIBILITY, workspaceRoot);
+    const projection = projectEdges(filteredGraph, file.files as Set<string>, file.folders as Set<string>, workspaceRoot);
+    const own = new Set(drawnEdges.map((e) => e.id));
+    const aggregates = visibleDrawnEdges(projection.drawn, edgeFocusScope).filter((e) => !own.has(e.id));
+    if (!aggregates.length) return [];
+    return toReactFlowEdges(aggregates, selectedNodeIds, null, null, selectedAggregate?.id, nodeNameById, selectAggregateWithContext, activeFocus, dataflowMotion, edgeFocusScope?.explicitEdgeIds, edgeEndY, cardHasRows, propsLabels)
+      .map((edge) => ({ ...edge, data: { ...(edge.data as DataflowEdgeData), blend: "aggregate" as const } }));
+  }, [activeFocus, architectureActive, cardHasRows, dataflowMotion, drawnEdges, edgeEndY, edgeFocusScope, filteredGraph, nodeNameById, propsLabels, scrollLinked, selectAggregateWithContext, selectedAggregate?.id, selectedNodeIds, semanticLod, semanticUserCollapsedFiles, semanticUserCollapsedFolders, visibleFilePathSet, workspaceRoot]);
+  const blending = blendProgress < 1;
+  const sceneEdges = useMemo(() => {
+    // the File layer's aggregates are handed to the scene only while the picture is between the layers
+    if (!scrollLinked || semanticLod !== "symbol" || architectureActive) return renderedEdges;
+    return [
+      ...renderedEdges.map((edge) => ({ ...edge, data: { ...(edge.data as DataflowEdgeData | undefined), blend: "individual" as const } })),
+      ...(blending ? blendEdges : []),
+    ] as typeof renderedEdges;
+  }, [architectureActive, blendEdges, blending, renderedEdges, scrollLinked, semanticLod]);
   const displayedGraphDebuggerEdgeSignature = useRef("");
   useEffect(() => {
     if (!graphDebuggerMode) { displayedGraphDebuggerEdgeSignature.current = ""; onGraphDebuggerDisplayedEdges?.([]); return; }
@@ -6176,7 +6266,7 @@ export const CanvasPane = memo(function CanvasPane({
     // P17-F: only with Semantic Zoom or Edge Focus on (both on by default since 0.1.0; each can be set to false).
     if (!semanticZoomEnabled && edgeFocus === undefined) return "none";
     if (!h || !activeWebgl || traceVisible || h.graph !== filteredGraphSignature) return "none";
-    if (h.lod !== semanticLod) return "level";
+    if (h.lod !== semanticLod) return scrollLinked && (h.lod === "file" || h.lod === "symbol") && (semanticLod === "file" || semanticLod === "symbol") ? "none" : "level";
     if (h.layoutKey !== layoutKey) return "group";
     if (h.focus !== focusKey) return "focus";
     return "none";
@@ -6187,6 +6277,7 @@ export const CanvasPane = memo(function CanvasPane({
   // Overlays shared by both renderers (P16): zoom/focus/fit controls, banners, notices, trace controls.
   const canvasOverlays = (
     <>
+      {scrollLinked ? <ScrollTuningPanel tick={tuningTick} band={scrollBandRef.current()} cardHeight={scrollCardHeight.current.h} progress={blendProgress} zoom={semanticZoom.state.zoom} /> : null}
 
               <div className="canvasControls canvasOverlay">
                 <button className="iconBtn" onClick={onZoomIn} title="Zoom in">
@@ -6371,11 +6462,13 @@ export const CanvasPane = memo(function CanvasPane({
                 failWebgl(error, /did not recover/.test(String(error)) ? "context" : retryRef.current && !window.__cogicWebglStats ? "init" : "render");
               }}
               nodes={graphDebuggerDisplayNodes}
-              edges={renderedEdges}
+              edges={sceneEdges}
               semanticZoom={semanticZoom}
               densityPolicy={densityOn}
               labelParams={policyParams}
               onCardRoom={adaptiveOn ? setCardRoom : undefined}
+              scrollBlend={scrollBlendConfig}
+              onBlendProgress={scrollLinked ? (p) => setBlendProgress(Math.round(p * 20) / 20) : undefined}
               zoomOutFloor={zoomOutFloor}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}
               onNodeHover={reportGraphDebuggerPickHover}
@@ -6706,4 +6799,6 @@ export type SemanticViewStatus = {
   geometricZoomActive?: boolean;
   geometricLodHeld?: boolean;
   selectionLodHeld?: boolean;
+  /** Scroll-linked zoom: progress of the File -> Symbol picture while Symbol is applied and not yet reached (0 to under 1); absent otherwise. */
+  blend?: number;
 };

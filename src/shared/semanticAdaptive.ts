@@ -390,3 +390,15 @@ export function cardLevelOf(lod: SemanticLod | null, independent: boolean): Sema
 export function focusDetailApplies(adaptiveOn: boolean, lod: SemanticLod | null, independent: boolean): boolean {
   return adaptiveOn && (lod === "symbol" || independent);
 }
+
+/**
+ * The lowest zoom at which the adaptive policy enters `finer` from the coarser layer (the condition `mayEnter` tests, found by scanning upwards from `from`); null when it is not
+ * entered below `limit`. Together with `leaveZoom(finer)` (where it is left again on the way out) this is the hysteresis band of the pair of layers: a layer is entered at the
+ * upper end and left at the lower end. Scroll-linked Semantic Zoom (scrollZoom.ts) spreads the change of look over this band.
+ */
+export function enterZoom(finer: SemanticLod, inputs: AdaptiveInputs, p: AdaptiveParams, from = 0.02, limit = 3): number | null {
+  for (let z = Math.max(from, 0.02); z <= limit; z *= 1.01) {
+    if (mayEnter(finer, z, inputs, p)) {return z;}
+  }
+  return null;
+}

@@ -1,6 +1,7 @@
 // React host for the P16 WebGL renderer. It takes the same node and edge arrays as <ReactFlow>, hands the
 // existing CanvasPane code an object with the React Flow instance methods it uses, and keeps React state out
 // of the render loop: data changes call scene.setData; zoom and pan never touch React.
+import type { ScrollBand, ScrollHold } from "../../../src/shared/scrollZoom";
 import { getRouteRefiner } from "../routeRefinerStore";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { DensityParams } from "../../../src/shared/semanticDensity";
@@ -49,6 +50,10 @@ type Props = {
   transitionKind?: TransitionKind;
   /** B7 experiment (D2): a visibility change on a fixed geometry is drawn as a Wipe Reveal. */
   visibilityWipe?: boolean;
+  /** Scroll-linked Semantic Zoom (adaptive + D2, File -> Symbol): the band of zoom and the hold, read by the scene as the camera moves. Undefined: not in use. */
+  scrollBlend?: { band: () => ScrollBand | null; hold: () => ScrollHold };
+  /** The progress of that picture changed (1 = the Symbol layer itself). */
+  onBlendProgress?: (p: number) => void;
 };
 
 declare global {
@@ -128,6 +133,7 @@ export function PixiGraphCanvas(props: Props) {
       edgeTip: (id, others) => propsRef.current.edgeTip?.(id, others) ?? null,
       onMoveEnd: (vp) => propsRef.current.onMoveEnd?.(vp),
       onCardRoom: (room) => propsRef.current.onCardRoom?.(room),
+      onBlendProgress: (p) => propsRef.current.onBlendProgress?.(p),
       onError: (error) => {
         if (!disposed) propsRef.current.onError?.(error);
       },
@@ -182,6 +188,9 @@ export function PixiGraphCanvas(props: Props) {
   useEffect(() => {
     if (ready) sceneRef.current?.setVisibilityWipe(Boolean(props.visibilityWipe));
   }, [ready, props.visibilityWipe]);
+  useEffect(() => {
+    if (ready) sceneRef.current?.setScrollBlend(props.scrollBlend ?? null);
+  }, [ready, props.scrollBlend]);
 
   // Data changes go straight to the scene; the first data also frames the graph (React Flow's `fitView`).
   const fittedRef = useRef(false);
