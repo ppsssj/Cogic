@@ -93,6 +93,20 @@ suite("Regional mixed projection", () => {
     assert.ok(!groups.files.has(D));
     assert.ok(!groups.folders.has(`${R}/lib`));
   });
+
+  test("mixed representatives and edge partition remain correct as the requested set changes", () => {
+    for (const requested of [set(), set(A), set(A, C), set(C), set()]) {
+      const groups = regionalGroupState("folder", allFiles, { files: set(), folders: set() }, NO_VISIBILITY_OVERRIDES, requested, R);
+      const reps = projectNodes(graph, groups.files, groups.folders, R);
+      assert.strictEqual(reps.get("fa1")?.visibleId, requested.has(A) ? "fa1" : "file:a");
+      assert.strictEqual(reps.get("fc")?.visibleId, requested.has(C) ? "fc" : `folder:${R}/src/util`);
+      const projection = projectEdges(graph, groups.files, groups.folders, R);
+      assert.deepStrictEqual(checkEdgePartition(graph, projection), []);
+      const e6 = projection.drawn.find((e) => e.members.some((m) => m.id === "e6"));
+      assert.strictEqual(e6?.source, requested.has(C) ? "fc" : `folder:${R}/src/util`);
+      assert.strictEqual(e6?.target, `folder:${R}/lib`);
+    }
+  });
 });
 
 suite("P17-B semantic projection: nodes", () => {

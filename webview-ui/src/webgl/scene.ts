@@ -81,6 +81,7 @@ export type SceneCallbacks = {
   onBlendProgress?: (p: number) => void;
   /** Regional Folder -> File: the folder ids ("folder:<path>") that show their files now (empty outside the Folder layer). */
   onRegionalFolders?: (ids: ReadonlySet<string>) => void;
+  onRegionalFiles?: (ids: ReadonlySet<string>) => void;
   /** P18-E: an edge was clicked (or activated from the keyboard); `others`: edges under the pointer just as close */
   onEdgeClick?: (event: MouseEvent | KeyboardEvent | null, edgeId: string, others: string[]) => void;
   /** P18-E: the one-line tooltip text for a hovered edge, or null for none */
@@ -520,7 +521,9 @@ export class GraphScene {
   private fileVs: VNode[] = [];
   private folderFp: FolderFootprint[] = [];
   private folderOpen: ReadonlySet<string> = new Set();
+  private projectedFiles: ReadonlySet<string> = new Set();
   private fileVsSrc: unknown = null;
+  private fileGeometrySrc: readonly StructureFile[] | null = null;
   private filePitch = 400;
   private localDensity = 0;
   private unsubscribeTuning: (() => void) | null = null;
@@ -582,21 +585,27 @@ export class GraphScene {
     for (const f of this.fileVs) { for (let p = (f.flow as FlowNode).parentNode, n = 0; p && n < 32; p = (this.vnodes.get(p)?.flow as FlowNode | undefined)?.parentNode, n++) counts.set(p, (counts.get(p) ?? 0) + 1); }
     // Retain folders opened by regional reveal so the next decision can apply its closing hysteresis.
     this.folderFp = [...this.vnodes.values()].filter((v) => v.kind === "folder" && folderRevealCandidate(v.id, v.collapsed === true, this.folderOpen)).map((v) => ({ id: v.id, w: v.w, h: v.h, files: Math.max(counts.get(v.id) ?? 0, (v.flow.data as { count?: number }).count ?? 0) }));
-    // the drawn progress of a file outlives a data change (a restyle must not restart its gesture); only files that are gone are forgotten
-    const ids = new Set(this.fileVs.map((v) => v.id));
-    for (const id of [...this.fileP.keys()]) if (!ids.has(id)) { this.fileP.delete(id); this.fileW.delete(id); }
-    const w = this.fileVs.map((v) => v.w).sort((a, b) => a - b);
-    this.filePitch = (w[Math.floor(w.length / 2)] ?? 400) * 1.4;
-    const near = this.fileVs.map((a) => this.fileVs.filter((b) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) < 2 * this.filePitch).length).sort((a, b) => a - b);
-    this.localDensity = near[Math.floor(near.length / 2)] ?? 0;
     return this.fileVs;
   }
+  /** Geometry is independent of the currently projected display nodes. */
+  private fileGeometry(): readonly StructureFile[] {
+    const files = this.structure?.files ?? this.fileVnodes();
+    if (this.fileGeometrySrc === files) return files;
+    this.fileGeometrySrc = files;
+    const ids = new Set(files.map((f) => f.id));
+    for (const id of this.fileW.keys()) { if (!ids.has(id)) this.fileW.delete(id); }
+    const w = files.map((v) => v.w).sort((a, b) => a - b);
+    this.filePitch = (w[Math.floor(w.length / 2)] ?? 400) * 1.4;
+    const near = files.map((a) => files.filter((b) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) < 2 * this.filePitch).length).sort((a, b) => a - b);
+    this.localDensity = near[Math.floor(near.length / 2)] ?? 0;
+    return files;
+  }
   /** Regional reveal: the factor on each file's band start (interest, footprint), or null when it is off or there is no cue (every file then follows the global band). */
-  private regionalMultiplier(files: VNode[], t: ReturnType<typeof getScrollTuning>): ((f: VNode) => { m: number; w: number }) | null {
+  private regionalMultiplier(files: readonly StructureFile[], t: ReturnType<typeof getScrollTuning>): ((f: StructureFile) => { m: number; w: number }) | null {
     if (!t.regional || !(t.interestOn || t.occupancyOn)) return null;
     const explicit = t.interestOn ? this.regionalExplicit : new Set<string>();
     const anchor = t.interestOn && explicit.size === 0 ? this.anchorW : null;
-    const asFile = (v: VNode) => ({ id: v.id, x: v.x, y: v.y, w: v.w, h: v.h, cx: v.x + v.w / 2, cy: v.y + v.h / 2 });
+    const asFile = (v: StructureFile) => ({ id: v.id, x: v.x, y: v.y, w: v.w, h: v.h, cx: v.x + v.w / 2, cy: v.y + v.h / 2 });
     const focusFiles = files.filter((f) => explicit.has(f.id));
     const focus = focusFiles.length ? { x: focusFiles.reduce((s, f) => s + f.x + f.w / 2, 0) / focusFiles.length, y: focusFiles.reduce((s, f) => s + f.y + f.h / 2, 0) / focusFiles.length } : anchor;
     const inFile = Boolean(anchor && files.some((f) => anchor.x >= f.x && anchor.x <= f.x + f.w && anchor.y >= f.y && anchor.y <= f.y + f.h));
@@ -624,8 +633,9 @@ export class GraphScene {
   private updateFolderReveal() {
     const cfg = this.blendCfg, t = getScrollTuning();
     let next: ReadonlySet<string> = EMPTY_FOLDERS;
-    if (cfg && t.regional && t.folderOn && !this.exporting && this.densityLabels && this.semanticLod === "folder" && cfg.hold() === "none") {
+    if (cfg && t.regional && t.folderOn && !this.exporting && this.densityLabels && (this.semanticLod === "folder" || this.semanticLod === "symbol") && cfg.hold() === "none") {
       this.fileVnodes();
+      this.fileGeometry();
       const explicit = new Set<string>();
       if (t.interestOn) {
         for (const id of this.regionalExplicit) {
@@ -726,7 +736,7 @@ export class GraphScene {
     } else {
       const band = cfg.band(), hold = cfg.hold(), z = this.vp.zoom, t = getScrollTuning(), selectionHeld = cfg.selectionHeld?.() ?? false;
       const base = scrollProgress(z, band, hold, "symbol");
-      const files = this.fileVnodes();
+      const files = this.fileGeometry();
       // a hold (pinned View, Alt / Ctrl zoom, framing, selection lock) or no band: the layer itself, every file alike
       const multiplier = band && hold === "none" ? this.regionalMultiplier(files, t) : null;
       // structure by the file's own size (pan-invariant): the drawn progress is the larger of it and the band's; only while nothing holds the layer
@@ -758,11 +768,15 @@ export class GraphScene {
         if (p < min) min = p;
       }
     }
+    const projected = new Set([...this.fileP].filter(([, p]) => p > 0).map(([id]) => id));
+    if (projected.size !== this.projectedFiles.size || [...projected].some((id) => !this.projectedFiles.has(id))) {
+      this.projectedFiles = projected;
+      this.cb.onRegionalFiles?.(projected);
+    }
     if (!changed && max === this.blendP && min === this.blendMin) return;
     const was = this.blendP;
     this.blendP = max;
     this.blendMin = min;
-    this.edgeRebuildPending = true;
     if ((was < 0.9) !== (max < 0.9)) this.syncPropsLabels();
     this.cb.onBlendProgress?.(max);
   }

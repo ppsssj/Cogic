@@ -59,6 +59,7 @@ type Props = {
   /** The progress of that picture changed (1 = the Symbol layer itself). */
   onBlendProgress?: (p: number) => void;
   onRegionalFolders?: (ids: ReadonlySet<string>) => void;
+  onRegionalFiles?: (ids: ReadonlySet<string>) => void;
   /** Big-file structure: the boxes of every file (from the Symbol layout) and the memory the canvas's layer decision shares. */
   structure?: { files: StructureFile[]; state: StructureState };
   /** The layer the nodes and edges were projected for (scroll-linked picture): the scene draws by it, not by the controller's decision alone. */
@@ -144,6 +145,7 @@ export function PixiGraphCanvas(props: Props) {
       onCardRoom: (room) => propsRef.current.onCardRoom?.(room),
       onBlendProgress: (p) => propsRef.current.onBlendProgress?.(p),
       onRegionalFolders: (ids) => propsRef.current.onRegionalFolders?.(ids),
+      onRegionalFiles: (ids) => propsRef.current.onRegionalFiles?.(ids),
       onError: (error) => {
         if (!disposed) propsRef.current.onError?.(error);
       },
