@@ -102,8 +102,11 @@ export type Reveal = {
   cardAlpha: number;
   /** The card's name and icon are shown only when the card is big enough on screen to read them (see nameVisibility). */
   /** The file's closed look (its name and summary in the middle) and its open look (header, body of the Symbol layer). */
+  /** The closed look's name (centre) and the open look's header (name included) never show together: `closedAlpha` is 0 before `openAlpha` starts, so a file has one name at a time. */
   closedAlpha: number;
   openAlpha: number;
+  /** The boxes cross-fade on their own window (their sum is 1), so the group keeps its outline while the names hand over. */
+  bodyAlpha: number;
   /** Relations: the aggregates of the File layer leave first, the individual relations of the Symbol layer arrive after, so one relation is never drawn twice at once. */
   aggregateEdgeAlpha: number;
   individualEdgeAlpha: number;
@@ -119,10 +122,12 @@ export function reveal(p: number, t: ScrollTuning = DEFAULT_TUNING): Reveal {
   return {
     cardScale: CARD_START_SCALE + (1 - CARD_START_SCALE) * smoothstep(g),
     cardAlpha: smoothstep((g - 0.05) / 0.55),
-    closedAlpha: 1 - smoothstep((q - 0.1) / 0.5),
+    closedAlpha: 1 - smoothstep((q - 0.05) / 0.35),
     openAlpha: smoothstep((q - 0.4) / 0.5),
-    aggregateEdgeAlpha: 1 - smoothstep(q / 0.45),
-    individualEdgeAlpha: smoothstep((q - 0.45) / 0.4),
+    bodyAlpha: smoothstep((q - 0.25) / 0.6),
+    // the two sets overlap a little (never both strong), so a relation does not vanish in the middle of the change
+    aggregateEdgeAlpha: 1 - smoothstep((q - 0.1) / 0.45),
+    individualEdgeAlpha: smoothstep((q - 0.3) / 0.45),
   };
 }
 

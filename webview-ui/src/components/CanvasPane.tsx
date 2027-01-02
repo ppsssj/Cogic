@@ -81,6 +81,7 @@ import { decoratorCaption, withDecorators } from "../../../src/shared/decoratorI
 import { opticalIconScale, opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { adaptiveBand, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
+import { DEFAULT_STRUCTURE, evaluateStructure, newStructureState, scrollLinkedLod, structureWanted, type StructureFile, type StructureState } from "../../../src/shared/fileStructure";
 import { getScrollTuning, scrollTuningVersion, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
 import { ScrollTuningPanel } from "./ScrollTuningPanel";
 import type { FlowNode } from "../webgl/model";
@@ -145,6 +146,7 @@ import {
   anchorToLayout,
   isGroupOnlySelection,
   levelGroupState,
+  regionalGroupState,
   toggleGroupVisibility as toggleVisibilityOverrides,
   visibilityGroupState,
   type VisibilityOverrides as VisibilitySets,
@@ -743,6 +745,15 @@ function layoutFitZoom(input: FramingInputs, pane: { width: number; height: numb
   const layout = computeCanvasLayout(graph as GraphPayload, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
   const rect = boundsOf([...canvasLayoutBoxes(graph as GraphPayload, layout).values()]);
   return rect ? getViewportForBounds(rect, pane.width, pane.height, minZoomFor(fixedGeometry), 2.2, 0.12).zoom : 1;
+}
+
+/** Every file group's box on the Symbol layout (D2 draws every layer on it): what the big-file structure judges by size. */
+function symbolFileBoxes(input: FramingInputs): StructureFile[] {
+  const { graph, files, folders, workspaceRoot: root, profile, visibleFiles } = input;
+  if (!graph) return [];
+  const groups = levelGroupState("symbol", visibleFiles, { files: files as Set<string>, folders: folders as Set<string> }, { files: EMPTY_PATHS, folders: EMPTY_PATHS }, root);
+  const layout = computeCanvasLayout(graph, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
+  return [...canvasLayoutBoxes(graph, layout).values()].filter((b) => b.kind === "fileGroup").map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h }));
 }
 
 /** The rectangle around a layout's boxes; null without any. */
@@ -3024,7 +3035,19 @@ export const CanvasPane = memo(function CanvasPane({
   useLayoutEffect(() => {
     if (visibilityOverride.level !== null && (visibilityOverride.level !== semanticLod || !visibilityOn)) setVisibilityOverride(EMPTY_VISIBILITY);
   }, [semanticLod, visibilityOn, visibilityOverride.level]);
-  const visibilityActive = visibilityOn && visibilityOverride.level === semanticLod ? visibilityOverride : EMPTY_VISIBILITY;
+  // Regional Folder -> File (WebGL scene decides; see folderReveal.ts): folders shown before the global layer reaches File. What the user hid by a click stays hidden.
+  const [regionalFolderIds, setRegionalFolderIds] = useState<ReadonlySet<string>>(EMPTY_PATHS);
+  const [regionalFileIds, setRegionalFileIds] = useState<ReadonlySet<string>>(EMPTY_PATHS);
+  const [regionalBase, setRegionalBase] = useState<"folder" | "file">("folder");
+  const scrollLinked = adaptiveOn && fixedGeometry === "d2" && activeWebgl && semanticViewMode === "auto";
+  const mixedProjection = scrollLinked && semanticLod === "symbol";
+  const userVisibility = visibilityOn && visibilityOverride.level === semanticLod ? visibilityOverride : EMPTY_VISIBILITY;
+  const visibilityActive = useMemo<VisibilityOverride>(() => {
+    if (!visibilityOn || (semanticLod !== "folder" && !mixedProjection) || regionalFolderIds.size === 0) return userVisibility;
+    const open = new Set(userVisibility.openFolders);
+    for (const id of regionalFolderIds) { const path = id.slice("folder:".length); if (!userVisibility.closeFolders.has(path)) open.add(path); }
+    return { ...userVisibility, level: userVisibility.level ?? semanticLod, openFolders: open };
+  }, [mixedProjection, regionalFolderIds, semanticLod, userVisibility, visibilityOn]);
   const explicitCollapsedFilePathSet = useMemo(
     () => new Set([...explicitCollapsedPaths(effectiveLayoutState.explicitFileStates)].filter((path) => visibleFilePathSet.has(path))),
     [effectiveLayoutState.explicitFileStates, visibleFilePathSet],
@@ -3039,13 +3062,15 @@ export const CanvasPane = memo(function CanvasPane({
   // less, so an explicitly collapsed group stays collapsed). Default layout folds are kept for non-semantic mode,
   // but are not mistaken for explicit user intent by Symbol or Detail.
   const displayGroups = useMemo(
-    () => visibilityOn
+    () => mixedProjection
+      ? regionalGroupState(regionalBase, visibleFilePathSet, { files: semanticUserCollapsedFiles, folders: semanticUserCollapsedFolders }, visibilityActive, new Set([...fileGroupIdByFile].filter(([, id]) => regionalFileIds.has(id)).map(([path]) => path)), workspaceRoot)
+      : visibilityOn
       ? visibilityGroupState(semanticLod, visibleFilePathSet, { files: semanticUserCollapsedFiles, folders: semanticUserCollapsedFolders }, visibilityActive, workspaceRoot)
       : levelGroupState(semanticLod, visibleFilePathSet, { files: semanticUserCollapsedFiles, folders: semanticUserCollapsedFolders }, openedInLevel, workspaceRoot),
-    [openedInLevel, semanticLod, semanticUserCollapsedFiles, semanticUserCollapsedFolders, visibilityActive, visibilityOn, visibleFilePathSet, workspaceRoot],
+    [fileGroupIdByFile, mixedProjection, openedInLevel, regionalBase, regionalFileIds, semanticLod, semanticUserCollapsedFiles, semanticUserCollapsedFolders, visibilityActive, visibilityOn, visibleFilePathSet, workspaceRoot],
   );
   // The projection runs for the File and Folder layers, and (D2) for any layer where a group was hidden by a click.
-  const viewProjected = levelProjected || (visibilityOn && (visibilityActive.closeFiles.size > 0 || visibilityActive.closeFolders.size > 0));
+  const viewProjected = mixedProjection || levelProjected || (visibilityOn && (visibilityActive.closeFiles.size > 0 || visibilityActive.closeFolders.size > 0));
   const displayCollapsedFilePathSet = displayGroups.files as Set<string>;
   const displayCollapsedFolderPathSet = displayGroups.folders as Set<string>;
   const displayGroupsRef = useRef(displayGroups);
@@ -3242,6 +3267,8 @@ export const CanvasPane = memo(function CanvasPane({
   // change (never a new layout, and not on a pan: the controller skips the decision when the zoom is unchanged).
   // The zoom at which each layer's own layout fits the pane, kept while the graph, the collapsed state, the profile and the pane size are the same.
   const levelFitsRef = useRef<{ key: readonly unknown[]; fits: Record<SemanticLod, number> } | null>(null);
+  // Big-file structure: every file's box on the Symbol layout (D2: the same boxes at every layer) and the on / favoured memory; the scene reads the same object (fileStructure.ts).
+  const structureRef = useRef<{ files: StructureFile[]; state: StructureState }>({ files: [], state: newStructureState() });
   const levelFits = useCallback((): Record<SemanticLod, number> | undefined => {
     const input = framingInputsRef.current;
     const pane = canvasFlowRef.current?.getBoundingClientRect();
@@ -3250,6 +3277,8 @@ export const CanvasPane = memo(function CanvasPane({
     const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height, fixed] as const;
     const kept = levelFitsRef.current;
     if (kept && kept.key.every((value, i) => value === key[i])) return kept.fits;
+    structureRef.current.files = symbolFileBoxes(input);
+    structureRef.current.state.on.clear();
     const fits = { folder: layoutFitZoom(input, pane, "folder", fixed), file: layoutFitZoom(input, pane, "file", fixed), symbol: layoutFitZoom(input, pane, "symbol", fixed), detail: 0 };
     fits.detail = fits.symbol;
     levelFitsRef.current = { key, fits };
@@ -3272,7 +3301,6 @@ export const CanvasPane = memo(function CanvasPane({
   const decisionParams = fixedGeometry === "d2" ? adaptiveBase : adaptiveResolved;
   // Scroll-linked Semantic Zoom: adaptive + D2 + WebGL + Auto. The band of zoom over which the File picture becomes the Symbol picture comes from the policy's own thresholds
   // (scrollZoom.ts); it depends on the graph's totals and the layouts' fits, never on the pan, so it is cached by them.
-  const scrollLinked = adaptiveOn && fixedGeometry === "d2" && activeWebgl && semanticViewMode === "auto";
   const scrollLinkedRef = useRef(scrollLinked);
   scrollLinkedRef.current = scrollLinked;
   const scrollBandCache = useRef<{ key: string; band: ScrollBand | null }>({ key: "", band: null });
@@ -3293,7 +3321,9 @@ export const CanvasPane = memo(function CanvasPane({
   const scrollBlendConfig = useMemo(() => scrollLinked ? {
     band: () => scrollBandRef.current(),
     // a pinned View, an Alt / Ctrl zoom, a framing or a selection hold show the layer itself, never an intermediate picture
-    hold: (): ScrollHold => { const s = semanticZoom.state; return s.mode !== "auto" || s.geometricLodHeld || s.framingLodHeld || s.selectionLodHeld ? "symbol" : "none"; },
+    hold: (): ScrollHold => { const s = semanticZoom.state; return s.mode !== "auto" || s.geometricLodHeld || s.framingLodHeld ? "symbol" : "none"; },
+    // the selection lock keeps the files of what is selected or focused open; the other files follow the progress (the scene)
+    selectionHeld: () => semanticZoom.state.selectionLodHeld,
   } : undefined, [scrollLinked, semanticZoom]);
   const [blendProgress, setBlendProgress] = useState(1);
   const [tuningTick, setTuningTick] = useState(0);
@@ -3314,16 +3344,23 @@ export const CanvasPane = memo(function CanvasPane({
     semanticZoom.setDecision(adaptiveOn ? (current, zoom) => {
       const params = fixedGeometry === "d2" ? adaptiveRef.current : decisionParams;
       const base = nextAdaptiveLod(current, zoom, densityInputs(), params);
+      if (scrollLinkedRef.current) setRegionalBase(base === "folder" ? "folder" : "file");
       // Scroll-linked zoom (adaptive + D2 + WebGL): between File and Symbol the layer whose data is prepared is Symbol from the START of the band, so the picture can grow into it;
       // what the picture shows at each zoom is scrollProgress (a function of the zoom), not this state. Folder and Detail are decided as before.
-      if (!scrollLinkedRef.current || (base !== "file" && base !== "symbol")) return base;
-      const band = scrollBandRef.current();
-      if (!band) return base;
-      return zoom >= band.start * (current === "symbol" ? 0.97 : 1) ? "symbol" : "file";
+      if (!scrollLinkedRef.current) return base;
+      const t = getScrollTuning();
+      // a file that fills the pane asks for its inside by its own size (fileStructure.ts): the layer's data is prepared for it, at any zoom above the outline limit
+      let wantsStructure = false;
+      if (t.regional && t.structOn && (base === "folder" || base === "file" || base === "symbol")) {
+        levelFits();
+        const pane = canvasFlowRef.current?.getBoundingClientRect(), s = structureRef.current;
+        if (pane?.width && pane.height && s.files.length) wantsStructure = structureWanted(evaluateStructure(s.files, zoom, { w: pane.width, h: pane.height }, s.state, { ...DEFAULT_STRUCTURE, max: t.structMax, s0: t.structS0, s1: t.structS1, markMin: t.structMark }));
+      }
+      return scrollLinkedLod({ base, current, zoom, band: base === "file" || base === "symbol" ? scrollBandRef.current() : null, earliestFactor: t.regional && (t.interestOn || t.occupancyOn) ? 1 - t.earlier : 1, wantsStructure });
     } : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
     // A policy change decides again from the camera we have; the level does not change by itself otherwise.
     semanticZoom.resetLodHolds();
-  }, [adaptiveOn, decisionParams, densityInputs, densityOn, fixedGeometry, scrollLinked, semanticZoom]);
+  }, [adaptiveOn, decisionParams, densityInputs, densityOn, fixedGeometry, levelFits, scrollLinked, semanticZoom]);
   const [framingTick, setFramingTick] = useState(0);
   const beginFraming = useCallback((inst: ReactFlowInstance, duration: number, refits: number) => {
     countProfile("framingRequests");
@@ -3704,6 +3741,26 @@ export const CanvasPane = memo(function CanvasPane({
     edgeFocusTimes.current = { scopeMs: performance.now() - t0, computations: edgeFocusTimes.current.computations + 1 };
     return scope;
   }, [activeWebgl, edgeFocus, filteredGraph, focusPaused, visibilityOn, workspaceRoot]);
+  // Regional reveal: the files the user made the subject explicitly. Read only: selection, Focus and the selected relation are never changed by the zoom.
+  const regionalFiles = useMemo<ReadonlySet<string>>(() => {
+    if (!scrollLinked || !graph) return EMPTY_PATHS;
+    const out = new Set<string>();
+    const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+    const addNode = (id: string) => {
+      const n = byId.get(id);
+      if (!n) { if (id.startsWith("folder:") || (fileGroupIdByFile.size && [...fileGroupIdByFile.values()].includes(id))) out.add(id); return; }
+      const fid = fileGroupIdByFile.get(normalizePath(n.file));
+      if (fid) out.add(fid);
+    };
+    for (const id of selectedNodeIds ?? []) addNode(id);
+    if (selectedNodeId) addNode(selectedNodeId);
+    for (const id of edgeFocusScope?.focusedNodeIds ?? []) addNode(id);
+    if (selectedAggregate) {
+      const edgeById = new Map(graph.edges.map((e) => [e.id, e]));
+      for (const m of selectedAggregate.members) { const e = edgeById.get(m.id); if (e) { addNode(e.source); addNode(e.target); } }
+    }
+    return out.size ? out : EMPTY_PATHS;
+  }, [edgeFocusScope, fileGroupIdByFile, graph, scrollLinked, selectedAggregate, selectedNodeId, selectedNodeIds]);
   // Edge Focus takes the place of Focus mode's neighbourhood while it has a scope (same display path: node classes,
   // aggregate "in focus" counts); Focus mode works as before otherwise.
   const activeFocus: FocusNeighborhood | null = useMemo(
@@ -4631,27 +4688,8 @@ export const CanvasPane = memo(function CanvasPane({
     });
     return [...styled, ...overlays];
   }, [edges, graphDebuggerMode, graphDebuggerVisual, resolveVisibleNodeId]);
-  // Scroll-linked zoom: while Symbol is applied the File layer's relations (the aggregates between files) are prepared too, from the same projection with the File layer's collapsed sets
-  // (pure, once per graph / focus change, not per zoom). The scene draws them at the progress's aggregate alpha and the individual relations at theirs; the relation set itself is not changed.
-  const blendEdges = useMemo<Array<Edge<DataflowEdgeData>>>(() => {
-    if (!scrollLinked || semanticLod !== "symbol" || !filteredGraph || architectureActive) return [];
-    const file = visibilityGroupState("file", visibleFilePathSet, { files: semanticUserCollapsedFiles, folders: semanticUserCollapsedFolders }, EMPTY_VISIBILITY, workspaceRoot);
-    const projection = projectEdges(filteredGraph, file.files as Set<string>, file.folders as Set<string>, workspaceRoot);
-    const own = new Set(drawnEdges.map((e) => e.id));
-    const aggregates = visibleDrawnEdges(projection.drawn, edgeFocusScope).filter((e) => !own.has(e.id));
-    if (!aggregates.length) return [];
-    return toReactFlowEdges(aggregates, selectedNodeIds, null, null, selectedAggregate?.id, nodeNameById, selectAggregateWithContext, activeFocus, dataflowMotion, edgeFocusScope?.explicitEdgeIds, edgeEndY, cardHasRows, propsLabels)
-      .map((edge) => ({ ...edge, data: { ...(edge.data as DataflowEdgeData), blend: "aggregate" as const } }));
-  }, [activeFocus, architectureActive, cardHasRows, dataflowMotion, drawnEdges, edgeEndY, edgeFocusScope, filteredGraph, nodeNameById, propsLabels, scrollLinked, selectAggregateWithContext, selectedAggregate?.id, selectedNodeIds, semanticLod, semanticUserCollapsedFiles, semanticUserCollapsedFolders, visibleFilePathSet, workspaceRoot]);
-  const blending = blendProgress < 1;
-  const sceneEdges = useMemo(() => {
-    // the File layer's aggregates are handed to the scene only while the picture is between the layers
-    if (!scrollLinked || semanticLod !== "symbol" || architectureActive) return renderedEdges;
-    return [
-      ...renderedEdges.map((edge) => ({ ...edge, data: { ...(edge.data as DataflowEdgeData | undefined), blend: "individual" as const } })),
-      ...(blending ? blendEdges : []),
-    ] as typeof renderedEdges;
-  }, [architectureActive, blendEdges, blending, renderedEdges, scrollLinked, semanticLod]);
+  // A single projection supplies relations for the same representatives as the displayed nodes.
+  const sceneEdges = renderedEdges;
   const displayedGraphDebuggerEdgeSignature = useRef("");
   useEffect(() => {
     if (!graphDebuggerMode) { displayedGraphDebuggerEdgeSignature.current = ""; onGraphDebuggerDisplayedEdges?.([]); return; }
@@ -6277,7 +6315,7 @@ export const CanvasPane = memo(function CanvasPane({
   // Overlays shared by both renderers (P16): zoom/focus/fit controls, banners, notices, trace controls.
   const canvasOverlays = (
     <>
-      {scrollLinked ? <ScrollTuningPanel tick={tuningTick} band={scrollBandRef.current()} cardHeight={scrollCardHeight.current.h} progress={blendProgress} zoom={semanticZoom.state.zoom} /> : null}
+      {scrollLinked ? <ScrollTuningPanel tick={tuningTick} band={scrollBandRef.current()} cardHeight={scrollCardHeight.current.h} progress={blendProgress} zoom={semanticZoom.state.zoom} layer={semanticLod} openFolders={regionalFolderIds.size} /> : null}
 
               <div className="canvasControls canvasOverlay">
                 <button className="iconBtn" onClick={onZoomIn} title="Zoom in">
@@ -6468,6 +6506,11 @@ export const CanvasPane = memo(function CanvasPane({
               labelParams={policyParams}
               onCardRoom={adaptiveOn ? setCardRoom : undefined}
               scrollBlend={scrollBlendConfig}
+              regionalFiles={regionalFiles}
+              structure={scrollLinked ? structureRef.current : undefined}
+              onRegionalFolders={scrollLinked ? setRegionalFolderIds : undefined}
+              onRegionalFiles={scrollLinked ? setRegionalFileIds : undefined}
+              dataLevel={scrollLinked ? semanticLod : undefined}
               onBlendProgress={scrollLinked ? (p) => setBlendProgress(Math.round(p * 20) / 20) : undefined}
               zoomOutFloor={zoomOutFloor}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}

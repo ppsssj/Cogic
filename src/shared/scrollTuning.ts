@@ -31,11 +31,33 @@ export type ScrollTuning = {
   nameMinPx: number;
   nameFadePx: number;
   nameGradual: boolean;
+  /** Regional reveal (regionalZoom.ts): each file starts its own part of the band by the interest on it and its footprint; off = every file by the global band. */
+  regional: boolean;
+  /** Structure of a big file by its own size on screen (fileStructure.ts): on, the cap of the structure progress, the share of the pane it starts / is full at, the smallest card outline height (px). */
+  structOn: boolean;
+  structMax: number;
+  structS0: number;
+  structS1: number;
+  structMark: number;
+  /** Screen-space names of File / Folder groups when their own label is too small (groupName.ts), and the wanted size (px) of a folder's and a file's. */
+  namesOn: boolean;
+  folderPx: number;
+  filePx: number;
+  /** Folder -> File: the folders that fill the pane, or are the subject, show their files before the global Folder layer ends (folderReveal.ts). */
+  folderOn: boolean;
+  interestOn: boolean;
+  occupancyOn: boolean;
+  /** How much earlier a file of full interest starts, how much later one of none, the interest radius in file pitches, the readable card height in px. */
+  earlier: number;
+  later: number;
+  sigma: number;
+  readPx: number;
 };
 
 export const DEFAULT_TUNING: ScrollTuning = {
   mode: "policy", ratio: 2, startMul: 1, endMul: 1, startPx: 12, endPx: 40, startArea: 1, endArea: 4,
   growFrom: 0, growTo: 1, nameMinPx: 12, nameFadePx: 8, nameGradual: true,
+  regional: true, structOn: true, structMax: 0.4, structS0: 0.1, structS1: 0.3, structMark: 4, namesOn: true, folderPx: 13, filePx: 12, folderOn: true, interestOn: true, occupancyOn: true, earlier: 0.35, later: 0.15, sigma: 1.2, readPx: 22,
 };
 
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -62,6 +84,22 @@ export function clampTuning(raw: Partial<ScrollTuning> | null | undefined, base:
     nameMinPx: num(r.nameMinPx, 4, 120, base.nameMinPx),
     nameFadePx: num(r.nameFadePx, 0, 120, base.nameFadePx),
     nameGradual: typeof r.nameGradual === "boolean" ? r.nameGradual : base.nameGradual,
+    regional: typeof r.regional === "boolean" ? r.regional : base.regional,
+    structOn: typeof r.structOn === "boolean" ? r.structOn : base.structOn,
+    structMax: num(r.structMax, 0.1, 0.7, base.structMax),
+    structS0: num(r.structS0, 0.03, 0.4, base.structS0),
+    structS1: num(r.structS1, 0.1, 0.8, base.structS1),
+    structMark: num(r.structMark, 2, 10, base.structMark),
+    namesOn: typeof r.namesOn === "boolean" ? r.namesOn : base.namesOn,
+    folderPx: num(r.folderPx, 8, 24, base.folderPx),
+    filePx: num(r.filePx, 8, 24, base.filePx),
+    folderOn: typeof r.folderOn === "boolean" ? r.folderOn : base.folderOn,
+    interestOn: typeof r.interestOn === "boolean" ? r.interestOn : base.interestOn,
+    occupancyOn: typeof r.occupancyOn === "boolean" ? r.occupancyOn : base.occupancyOn,
+    earlier: num(r.earlier, 0, 0.5, base.earlier),
+    later: num(r.later, 0, 0.8, base.later),
+    sigma: num(r.sigma, 0.4, 3, base.sigma),
+    readPx: num(r.readPx, 10, 60, base.readPx),
   };
 }
 

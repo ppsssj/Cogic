@@ -5,6 +5,7 @@ import { controlSpan, groupAnchor } from "../../../src/shared/edgeAnchors";
 import { CLASS_HEADER_ANCHOR_Y } from "../../../src/shared/graphSizeSpec";
 import { CAPTION_SEPARATOR, splitSymbolCaption } from "../../../src/shared/symbolCaption";
 import { fitLabelText } from "../../../src/shared/semanticDensity";
+import { nominalFontPx } from "../../../src/shared/jsxPropsEdgeLabel";
 import { CENTER_LABEL_GAP, centerLabelBox, centerLabelProtected, centerLabelScale } from "../../../src/shared/centerLabel";
 import { cardSizingCaption, centredLineTop, paintedCardSize, plainCardWidth } from "../../../src/shared/cardGeometry";
 import { opticalIconScale, OPTICAL } from "../../../src/shared/opticalSizing";
@@ -566,12 +567,17 @@ function paintChildren(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProb
   }
 }
 
-export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hover: boolean, wantScale = 1) {
+export function paintHeader(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, hover: boolean, wantScale = 1, hideName = false) {
   const kind = v.kind as "file" | "folder";
   const gs = probe.groupStyle(kind, v.groupStates ?? "");
   const h = gs.header;
   const d = v.flow.data as { title?: string; subtitle?: string; count?: number; collapsed?: boolean; centerLabel?: boolean; summary?: string; architectureLabel?: string };
   const box = v.header!;
+  // the name is drawn on the screen instead (groupName.ts): a closed group keeps no text, an open one keeps its header box
+  if (hideName) {
+    if (!d.centerLabel) paintBox(ctx, 0, 0, box.w, box.h, hover ? gs.headerHover : h.box);
+    return;
+  }
   if (d.centerLabel) {
     paintCenterLabel(ctx, box, h, d.title ?? "", countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary) + (d.architectureLabel ? ` · ${d.architectureLabel}` : ""), wantScale);
     return;
@@ -711,4 +717,78 @@ export function edgeLabelRowsSize(lines: readonly string[], slot: BadgeSlot) {
 
 export function edgeLabelWidth(text: string, slot: BadgeSlot) {
   return measureText(text, slot.text) + 2 * slot.padX + 2 * slot.borderX;
+}
+
+/** What the screen-space name of a group needs: its own name's size on screen (as the group's label draws it now), the name, the summary and the style pieces. */
+export type GroupNameInfo = {
+  closed: boolean;
+  title: string;
+  summary: string;
+  /** The title's font size (px) at scale 1, and the scale the group's own label draws it at for `wantScale`. */
+  nominalPx: number;
+  ownScale: number;
+  /** Mean width of a character of the title at scale 1 (px). */
+  charPx: number;
+};
+
+export function groupNameInfo(v: VNode, probe: StyleProbe, wantScale: number): GroupNameInfo | null {
+  if ((v.kind !== "file" && v.kind !== "folder") || !v.header) return null;
+  const kind = v.kind;
+  const gs = probe.groupStyle(kind, v.groupStates ?? "");
+  const h = gs.header;
+  const d = v.flow.data as { title?: string; count?: number; collapsed?: boolean; centerLabel?: boolean; summary?: string; architectureLabel?: string };
+  const title = d.title ?? "";
+  if (!title) return null;
+  const box = v.header;
+  const nominalPx = nominalFontPx(h.title.style.font);
+  const textW = measureText(title, h.title.style);
+  const summary = countText(kind, d.count ?? 0, Boolean(d.collapsed), d.summary);
+  let ownScale = 1;
+  if (d.centerLabel) {
+    ownScale = centerLabelScale(box, { titleW: textW, countW: measureText(summary, h.count), lineT: h.title.height, lineC: h.meta.height }, wantScale);
+  } else if (wantScale > 1) {
+    const fit = Math.min(((box.w - 2 * h.borderX) * 0.92) / Math.max(1, textW), (box.h * 0.9) / h.title.height);
+    ownScale = Math.max(1, Math.min(wantScale, fit));
+  }
+  return { closed: Boolean(d.centerLabel), title, summary, nominalPx, ownScale, charPx: textW / Math.max(1, title.length) };
+}
+
+/**
+ * The screen-space name as a texture painted 1:1 (screen px): the title at `px` in the group's own title style; an open group's is on its header's box style, a closed group's has the
+ * summary line below (smaller) when `withSummary`. Returns the painted size; `maxW` shortens the title with an ellipsis.
+ */
+export function measureGroupName(v: VNode, probe: StyleProbe, info: GroupNameInfo, px: number, maxW: number, withSummary: boolean): { w: number; h: number; text: string; s: number } {
+  const gs = probe.groupStyle(v.kind as "file" | "folder", v.groupStates ?? "");
+  const h = gs.header;
+  const s = px / info.nominalPx;
+  const pad = info.closed ? 1 : 5;
+  const text = fitLabelText(info.title, Math.max(1, (maxW - 2 * pad) / s), (t) => measureText(t, h.title.style));
+  const tw = measureText(text, h.title.style) * s;
+  const sumS = s * 0.82;
+  const sw = withSummary ? Math.min(maxW - 2 * pad, measureText(info.summary, h.count) * sumS) : 0;
+  const lineT = h.title.height * s, lineC = withSummary ? h.meta.height * sumS : 0;
+  const w = Math.ceil(Math.max(tw, sw) + 2 * pad), hh = Math.ceil(lineT + (withSummary ? 2 * s + lineC : 0) + 2 * (info.closed ? 1 : 2));
+  return { w, h: hh, text, s };
+}
+
+export function paintGroupName(ctx: CanvasRenderingContext2D, v: VNode, probe: StyleProbe, info: GroupNameInfo, m: { w: number; h: number; text: string; s: number }, withSummary: boolean, hover: boolean) {
+  const gs = probe.groupStyle(v.kind as "file" | "folder", v.groupStates ?? "");
+  const h = gs.header;
+  if (!info.closed) paintBox(ctx, 0, 0, m.w, m.h, hover ? gs.headerHover : h.box);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, m.w, m.h);
+  ctx.clip();
+  ctx.translate(m.w / 2, info.closed ? 1 : 2);
+  ctx.scale(m.s, m.s);
+  drawText(ctx, m.text, h.title.style, 0, 0, h.title.height, "center");
+  if (withSummary) {
+    ctx.restore();
+    ctx.save();
+    const sumS = m.s * 0.82;
+    ctx.translate(m.w / 2, 1 + h.title.height * m.s + 2 * m.s);
+    ctx.scale(sumS, sumS);
+    drawText(ctx, ellipsize(info.summary, h.count, (m.w - 2) / sumS), h.count, 0, 0, h.meta.height, "center");
+  }
+  ctx.restore();
 }

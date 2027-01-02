@@ -12,6 +12,8 @@ import { GraphScene, type Viewport } from "./scene";
 import type { FlowEdge, FlowNode } from "./model";
 import "./webgl.css";
 
+import type { StructureFile, StructureState } from "../../../src/shared/fileStructure";
+const EMPTY_FILES: ReadonlySet<string> = new Set();
 export type WebglSnapshot = (padding: number, background: string) => string;
 /** P24-B7: vector SVG of the settled scene (see GraphScene.exportVector). */
 export type WebglProbe = { isSettled: () => boolean; presentation: () => ReturnType<GraphScene["presentation"]> };
@@ -51,9 +53,17 @@ type Props = {
   /** B7 experiment (D2): a visibility change on a fixed geometry is drawn as a Wipe Reveal. */
   visibilityWipe?: boolean;
   /** Scroll-linked Semantic Zoom (adaptive + D2, File -> Symbol): the band of zoom and the hold, read by the scene as the camera moves. Undefined: not in use. */
-  scrollBlend?: { band: () => ScrollBand | null; hold: () => ScrollHold };
+  scrollBlend?: { band: () => ScrollBand | null; hold: () => ScrollHold; selectionHeld?: () => boolean };
+  /** Regional reveal: the file groups the user made the subject explicitly (selection, Focus, selected relation). */
+  regionalFiles?: ReadonlySet<string>;
   /** The progress of that picture changed (1 = the Symbol layer itself). */
   onBlendProgress?: (p: number) => void;
+  onRegionalFolders?: (ids: ReadonlySet<string>) => void;
+  onRegionalFiles?: (ids: ReadonlySet<string>) => void;
+  /** Big-file structure: the boxes of every file (from the Symbol layout) and the memory the canvas's layer decision shares. */
+  structure?: { files: StructureFile[]; state: StructureState };
+  /** The layer the nodes and edges were projected for (scroll-linked picture): the scene draws by it, not by the controller's decision alone. */
+  dataLevel?: "folder" | "file" | "symbol" | "detail" | null;
 };
 
 declare global {
@@ -134,6 +144,8 @@ export function PixiGraphCanvas(props: Props) {
       onMoveEnd: (vp) => propsRef.current.onMoveEnd?.(vp),
       onCardRoom: (room) => propsRef.current.onCardRoom?.(room),
       onBlendProgress: (p) => propsRef.current.onBlendProgress?.(p),
+      onRegionalFolders: (ids) => propsRef.current.onRegionalFolders?.(ids),
+      onRegionalFiles: (ids) => propsRef.current.onRegionalFiles?.(ids),
       onError: (error) => {
         if (!disposed) propsRef.current.onError?.(error);
       },
@@ -191,6 +203,17 @@ export function PixiGraphCanvas(props: Props) {
   useEffect(() => {
     if (ready) sceneRef.current?.setScrollBlend(props.scrollBlend ?? null);
   }, [ready, props.scrollBlend]);
+  useEffect(() => {
+    if (ready) sceneRef.current?.setStructure(props.structure ?? null);
+  }, [ready, props.structure]);
+  useEffect(() => {
+    if (ready) sceneRef.current?.setRegional(props.regionalFiles ?? EMPTY_FILES);
+  }, [ready, props.regionalFiles]);
+
+  // The layer of the data, before the data (same commit, declared first): the scene draws by the layer of what it has.
+  useEffect(() => {
+    if (ready) sceneRef.current?.setDataLevel(props.dataLevel);
+  }, [ready, props.dataLevel]);
 
   // Data changes go straight to the scene; the first data also frames the graph (React Flow's `fitView`).
   const fittedRef = useRef(false);
@@ -198,6 +221,8 @@ export function PixiGraphCanvas(props: Props) {
     const scene = sceneRef.current;
     if (!ready || !scene) return;
     try {
+      // the layer of this data first: the scene never draws this data by another layer's rules
+      scene.setDataLevel(propsRef.current.dataLevel);
       scene.setData(props.nodes as unknown as FlowNode[], props.edges as unknown as FlowEdge[], props.transitionKind ?? "none");
     } catch (error) {
       propsRef.current.onError?.(error);
