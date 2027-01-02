@@ -83,7 +83,7 @@
   "selectionEscape.test.js": 9,
   "semanticAdaptive.test.js": 27,
   "semanticDensity.test.js": 40,
-  "semanticProjection.test.js": 25,
+  "semanticProjection.test.js": 28,
   "semanticZoom.test.js": 22,
   "semanticZoomFraming.test.js": 10,
   "sourceFileCache.test.js": 3,

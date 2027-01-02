@@ -7,6 +7,7 @@ import {
   NO_VISIBILITY_OVERRIDES,
   toggleGroupVisibility,
   visibilityGroupState,
+  regionalGroupState,
   checkDrawnEdgeKinds,
   checkEdgePartition,
   explicitCollapsedPaths,
@@ -59,6 +60,40 @@ const graph: GraphPayload = {
 };
 const set = (...xs: string[]) => new Set(xs);
 const allFiles = [A, B, C, D];
+
+suite("Regional mixed projection", () => {
+  test("opens only the requested file and its folder path, retaining mixed edge partition", () => {
+    const groups = regionalGroupState("folder", allFiles, { files: set(), folders: set() }, NO_VISIBILITY_OVERRIDES, set(C), R);
+    assert.ok(!groups.files.has(C));
+    assert.ok(groups.files.has(A) && groups.files.has(B) && groups.files.has(D));
+    assert.ok(!groups.folders.has(`${R}/src/util`));
+    assert.ok(groups.folders.has(`${R}/lib`));
+    const reps = projectNodes(graph, groups.files, groups.folders, R);
+    assert.strictEqual(reps.get("fc")?.visibleId, "fc");
+    assert.strictEqual(reps.get("fa1")?.visibleId, "file:a");
+    assert.strictEqual(reps.get("fd")?.visibleId, `folder:${R}/lib`);
+    assert.deepStrictEqual(checkEdgePartition(graph, projectEdges(graph, groups.files, groups.folders, R)), []);
+  });
+
+  test("explicit closures win over regional requests", () => {
+    for (const user of [{ files: set(C), folders: set() }, { files: set(), folders: set(`${R}/src`) }]) {
+      const groups = regionalGroupState("folder", allFiles, user, NO_VISIBILITY_OVERRIDES, set(C), R);
+      assert.ok(groups.files.has(C));
+      assert.notStrictEqual(projectNodes(graph, groups.files, groups.folders, R).get("fc")?.visibleId, "fc");
+    }
+    const overrides = { ...NO_VISIBILITY_OVERRIDES, closeFolders: set(`${R}/src/util`) };
+    const groups = regionalGroupState("folder", allFiles, { files: set(), folders: set() }, overrides, set(C), R);
+    assert.ok(groups.folders.has(`${R}/src/util`));
+    assert.ok(groups.files.has(C));
+  });
+
+  test("existing user-open groups are retained", () => {
+    const overrides = { ...NO_VISIBILITY_OVERRIDES, openFolders: set(`${R}/lib`), openFiles: set(D) };
+    const groups = regionalGroupState("folder", allFiles, { files: set(), folders: set() }, overrides, set(C), R);
+    assert.ok(!groups.files.has(D));
+    assert.ok(!groups.folders.has(`${R}/lib`));
+  });
+});
 
 suite("P17-B semantic projection: nodes", () => {
   test("representatives and reasons for nested files and folders", () => {

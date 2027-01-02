@@ -580,6 +580,28 @@ export function visibilityGroupState(
   return { files: new Set([...base.files, ...overrides.closeFiles]), folders: new Set([...base.folders, ...overrides.closeFolders]) };
 }
 
+/** A mixed projection opens requested files and their ancestors while preserving explicit user closures. */
+export function regionalGroupState(
+  level: "folder" | "file",
+  visibleFiles: Iterable<string>,
+  user: GroupSets,
+  overrides: VisibilityOverrides,
+  requestedFiles: ReadonlySet<string>,
+  workspaceRoot?: string | null,
+): GroupSets {
+  const files = [...visibleFiles];
+  const openFiles = new Set(overrides.openFiles);
+  const openFolders = new Set(overrides.openFolders);
+  for (const file of files) {
+    if (!requestedFiles.has(file) || user.files.has(file) || overrides.closeFiles.has(file)) {continue;}
+    const chain = getFolderPathChain(folderKeyForFile(file), workspaceRoot);
+    if (chain.some((folder) => user.folders.has(folder) || overrides.closeFolders.has(folder))) {continue;}
+    openFiles.add(file);
+    for (const folder of chain) {openFolders.add(folder);}
+  }
+  return visibilityGroupState(level, files, user, { ...overrides, openFiles, openFolders }, workspaceRoot);
+}
+
 /** True when every selected id is a file or folder group (D2: such a selection does not hold the Auto layer; a selected code node does). `kindOf`: the analysed kind of a graph node id. */
 export function isGroupOnlySelection(ids: readonly string[], kindOf: (id: string) => string | undefined): boolean {
   return ids.length > 0 && ids.every((id) => id.startsWith("folder:") || id.startsWith("file:") || kindOf(id) === "file");
