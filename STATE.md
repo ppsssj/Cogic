@@ -46,7 +46,7 @@ Verification scope of Q1 to Q5: unit tests, type check, lint (0 errors, 93 / 7 w
 - Checks: unit tests, type check, lint, build, PR check, one host run with a zoom sweep. NOT_RUN: `verify:screens`, Host suite, ACC-02, performance. React Flow, Folder <-> File, Symbol <-> Detail: not in scope.
 
 ## Regional reveal + display state (experiment on #137's branch, Draft #139; not merged)
-- Files open by interest/footprint (`regionalZoom.ts`), folders show files (`folderReveal.ts`), Folder/File names readable on screen (`groupName.ts`); one display state: layer by the data's layer (`levelAdoption.ts`), per-file progress guarded per gesture (`fileProgress.ts`), relations by their two files (`relationPolicy.ts`). Design: `docs/post-study/SCROLL-LINKED-ZOOM-DESIGN.md` sections 10-13. NOT_RUN: verify:screens, Host suite, ACC-02, performance, user study.
+- Files open by interest/footprint (`regionalZoom.ts`), folders show files (`folderReveal.ts`), Folder/File names readable on screen (`groupName.ts`); one display state: layer by the data's layer (`levelAdoption.ts`), per-file progress guarded per gesture (`fileProgress.ts`), relations by their two files (`relationPolicy.ts`), big-file structure by its size on screen (`fileStructure.ts`, candidate B of the V7 lab). Design: `docs/post-study/SCROLL-LINKED-ZOOM-DESIGN.md` sections 10-14. NOT_RUN: verify:screens, Host suite, ACC-02, performance, user study.
 
 ## Next
 1. Adaptive Zoom: reviewed first as an HTML prototype; not applied to product code. New zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement and the renderer layer difference stay unstarted.
