@@ -52,3 +52,11 @@ export function visibleCentre(box: { x: number; y: number; w: number; h: number 
   if (r - l < block.w + 8 || b - t < block.h + 6) {return null;}
   return { x: (l + r) / 2, y: (t + b) / 2 };
 }
+
+/**
+ * Who names a file while the scroll-linked picture is between File and Symbol: the closed look (centre name) and the open look (header name) hand over to each other
+ * (scrollZoom.ts `reveal`), so no screen-space name is added then. Folders are not part of that picture and are always allowed.
+ */
+export function screenNameAllowed(kind: "folder" | "file", blending: boolean): boolean {
+  return kind === "folder" || !blending;
+}
