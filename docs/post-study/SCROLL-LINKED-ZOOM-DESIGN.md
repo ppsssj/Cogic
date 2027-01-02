@@ -140,4 +140,13 @@ What: the drawn progress of a file is `max(band progress, structure progress)` (
 
 ## 15. Mixed regional projection follow-up (in progress)
 
+Status at `1747f92`; see section 16 for the later experiment.
+
 `regionalGroupState` combines an existing Folder or File projection with requested open files and their folder paths. Explicit closures win; existing visibility overrides are preserved. Pure tests check mixed representatives and the existing edge partition. This helper is not connected to rendering: scene progress currently depends on visible file VNodes, and relation blending needs consistent mixed-level representatives. The all-folders-open behaviour and its performance cost therefore remain. Live comparison, transition and interaction verification are NOT_RUN.
+
+## 16. Single mixed relationship projection (experiment)
+
+- Scene progress now reads the prepared Symbol-layout file boxes, independent of projected VNodes. A changed set of files with positive progress is sent to CanvasPane; changes to the value within that set do not by themselves replace the projection.
+- CanvasPane combines the policy's Folder/File base, existing folder reveal and explicit visibility with `regionalGroupState`, and uses the resulting collapsed sets for both node and `projectEdges` projection. The mixed picture passes one relation set, with no global File/Symbol crossfade. Relationship changes are therefore discrete. Existing file progress and structure retention still drive card presentation.
+- Local limited comparison: `fe12262` versus this change, demo workspace, WebGL adaptive D2, maximized VS Code, same workspace and 12 wheel-in / 6 wheel-out inputs. At zoom 0.265: 44 display nodes in both, 81 versus 69 display edges. During the sweep node rebuilds increased by 22 versus 21, `setData` by 22 versus 19 and edge rebuilds by 78 versus 82. Observed draw CPU median 2.4 versus 2.4 ms, p95 8.5 versus 9.5 ms; animation-frame gap p95 16.8 versus 16.8 ms. One run per build; these are not evidence of a general performance improvement.
+- Limitations: the demo is small and Fit chose File, so this comparison does not prove selective folder reveal or candidate B's large-file retention. Focus, Multi-Focus, pinned layers, Alt/Ctrl holds, Inspector selection, name duplication, full visual regression and large-project performance are NOT_RUN. Existing per-zoom data/node rebuilds remain observable; they were also present in the baseline. Draft remains subject to owner screen review.

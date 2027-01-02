@@ -47,7 +47,7 @@ Verification scope of Q1 to Q5: unit tests, type check, lint (0 errors, 93 / 7 w
 
 ## Regional reveal + display state (experiment on #137's branch, Draft #139; not merged)
 - Files open by interest/footprint (`regionalZoom.ts`), folders show files (`folderReveal.ts`), Folder/File names readable on screen (`groupName.ts`); one display state: layer by the data's layer (`levelAdoption.ts`), per-file progress guarded per gesture (`fileProgress.ts`), relations by their two files (`relationPolicy.ts`), big-file structure by its size on screen (`fileStructure.ts`, candidate B of the V7 lab). Design: `docs/post-study/SCROLL-LINKED-ZOOM-DESIGN.md` sections 10-14. NOT_RUN: verify:screens, Host suite, ACC-02, performance, user study.
-- Mixed regional projection follow-up is **in progress**: `regionalGroupState` and pure projection/edge-partition tests exist, but are not connected to the canvas or scene. Candidate B's all-folders-open and frame-cost issues remain. Do not treat the helper as the completed feature; live comparison and interaction checks are NOT_RUN.
+- Mixed regional projection follow-up: the WebGL scene computes progress from prepared file geometry; CanvasPane uses `regionalGroupState` and one `projectEdges` projection. A small demo host comparison was run against `fe12262`; it does not exercise the large-file / Folder case, and performance improvement is not established. Fit, Focus, Multi-Focus, holds, name duplication, large-project behaviour and full screen regression remain NOT_RUN. See design section 16.
 
 ## Next
 1. Adaptive Zoom: reviewed first as an HTML prototype; not applied to product code. New zoom policy, dolly zoom, collision-limited scaling, Multi-Focus enlargement and the renderer layer difference stay unstarted.
