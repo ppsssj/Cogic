@@ -26,6 +26,7 @@ import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelPara
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { getScrollTuning, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
+import { DEFAULT_STRUCTURE, evaluateStructure, gestureFavour, type StructureFile, type StructureState } from "../../../src/shared/fileStructure";
 import { nameRoom, nameWanted, resolveNameCollisions, screenNameAllowed, visibleCentre, wantedNamePx, DEFAULT_GROUP_NAME, type NameRect } from "../../../src/shared/groupName";
 import { dataArrived, initialAdoption, setGated, wantLayer, type Adoption } from "../../../src/shared/levelAdoption";
 import { advanceProgress, newProgressState } from "../../../src/shared/fileProgress";
@@ -507,6 +508,9 @@ export class GraphScene {
   /** Weight (0..1) of each file's interest: how much of the optical boost its cards get. */
   private fileW = new Map<string, number>();
   private progState = newProgressState(this.fileP);
+  /** The big-file structure (fileStructure.ts): the files' boxes and the on / favoured memory, owned by the canvas (its layer decision reads the same state). */
+  private structure: { files: StructureFile[]; state: StructureState } | null = null;
+  setStructure(s: { files: StructureFile[]; state: StructureState } | null) { this.structure = s; this.refreshBlend(); }
   /** Files the user made the subject explicitly (selection, Focus, selected relation), given by the canvas; this scene never changes them. */
   private regionalExplicit: ReadonlySet<string> = new Set();
   /** The world point under the pointer when the last zoom-in gesture began (kept while zooming out; not moved by a pan, a hover or the rest of a wheel gesture). */
@@ -725,6 +729,9 @@ export class GraphScene {
       const files = this.fileVnodes();
       // a hold (pinned View, Alt / Ctrl zoom, framing, selection lock) or no band: the layer itself, every file alike
       const multiplier = band && hold === "none" ? this.regionalMultiplier(files, t) : null;
+      // structure by the file's own size (pan-invariant): the drawn progress is the larger of it and the band's; only while nothing holds the layer
+      const sr = this.canvas.getBoundingClientRect();
+      const sm = hold === "none" && t.structOn && this.structure ? evaluateStructure(this.structure.files, z, { w: sr.width, h: sr.height }, this.structure.state, { ...DEFAULT_STRUCTURE, max: t.structMax, s0: t.structS0, s1: t.structS1, markMin: t.structMark }) : null;
       const byId = new Map(files.map((f) => [f.id, f]));
       const weights = new Map<string, number>();
       // one frame of file progress (fileProgress.ts): the target by the band and the cues, guarded inside a zoom gesture, the selection lock over it
@@ -734,10 +741,11 @@ export class GraphScene {
         files: files.map((f) => f.id),
         target: (id) => {
           const f = byId.get(id)!;
-          if (!(multiplier && band)) return base;
+          const st = sm?.get(id) ?? 0;
+          if (!(multiplier && band)) return Math.max(base, st);
           const r = multiplier(f);
           weights.set(id, r.w);
-          return scrollProgress(z, regionalBand(band, r.m, { cardH: 64, nameMinPx: t.nameMinPx }), "none", "symbol");
+          return Math.max(scrollProgress(z, regionalBand(band, r.m, { cardH: 64, nameMinPx: t.nameMinPx }), "none", "symbol"), st);
         },
         force: (id) => (selectionHeld && (!t.regional || this.regionalExplicit.has(id)) ? 1 : undefined),
       })) changed = true;
@@ -3064,6 +3072,8 @@ export class GraphScene {
       const now = performance.now(), pt = { x: e.clientX, y: e.clientY };
       const fresh = now - this.lastWheelAt > 400 || !this.lastWheelPt || Math.hypot(pt.x - this.lastWheelPt.x, pt.y - this.lastWheelPt.y) > 30;
       if (delta > 0 && fresh && !e.altKey && this.regionalExplicit.size === 0) { this.anchorW = { x: p.x, y: p.y }; this.refreshBlend(); }
+      // a zoom-out gesture over a file that is already shown keeps its structure longer; a zoom-in gesture clears that (the gesture's start is the only place it is set)
+      if (fresh && !e.altKey && this.structure) gestureFavour(this.structure.state, this.structure.files, { x: p.x, y: p.y }, delta < 0, (id) => this.fileP.get(id) ?? 0);
       this.lastWheelAt = now; this.lastWheelPt = pt;
     }
     // B7: Alt zoom is the user's explicit geometric zoom (the level is held): the adaptive limit does not apply to it. B6 keeps its old behaviour.

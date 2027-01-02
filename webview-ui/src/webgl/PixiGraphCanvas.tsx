@@ -12,6 +12,7 @@ import { GraphScene, type Viewport } from "./scene";
 import type { FlowEdge, FlowNode } from "./model";
 import "./webgl.css";
 
+import type { StructureFile, StructureState } from "../../../src/shared/fileStructure";
 const EMPTY_FILES: ReadonlySet<string> = new Set();
 export type WebglSnapshot = (padding: number, background: string) => string;
 /** P24-B7: vector SVG of the settled scene (see GraphScene.exportVector). */
@@ -58,6 +59,8 @@ type Props = {
   /** The progress of that picture changed (1 = the Symbol layer itself). */
   onBlendProgress?: (p: number) => void;
   onRegionalFolders?: (ids: ReadonlySet<string>) => void;
+  /** Big-file structure: the boxes of every file (from the Symbol layout) and the memory the canvas's layer decision shares. */
+  structure?: { files: StructureFile[]; state: StructureState };
   /** The layer the nodes and edges were projected for (scroll-linked picture): the scene draws by it, not by the controller's decision alone. */
   dataLevel?: "folder" | "file" | "symbol" | "detail" | null;
 };
@@ -198,6 +201,9 @@ export function PixiGraphCanvas(props: Props) {
   useEffect(() => {
     if (ready) sceneRef.current?.setScrollBlend(props.scrollBlend ?? null);
   }, [ready, props.scrollBlend]);
+  useEffect(() => {
+    if (ready) sceneRef.current?.setStructure(props.structure ?? null);
+  }, [ready, props.structure]);
   useEffect(() => {
     if (ready) sceneRef.current?.setRegional(props.regionalFiles ?? EMPTY_FILES);
   }, [ready, props.regionalFiles]);

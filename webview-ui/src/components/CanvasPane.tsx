@@ -81,6 +81,7 @@ import { decoratorCaption, withDecorators } from "../../../src/shared/decoratorI
 import { opticalIconScale, opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { adaptiveBand, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
+import { DEFAULT_STRUCTURE, evaluateStructure, newStructureState, scrollLinkedLod, structureWanted, type StructureFile, type StructureState } from "../../../src/shared/fileStructure";
 import { aggregatesNeeded } from "../../../src/shared/relationPolicy";
 import { getScrollTuning, scrollTuningVersion, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
 import { ScrollTuningPanel } from "./ScrollTuningPanel";
@@ -744,6 +745,15 @@ function layoutFitZoom(input: FramingInputs, pane: { width: number; height: numb
   const layout = computeCanvasLayout(graph as GraphPayload, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
   const rect = boundsOf([...canvasLayoutBoxes(graph as GraphPayload, layout).values()]);
   return rect ? getViewportForBounds(rect, pane.width, pane.height, minZoomFor(fixedGeometry), 2.2, 0.12).zoom : 1;
+}
+
+/** Every file group's box on the Symbol layout (D2 draws every layer on it): what the big-file structure judges by size. */
+function symbolFileBoxes(input: FramingInputs): StructureFile[] {
+  const { graph, files, folders, workspaceRoot: root, profile, visibleFiles } = input;
+  if (!graph) return [];
+  const groups = levelGroupState("symbol", visibleFiles, { files: files as Set<string>, folders: folders as Set<string> }, { files: EMPTY_PATHS, folders: EMPTY_PATHS }, root);
+  const layout = computeCanvasLayout(graph, groups.files as Set<string>, groups.folders as Set<string>, root, profile);
+  return [...canvasLayoutBoxes(graph, layout).values()].filter((b) => b.kind === "fileGroup").map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h }));
 }
 
 /** The rectangle around a layout's boxes; null without any. */
@@ -3251,6 +3261,8 @@ export const CanvasPane = memo(function CanvasPane({
   // change (never a new layout, and not on a pan: the controller skips the decision when the zoom is unchanged).
   // The zoom at which each layer's own layout fits the pane, kept while the graph, the collapsed state, the profile and the pane size are the same.
   const levelFitsRef = useRef<{ key: readonly unknown[]; fits: Record<SemanticLod, number> } | null>(null);
+  // Big-file structure: every file's box on the Symbol layout (D2: the same boxes at every layer) and the on / favoured memory; the scene reads the same object (fileStructure.ts).
+  const structureRef = useRef<{ files: StructureFile[]; state: StructureState }>({ files: [], state: newStructureState() });
   const levelFits = useCallback((): Record<SemanticLod, number> | undefined => {
     const input = framingInputsRef.current;
     const pane = canvasFlowRef.current?.getBoundingClientRect();
@@ -3259,6 +3271,8 @@ export const CanvasPane = memo(function CanvasPane({
     const key = [input.graph, input.files, input.folders, input.workspaceRoot, input.profile, pane.width, pane.height, fixed] as const;
     const kept = levelFitsRef.current;
     if (kept && kept.key.every((value, i) => value === key[i])) return kept.fits;
+    structureRef.current.files = symbolFileBoxes(input);
+    structureRef.current.state.on.clear();
     const fits = { folder: layoutFitZoom(input, pane, "folder", fixed), file: layoutFitZoom(input, pane, "file", fixed), symbol: layoutFitZoom(input, pane, "symbol", fixed), detail: 0 };
     fits.detail = fits.symbol;
     levelFitsRef.current = { key, fits };
@@ -3327,16 +3341,20 @@ export const CanvasPane = memo(function CanvasPane({
       const base = nextAdaptiveLod(current, zoom, densityInputs(), params);
       // Scroll-linked zoom (adaptive + D2 + WebGL): between File and Symbol the layer whose data is prepared is Symbol from the START of the band, so the picture can grow into it;
       // what the picture shows at each zoom is scrollProgress (a function of the zoom), not this state. Folder and Detail are decided as before.
-      if (!scrollLinkedRef.current || (base !== "file" && base !== "symbol")) return base;
-      const band = scrollBandRef.current();
-      if (!band) return base;
+      if (!scrollLinkedRef.current) return base;
       const t = getScrollTuning();
-      const earliest = band.start * (t.regional && (t.interestOn || t.occupancyOn) ? 1 - t.earlier : 1);
-      return zoom >= earliest * (current === "symbol" ? 0.97 : 1) ? "symbol" : "file";
+      // a file that fills the pane asks for its inside by its own size (fileStructure.ts): the layer's data is prepared for it, at any zoom above the outline limit
+      let wantsStructure = false;
+      if (t.regional && t.structOn && (base === "folder" || base === "file" || base === "symbol")) {
+        levelFits();
+        const pane = canvasFlowRef.current?.getBoundingClientRect(), s = structureRef.current;
+        if (pane?.width && pane.height && s.files.length) wantsStructure = structureWanted(evaluateStructure(s.files, zoom, { w: pane.width, h: pane.height }, s.state, { ...DEFAULT_STRUCTURE, max: t.structMax, s0: t.structS0, s1: t.structS1, markMin: t.structMark }));
+      }
+      return scrollLinkedLod({ base, current, zoom, band: base === "file" || base === "symbol" ? scrollBandRef.current() : null, earliestFactor: t.regional && (t.interestOn || t.occupancyOn) ? 1 - t.earlier : 1, wantsStructure });
     } : densityOn ? (current, zoom) => nextDensityLod(current, zoom, densityInputs()) : null);
     // A policy change decides again from the camera we have; the level does not change by itself otherwise.
     semanticZoom.resetLodHolds();
-  }, [adaptiveOn, decisionParams, densityInputs, densityOn, fixedGeometry, scrollLinked, semanticZoom]);
+  }, [adaptiveOn, decisionParams, densityInputs, densityOn, fixedGeometry, levelFits, scrollLinked, semanticZoom]);
   const [framingTick, setFramingTick] = useState(0);
   const beginFraming = useCallback((inst: ReactFlowInstance, duration: number, refits: number) => {
     countProfile("framingRequests");
@@ -6503,6 +6521,7 @@ export const CanvasPane = memo(function CanvasPane({
               onCardRoom={adaptiveOn ? setCardRoom : undefined}
               scrollBlend={scrollBlendConfig}
               regionalFiles={regionalFiles}
+              structure={scrollLinked ? structureRef.current : undefined}
               onRegionalFolders={scrollLinked ? setRegionalFolderIds : undefined}
               dataLevel={scrollLinked ? semanticLod : undefined}
               onBlendProgress={scrollLinked ? (p) => setBlendProgress(Math.round(p * 20) / 20) : undefined}

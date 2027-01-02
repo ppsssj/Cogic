@@ -12,20 +12,20 @@ export function ScrollTuningPanel({ band, cardHeight, progress, zoom, tick, laye
   const [open, setOpen] = useState(false);
   const ratio = band ? band.end / band.start : null;
   const px = (z: number | undefined) => (z !== undefined && cardHeight ? `${Math.round(z * cardHeight)}px` : "-");
-  const slider = (label: string, key: "startMul" | "endMul" | "growFrom" | "growTo" | "earlier" | "later" | "sigma", min: number, max: number, step: number) => (
+  const slider = (label: string, key: "startMul" | "endMul" | "growFrom" | "growTo" | "earlier" | "later" | "sigma" | "structMax" | "structS0" | "structS1", min: number, max: number, step: number) => (
     <label className="cgTuningRow">
       <span>{label}</span>
       <input type="range" min={min} max={max} step={step} value={t[key]} onChange={(e) => setScrollTuning({ [key]: Number(e.target.value) })} />
       <output>{t[key].toFixed(2)}</output>
     </label>
   );
-  const number = (label: string, key: "startPx" | "endPx" | "startArea" | "endArea" | "nameMinPx" | "nameFadePx" | "readPx" | "folderPx" | "filePx", step: number) => (
+  const number = (label: string, key: "startPx" | "endPx" | "startArea" | "endArea" | "nameMinPx" | "nameFadePx" | "readPx" | "folderPx" | "filePx" | "structMark", step: number) => (
     <label className="cgTuningRow">
       <span>{label}</span>
       <input type="number" step={step} value={t[key]} onChange={(e) => setScrollTuning({ [key]: Number(e.target.value) })} />
     </label>
   );
-  const check = (label: string, key: "regional" | "folderOn" | "namesOn" | "interestOn" | "occupancyOn") => (
+  const check = (label: string, key: "regional" | "folderOn" | "structOn" | "namesOn" | "interestOn" | "occupancyOn") => (
     <label className="cgTuningRow">
       <span>{label}</span>
       <input type="checkbox" checked={t[key]} onChange={(e) => setScrollTuning({ [key]: e.target.checked })} />
@@ -74,6 +74,11 @@ export function ScrollTuningPanel({ band, cardHeight, progress, zoom, tick, laye
           <div className="cgTuningSep">regional reveal (which files open first)</div>
           {check("regional on", "regional")}
           {check("folders show files (Folder→File)", "folderOn")}
+          {check("structure of big files (size on screen)", "structOn")}
+          {slider("structure cap", "structMax", 0.1, 0.7, 0.05)}
+          {slider("starts at share", "structS0", 0.03, 0.4, 0.01)}
+          {slider("full at share", "structS1", 0.1, 0.8, 0.05)}
+          {number("outline min px", "structMark", 1)}
           {check("names readable on screen", "namesOn")}
           {number("folder name px", "folderPx", 1)}
           {number("file name px", "filePx", 1)}
