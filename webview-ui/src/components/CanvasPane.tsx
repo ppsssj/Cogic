@@ -81,6 +81,7 @@ import { decoratorCaption, withDecorators } from "../../../src/shared/decoratorI
 import { opticalIconScale, opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { adaptiveBand, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
+import { aggregatesNeeded } from "../../../src/shared/relationPolicy";
 import { getScrollTuning, scrollTuningVersion, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
 import { ScrollTuningPanel } from "./ScrollTuningPanel";
 import type { FlowNode } from "../webgl/model";
@@ -4675,15 +4676,16 @@ export const CanvasPane = memo(function CanvasPane({
     return toReactFlowEdges(aggregates, selectedNodeIds, null, null, selectedAggregate?.id, nodeNameById, selectAggregateWithContext, activeFocus, dataflowMotion, edgeFocusScope?.explicitEdgeIds, edgeEndY, cardHasRows, propsLabels)
       .map((edge) => ({ ...edge, data: { ...(edge.data as DataflowEdgeData), blend: "aggregate" as const } }));
   }, [activeFocus, architectureActive, cardHasRows, dataflowMotion, drawnEdges, edgeEndY, edgeFocusScope, filteredGraph, nodeNameById, propsLabels, scrollLinked, selectAggregateWithContext, selectedAggregate?.id, selectedNodeIds, semanticLod, semanticUserCollapsedFiles, semanticUserCollapsedFolders, visibleFilePathSet, workspaceRoot]);
-  const blending = blendProgress < 1;
+  // DATA, not drawing: the File layer's aggregates are prepared while any file can still be between the layers (a function of the zoom and the band, never of the drawn progress, so handing
+  // the data over does not feed back). How strong each relation is drawn is the scene's decision by the progress of its two files (relationPolicy.ts).
+  const aggregatesWanted = scrollLinked && semanticLod === "symbol" && (semanticZoom.state.zoom === null || aggregatesNeeded(semanticZoom.state.zoom, scrollBandRef.current(), getScrollTuning().later));
   const sceneEdges = useMemo(() => {
-    // the File layer's aggregates are handed to the scene only while the picture is between the layers
     if (!scrollLinked || semanticLod !== "symbol" || architectureActive) return renderedEdges;
     return [
       ...renderedEdges.map((edge) => ({ ...edge, data: { ...(edge.data as DataflowEdgeData | undefined), blend: "individual" as const } })),
-      ...(blending ? blendEdges : []),
+      ...(aggregatesWanted ? blendEdges : []),
     ] as typeof renderedEdges;
-  }, [architectureActive, blendEdges, blending, renderedEdges, scrollLinked, semanticLod]);
+  }, [aggregatesWanted, architectureActive, blendEdges, renderedEdges, scrollLinked, semanticLod]);
   const displayedGraphDebuggerEdgeSignature = useRef("");
   useEffect(() => {
     if (!graphDebuggerMode) { displayedGraphDebuggerEdgeSignature.current = ""; onGraphDebuggerDisplayedEdges?.([]); return; }
@@ -6502,6 +6504,7 @@ export const CanvasPane = memo(function CanvasPane({
               scrollBlend={scrollBlendConfig}
               regionalFiles={regionalFiles}
               onRegionalFolders={scrollLinked ? setRegionalFolderIds : undefined}
+              dataLevel={scrollLinked ? semanticLod : undefined}
               onBlendProgress={scrollLinked ? (p) => setBlendProgress(Math.round(p * 20) / 20) : undefined}
               zoomOutFloor={zoomOutFloor}
               onNodeClick={(event, node) => handleNodeClick(event as unknown as ReactMouseEvent, node as Node<CanvasNodeData>)}

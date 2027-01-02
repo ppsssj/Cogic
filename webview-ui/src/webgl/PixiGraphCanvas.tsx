@@ -58,6 +58,8 @@ type Props = {
   /** The progress of that picture changed (1 = the Symbol layer itself). */
   onBlendProgress?: (p: number) => void;
   onRegionalFolders?: (ids: ReadonlySet<string>) => void;
+  /** The layer the nodes and edges were projected for (scroll-linked picture): the scene draws by it, not by the controller's decision alone. */
+  dataLevel?: "folder" | "file" | "symbol" | "detail" | null;
 };
 
 declare global {
@@ -200,12 +202,19 @@ export function PixiGraphCanvas(props: Props) {
     if (ready) sceneRef.current?.setRegional(props.regionalFiles ?? EMPTY_FILES);
   }, [ready, props.regionalFiles]);
 
+  // The layer of the data, before the data (same commit, declared first): the scene draws by the layer of what it has.
+  useEffect(() => {
+    if (ready) sceneRef.current?.setDataLevel(props.dataLevel);
+  }, [ready, props.dataLevel]);
+
   // Data changes go straight to the scene; the first data also frames the graph (React Flow's `fitView`).
   const fittedRef = useRef(false);
   useEffect(() => {
     const scene = sceneRef.current;
     if (!ready || !scene) return;
     try {
+      // the layer of this data first: the scene never draws this data by another layer's rules
+      scene.setDataLevel(propsRef.current.dataLevel);
       scene.setData(props.nodes as unknown as FlowNode[], props.edges as unknown as FlowEdge[], props.transitionKind ?? "none");
     } catch (error) {
       propsRef.current.onError?.(error);

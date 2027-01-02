@@ -32,6 +32,7 @@
   "ctorProjection.test.js": 4,
   "dataflowMotion.test.js": 10,
   "decorators.test.js": 5,
+  "displayStability.test.js": 14,
   "edgeAggregation.test.js": 10,
   "edgeDetail.test.js": 6,
   "edgeFocus.test.js": 17,

@@ -127,3 +127,62 @@ suite("Display state: layer adoption, file progress, relations (pure)", () => {
     assert.strictEqual(screenNameAllowed("folder", true), true);
   });
 });
+
+import { advanceProgress, newProgressState } from "../shared/fileProgress";
+
+suite("Display state: one frame of file progress across data changes and holds (pure)", () => {
+  const run = (s: ReturnType<typeof newProgressState>, zoom: number, files: string[], target: (id: string) => number, holdKey = "none|0", force?: (id: string) => number | undefined) =>
+    advanceProgress(s, { zoom, holdKey, files, target, force });
+
+  test("a replaced projection (same files, new nodes) does not restart the gesture: the drawn progress is kept and still guarded", () => {
+    const s = newProgressState();
+    run(s, 0.3, ["a", "b"], () => 0.6);
+    run(s, 0.33, ["a", "b"], () => 0.7);
+    // the data is replaced mid-gesture and the cues now say less: zooming in, nothing falls
+    run(s, 0.36, ["a", "b"], () => 0.2);
+    assert.strictEqual(s.p.get("a"), 0.7);
+    assert.strictEqual(s.p.get("b"), 0.7);
+  });
+
+  test("files that are gone are forgotten, new ones start at their target, the others are kept", () => {
+    const s = newProgressState();
+    run(s, 0.3, ["a", "b"], (id) => (id === "a" ? 0.5 : 0.1));
+    run(s, 0.33, ["b", "c"], (id) => (id === "c" ? 0.9 : 0.05));
+    assert.deepStrictEqual([...s.p.keys()].sort(), ["b", "c"]);
+    assert.strictEqual(s.p.get("c"), 0.9);
+    assert.strictEqual(s.p.get("b"), 0.1, "zooming in: kept at the higher earlier value");
+  });
+
+  test("a hold (pinned layer, Alt/Ctrl zoom, selection lock) that ends does not leave files stuck open against a zoom-in", () => {
+    const s = newProgressState();
+    run(s, 0.2, ["a"], () => 1, "symbol|0");
+    assert.strictEqual(s.p.get("a"), 1);
+    run(s, 0.21, ["a"], () => 0.05, "none|0");
+    assert.strictEqual(s.p.get("a"), 0.05, "the state was cleared when the hold changed");
+  });
+
+  test("the selection lock opens the selected file and leaves the others to the progress", () => {
+    const s = newProgressState();
+    run(s, 0.3, ["a", "b"], () => 0.2, "none|1", (id) => (id === "a" ? 1 : undefined));
+    assert.strictEqual(s.p.get("a"), 1);
+    assert.strictEqual(s.p.get("b"), 0.2);
+  });
+
+  test("a new gesture / explicit change clears the state and is judged again from the target (interest can move)", () => {
+    const s = newProgressState();
+    run(s, 0.3, ["a"], () => 0.8);
+    run(s, 0.33, ["a"], () => 0.85);
+    s.p.clear(); // what the scene does for a new zoom-in gesture's anchor, a new explicit subject, a tuning change
+    run(s, 0.36, ["a"], () => 0.3);
+    assert.strictEqual(s.p.get("a"), 0.3);
+  });
+
+  test("zooming out is guarded the same way, and a pan (unchanged zoom) keeps the direction", () => {
+    const s = newProgressState();
+    run(s, 0.5, ["a"], () => 0.9);
+    run(s, 0.45, ["a"], () => 0.95);
+    assert.strictEqual(s.p.get("a"), 0.9, "zooming out: a rising target is held");
+    run(s, 0.45, ["a"], () => 0.97);
+    assert.strictEqual(s.p.get("a"), 0.9, "a pan does not turn the direction");
+  });
+});

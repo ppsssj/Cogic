@@ -26,10 +26,13 @@ import { cardGrowthOf, cardLevelOf, labelStepOf, labelStepStable, type LabelPara
 import { opticalWeightAdd } from "../../../src/shared/opticalSizing";
 import { cardRoomStats } from "../../../src/shared/cardGeometry";
 import { getScrollTuning, subscribeScrollTuning } from "../../../src/shared/scrollTuning";
-import { nameRoom, nameWanted, resolveNameCollisions, visibleCentre, wantedNamePx, DEFAULT_GROUP_NAME, type NameRect } from "../../../src/shared/groupName";
+import { nameRoom, nameWanted, resolveNameCollisions, screenNameAllowed, visibleCentre, wantedNamePx, DEFAULT_GROUP_NAME, type NameRect } from "../../../src/shared/groupName";
+import { dataArrived, initialAdoption, setGated, wantLayer, type Adoption } from "../../../src/shared/levelAdoption";
+import { advanceProgress, newProgressState } from "../../../src/shared/fileProgress";
+import { relationPresentation } from "../../../src/shared/relationPolicy";
 import { decideOpenFolders, folderRevealCandidate, type FolderFootprint } from "../../../src/shared/folderReveal";
 import { confidenceOf, effectGate, interestOf, occupancyScore, readableBoost, regionalBand, startMultiplier } from "../../../src/shared/regionalZoom";
-import { cardReachable, interactiveLayer, nameVisibility, relationAlpha, reveal, scrollProgress, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
+import { cardReachable, interactiveLayer, nameVisibility, reveal, scrollProgress, type ScrollBand, type ScrollHold } from "../../../src/shared/scrollZoom";
 import { FOCUS_EMPHASIS_ADAPTIVE, FOCUS_EMPHASIS_LEGACY, type FocusEmphasis } from "../../../src/shared/focusEmphasis";
 import { nominalFontPx, propsLabelVisible, type PropsEdgeLabel } from "../../../src/shared/jsxPropsEdgeLabel";
 import { labelWorldScale } from "../../../src/shared/edgeAnchors";
@@ -503,6 +506,7 @@ export class GraphScene {
   private fileP = new Map<string, number>();
   /** Weight (0..1) of each file's interest: how much of the optical boost its cards get. */
   private fileW = new Map<string, number>();
+  private progState = newProgressState(this.fileP);
   /** Files the user made the subject explicitly (selection, Focus, selected relation), given by the canvas; this scene never changes them. */
   private regionalExplicit: ReadonlySet<string> = new Set();
   /** The world point under the pointer when the last zoom-in gesture began (kept while zooming out; not moved by a pan, a hover or the rest of a wheel gesture). */
@@ -531,6 +535,7 @@ export class GraphScene {
   }
   setScrollBlend(cfg: { band: () => ScrollBand | null; hold: () => ScrollHold; selectionHeld?: () => boolean } | null) {
     this.blendCfg = cfg;
+    this.adopt(setGated(this.adoption, cfg !== null));
     // the development panel changes the tuning live: everything that depends on it is applied again at once
     if (cfg && !this.unsubscribeTuning) this.unsubscribeTuning = subscribeScrollTuning(() => this.tuningChanged());
     else if (!cfg && this.unsubscribeTuning) { this.unsubscribeTuning(); this.unsubscribeTuning = null; }
@@ -545,9 +550,9 @@ export class GraphScene {
     this.edgeRebuildPending = true;
     this.requestRender();
   }
-  /** The progress of one file (its group id): its own, else the most advanced. */
+  /** The progress of one file group: its own; a node that is in no file group is not part of the picture (1). The same value answers cards, relations and hit tests. */
   private pOfFile(id: string | undefined): number {
-    return (id !== undefined ? this.fileP.get(id) : undefined) ?? this.blendP;
+    return (id !== undefined ? this.fileP.get(id) : undefined) ?? 1;
   }
   /** A card's scale: the blend's growth, times the optical boost for a card of interest that would still be small (about its own centre, inside its cell; place, box and anchors are unchanged). */
   private cardK(v: VNode): number {
@@ -573,7 +578,9 @@ export class GraphScene {
     for (const f of this.fileVs) { for (let p = (f.flow as FlowNode).parentNode, n = 0; p && n < 32; p = (this.vnodes.get(p)?.flow as FlowNode | undefined)?.parentNode, n++) counts.set(p, (counts.get(p) ?? 0) + 1); }
     // Retain folders opened by regional reveal so the next decision can apply its closing hysteresis.
     this.folderFp = [...this.vnodes.values()].filter((v) => v.kind === "folder" && folderRevealCandidate(v.id, v.collapsed === true, this.folderOpen)).map((v) => ({ id: v.id, w: v.w, h: v.h, files: Math.max(counts.get(v.id) ?? 0, (v.flow.data as { count?: number }).count ?? 0) }));
-    this.fileP.clear();
+    // the drawn progress of a file outlives a data change (a restyle must not restart its gesture); only files that are gone are forgotten
+    const ids = new Set(this.fileVs.map((v) => v.id));
+    for (const id of [...this.fileP.keys()]) if (!ids.has(id)) { this.fileP.delete(id); this.fileW.delete(id); }
     const w = this.fileVs.map((v) => v.w).sort((a, b) => a - b);
     this.filePitch = (w[Math.floor(w.length / 2)] ?? 400) * 1.4;
     const near = this.fileVs.map((a) => this.fileVs.filter((b) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) < 2 * this.filePitch).length).sort((a, b) => a - b);
@@ -650,7 +657,7 @@ export class GraphScene {
       for (const v of this.vnodes.values()) {
         if ((v.kind !== "file" && v.kind !== "folder") || !v.header || v.alpha === 0) continue;
         // while a file's picture is in between (closed look under the open look) its own labels stay as they are
-        if (v.kind === "file" && this.blendActive()) { const p = this.pOfFile(v.id); if (p > 0 && p < 1) continue; }
+        if (!screenNameAllowed(v.kind, this.blendActive())) continue;
         const info = groupNameInfo(v, this.probe, want);
         if (!info) continue;
         const px = wantedNamePx(v.kind, P);
@@ -718,15 +725,27 @@ export class GraphScene {
       const files = this.fileVnodes();
       // a hold (pinned View, Alt / Ctrl zoom, framing, selection lock) or no band: the layer itself, every file alike
       const multiplier = band && hold === "none" ? this.regionalMultiplier(files, t) : null;
+      const byId = new Map(files.map((f) => [f.id, f]));
+      const weights = new Map<string, number>();
+      // one frame of file progress (fileProgress.ts): the target by the band and the cues, guarded inside a zoom gesture, the selection lock over it
+      if (advanceProgress(this.progState, {
+        zoom: z,
+        holdKey: `${hold}|${selectionHeld ? 1 : 0}`,
+        files: files.map((f) => f.id),
+        target: (id) => {
+          const f = byId.get(id)!;
+          if (!(multiplier && band)) return base;
+          const r = multiplier(f);
+          weights.set(id, r.w);
+          return scrollProgress(z, regionalBand(band, r.m, { cardH: 64, nameMinPx: t.nameMinPx }), "none", "symbol");
+        },
+        force: (id) => (selectionHeld && (!t.regional || this.regionalExplicit.has(id)) ? 1 : undefined),
+      })) changed = true;
       max = files.length ? 0 : base; min = files.length ? 1 : base;
       for (const f of files) {
-        let p = base;
-        let fw = 0;
-        if (multiplier && band) { const r = multiplier(f); fw = r.w; p = scrollProgress(z, regionalBand(band, r.m, { cardH: 64, nameMinPx: t.nameMinPx }), "none", "symbol"); }
-        if (this.fileW.get(f.id) !== fw) { this.fileW.set(f.id, fw); changed = true; }
-        // Selection lock: the files of what is selected or focused stay open (without a regional policy: every file, as before)
-        if (selectionHeld && (!t.regional || this.regionalExplicit.has(f.id))) p = 1;
-        if (this.fileP.get(f.id) !== p) { this.fileP.set(f.id, p); changed = true; }
+        const w = weights.get(f.id) ?? 0;
+        if (this.fileW.get(f.id) !== w) { this.fileW.set(f.id, w); changed = true; }
+        const p = this.fileP.get(f.id) ?? base;
         if (p > max) max = p;
         if (p < min) min = p;
       }
@@ -762,8 +781,8 @@ export class GraphScene {
     if (!role) return 1;
     // a relation is shown as the individual one only when both its files are open, and as the aggregate between the files until then (never dropped: one open file, one closed file keeps the aggregate)
     const a = this.vnodes.get(e.source), b = this.vnodes.get(e.target);
-    const pa = this.pOfFile(a ? this.fileOfNode(a) : undefined), pb = this.pOfFile(b ? this.fileOfNode(b) : undefined);
-    return relationAlpha(role, Math.min(pa, pb));
+    const end = (v: VNode | undefined) => { const f = v ? this.fileOfNode(v) : undefined; return f !== undefined ? this.fileP.get(f) : undefined; };
+    return relationPresentation(role, [end(a), end(b)]);
   }
   private edgeHittable(id: string): boolean {
     const e = this.edgeById.get(id);
@@ -813,9 +832,9 @@ export class GraphScene {
       });
       c.texKey = texKey;
     }
-    c.container.alpha = 1 - r.openAlpha;
+    c.container.alpha = 1 - r.bodyAlpha;
     c.sprite.alpha = r.closedAlpha;
-    d.body.alpha = r.openAlpha;
+    d.body.alpha = r.bodyAlpha;
     d.sprite.alpha = r.openAlpha;
   }
 
@@ -1171,6 +1190,22 @@ export class GraphScene {
 
   private semanticZoom: SemanticZoom | null = null;
   private semanticLod: SemanticLod | null = null;
+  /** Which layer is drawn follows the layer of the data while the scroll-linked picture is on (levelAdoption.ts); else the decision at once. */
+  private adoption: Adoption = initialAdoption();
+  private adopt(next: Adoption) {
+    this.adoption = next;
+    const lod = next.drawn as SemanticLod | null;
+    if (lod === this.semanticLod) return;
+    this.semanticLod = lod;
+    this.syncGrowth();
+    this.syncPropsLabels();
+    this.stats.semantic.applied = lod;
+    this.stats.semantic.changes++;
+    this.requestRender();
+  }
+  setDataLevel(level: SemanticLod | null | undefined) {
+    this.adopt(dataArrived(this.adoption, level));
+  }
   private unsubscribeSemantic: (() => void) | null = null;
 
   /**
@@ -1183,15 +1218,7 @@ export class GraphScene {
     this.unsubscribeSemantic?.();
     this.unsubscribeSemantic = null;
     this.semanticZoom = semanticZoom;
-    const apply = (lod: SemanticLod | null) => {
-      if (lod === this.semanticLod) return;
-      this.semanticLod = lod;
-      this.syncGrowth();
-      this.syncPropsLabels();
-      this.stats.semantic.applied = lod;
-      this.stats.semantic.changes++;
-      this.requestRender();
-    };
+    const apply = (lod: SemanticLod | null) => this.adopt(wantLayer(this.adoption, lod));
     if (semanticZoom) {
       apply(semanticZoom.applied);
       this.unsubscribeSemantic = semanticZoom.subscribe(apply);
@@ -2087,6 +2114,10 @@ export class GraphScene {
     if (this.nodesRebuildPending) {
       this.nodesRebuildPending = false;
       this.rebuildNodes();
+      // the display state (file progress, shown folders, screen names) is read again from the nodes that are about to be drawn
+      this.updateBlend();
+      this.updateFolderReveal();
+      this.syncGroupNames();
       if (this.trans) this.stepTransition(now);
     }
     if (this.edgeRebuildPending) {
